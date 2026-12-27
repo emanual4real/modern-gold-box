@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Magic;
 using Krynn.Core.Deities;
 using Krynn.Core.Characters;
@@ -37,8 +38,6 @@ public sealed partial class CampScreenSession
     private LabeledVerticalMenu? castMenu;
     private HorizontalMenuSession? castCommands;
     private int castTargetActionSelection;
-    private int displayTop;
-    private int displayActionSelection;
     private bool placingPartyMember;
     private readonly BaseItemCatalog? baseItems;
     private readonly bool skipSaveRuleBookCheck;
@@ -374,107 +373,9 @@ public sealed partial class CampScreenSession
 
     public string TextInput { get; private set; } = string.Empty;
 
-    public IReadOnlyList<string> DisplayLines
-    {
-        get
-        {
-            var lines = new List<string>();
-            foreach (var member in Session.Party.Members)
-            {
-                lines.Add(member.Identity.Name);
-                var visible = member.Effects
-                    .Select(DisplayEffectName)
-                    .OfType<string>()
-                    .ToArray();
-                lines.AddRange(visible.Length > 0
-                    ? visible.Select(name => $" {name}")
-                    : [" <No Spell Effects>"]);
-                lines.Add(string.Empty);
-            }
-            return lines;
-        }
-    }
-
-    private IReadOnlyList<(string Text, bool Heading)> DisplayEntries
-    {
-        get
-        {
-            var entries =
-                new List<(string Text, bool Heading)>
-                {
-                    (" ", false),
-                };
-            entries.AddRange(
-                DisplayLines.Select(line => (
-                    Text: line,
-                    Heading: !line.StartsWith(
-                        " ",
-                        StringComparison.Ordinal))));
-            return entries;
-        }
-    }
-
-    private void MoveDisplaySelection(int amount)
-    {
-        var entries = DisplayEntries;
-        if (entries.Count == 0)
-        {
-            return;
-        }
-        var direction = Math.Sign(amount);
-        if (direction == 0)
-        {
-            return;
-        }
-        var pageEnd = Math.Min(
-            displayTop + 19 - 1,
-            entries.Count - 1);
-        for (var attempt = 0;
-             attempt < pageEnd - displayTop + 1;
-             attempt++)
-        {
-            Selection += direction;
-            if (Selection > pageEnd)
-            {
-                Selection = displayTop;
-            }
-            else if (Selection < displayTop)
-            {
-                Selection = pageEnd;
-            }
-            if (Selection > 0 && !entries[Selection].Heading)
-            {
-                return;
-            }
-        }
-    }
-
-    private void MovePastDisplayHeading(int direction)
-    {
-        var entries = DisplayEntries;
-        var pageEnd = Math.Min(
-            displayTop + 18,
-            entries.Count - 1);
-        for (var attempt = 0;
-             attempt <= pageEnd - displayTop;
-             attempt++)
-        {
-            // Row 0 is the blank node (see the SOURCE DEFECT at Display).
-            if (Selection > 0 && !entries[Selection].Heading)
-            {
-                return;
-            }
-            Selection += direction;
-            if (Selection > pageEnd)
-            {
-                Selection = displayTop;
-            }
-            else if (Selection < displayTop)
-            {
-                Selection = pageEnd;
-            }
-        }
-    }
+    /// <summary>Display's list (<see cref="EffectListRows"/>) with CoK's effect names.</summary>
+    public IReadOnlyList<(string Text, bool Heading)> DisplayRows =>
+        EffectListRows.Build(Session.Party.Members, member => member.Identity.Name, member => member.Effects.Select(DisplayEffectName));
 
     private static readonly HashSet<byte> SpellEffectIds =
     [
@@ -724,17 +625,6 @@ public sealed partial class CampScreenSession
                    "is a combat-only item...",
                    "Use it? ");
     public IReadOnlyList<(SpellCastSelection Selection, byte Count)> CastRows => castRows;
-    public IReadOnlyList<string> DisplayPageLines =>
-        DisplayEntries
-            .Skip(displayTop)
-            .Take(19)
-            .Select(entry => entry.Text)
-            .ToArray();
-    public int DisplaySelectionRow => Selection - displayTop;
-
-    /// <summary>Every line of Display's list, with whether it is a heading (a member's name), for the shared vertical menu.</summary>
-    public IReadOnlyList<(string Text, bool Heading)> DisplayRows => DisplayEntries;
-
     /// <summary>
     /// The shared vertical menu ended Display (camp.pas:CampDisplayMenu, any way out of the list): back to the Magic menu on Display.
     /// DECIDED (user, 2026-12-24): DKK's list (compare/camp.md CA-10).
@@ -744,32 +634,6 @@ public sealed partial class CampScreenSession
         Mode = CampScreenMode.Magic;
         Selection = 3;
     }
-    public IReadOnlyList<string> DisplayActions
-    {
-        get
-        {
-            var actions = new List<string>();
-            if (displayTop + 19 < DisplayEntries.Count)
-            {
-                actions.Add("Next");
-            }
-            if (displayTop > 0)
-            {
-                actions.Add("Prev");
-            }
-            actions.Add("Exit");
-            return actions;
-        }
-    }
-    public int DisplayActionSelection => displayActionSelection;
-    public bool IsDisplayHeading(int pageRow)
-    {
-        var index = displayTop + pageRow;
-        return index >= 0 &&
-               index < DisplayEntries.Count &&
-               DisplayEntries[index].Heading;
-    }
-
     /// <summary>The camp.pas:98-170 RuleBookCheck question being asked.</summary>
     public RuleBookQuestion? CopyProtectionQuestion =>
         Mode == CampScreenMode.CopyProtection
@@ -876,11 +740,6 @@ public sealed partial class CampScreenSession
             view.MoveSelection(amount);
             return;
         }
-        if (Mode == CampScreenMode.Display)
-        {
-            MoveDisplaySelection(amount);
-            return;
-        }
         if (Mode == CampScreenMode.CastSpell && castMenu is { } list)
         {
             // MenuVertical: Up and Down move one line at a time,
@@ -918,27 +777,6 @@ public sealed partial class CampScreenSession
 
     private bool ActivateHotkeyCore(char value)
     {
-        if (Mode == CampScreenMode.Display)
-        {
-            if (char.ToUpperInvariant(value) == 'N')
-            {
-                MoveDisplayPage(1);
-                return true;
-            }
-            if (char.ToUpperInvariant(value) == 'P')
-            {
-                MoveDisplayPage(-1);
-                return true;
-            }
-            if (char.ToUpperInvariant(value) == 'E')
-            {
-                displayActionSelection =
-                    DisplayActions.Count - 1;
-                Activate();
-                return true;
-            }
-            return false;
-        }
         if (Mode == CampScreenMode.CastTarget)
         {
             // charhlp.pas:SelectChar lines 1699 and 1726-1728: 'S'
@@ -1003,22 +841,6 @@ public sealed partial class CampScreenSession
         if (Mode == CampScreenMode.Magic)
         {
             ActivateMagic();
-            return;
-        }
-        if (Mode == CampScreenMode.Display)
-        {
-            if (DisplayActions[displayActionSelection] == "Next")
-            {
-                MoveDisplayPage(1);
-                return;
-            }
-            if (DisplayActions[displayActionSelection] == "Prev")
-            {
-                MoveDisplayPage(-1);
-                return;
-            }
-            Mode = CampScreenMode.Magic;
-            Selection = 3;
             return;
         }
         if (Mode == CampScreenMode.DropConfirm)
@@ -1364,55 +1186,18 @@ public sealed partial class CampScreenSession
     public void MoveViewActionSelection(int amount) =>
         CharacterView?.MoveHorizontal(amount);
 
-    public void MoveDisplayAction(int amount)
-    {
-        if (Mode != CampScreenMode.Display ||
-            DisplayActions.Count == 0)
-        {
-            return;
-        }
-        displayActionSelection = SelectionCursor.Move(
-            displayActionSelection,
-            amount,
-            DisplayActions.Count);
-    }
-
     public void MoveDisplayPage(int direction)
     {
-        if (Mode == CampScreenMode.CastSpell &&
-            Math.Sign(direction) != 0)
-        {
-            // menucore.pas:700-701: Page Up and Page Down turn a page
-            // only when Prev or Next is offered.
-            var list = castMenu;
-            if (list is not null &&
-                (direction > 0 ? list.HasNextPage : list.HasPreviousPage))
-            {
-                TurnCastPage(down: direction > 0);
-            }
-            return;
-        }
-        if (Mode != CampScreenMode.Display ||
-            Math.Sign(direction) == 0)
+        if (Mode != CampScreenMode.CastSpell || Math.Sign(direction) == 0)
         {
             return;
         }
-        var oldTop = displayTop;
-        var relativeSelection = Selection - displayTop;
-        displayTop = Math.Clamp(
-            displayTop + Math.Sign(direction) * 19,
-            0,
-            Math.Max(0, DisplayEntries.Count - 19));
-        if (displayTop == oldTop)
+        // menucore.pas:700-701: Page Up and Page Down turn a page only when Prev or Next is offered.
+        var list = castMenu;
+        if (list is not null && (direction > 0 ? list.HasNextPage : list.HasPreviousPage))
         {
-            return;
+            TurnCastPage(down: direction > 0);
         }
-        Selection = Math.Min(
-            displayTop + relativeSelection,
-            DisplayEntries.Count - 1);
-        MovePastDisplayHeading(
-            Math.Sign(direction));
-        displayActionSelection = 0;
     }
 
     private void ActivateMainCommand()
@@ -1460,15 +1245,6 @@ public sealed partial class CampScreenSession
                 return;
             case 3:
                 Mode = CampScreenMode.Display;
-                displayTop = 0;
-                // SOURCE DEFECT: camp.pas:687-691 heads the list with a
-                // blank non-title node, and menucore.pas:586-594 starts the
-                // highlight on it, drawing a stray white block at the top of
-                // the page. Fixed at the user's request: the highlight starts
-                // on the first row after the blank node that is not a name.
-                Selection = 1;
-                MovePastDisplayHeading(1);
-                displayActionSelection = 0;
                 return;
             case 4:
                 ActivateCommand(CampCommand.Rest);

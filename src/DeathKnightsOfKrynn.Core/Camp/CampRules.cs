@@ -374,49 +374,25 @@ public static class CampRules
     /// <returns>Rows of (text, heading), starting with a blank heading.</returns>
     // SOURCE DEFECT: camp.pas:572-590 label the effects 61, 68, 69, 71 and 72 as other effects than those ids carry (feeblemindedness, a
     // two-level drain, a paralyzing touch, spell reflection and frightening adjacent foes); ported as they are.
-    public static List<(string Text, bool Heading)> SpellEffectRows(IEnumerable<DeathKnightsCharacter> party)
+    public static List<(string Text, bool Heading)> SpellEffectRows(IEnumerable<DeathKnightsCharacter> party) =>
+        EffectListRows.Build(party, member => member.Identity.Name, member => member.Effects.Select(effect => SpellEffectName(effect.Id)));
+
+    private static string? SpellEffectName(byte effect)
     {
-        var rows = new List<(string, bool)> { (" ", true) };
-        foreach (var member in party)
+        if (!SpellEffects.Contains(effect))
         {
-            var count = 0;
-            rows.Add((member.Identity.Name, true));
-            foreach (var effect in member.Effects)
-            {
-                string? name = null;
-                if (SpellEffects.Contains(effect.Id))
-                {
-                    for (byte spell = 1; spell <= 63 && name is null; spell++)
-                    {
-                        if (SpellTable.Get(spell)?.EffectId == effect.Id)
-                        {
-                            name = SpellNames.Get(spell);
-                        }
-                    }
-
-                    name ??= "Funky--" + effect.Id;
-                }
-                else if (EffectLabels.TryGetValue(effect.Id, out var label))
-                {
-                    name = label;
-                }
-
-                if (name is not null)
-                {
-                    count++;
-                    rows.Add((" " + name, false));
-                }
-            }
-
-            if (count == 0)
-            {
-                rows.Add((" <No Spell Effects>", false));
-            }
-
-            rows.Add((" ", true));
+            return EffectLabels.GetValueOrDefault(effect);
         }
 
-        return rows;
+        for (byte spell = 1; spell <= 63; spell++)
+        {
+            if (SpellTable.Get(spell)?.EffectId == effect)
+            {
+                return SpellNames.Get(spell);
+            }
+        }
+
+        return "Funky--" + effect;
     }
 
     /// <summary>camp.pas:OrderMoveUp (700-): the member at <paramref name="index"/> moves one place earlier; the first moves to the end.</summary>

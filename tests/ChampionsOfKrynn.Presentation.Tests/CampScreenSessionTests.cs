@@ -28,50 +28,27 @@ public sealed class CampScreenSessionTests
             new CampSession(new Party([character])),
             new FixedRandom());
 
-        Assert.DoesNotContain(
-            screen.DisplayLines,
-            line => line.Contains("Stinking Cloud"));
-        Assert.Contains(" Funky--32", screen.DisplayLines);
+        Assert.DoesNotContain(screen.DisplayRows, row => row.Text.Contains("Stinking Cloud"));
+        Assert.Contains((" Funky--32", false), screen.DisplayRows);
     }
 
+    // camp.pas:607-704: Display is the Magic menu's fourth word, and leaving the list goes back to it.
     [Fact]
-    public void DisplayUsesPagedWindowSelection()
+    public void LeavingDisplayGoesBackToTheMagicMenu()
     {
-        var members = Enumerable.Range(1, 6)
-            .Select(index => CreateCharacter(
-                index,
-                $"Effects {index}"))
-            .ToArray();
-        members[0].AddEffect(new(new(EffectKind.Bless), 1, 0, 0));
-        members[0].AddEffect(new(new(EffectKind.Curse), 1, 0, 0));
         var screen = new CampScreenSession(
-            new CampSession(new Party(members)),
+            new CampSession(new Party([CreateCharacter(1, "First")])),
             new FixedRandom());
-
         screen.MoveSelection(2);
         screen.Activate();
         screen.MoveSelection(3);
         screen.Activate();
-
         Assert.Equal(CampScreenMode.Display, screen.Mode);
-        Assert.Equal(19, screen.DisplayPageLines.Count);
-        Assert.Contains("Next", screen.DisplayActions);
-        // Row 0 is blank and row 1 a name; neither takes the highlight.
-        Assert.Equal(2, screen.DisplaySelectionRow);
-        screen.MoveSelection(-1);
-        Assert.NotEqual(0, screen.DisplaySelectionRow);
-        screen.MoveSelection(1);
-        Assert.Equal(2, screen.DisplaySelectionRow);
-        Assert.False(screen.IsDisplayHeading(
-            screen.DisplaySelectionRow));
+        Assert.Equal(
+            [(" ", true), ("First", true), (" <No Spell Effects>", false), (" ", true)],
+            screen.DisplayRows);
 
-        screen.Activate();
-
-        Assert.Equal(CampScreenMode.Display, screen.Mode);
-        Assert.Contains("Prev", screen.DisplayActions);
-        Assert.DoesNotContain("Next", screen.DisplayActions);
-
-        screen.ActivateHotkey('E');
+        screen.LeaveDisplay();
 
         Assert.Equal(CampScreenMode.Magic, screen.Mode);
         Assert.Equal(3, screen.Selection);

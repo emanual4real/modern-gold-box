@@ -116,6 +116,9 @@ picks one of 5 headings and one of 5 words under it, from the rule book only, us
 DKK lists effects CoK does not, such as Boots Of Speed (9), Olin's quarterstaff (2), iron skin (60) and fire touch (74),
 and drops some CoK entries. The names are display only.
 
+Since 2026-12-27 both games share the list layout and the screen (`EffectListRows`, `EffectListScreen`); each keeps its own effect filter and
+names, as the ids differ. CoK takes DKK's blank lines as headings (CA-10).
+
 ## Menu level (second pass, 2026-12-24)
 
 Both games run the same camp tree: Save, View, Magic, Rest, Alter, Fix, Exit. The words are identical

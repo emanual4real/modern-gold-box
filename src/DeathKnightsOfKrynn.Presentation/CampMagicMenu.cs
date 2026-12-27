@@ -87,14 +87,9 @@ public sealed partial class CampMenu
     // camp.pas:572-667 CampDisplayMenu: the spell effects on each member, in a framed list; any end of the list redraws the interface.
     private void StartDisplay(IndexedCanvas canvas)
     {
-        var rows = CampRules.SpellEffectRows(state.Party).Select(r => new VerticalMenuRow(r.Text, r.Heading)).ToArray();
         frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, state.MoonPhases);
-        menu.Menu.EnableChoices(0);
-        menu.Menu.SelectedChoice = 1;
         mode = Mode.Display;
-        // The source passes -1 as the highest choice and 1 for redraw; the list has an Exit.
-        var immediate = vertical.Open(canvas, "", "", rows, 1, 4, 38, 22, true, -1, 0, 0, true);
-        if (immediate is not null)
+        if (EffectListScreen.Open(vertical, menu.Menu, canvas, CampRules.SpellEffectRows(state.Party)) is not null)
         {
             DisplayDone();
         }

@@ -476,11 +476,7 @@ public sealed class MonoGameCamp
             }
             if (Pressed(keyboard, Keys.Left))
             {
-                if (session.Mode == CampScreenMode.Display)
-                {
-                    session.MoveDisplayAction(-1);
-                }
-                else if (session.Mode is CampScreenMode.CastSpell or
+                if (session.Mode is CampScreenMode.CastSpell or
                          CampScreenMode.CastTarget)
                 {
                     session.MoveCastAction(-1);
@@ -492,11 +488,7 @@ public sealed class MonoGameCamp
             }
             if (Pressed(keyboard, Keys.Right))
             {
-                if (session.Mode == CampScreenMode.Display)
-                {
-                    session.MoveDisplayAction(1);
-                }
-                else if (session.Mode is CampScreenMode.CastSpell or
+                if (session.Mode is CampScreenMode.CastSpell or
                          CampScreenMode.CastTarget)
                 {
                     session.MoveCastAction(1);
@@ -746,26 +738,6 @@ public sealed class MonoGameCamp
         else if (session.Mode == CampScreenMode.Resting)
         {
             // The shared rest screen draws it in the canvas.
-        }
-        else if (session.Mode == CampScreenMode.Display && !alter.IsShown)
-        {
-            for (var index = 0;
-                 index < session.DisplayPageLines.Count;
-                 index++)
-            {
-                var selected =
-                    index == session.DisplaySelectionRow;
-                screen.Write(
-                    1,
-                    4 + index,
-                    selected
-                        ? (byte)0
-                        : session.IsDisplayHeading(index)
-                            ? (byte)11
-                            : (byte)10,
-                    selected ? (byte)15 : (byte)0,
-                    session.DisplayPageLines[index]);
-            }
         }
         else if (session.Mode is
                  CampScreenMode.CastSpell or
@@ -1066,14 +1038,6 @@ public sealed class MonoGameCamp
         }
         if (session!.Mode == CampScreenMode.Icon)
         {
-            return;
-        }
-        if (session!.Mode == CampScreenMode.Display)
-        {
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.DisplayActions,
-                session.DisplayActionSelection);
             return;
         }
         if (session!.Mode == CampScreenMode.Resting)

@@ -226,6 +226,10 @@ internal sealed class MonoGameCampMenus
         if (text is null)
         {
             session.LeaveRest();
+            if (session.Mode == CampScreenMode.Display)
+            {
+                session.LeaveDisplay();
+            }
         }
         var wanted = text is null
             ? Kind.None
@@ -335,12 +339,8 @@ internal sealed class MonoGameCampMenus
                     break;
                 case Kind.Display:
                     // camp.pas:572-667 CampDisplayMenu: the spell effects on each member, in a framed list (the frame is the text grid's).
-                    view.Menu.EnableChoices(0);
-                    view.Menu.SelectedChoice = 1;
                     displayList = new VerticalMenuView(text!, view, context);
-                    displayList.Open(
-                        canvas, "", "", session.DisplayRows.Select(row => new VerticalMenuRow(row.Text, row.Heading)).ToArray(),
-                        1, 4, 38, 22, true, -1, 0, session.Selection, true);
+                    EffectListScreen.Open(displayList, view.Menu, canvas, session.DisplayRows);
                     break;
                 case Kind.Rest:
                     // camp.pas:CampFixMenu, or RestForSpellPrep with Rest highlighted (the Magic menu's Rest keeps its word).
