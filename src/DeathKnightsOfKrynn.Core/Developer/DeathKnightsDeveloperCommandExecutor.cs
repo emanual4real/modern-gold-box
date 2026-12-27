@@ -251,7 +251,7 @@ public sealed class DeathKnightsDeveloperCommandExecutor(IDeathKnightsDeveloperC
             message += $" Warning: {member.Items.Count} items exceeds the limit of {MaximumItems}.";
         }
 
-        if (member.Encumbrance > CharacterMovement.WeightAllowance(member) + 1500)
+        if (member.Encumbrance > CharacterMovement.Capacity(member))
         {
             message += " Warning: over carrying capacity.";
         }

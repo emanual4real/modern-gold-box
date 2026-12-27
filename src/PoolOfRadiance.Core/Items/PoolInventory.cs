@@ -23,7 +23,6 @@ public static class PoolInventory
 
     private const byte HoldingNameId = 0xBA;
     private const int HeldWeight = 5000;
-    private const int BaseAllowance = 1500;
 
     public static EquippedSlots Slots(PoolCharacter character, BaseItemTable table)
     {
@@ -51,8 +50,8 @@ public static class PoolInventory
     public static int Capacity(PoolCharacter character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return CarryingRules.WeightAllowance(StrengthRules.Translated(
-            character.Score(Ability.Strength), character.ExceptionalStrength)) + BaseAllowance;
+        return CarryingRules.Capacity(StrengthRules.Translated(
+            character.Score(Ability.Strength), character.ExceptionalStrength));
     }
 
     /// <summary>OVL19.PAS:1149-1170, WouldOverloadInventory: a sixteenth item past fifteen, or too much weight.</summary>
@@ -121,16 +120,7 @@ public static class PoolInventory
     public static bool Halve(PoolCharacter character, Item item)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var half = ItemStackRules.TakeHalf(item);
-        if (half == 0)
-        {
-            return false;
-        }
-        var copy = item.Clone();
-        copy.Quantity = half;
-        copy.Equipped = false;
-        character.Items.Insert(character.Items.IndexOf(item) + 1, copy);
-        return true;
+        return ItemStackRules.Halve(character.Items, item);
     }
 
     /// <summary>OVL19.PAS:687-736, JoinItem.</summary>

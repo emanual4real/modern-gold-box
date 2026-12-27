@@ -353,11 +353,11 @@ public sealed class PoolOfRadianceFrontEnd
             return refusal switch
             {
                 PoolReadyRefusal.None => [],
-                PoolReadyRefusal.Cursed => ["It's Cursed"],
-                PoolReadyRefusal.WrongClass => ["Wrong Class"],
-                PoolReadyRefusal.HandsFull => ["Your hands are full!"],
-                _ => ["already using " +
-                    PoolItemNames.Build(occupant!, readiedColumn: false, detectMagic: false)],
+                PoolReadyRefusal.Cursed => [ReadyRules.CursedText],
+                PoolReadyRefusal.WrongClass => [ReadyRules.WrongClassText],
+                PoolReadyRefusal.HandsFull => [ReadyRules.HandsFullText],
+                _ => [ReadyRules.AlreadyUsing(
+                    PoolItemNames.Build(occupant!, readiedColumn: false, detectMagic: false))],
             };
         }
 

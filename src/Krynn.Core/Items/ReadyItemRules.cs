@@ -79,9 +79,9 @@ public static class ReadyItemRules
     /// <summary>The bottom line a refusal prints; <paramref name="occupant"/> names the item in an occupied slot.</summary>
     public static string Message(ReadyRefusal refusal, string occupant = "") => refusal switch
     {
-        ReadyRefusal.WrongClass => "Wrong Class",
-        ReadyRefusal.SlotOccupied => "already using " + occupant,
-        ReadyRefusal.HandsFull => "Your hands are full!",
+        ReadyRefusal.WrongClass => ReadyRules.WrongClassText,
+        ReadyRefusal.SlotOccupied => ReadyRules.AlreadyUsing(occupant),
+        ReadyRefusal.HandsFull => ReadyRules.HandsFullText,
         ReadyRefusal.WrongMagicalOrder => "Wrong Magical Order",
         ReadyRefusal.KenderOnly => "Usable Only By Kender",
         ReadyRefusal.ThiefLevelTooLow => "Thief Level Too Low",

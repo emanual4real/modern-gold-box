@@ -150,7 +150,7 @@ public sealed class CreatureEquipment : IEquipmentServices<Item>
         {
             if (item.Cursed)
             {
-                host.PrintBottomLine("It's Cursed");
+                host.PrintBottomLine(ReadyRules.CursedText);
                 return;
             }
 

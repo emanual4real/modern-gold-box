@@ -38,14 +38,11 @@ public static class ItemRules
     public static bool HalveItem(DeathKnightsCharacter character, Item item)
     {
         var items = character.Items.ToList();
-        var index = items.FindIndex(other => ReferenceEquals(other, item));
-        var half = index < 0 ? (byte)0 : ItemStackRules.TakeHalf(item);
-        if (half == 0)
+        if (!ItemStackRules.Halve(items, item))
         {
             return false;
         }
 
-        items.Insert(index + 1, item.With(_w => { _w.Quantity = half; _w.Equipped = false; }));
         character.Items = items;
         return true;
     }
@@ -77,7 +74,7 @@ public static class ItemRules
             character.ItemCount,
             mayStack && ItemStackRules.JoinsCarriedStack(character.Items, item),
             character.Encumbrance,
-            CharacterMovement.WeightAllowance(character) + 1500,
+            CharacterMovement.Capacity(character),
             item);
     }
 }

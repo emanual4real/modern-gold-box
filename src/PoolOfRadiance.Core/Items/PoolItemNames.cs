@@ -1,4 +1,3 @@
-using System.Text;
 using ModernGoldBox.Core.Items;
 
 namespace PoolOfRadiance.Core.Items;
@@ -9,9 +8,8 @@ public static class PoolItemNames
     public const string ReadiedText = " Yes  ";
     public const string UnreadiedText = " No   ";
 
-    private const int ThirdNameBit = 4;
-    private const byte PluralOnThirdPartType = 0x56;
-    private const byte SilverNameId = 0xB1;
+    // RES12.PAS:135-151: the third-part type $56, silver $B1 and the ammunition types.
+    private static readonly ItemNamePlurals Plurals = new(0x56, 0xB1, [PoolInventory.Arrows, PoolInventory.Quarrels]);
 
     /// <summary>POOLVARS.PAS:2768, ItemNameParts (DS:10A7): the words an item's three name ids pick; 0 is no word.</summary>
     private static readonly string[] Parts =
@@ -53,51 +51,9 @@ public static class PoolItemNames
     public static string Build(Item item, bool readiedColumn, bool detectMagic)
     {
         ArgumentNullException.ThrowIfNull(item);
-        var name = new StringBuilder();
-        if (readiedColumn)
-        {
-            name.Append(item.Equipped ? ReadiedText : UnreadiedText);
-        }
-        if (detectMagic && (item.Plus > 0 || item.SaveBonus > 0 || item.Cursed))
-        {
-            name.Append("* ");
-        }
-        if (item.Quantity > 0)
-        {
-            name.Append(item.Quantity).Append(' ');
-        }
-        var mask = 0;
-        for (var part = 1; part <= 3; part++)
-        {
-            if (item.NameIds[part - 1] != 0 && ((item.UnidentifiedMask >> (3 - part)) & 1) == 0)
-            {
-                mask |= 1 << (part - 1);
-            }
-        }
-        var ammunition = item.Type is PoolInventory.Arrows or PoolInventory.Quarrels;
-        var plural = false;
-        for (var part = 3; part >= 1; part--)
-        {
-            if ((mask & (1 << (part - 1))) == 0)
-            {
-                continue;
-            }
-            name.Append(Parts[item.NameIds[part - 1]]);
-            if (item.Quantity >= 2 && !plural &&
-                ((1 << (part - 1)) == mask ||
-                 (part == 1 && mask > ThirdNameBit && item.Type != PluralOnThirdPartType) ||
-                 (part == 2 && (mask & 1) == 0) ||
-                 (part == 3 && item.Type == PluralOnThirdPartType) ||
-                 (ammunition && item.NameIds[2] != SilverNameId)))
-            {
-                name.Append("s ");
-                plural = true;
-            }
-            else
-            {
-                name.Append(' ');
-            }
-        }
-        return name.ToString();
+        return ItemNameRules.Build(
+            readiedColumn ? item.Equipped ? ReadiedText : UnreadiedText : "",
+            detectMagic && (item.Plus > 0 || item.SaveBonus > 0 || item.Cursed),
+            item.Quantity, item.NameIds, item.UnidentifiedMask, item.Type, id => Parts[id], Plurals);
     }
 }

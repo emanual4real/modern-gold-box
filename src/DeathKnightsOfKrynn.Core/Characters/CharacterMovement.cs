@@ -23,6 +23,9 @@ public static class CharacterMovement
     public static int WeightAllowance(DeathKnightsCharacter character) =>
         CarryingRules.WeightAllowance(TranslatedStrength(character));
 
+    /// <summary>The most the character may carry.</summary>
+    public static int Capacity(DeathKnightsCharacter character) => CarryingRules.Capacity(TranslatedStrength(character));
+
     /// <summary>
     /// charhlp.pas:RecalcMovement (lines 786-809): the movement of a character. It starts at the base movement, takes the
     /// slowing of readied body armor (<see cref="CarryingRules.ArmorMovement"/>) and of the load past the allowance

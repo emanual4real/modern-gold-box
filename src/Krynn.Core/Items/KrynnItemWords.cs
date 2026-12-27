@@ -7,6 +7,9 @@ namespace Krynn.Core.Items;
 /// </summary>
 public static class KrynnItemWords
 {
+    /// <summary>The plural rule of both Krynn games' item names.</summary>
+    public static ModernGoldBox.Core.Items.ItemNamePlurals Plurals { get; } = new(55, 93, [30, 5, 12]);
+
     private static readonly string[] Shared =
     [
         "Battle Axe", "Hand Axe", "Club", "Dagger", "Dart", "Hammer", "Javelin", "Mace", "Morning Star",

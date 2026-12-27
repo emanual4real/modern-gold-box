@@ -13,6 +13,12 @@ public static class ReadyRules
     /// <summary>The slots of arrows and quarrels.</summary>
     public const int ArrowSlot = 11, QuarrelSlot = 12;
 
+    /// <summary>The bottom lines every game prints.</summary>
+    public const string CursedText = "It's Cursed", WrongClassText = "Wrong Class", HandsFullText = "Your hands are full!";
+
+    /// <summary>The line for a taken slot, naming what is in it.</summary>
+    public static string AlreadyUsing(string item) => "already using " + item;
+
     public static bool HandsFull(int handsEquipped, int hands) => handsEquipped + hands > 2;
 
     /// <summary>Something is where the item would go. A ring is refused only when the second ring finger is taken.</summary>

@@ -45,7 +45,7 @@ public static class MoneyRules
 
     /// <summary>money.pas:CarryingCapacity (78): the weight allowance plus 1500.</summary>
     public static ushort CarryingCapacity(DeathKnightsCharacter character) =>
-        unchecked((ushort)(CharacterMovement.WeightAllowance(character) + 1500));
+        unchecked((ushort)CharacterMovement.Capacity(character));
 
     /// <summary>
     /// Sets the coins of a type in place.

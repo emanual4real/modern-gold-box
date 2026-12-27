@@ -106,6 +106,28 @@ public static class ItemStackRules
         return half;
     }
 
+    /// <summary>
+    /// HalveItem (DKK viewchar.pas; PoR OVL19.PAS:657-685): the half goes into the list after the stack, not readied. False,
+    /// changing nothing, when the item is not in the list or cannot be halved.
+    /// </summary>
+    public static bool Halve(IList<Item> items, Item item)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(item);
+        var index = items.IndexOf(item);
+        var half = index < 0 ? (byte)0 : TakeHalf(item);
+        if (half == 0)
+        {
+            return false;
+        }
+
+        var copy = item.Clone();
+        copy.Quantity = half;
+        copy.Equipped = false;
+        items.Insert(index + 1, copy);
+        return true;
+    }
+
     /// <summary>CannotCarryItem's stacking test: a stack already carried takes the item, so it does not count against the 15.</summary>
     public static bool JoinsCarriedStack(IEnumerable<IStackableItem> items, IStackableItem item)
     {

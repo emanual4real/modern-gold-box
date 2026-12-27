@@ -636,7 +636,7 @@ public sealed class CharacterViewSession
                 return
                 [
                     result.Failure == EquipmentToggleFailure.Cursed
-                        ? "It's Cursed"
+                        ? ReadyRules.CursedText
                         : ReadyItemRules.Message(
                             result.Failure switch
                             {

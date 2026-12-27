@@ -91,6 +91,9 @@ The developer console executors also share 33 text strings.
 - The location line (`ModernGoldBox.Presentation.LocationLine`), the saved-character roster of DKK and PoR
   (`ModernGoldBox.Formats.CharacterRoster`), size-limited file reading (`BoundedFile`) and the floor of a thief skill
   (`ModernGoldBox.Core.Characters.ThiefSkillRules`).
+- Item names (`ModernGoldBox.Core.Items.ItemNameRules`, with each game's words, columns and plural types), the common
+  readying messages and tests (`ReadyRules`), equipped slots (`EquippedSlots`), the carry limit
+  (`CarryingRules.Capacity`) and halving a stack (`ItemStackRules.Halve`).
 - What readying or unreadying an item sets off (`ModernGoldBox.Core.Items.ItemToggleRules`); the handlers stay per game.
 - Who may join the party (`ModernGoldBox.Core.Characters.PartyAdditionRules`), with the Paladin and evil refusals in both games
   (not for evil NPCs, and not when importing a party; user, 2026-12-26).
