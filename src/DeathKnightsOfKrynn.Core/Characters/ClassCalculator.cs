@@ -144,7 +144,7 @@ public static class ClassCalculator
         var classMask = stats.ClassMask;
         if (table is not null)
         {
-            var slots = EquippedSlots.Of(character, table);
+            var slots = DeathKnightsSlots.Of(character, table);
             var away = new HashSet<Item>(ReferenceEqualityComparer.Instance);
             for (var slot = 0; slot < EquippedSlots.Count; slot++)
             {

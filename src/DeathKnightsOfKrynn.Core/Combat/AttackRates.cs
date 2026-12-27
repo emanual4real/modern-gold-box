@@ -32,7 +32,7 @@ public static class AttackRates
         if (RangedWeapons.HasRangedWeapon(character, table) &&
             RangedWeapons.FindDamagingRangedWeapon(character, table, out weapon))
         {
-            var held = EquippedSlots.Of(character, table)[0]!;
+            var held = DeathKnightsSlots.Of(character, table)[0]!;
             rate = Math.Max(table[held.Type].RateOfFire, AttackRateRules.MinimumRateOfFire);
         }
         else

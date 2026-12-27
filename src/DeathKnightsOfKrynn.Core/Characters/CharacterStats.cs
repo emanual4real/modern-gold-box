@@ -53,7 +53,7 @@ public static class CharacterStats
         ArgumentNullException.ThrowIfNull(table);
         unchecked
         {
-            var slots = EquippedSlots.Of(character, table);
+            var slots = DeathKnightsSlots.Of(character, table);
             ushort encumbrance = 0;
             ushort equippedWeight = 0;
             foreach (var item in character.Items)

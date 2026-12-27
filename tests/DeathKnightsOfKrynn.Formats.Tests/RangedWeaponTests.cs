@@ -52,7 +52,7 @@ public sealed class RangedWeaponTests
     public void EachItemTakesTheSlotOfItsKind()
     {
         var weapon = It(Dagger);
-        var slots = EquippedSlots.Of(With(weapon), Table());
+        var slots = DeathKnightsSlots.Of(With(weapon), Table());
 
         Assert.Same(weapon, slots[0]);
         Assert.Null(slots[1]);
@@ -62,7 +62,7 @@ public sealed class RangedWeaponTests
     [Fact]
     public void ItemsThatAreNotEquippedAreIgnored()
     {
-        var slots = EquippedSlots.Of(With(It(Dagger, equipped: false)), Table());
+        var slots = DeathKnightsSlots.Of(With(It(Dagger, equipped: false)), Table());
 
         Assert.Null(slots[0]);
         Assert.Equal(0, slots.HandsEquipped);
@@ -75,7 +75,7 @@ public sealed class RangedWeaponTests
         var first = It(Ring);
         var second = It(Ring);
         var third = It(Ring);
-        var slots = EquippedSlots.Of(With(first, second, third), Table());
+        var slots = DeathKnightsSlots.Of(With(first, second, third), Table());
 
         Assert.Same(first, slots[9]);
         Assert.Same(second, slots[10]);
@@ -87,7 +87,7 @@ public sealed class RangedWeaponTests
     {
         var arrows = It(Arrows, quantity: 5);
         var quarrels = It(Quarrels, quantity: 6);
-        var slots = EquippedSlots.Of(With(arrows, quarrels), Table());
+        var slots = DeathKnightsSlots.Of(With(arrows, quarrels), Table());
 
         Assert.Same(arrows, slots[11]);
         Assert.Same(quarrels, slots[12]);
@@ -98,7 +98,7 @@ public sealed class RangedWeaponTests
     [Fact]
     public void TheHandsOfEverythingEquippedAreAdded()
     {
-        var slots = EquippedSlots.Of(With(It(Bow), It(Dagger)), Table());
+        var slots = DeathKnightsSlots.Of(With(It(Bow), It(Dagger)), Table());
 
         Assert.Equal(3, slots.HandsEquipped);
     }

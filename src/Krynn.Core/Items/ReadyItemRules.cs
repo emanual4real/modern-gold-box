@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Items;
+
 namespace Krynn.Core.Items;
 
 /// <summary>Why an item cannot be readied (the error numbers of viewchar.pas:ToggleReadyItem).</summary>
@@ -36,12 +38,12 @@ public static class ReadyItemRules
         // Each test that fails replaces the one before it, as in the source.
         var refusal = ReadyRefusal.None;
         var slot = (int)item.Slot;
-        if (wearer.HandsEquipped + item.Hands > 2)
+        if (ReadyRules.HandsFull(wearer.HandsEquipped, item.Hands))
         {
             refusal = ReadyRefusal.HandsFull;
         }
 
-        if ((item.Slot <= 8 && occupied(item.Slot)) || (item.Slot == 9 && occupied(10)))
+        if (ReadyRules.SlotTaken(item.Slot, occupied))
         {
             refusal = ReadyRefusal.SlotOccupied;
         }
@@ -59,7 +61,7 @@ public static class ReadyItemRules
             refusal = ReadyRefusal.KenderOnly;
         }
 
-        var ammunition = item.Type == Arrows ? 11 : item.Type == Quarrels ? 12 : 0;
+        var ammunition = ReadyRules.AmmunitionSlot(item.Type, Arrows, Quarrels);
         if (ammunition != 0 && occupied(ammunition))
         {
             refusal = ReadyRefusal.SlotOccupied;

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation.Menus;
 using Krynn.Core.Characters;
@@ -238,7 +239,7 @@ public sealed partial class CampMenu
             heading += KnightRules.Title(c.Identity.KnightOrder);
         }
         var parts = levels.Where(level => level > 0).Select(level => ((byte)level).ToString()).ToList();
-        var slots = state.BaseItems is { } table ? EquippedSlots.Of(Sheet, table) : null;
+        var slots = state.BaseItems is { } table ? DeathKnightsSlots.Of(Sheet, table) : null;
         var detect = DetectMagic();
         // The combat numbers are worked out first (charhlp.pas:RecalcStats, PrintCombatStats 229-283).
         RecalculateForSheet();

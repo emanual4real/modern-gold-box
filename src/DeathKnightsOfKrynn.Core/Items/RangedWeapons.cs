@@ -19,12 +19,12 @@ public static class RangedWeapons
 
     /// <summary>charhlp.pas:1583-1590. The readied weapon has a range above 1.</summary>
     public static bool HasRangedWeapon(DeathKnightsCharacter character, BaseItemTable table) =>
-        EquippedSlots.Of(character, table)[0] is { } weapon && table[weapon.Type].Range > 1;
+        DeathKnightsSlots.Of(character, table)[0] is { } weapon && table[weapon.Type].Range > 1;
 
     /// <summary>charhlp.pas:1602-1610. A ranged weapon that is thrown (flags $14 in full), or the hoopak.</summary>
     public static bool HasThrowableWeapon(DeathKnightsCharacter character, BaseItemTable table) =>
         HasRangedWeapon(character, table) &&
-        EquippedSlots.Of(character, table)[0] is { } weapon &&
+        DeathKnightsSlots.Of(character, table)[0] is { } weapon &&
         ((table[weapon.Type].Flags & ThrownMissile) == ThrownMissile || weapon.Type == Hoopak);
 
     /// <summary>
@@ -37,7 +37,7 @@ public static class RangedWeapons
     /// </returns>
     public static bool FindDamagingRangedWeapon(DeathKnightsCharacter character, BaseItemTable table, out Item? selected)
     {
-        var slots = EquippedSlots.Of(character, table);
+        var slots = DeathKnightsSlots.Of(character, table);
         selected = null;
         byte flags = 0;
         if (slots[0] is { } weapon)
