@@ -87,7 +87,7 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
     public byte IconBody { get; set; }
 
     /// <summary>+$C1: the icon's color pairs: body, arm, leg, hair and face, shield, weapon.</summary>
-    public byte[] IconColors { get; private set; } = [0x91, 0xA2, 0xB3, 0xC4, 0xE6, 0xF7];
+    public byte[] IconColors { get; private set; } = DefaultIconColors.Create();
 
     /// <summary>+$BB: the head of the sheet's portrait, from 1; 0 for none.</summary>
     public byte Head { get; set; }

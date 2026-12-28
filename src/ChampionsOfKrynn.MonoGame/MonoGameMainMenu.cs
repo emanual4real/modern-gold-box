@@ -33,7 +33,7 @@ public sealed class MonoGameMainMenu
     private readonly IndexedCanvas menuCanvas;
     private readonly CanvasText? menuText;
     private HorizontalMenuView? playDemoMenu;
-    private readonly ChampionsIconArt iconArt;
+    private readonly HeadAndBodyIconArt iconArt;
     private readonly ChampionsFrames screenFrames;
     private readonly CharacterViewCanvas viewCanvas;
     private readonly ScreenPointerMapper pointerMapper = new();
@@ -59,7 +59,7 @@ public sealed class MonoGameMainMenu
     {
         this.menuCanvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
         this.menuText = menuText;
-        iconArt = new ChampionsIconArt(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader);
+        iconArt = ChampionsIconArt.Create(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader);
         screenFrames = new ChampionsFrames(borderSymbols);
         viewCanvas = new CharacterViewCanvas(
             this.menuCanvas,

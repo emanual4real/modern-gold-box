@@ -156,7 +156,7 @@ the party menu as the source does.
 - [ ] `ResetGameState` (`gameinit.pas`): the port makes a new party, camp and
       training mask; its graphics, sound and map resets are not reproduced.
 - [ ] Mapping rows still "Not started": `LoadCharlist` (the party menu lists
-      characters), `LoadCharIconAnim` and `MergeIcon` (`ChampionsIconArt`),
+      characters),
       `LoadCreatureData` (`DaxEclCreatureCatalog`), `CStrToStr` and
       `CheckSaveDir`.
 - [ ] Optional: name the remaining Zone 0, 1 and 2 words.

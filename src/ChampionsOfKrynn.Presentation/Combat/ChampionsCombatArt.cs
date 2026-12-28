@@ -1,5 +1,5 @@
 using ChampionsOfKrynn.Core.Combat;
-using ChampionsOfKrynn.Formats.Presentation;
+using ChampionsOfKrynn.Presentation.Characters;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
@@ -70,18 +70,16 @@ public sealed class ChampionsCombatArt(ChampionsCombatPictures pictures) : IComb
             IconImage? image;
             if (creature.IsPartyMember && !fromCreature && appearance.IconSize is 1 or 2)
             {
-                var body = Load(pictures.Body, CombatPartySpriteIdResolver.Resolve(appearance.IconBody, appearance.IconSize, offset));
-                var head = Load(pictures.Head, CombatPartySpriteIdResolver.Resolve(appearance.IconHead, appearance.IconSize, offset));
-                image = body is null
-                    ? null
-                    : Image(body, CombatSpriteCompositor.ComposeWithOpacity(
-                        body, head, CombatPartySpriteAppearanceResolver.ResolveColors(appearance.IconColors)));
+                var body = Load(pictures.Body, HeadAndBodyIconArt.PictureEntry(appearance.IconBody, appearance.IconSize, pose == 1));
+                var head = Load(pictures.Head, HeadAndBodyIconArt.PictureEntry(appearance.IconHead, appearance.IconSize, pose == 1));
+                image = body is null ? null : HeadAndBodyIconArt.Merge(
+                    body, head, CombatPartySpriteAppearanceResolver.ResolveColors(appearance.IconColors));
             }
             else
             {
                 var id = fromCreature ? character.Identity.CreatureId : monsterPicture;
                 var picture = Load(pictures.Monster, unchecked((byte)(id + offset)));
-                image = picture is null ? null : Image(picture, CombatSpriteCompositor.ComposeCreatureIcon(picture));
+                image = picture is null ? null : HeadAndBodyIconArt.Merge(picture, null, null);
             }
 
             if (image is null)
@@ -107,25 +105,11 @@ public sealed class ChampionsCombatArt(ChampionsCombatPictures pictures) : IComb
             _ => cell - 13,
         };
         var picture = Load(pictures.Sprite, unchecked((byte)(entry + half * 128)));
-        return picture is null ? null : Image(picture, CombatSpriteCompositor.ComposeWithOpacity(picture, null));
+        return picture is null ? null : ChampionsIconArt.Unmapped(picture);
     }
 
     // CoK's clouds and bodies are terrain tiles.
     public IconImage? LoadCombatOverlay(byte code) => null;
-
-    private static IconImage Image(DaxPicture picture, (byte[] Pixels, bool[] Opacity) composed)
-    {
-        var pixels = composed.Pixels.ToArray();
-        for (var index = 0; index < pixels.Length; index++)
-        {
-            if (!composed.Opacity[index])
-            {
-                pixels[index] = IconImage.Transparent;
-            }
-        }
-
-        return new(picture.PixelWidth, picture.Height, pixels);
-    }
 
     // A missing or damaged picture is left out; the creature is still in the fight.
     private static DaxPicture? Load(Func<byte, DaxPicture>? loader, byte id)

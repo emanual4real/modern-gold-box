@@ -1,11 +1,10 @@
+using ModernGoldBox.Core.Characters;
+
 namespace ChampionsOfKrynn.Presentation.Combat;
 
 public static class CombatPartySpriteAppearanceResolver
 {
-    private static readonly byte[] DefaultColors =
-    [
-        0x91, 0xA2, 0xB3, 0xC4, 0xE6, 0xF7,
-    ];
+    private static readonly byte[] DefaultColors = DefaultIconColors.Create();
 
     public static IReadOnlyList<byte> ResolveColors(
         IReadOnlyList<byte> sourceColors)

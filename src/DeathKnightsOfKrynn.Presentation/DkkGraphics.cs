@@ -97,7 +97,7 @@ public sealed class DkkGraphics : ICombatArt, IDungeonViewArt
         for (var pose = 0; pose < 2; pose++)
         {
             var picture = pictures.Read(archive, (byte)(id + pose * 128));
-            poses[pose] = new IconImage(picture.PixelWidth, picture.Height, HeadAndBodyIconArt.Recolor(picture.Frames[0], null));
+            poses[pose] = HeadAndBodyIconArt.Merge(picture, null, null);
         }
         return poses;
     }
@@ -107,13 +107,14 @@ public sealed class DkkGraphics : ICombatArt, IDungeonViewArt
     /// over the terrain beneath, COMSPR entry <paramref name="id"/> (a terrain's tile code), its first pose, colour 8 turned to black. Null when
     /// the archive has no such entry.
     /// </summary>
-    public IconImage? LoadCombatOverlay(byte id) => icons.Picture("COMSPR.DAX", id);
+    public IconImage? LoadCombatOverlay(byte id) => HeadAndBodyIconArt.ArchivePicture(readArchive, "COMSPR.DAX", id);
 
     /// <summary>
     /// maptiles.pas:LoadIconAnim('COMSPR', entry) (85-94) as gameinit.pas:225-226 loads the animation slot <paramref name="cell"/> (13 to 34, COMSPR
     /// entry <c>cell - 13</c>): its pose <paramref name="half"/>, 0 or 1 (entry plus 128). Null when the archive has no such entry.
     /// </summary>
-    public IconImage? LoadCombatPose(byte cell, byte half) => icons.Picture("COMSPR.DAX", (byte)(cell - 13 + half * 128));
+    public IconImage? LoadCombatPose(byte cell, byte half) =>
+        HeadAndBodyIconArt.ArchivePicture(readArchive, "COMSPR.DAX", (byte)(cell - 13 + half * 128));
 
     private DaxPicture? bigPicture;
     private int bigPictureId = -1;
@@ -232,7 +233,7 @@ public sealed class DkkGraphics : ICombatArt, IDungeonViewArt
 
     private HeadAndBodyIconArt? iconArt;
 
-    private HeadAndBodyIconArt icons => iconArt ??= new HeadAndBodyIconArt(readArchive, IconBackingEntry);
+    private HeadAndBodyIconArt icons => iconArt ??= HeadAndBodyIconArt.FromArchives(readArchive, IconBackingEntry);
 
     /// <summary>The shared icon editor's pictures: CHEAD and CBODY, over animation slot 28 (COMSPR entry 15).</summary>
     // PORT DEFECT: chargen.pas:1371-1373 draw the old and new icons over a tile of the combat map (slot 28) in the colors of the combat

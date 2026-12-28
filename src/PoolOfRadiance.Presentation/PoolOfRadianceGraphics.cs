@@ -36,7 +36,7 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
     private const byte IconBackingEntry = 25;
 
     /// <summary>The combat icon's pictures: CHEAD and CBODY.</summary>
-    public IIconEditorArt IconArt => new HeadAndBodyIconArt(readArchive, IconBackingEntry);
+    public IIconEditorArt IconArt => HeadAndBodyIconArt.FromArchives(readArchive, IconBackingEntry);
 
     public DaxPicture Picture(string archive, byte block) => pictures.Read(readArchive(archive), block);
 

@@ -156,7 +156,7 @@ public sealed class MonoGameCamp
         rosterPanel = menuText is null ? null : new PartyRosterPanel(menuText);
         iconEditor = menuText is null
             ? null
-            : new IconEditorScreen(menuText, new ChampionsIconArt(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader));
+            : new IconEditorScreen(menuText, ChampionsIconArt.Create(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader));
         menus = new(canvas, menuText);
         this.menuText = menuText;
         viewCanvas = new CharacterViewCanvas(
