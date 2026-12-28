@@ -32,6 +32,12 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
         banks[0] = symbols.Read(readArchive("8X8D1.DAX"), 0xCB);
     }
 
+    // OVL11.PAS:154 and OVL16.PAS:1680: the editor draws COMSPR block $19 behind the icon.
+    private const byte IconBackingEntry = 25;
+
+    /// <summary>The combat icon's pictures: CHEAD and CBODY.</summary>
+    public IIconEditorArt IconArt => new HeadAndBodyIconArt(readArchive, IconBackingEntry);
+
     public DaxPicture Picture(string archive, byte block) => pictures.Read(readArchive(archive), block);
 
     /// <summary>Loads a WALLDEF block into the wall slots from <paramref name="first"/> (1-3), with its symbols.</summary>

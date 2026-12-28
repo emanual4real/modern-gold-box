@@ -39,6 +39,7 @@ public sealed partial class PoolOfRadianceFrontEnd
     private CharacterViewScreen? view;
     private ItemsScreen? items;
     private TrainingScreen? training;
+    private IconEditor? icons;
     private int current = -1;
 
     public PoolOfRadianceFrontEnd(IRandom random, PoolOfRadianceGraphics graphics, CanvasText text, PoolCharacterFiles files,
@@ -103,6 +104,10 @@ public sealed partial class PoolOfRadianceFrontEnd
         {
             training.PressKey(canvas, key, extended);
         }
+        else if (icons is not null)
+        {
+            IconKey(canvas, key, extended);
+        }
         else if (camp is not null)
         {
             CampKey(canvas, key, extended);
@@ -135,6 +140,10 @@ public sealed partial class PoolOfRadianceFrontEnd
         else if (training is not null)
         {
             training.Advance(canvas, elapsedMilliseconds);
+        }
+        else if (icons is not null)
+        {
+            // The editor waits for a key.
         }
         else if (camp is not null)
         {
@@ -210,6 +219,10 @@ public sealed partial class PoolOfRadianceFrontEnd
             else if (view is { Request: not CharacterViewRequest.None })
             {
                 view.Continue(canvas);
+            }
+            else if (icons is not null)
+            {
+                return;
             }
             else if (camp is not null)
             {

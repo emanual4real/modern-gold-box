@@ -80,6 +80,15 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
     /// <summary>1 for the small combat figure, 2 for the large one.</summary>
     public byte IconSize { get; set; }
 
+    /// <summary>+$BD: the CHEAD picture of the combat icon, 0 to 13.</summary>
+    public byte IconHead { get; set; }
+
+    /// <summary>+$BE: the CBODY picture of the combat icon (the weapon), 0 to 31.</summary>
+    public byte IconBody { get; set; }
+
+    /// <summary>+$C1: the icon's color pairs: body, arm, leg, hair and face, shield, weapon.</summary>
+    public byte[] IconColors { get; private set; } = [0x91, 0xA2, 0xB3, 0xC4, 0xE6, 0xF7];
+
     /// <summary>+$BB: the head of the sheet's portrait, from 1; 0 for none.</summary>
     public byte Head { get; set; }
 

@@ -12,7 +12,6 @@ namespace PoolOfRadiance.Presentation;
 /// <summary>OVL16.PAS:363-916, CreateCharacter, on the shared <see cref="CharacterCreationScreen"/>.</summary>
 // DECIDED (user, 2026-12-27): the shared flow and DKK's words. PoR asks "Keep this character? " where this asks
 // "reroll stats? ".
-// Unimplemented: the combat icon's pictures, so the icon editor shows none.
 public sealed class PoolOfRadianceCreationHost(
     IRandom random, PoolOfRadianceGraphics graphics, CharacterSheetPanel panel, PoolCharacterFiles files,
     BaseItemTable baseItems)
@@ -41,7 +40,7 @@ public sealed class PoolOfRadianceCreationHost(
 
     public void NextBody() => PortraitRules.NextBody(Character);
 
-    public IIconEditorArt IconArt { get; } = new NoIconArt();
+    public IIconEditorArt IconArt => graphics.IconArt;
 
     public CreationList? List(int step) => step switch
     {
@@ -99,20 +98,9 @@ public sealed class PoolOfRadianceCreationHost(
 
     public void DrawIconWindow(IndexedCanvas canvas) => PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
 
-    public IconLook DefaultIcon() => new(0, 0, Character.IconSize, [0, 0, 0, 0, 0, 0]);
+    public IconLook DefaultIcon() => PoolOfRadianceFrontEnd.Look(Character);
 
-    public void SetIcon(IconLook look) => Character.IconSize = look.Size;
+    public void SetIcon(IconLook look) => PoolOfRadianceFrontEnd.Apply(Character, look);
 
     public string? Save(bool overwrite) => files.Save(Character, overwrite);
-
-    private sealed class NoIconArt : IIconEditorArt
-    {
-        public byte MaximumHead => 13;
-
-        public byte MaximumBody => 31;
-
-        public IconImage[]? LoadIcon(byte head, byte body, byte size, IReadOnlyList<byte> colors) => null;
-
-        public IconImage? LoadBacking() => null;
-    }
 }

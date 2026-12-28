@@ -145,7 +145,7 @@ walk around New Phlan. Nothing has been compared with the original on screen yet
 
 - No casting, shops, fights or scripted events.
 - In camp, the Magic menu cannot yet cast, so Display never has an effect to
-  list, and the icon editor does nothing. Memorized spells can't be used yet. There is no camp picture, and nothing
+  list. Memorized spells can't be used yet. There is no camp picture, and nothing
   interrupts a rest.
 - The difficulty chosen in camp changes nothing yet, because there are no fights.
 - A viewed character has no items or spells to show.
@@ -154,7 +154,6 @@ walk around New Phlan. Nothing has been compared with the original on screen yet
   so again until enough time has passed by walking or resting.
 - Items cannot be used, and the magic effects of readied items do nothing yet. No
   shop or treasure hands out items yet.
-- The combat icon editor shows no pictures.
 - Locked doors cannot be bashed, picked or knocked open.
 - You cannot leave New Phlan.
 - There is no sound, no mouse, and no code wheel check.

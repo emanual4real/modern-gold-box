@@ -160,7 +160,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     private Mode mode;
     private CampScreens? campScreens;
     private CampScreens Screens => campScreens ??= new CampScreens(text, menu, panel, new AlterState(state), new ScreensHost(this));
-    private readonly IconEditor icons = new(text, menu, new DkkIconArt(graphics));
+    private readonly IconEditor icons = new(text, menu, graphics.IconArt);
 
     // camp.pas:903-906: CharGen.CustomizeIcon, then the interface is drawn again.
     private void StartIcon(IndexedCanvas canvas)

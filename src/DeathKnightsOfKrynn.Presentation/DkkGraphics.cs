@@ -12,6 +12,8 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// </summary>
 public sealed class DkkGraphics : ICombatArt, IDungeonViewArt
 {
+    private const byte IconBackingEntry = 15;
+
     public const int SymbolSize = 8;
     public const int BorderSetFirst = 256;
     public const int PictureSize = 88;
@@ -95,7 +97,7 @@ public sealed class DkkGraphics : ICombatArt, IDungeonViewArt
         for (var pose = 0; pose < 2; pose++)
         {
             var picture = pictures.Read(archive, (byte)(id + pose * 128));
-            poses[pose] = new IconImage(picture.PixelWidth, picture.Height, Recolor(picture.Frames[0], null));
+            poses[pose] = new IconImage(picture.PixelWidth, picture.Height, HeadAndBodyIconArt.Recolor(picture.Frames[0], null));
         }
         return poses;
     }
@@ -105,32 +107,13 @@ public sealed class DkkGraphics : ICombatArt, IDungeonViewArt
     /// over the terrain beneath, COMSPR entry <paramref name="id"/> (a terrain's tile code), its first pose, colour 8 turned to black. Null when
     /// the archive has no such entry.
     /// </summary>
-    public IconImage? LoadCombatOverlay(byte id)
-    {
-        var archive = readArchive("COMSPR.DAX");
-        if (new DaxArchiveCodec().TryGetEntry(new DaxArchiveCodec().Read(archive), id) is null)
-        {
-            return null;
-        }
-        var picture = pictures.Read(archive, id);
-        return new IconImage(picture.PixelWidth, picture.Height, Recolor(picture.Frames[0], null));
-    }
+    public IconImage? LoadCombatOverlay(byte id) => icons.Picture("COMSPR.DAX", id);
 
     /// <summary>
     /// maptiles.pas:LoadIconAnim('COMSPR', entry) (85-94) as gameinit.pas:225-226 loads the animation slot <paramref name="cell"/> (13 to 34, COMSPR
     /// entry <c>cell - 13</c>): its pose <paramref name="half"/>, 0 or 1 (entry plus 128). Null when the archive has no such entry.
     /// </summary>
-    public IconImage? LoadCombatPose(byte cell, byte half)
-    {
-        var archive = readArchive("COMSPR.DAX");
-        var entry = (byte)(cell - 13 + half * 128);
-        if (new DaxArchiveCodec().TryGetEntry(new DaxArchiveCodec().Read(archive), entry) is null)
-        {
-            return null;
-        }
-        var picture = pictures.Read(archive, entry);
-        return new IconImage(picture.PixelWidth, picture.Height, Recolor(picture.Frames[0], null));
-    }
+    public IconImage? LoadCombatPose(byte cell, byte half) => icons.Picture("COMSPR.DAX", (byte)(cell - 13 + half * 128));
 
     private DaxPicture? bigPicture;
     private int bigPictureId = -1;
@@ -247,60 +230,16 @@ public sealed class DkkGraphics : ICombatArt, IDungeonViewArt
         loaded.Add(new WallSetLoad(slot, block));
     }
 
-    /// <summary>The palette entry each of the six icon colors repaints (gdconsts.pas:iconColorSlots, 2061); +8 is its bright pair.</summary>
-    private static readonly byte[] IconColorSlots = [1, 2, 3, 4, 6, 7];
+    private HeadAndBodyIconArt? iconArt;
 
-    /// <summary>
-    /// saveload.pas:LoadCharIconAnim (241-281) and maptiles.pas:LoadIconAnim (74-79): the head and body pictures of a character's combat icon
-    /// (CHEAD and CBODY, entry head or body, +64 for the large size; the second frame is entry +128), merged with an OR as
-    /// saveload.pas:MergeIcon does, color 8 turned to black (gdconsts.pas:iconRemapTo), and, with <paramref name="colors"/>, each of the six
-    /// icon colors repainted (low nibble for its color, high nibble for the color + 8). A transparent pixel is <see cref="IconImage.Transparent"/>.
-    /// </summary>
-    // PORT DEFECT: the source draws a CGA icon without the color 8 remap (saveload.pas:254-258); there is no CGA mode here.
-    public IconImage[] LoadCharIcon(byte head, byte body, byte size, IReadOnlyList<byte>? colors)
-    {
-        var offset = size == 2 ? 64 : 0;
-        var headArchive = readArchive("CHEAD.DAX");
-        var bodyArchive = readArchive("CBODY.DAX");
-        var frames = new IconImage[2];
-        for (var frame = 0; frame < 2; frame++)
-        {
-            var headPicture = pictures.Read(headArchive, (byte)(head + offset + frame * 128));
-            var bodyPicture = pictures.Read(bodyArchive, (byte)(body + offset + frame * 128));
-            var width = bodyPicture.PixelWidth;
-            var height = bodyPicture.Height;
-            var pixels = bodyPicture.Frames[0].ToArray();
-            var overlay = headPicture.Frames[0];
-            for (var index = 0; index < pixels.Length && index < overlay.Length; index++)
-            {
-                pixels[index] |= overlay[index];
-            }
-            frames[frame] = new IconImage(width, height, Recolor(pixels, colors));
-        }
-        return frames;
-    }
+    private HeadAndBodyIconArt icons => iconArt ??= new HeadAndBodyIconArt(readArchive, IconBackingEntry);
 
-    private static byte[] Recolor(byte[] pixels, IReadOnlyList<byte>? colors)
-    {
-        var table = new byte[16];
-        for (var index = 0; index < 16; index++)
-        {
-            table[index] = (byte)(index == 8 ? 0 : index);
-        }
-        if (colors is not null)
-        {
-            // saveload.pas:263-272 runs after the 8 to 0 remap, on the colors it left.
-            for (var slot = 0; slot < 6 && slot < colors.Count; slot++)
-            {
-                table[IconColorSlots[slot]] = (byte)(colors[slot] & 0x0F);
-                table[IconColorSlots[slot] + 8] = (byte)((colors[slot] & 0xF0) >> 4);
-            }
-        }
-        var result = new byte[pixels.Length];
-        for (var index = 0; index < pixels.Length; index++)
-        {
-            result[index] = pixels[index] == 0 ? IconImage.Transparent : table[pixels[index] & 0x0F];
-        }
-        return result;
-    }
+    /// <summary>The shared icon editor's pictures: CHEAD and CBODY, over animation slot 28 (COMSPR entry 15).</summary>
+    // PORT DEFECT: chargen.pas:1371-1373 draw the old and new icons over a tile of the combat map (slot 28) in the colors of the combat
+    // palette; this draws slot 28 (COMSPR entry 15, gameinit.pas:225-226) but in the port's own palette, not the combat palette's.
+    public IIconEditorArt IconArt => icons;
+
+    /// <summary>A character's combat icon, its two poses (<see cref="HeadAndBodyIconArt.Compose"/>).</summary>
+    public IconImage[] LoadCharIcon(byte head, byte body, byte size, IReadOnlyList<byte>? colors) =>
+        icons.Compose(head, body, size, colors);
 }

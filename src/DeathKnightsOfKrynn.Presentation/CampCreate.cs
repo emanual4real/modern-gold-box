@@ -28,7 +28,7 @@ public sealed partial class CampMenu
 
         public string Name => made.Identity.Name;
 
-        public IIconEditorArt IconArt => new DkkIconArt(graphics);
+        public IIconEditorArt IconArt => graphics.IconArt;
 
         public CreationList? List(int step) => KrynnCreationLists.At(step, Choices);
 

@@ -379,7 +379,7 @@ ovl15,ovl15:1601,MoveMemberDown,Partial,PartyOrder.MoveDown,,origin source/poolr
 ovl15,ovl15:1780,PartyOrderMenu,Partial,CampAlterMenu,,origin source/poolrad-decomp/src/OVL15.PAS:703,PoR behaviour not compared.
 ovl15,ovl15:18E5,DropPartyMember,Partial,CampAlterMenu; CampScreens,,origin source/poolrad-decomp/src/OVL15.PAS:745,PoR behaviour not compared.
 ovl15,ovl15:1A97,CampSpeedMenu,Partial,CampAlterMenu,,origin source/poolrad-decomp/src/OVL15.PAS:778,PoR behaviour not compared.
-ovl15,ovl15:1C59,AlterMenu,Partial,CampAlterMenu; CampScreens; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL15.PAS:809,Icon missing; Level added and Pics dropped by decision.
+ovl15,ovl15:1C59,AlterMenu,Partial,CampAlterMenu; CampScreens; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL15.PAS:809,"Level added and Pics dropped by decision."
 ovl15,ovl15:1E6F,MakeCamp,Partial,PoolOfRadianceFrontEnd; CampScreens,,origin source/poolrad-decomp/src/OVL15.PAS:860,No camp picture; Magic and Fix do nothing yet.
 ovl15,ovl15:1FD9,ovl15_init,Not applicable,,,origin source/poolrad-decomp/src/OVL15.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl16,ovl16:0000,FreeCharacter,Not applicable,,,origin source/poolrad-decomp/src/OVL16.PAS:114,Managed memory.
@@ -392,9 +392,9 @@ ovl16,ovl16:29AE,TrainCharacter,Partial,PoolTraining; TrainingScreen; LevelTrain
 ovl16,ovl16:306D,AddSavedCharacters,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1393,No NPCs or combat icons yet.
 ovl16,ovl16:3291,RemoveSelectedCharacter,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1469,Shared screen; icons not ported.
 ovl16,ovl16:33E7,ChooseHeadAndBody,Implemented,CharacterCreationScreen; PortraitRules,PortraitRulesTests; CharacterCreationScreenTests; CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:1510,Shared creation screen.
-ovl16,ovl16:34DF,DrawIconCell,Partial,IconEditor,,origin source/poolrad-decomp/src/OVL16.PAS:1675,PoR behaviour not compared.
-ovl16,ovl16:35BE,CopyPictureSlot,Partial,IconEditor,,origin source/poolrad-decomp/src/OVL16.PAS:1710,PoR behaviour not compared.
-ovl16,ovl16:382D,EditCharacterIcon,Partial,IconEditor; IconEditorScreen,,origin source/poolrad-decomp/src/OVL16.PAS:1580,PoR behaviour not compared.
+ovl16,ovl16:34DF,DrawIconCell,Implemented,IconEditor; HeadAndBodyIconArt,HeadAndBodyIconArtTests; IconEditorTests,origin source/poolrad-decomp/src/OVL16.PAS:1675,Shared editor.
+ovl16,ovl16:35BE,CopyPictureSlot,Implemented,HeadAndBodyIconArt,HeadAndBodyIconArtTests,origin source/poolrad-decomp/src/OVL16.PAS:1710,Recolouring into a work copy.
+ovl16,ovl16:382D,EditCharacterIcon,Implemented,IconEditor; HeadAndBodyIconArt; PoolOfRadianceFrontEnd,IconEditorTests; CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:1580,Shared editor with DKK words.
 ovl16,ovl16:3F31,ConstitutionHitPointAdjustment,Implemented,HitPoints.ConstitutionAdjustment,CharacterCreationTests,origin source/poolrad-decomp/src/OVL16.PAS:1985,
 ovl16,ovl16:3FB3,MinHitPoints,Partial,CharGenRules.HpMinimum; CharacterHitPointRules,,origin source/poolrad-decomp/src/OVL16.PAS:2014,PoR behaviour not compared.
 ovl16,ovl16:408C,MaxHitPoints,Partial,HitPointCapRules.Cap; ClassCalculator.HitPointCap; CharacterHitPointRules,,origin source/poolrad-decomp/src/OVL16.PAS:2057,PoR behaviour not compared. The Krynn maximum is shared.
@@ -404,8 +404,8 @@ ovl16,ovl16:4454,ovl16_init,Not applicable,,,origin source/poolrad-decomp/src/OV
 ovl17,ovl17:0010,ReadSavedCharacterList,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:72,Lists the files; no charlist.txt.
 ovl17,ovl17:01B8,RewriteSavedCharacterList,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:114,Lists the files; no charlist.txt.
 ovl17,ovl17:02AE,CreateSaveDir,Not applicable,,,origin source/poolrad-decomp/src/OVL17.PAS:142,Directory.CreateDirectory in the host.
-ovl17,ovl17:032F,MergePictureData,Partial,SaveRules.MergeIcon; CombatSpriteCompositor.Compose,,origin source/poolrad-decomp/src/OVL17.PAS:159,Paired by effect; confirm. ORs and masks the head picture into the body.
-ovl17,ovl17:0482,BuildCharacterIcon,Partial,DkkIconArt; CombatSpriteCompositor,,origin source/poolrad-decomp/src/OVL17.PAS:194,PoR CHEAD/CBODY art needs its own loader.
+ovl17,ovl17:032F,MergePictureData,Implemented,HeadAndBodyIconArt,HeadAndBodyIconArtTests,origin source/poolrad-decomp/src/OVL17.PAS:159,
+ovl17,ovl17:0482,BuildCharacterIcon,Implemented,HeadAndBodyIconArt,HeadAndBodyIconArtTests,origin source/poolrad-decomp/src/OVL17.PAS:194,
 ovl17,ovl17:069E,SaveCharacter,Partial,PoolCharacterFiles.Save,,origin source/poolrad-decomp/src/OVL17.PAS:236,Items not ported; own format.
 ovl17,ovl17:0AEC,LoadCharacterFile,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:327,Items not ported; own format.
 ovl17,ovl17:0EC4,LoadMonster,Partial,MonsterLibrary.Load; DaxEclCreatureCatalog,,origin source/poolrad-decomp/src/OVL17.PAS:398,PoR monster record format differs.

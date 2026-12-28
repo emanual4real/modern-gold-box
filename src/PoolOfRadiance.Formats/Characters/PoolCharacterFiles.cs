@@ -55,7 +55,7 @@ public sealed class PoolCharacterFiles(string directory)
             [.. Enumerable.Range(1, PoolCharacter.SpellCount).Where(spell => c.KnownSpells[spell])],
             [.. c.Effects.Select(e => new EffectRecord(e.Id, e.Duration, e.Strength, e.OnRemove))], c.LayOnHandsWait,
             [.. c.Items], c.Experience,
-            [.. c.MemorizedSpells.Select(held => held.Spell | (held.Pending ? PendingSpell : 0))], c.RestHours, c.Head, c.Body);
+            [.. c.MemorizedSpells.Select(held => held.Spell | (held.Pending ? PendingSpell : 0))], c.RestHours, c.Head, c.Body, c.IconHead, c.IconBody, Numbers(c.IconColors));
 
     public static PoolCharacter Decode(byte[] data)
     {
@@ -71,7 +71,7 @@ public sealed class PoolCharacterFiles(string directory)
     {
         if (r is null || r.Name is null || !Enum.IsDefined(r.Race) ||
             r.Race == Race.Monster || !Enum.IsDefined(r.Sex) ||
-            r.Head > PortraitRules.HeadCount || r.Body > PortraitRules.BodyCount ||
+            r.Head > PortraitRules.HeadCount || r.Body > PortraitRules.BodyCount || r.IconHead > 13 || r.IconBody > 31 ||
             !Enum.IsDefined(r.Classes) || !Enum.IsDefined(r.Alignment) || r.Effects is null || r.KnownSpells is null ||
             r.KnownSpells.Any(spell => spell is < 1 or > PoolCharacter.SpellCount))
         {
@@ -85,7 +85,7 @@ public sealed class PoolCharacterFiles(string directory)
             CurrentHitPoints = r.CurrentHitPoints, RolledHitPoints = r.RolledHitPoints, ToHit = r.ToHit,
             BaseArmorClass = r.BaseArmorClass, Attacks = r.Attacks, BaseDamageSides = r.BaseDamageSides,
             Movement = r.Movement, CombatSize = r.CombatSize, ItemBits = r.ItemBits, IconSize = r.IconSize, LayOnHandsWait = r.LayOnHandsWait, Experience = r.Experience,
-            RestHours = r.RestHours, Head = r.Head, Body = r.Body
+            RestHours = r.RestHours, Head = r.Head, Body = r.Body, IconHead = r.IconHead, IconBody = r.IconBody
         };
         // The tables are indexed by these, so each has a limit.
         Fill(c.Abilities, r.Abilities, 19);
@@ -94,6 +94,10 @@ public sealed class PoolCharacterFiles(string directory)
             index != (int)CharacterClass.Thief && c.ClassLevels[index] >= ThiefLevels))
         {
             throw new InvalidDataException("The character file has a class level that is too high.");
+        }
+        if (r.IconColors is not null)
+        {
+            Fill(c.IconColors, r.IconColors, byte.MaxValue);
         }
         Fill(c.SavingThrows, r.SavingThrows, byte.MaxValue);
         Fill(c.ThiefSkills, r.ThiefSkills, byte.MaxValue);
@@ -165,5 +169,5 @@ public sealed class PoolCharacterFiles(string directory)
         byte BaseDamageSides, byte Movement, byte CombatSize, byte ItemBits, byte IconSize, int[] SavingThrows,
         int[] ThiefSkills, int[] ClericSlots, int[] MagicUserSlots, int[] KnownSpells, EffectRecord[] Effects,
         ushort LayOnHandsWait, Item[]? Items, int Experience = 0, int[]? Memorized = null, byte RestHours = 0,
-        byte Head = 0, byte Body = 0);
+        byte Head = 0, byte Body = 0, byte IconHead = 0, byte IconBody = 0, int[]? IconColors = null);
 }

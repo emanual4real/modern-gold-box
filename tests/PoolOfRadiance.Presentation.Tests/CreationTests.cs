@@ -283,6 +283,10 @@ public sealed class CreationTests
         Type("ALCE");
         Assert.Equal(5, front.Difficulty);
 
+        // Alter, Icon: Parts, Head, Next, Keep, leave both menus and keep the icon; then Exit Alter.
+        Type("AIPHNKEEYE");
+        Assert.Equal((1, 0), (member.IconHead, member.IconBody));
+
         // Save to slot B, do not quit, and leave camp.
         Type("SBNE");
 
@@ -290,6 +294,7 @@ public sealed class CreationTests
         Assert.False(front.Exited);
         var save = saves.Load('B');
         Assert.Equal((5, 1, 2), (save.Difficulty, save.GameSpeed, (int)save.Party[0].CurrentHitPoints));
+        Assert.Equal((1, "91A2B3C4E6F7"), (save.Party[0].IconHead, Convert.ToHexString(save.Party[0].IconColors)));
     }
 
     private static PoolGameSaves Saves() => new(Directory.CreateTempSubdirectory("por-test-").FullName);

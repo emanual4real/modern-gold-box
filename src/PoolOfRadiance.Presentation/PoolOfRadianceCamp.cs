@@ -22,7 +22,7 @@ public interface IPoolCampView
 /// </summary>
 // DECIDED (user, 2026-12-27): the Krynn games' camp menu. OVL15.PAS:857-900 has no Fix, its Alter menu has Pics
 // (lines 809-855, the monster pictures and portraits switches) and no difficulty Level.
-// Unimplemented: the camp picture, the Magic menu's Cast, and Alter's Icon.
+// Unimplemented: the camp picture, and the Magic menu's Cast.
 public sealed partial class PoolOfRadianceFrontEnd
 {
     private const string NotPorted = "Not ported yet.";
@@ -85,7 +85,7 @@ public sealed partial class PoolOfRadianceFrontEnd
                 view.Open(canvas);
                 break;
             case CampScreenResult.Icon:
-                camp!.OpenAlter(canvas);
+                StartIcon(canvas);
                 break;
             case CampScreenResult.Exit or CampScreenResult.Interrupted:
                 // OVL15.PAS:MakeCamp, leaving: the message and prompt lines are cleared by the area screen.
@@ -97,6 +97,41 @@ public sealed partial class PoolOfRadianceFrontEnd
                 Exited = true;
                 break;
         }
+    }
+
+    internal static IconLook Look(PoolCharacter character) =>
+        new(character.IconHead, character.IconBody, character.IconSize, [.. character.IconColors]);
+
+    internal static void Apply(PoolCharacter character, IconLook look)
+    {
+        character.IconHead = look.Head;
+        character.IconBody = look.Body;
+        character.IconSize = look.Size;
+        for (var index = 0; index < character.IconColors.Length; index++)
+        {
+            character.IconColors[index] = look.Colors[index];
+        }
+    }
+
+    // OVL15.PAS:855, AlterMenu's Icon: the editor on the current member, then the camp and its Alter menu again.
+    private void StartIcon(IndexedCanvas canvas)
+    {
+        icons = new IconEditor(text, new HorizontalMenuView(text, new HorizontalMenu()), graphics.IconArt);
+        PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
+        CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+        icons.Begin(canvas, Look(party[current]));
+    }
+
+    private void IconKey(IndexedCanvas canvas, char key, bool extended)
+    {
+        if (icons!.PressKey(canvas, key, extended) is not { } look)
+        {
+            return;
+        }
+        icons = null;
+        Apply(party[current], look);
+        campView!.DrawCamp(canvas, current);
+        camp!.OpenAlter(canvas);
     }
 
     private string? SaveGame(char slot)

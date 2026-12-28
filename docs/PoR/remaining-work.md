@@ -114,7 +114,8 @@ machine in phase 3.
 - [x] Head and body portraits (`ChooseHeadAndBody`), an optional step of the shared screen
       (`IPortraitChooser`), on the sheet through `CharacterSheetLayout.PortraitRight`.
 - [ ] Portraits outside tile set 3: the original hides them there (OVL19.PAS:172); the port has no other area yet.
-- [ ] Combat icon art (`CHEAD`, `CBODY`) for the icon editor.
+- [x] Combat icon art (`CHEAD`, `CBODY`) for the icon editor, at creation and in camp's Alter, through
+      `HeadAndBodyIconArt`, which DKK uses too.
 - [x] Sheet: weapon, armor, encumbrance and the values items change (`RecalcCombatValues`).
 - [ ] Sheet: the NPC tag, statuses, and Haste and Slow on the movement shown.
 - [x] Party menu after the titles (`PoolOfRadianceFrontEnd`): create, drop, view, add,
@@ -151,7 +152,7 @@ machine in phase 3.
 - [ ] Camp: the Magic menu's Cast (spell effects, phase 5).
 - [x] Camp: Fix (user, 2026-12-27), on the shared `CampFixRules` (`PoolFixMember`). Not yet seen in a window.
 - [ ] Fix's cures of states (death, petrifying, poison, blindness, curses), which characters cannot be in yet.
-- [ ] Camp: Alter's Icon, the camp picture, and the random interruption of rest (scripts, phase 3).
+- [ ] Camp: the camp picture, and the random interruption of rest (scripts, phase 3).
 - [ ] Difficulty's effect on fights (phase 4).
 - [x] Saved games in the port's own format (`PoolGameSaves`), slots A to J from the party menu, on the shared
       `SaveSlots`. A save holds the party, its place and the clock.
