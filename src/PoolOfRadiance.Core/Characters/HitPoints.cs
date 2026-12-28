@@ -33,13 +33,21 @@ public static class HitPoints
     }
 
     /// <summary>OVL16.PAS, MinHitPoints: the levels and the adjustment, shared over the classes, at least 1.</summary>
-    public static int Minimum(PoolCharacter character) => Shared(character, _ => 1);
+    public static int Minimum(PoolCharacter character)
+    {
+        var (dice, classes) = Total(character, _ => 1);
+        return HitPointMinimumRules.Minimum(dice, classes, ConstitutionAdjustment(character));
+    }
 
     /// <summary>OVL16.PAS, MaxHitPoints: the whole dice and the adjustment, shared over the classes, at least 1.</summary>
-    public static int Maximum(PoolCharacter character) => Shared(character, index => ClassTables.HitDieSides[index]);
+    public static int Maximum(PoolCharacter character)
+    {
+        var (points, classes) = Total(character, index => ClassTables.HitDieSides[index]);
+        return classes == 0 ? 1 : Math.Clamp((points + ConstitutionAdjustment(character)) / classes, 1, byte.MaxValue);
+    }
 
     // A ranger and a monk count one die more.
-    private static int Shared(PoolCharacter character, Func<int, int> perDie)
+    private static (int Total, int Classes) Total(PoolCharacter character, Func<int, int> perDie)
     {
         ArgumentNullException.ThrowIfNull(character);
         var total = 0;
@@ -54,7 +62,7 @@ public static class HitPoints
                 classes++;
             }
         }
-        return classes == 0 ? 1 : Math.Clamp((total + ConstitutionAdjustment(character)) / classes, 1, byte.MaxValue);
+        return (total, classes);
     }
 
     // DECIDED (user, 2026-12-27): every fighting class gets the higher bonus, as in the Krynn games. OVL16.PAS:1996-2001

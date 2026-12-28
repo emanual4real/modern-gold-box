@@ -31,6 +31,26 @@ public static class MenuKeys
     /// <summary>What one key is, or null when the menus do not read it.</summary>
     public static (char Character, bool Extended)? Of(Keys key) => Of(candidate => candidate == key);
 
+    /// <summary>
+    /// The key a typed line reads from the keys that went down: Backspace, Delete, Enter, Escape or an arrow or page key. The
+    /// characters come from the window's text input, its control characters left out.
+    /// </summary>
+    public static (char Character, bool Extended)? OfTypedLine(Func<Keys, bool> pressed)
+    {
+        ArgumentNullException.ThrowIfNull(pressed);
+        if (pressed(Keys.Back))
+        {
+            return ('\b', false);
+        }
+        if (pressed(Keys.Delete))
+        {
+            return ((char)83, true);
+        }
+        return Of(pressed) is var (character, extended) && (extended || character is '\r' or (char)27)
+            ? (character, extended)
+            : null;
+    }
+
     private static (Keys, char, bool)[] Build()
     {
         var table = new List<(Keys, char, bool)>

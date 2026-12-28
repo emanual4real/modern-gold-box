@@ -378,15 +378,7 @@ public sealed class MonoGameMainMenu
         else if (screen.TakesText)
         {
             // Letters, digits and spaces arrive as typed text (OnTextInput).
-            if (input.IsPressed(Keys.Back))
-            {
-                screen.PressKey('\b', false);
-            }
-            else if (input.IsPressed(Keys.Delete))
-            {
-                screen.PressKey((char)83, true);
-            }
-            else if (MenuKeys.Of(input.IsPressed) is var (typed, extendedKey) && (extendedKey || typed is '\r' or (char)27))
+            if (MenuKeys.OfTypedLine(input.IsPressed) is var (typed, extendedKey))
             {
                 screen.PressKey(typed, extendedKey);
             }

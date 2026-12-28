@@ -91,15 +91,7 @@ public static class CharacterHitPointRules
         }
 
         RequireClasses(classCount);
-        if (bonusTotal < 0)
-        {
-            return levelTotal > Math.Abs(bonusTotal) + classCount
-                ? checked((byte)((levelTotal + bonusTotal) / classCount))
-                : (byte)1;
-        }
-
-        return checked(
-            (byte)((levelTotal + bonusTotal) / classCount));
+        return HitPointMinimumRules.Minimum(levelTotal, classCount, bonusTotal);
     }
 
     // DECIDED (user, 2026-12-27): DKK's maximum replaces CoK chargen.pas:HpMaximum (1560-1605); see HitPointCapRules.

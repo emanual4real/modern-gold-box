@@ -58,7 +58,7 @@ public static class PoolOfRadianceApp
             // A typed line takes characters; menus take keys.
             Window.TextInput += (_, e) =>
             {
-                if (title is null && screen is null && front.TakesText)
+                if (title is null && screen is null && front.TakesText && !char.IsControl(e.Character))
                 {
                     typed.Enqueue(e.Character);
                 }
@@ -103,17 +103,9 @@ public static class PoolOfRadianceApp
                     {
                         front.PressKey(canvas, character, extended: false);
                     }
-                    // The arrows and Delete type nothing, and a name field reads them.
-                    foreach (var key in pressed)
+                    if (MenuKeys.OfTypedLine(pressed.Contains) is var (edit, extendedKey))
                     {
-                        if (key == Keys.Delete)
-                        {
-                            front.PressKey(canvas, (char)83, extended: true);
-                        }
-                        else if (MenuKeys.Of(key) is (var arrow, true))
-                        {
-                            front.PressKey(canvas, arrow, extended: true);
-                        }
+                        front.PressKey(canvas, edit, extendedKey);
                     }
                 }
                 else
