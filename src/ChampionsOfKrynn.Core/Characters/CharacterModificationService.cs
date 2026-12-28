@@ -108,31 +108,18 @@ public sealed class CharacterModificationService
         var maximum = StartingAbilityRules.Maximum(
             character,
             ability);
-        if (ability == Ability.Strength &&
-            !increase &&
-            character.Progression.ExceptionalStrength > 0)
+        var percentile = ability == Ability.Strength ? character.Progression.ExceptionalStrength : (byte)0;
+        current = checked((byte)(increase
+            ? AbilityStepRules.Raise(
+                current, maximum,
+                ability == Ability.Strength && IsMartial(character)
+                    ? StartingAbilityRules.ExceptionalStrengthMaximum(character)
+                    : 0,
+                ref percentile)
+            : AbilityStepRules.Lower(current, minimum, ref percentile)));
+        if (ability == Ability.Strength)
         {
-            character.Progression.ExceptionalStrength--;
-        }
-        else if (increase)
-        {
-            var adjusted = current + 1;
-            if (adjusted > maximum &&
-                ability == Ability.Strength &&
-                adjusted > 18 &&
-                IsMartial(character) &&
-                character.Progression.ExceptionalStrength <
-                    StartingAbilityRules.ExceptionalStrengthMaximum(
-                        character))
-            {
-                character.Progression.ExceptionalStrength++;
-            }
-
-            current = checked((byte)Math.Min(adjusted, maximum));
-        }
-        else
-        {
-            current = checked((byte)Math.Max(current - 1, minimum));
+            character.Progression.ExceptionalStrength = percentile;
         }
 
         character.Abilities[ability] =

@@ -59,29 +59,17 @@ public static class CharacterModification
             return;
         }
         var race = character.Identity.Race;
-        var value = character.Abilities[field].Current - 1;
         var exceptional = character.ExceptionalStrength;
+        var minimum = field == Strength ? CharacterCreation.StrengthRange(race, character.Identity.Gender).Minimum
+            : field == Charisma && race == Race.MountainDwarf && character.Identity.CharacterClass == CharacterClass.Paladin ? 17
+            : CharacterCreation.AbilityRange(race, field).Minimum;
+        byte percentile = field == Strength ? exceptional : (byte)0;
+        var value = AbilityStepRules.Lower(
+            character.Abilities[field].Current, Math.Max(minimum, ClassMinimum(character, field)), ref percentile);
         if (field == Strength)
         {
-            if (exceptional > 0)
-            {
-                exceptional--;
-                value++;
-            }
-            else
-            {
-                value = Math.Max(value, CharacterCreation.StrengthRange(race, character.Identity.Gender).Minimum);
-            }
+            exceptional = percentile;
         }
-        else if (field == Charisma && race == Race.MountainDwarf && character.Identity.CharacterClass == CharacterClass.Paladin)
-        {
-            value = Math.Max(value, 17);
-        }
-        else
-        {
-            value = Math.Max(value, CharacterCreation.AbilityRange(race, field).Minimum);
-        }
-        value = Math.Max(value, ClassMinimum(character, field));
         SetScore(character, field, value);
         character.ExceptionalStrength = exceptional;
         if (field == Wisdom)
@@ -100,8 +88,8 @@ public static class CharacterModification
     {
         if (field == HitPointsField)
         {
-            var maximum = character.HitPoints.Maximum + 1;
-            SetHitPoints(character, Math.Min(maximum, (int)ClassCalculator.HitPointCap(character)));
+            var raised = character.HitPoints.Maximum + 1;
+            SetHitPoints(character, Math.Min(raised, (int)ClassCalculator.HitPointCap(character)));
             return;
         }
         if (field > Charisma)
@@ -109,30 +97,17 @@ public static class CharacterModification
             return;
         }
         var race = character.Identity.Race;
-        var value = character.Abilities[field].Current + 1;
         var exceptional = character.ExceptionalStrength;
-        if (field == Strength)
-        {
-            var (_, maximum) = CharacterCreation.StrengthRange(race, character.Identity.Gender);
-            if (value > maximum)
-            {
-                var levels = character.Progression.ClassLevels;
-                if (value > 18 && (levels[Fighter] > 0 || levels[Knight] > 0 || levels[Paladin] > 0 || levels[Ranger] > 0)
-                    && CharacterCreation.ExceptionalMaximum(race, character.Identity.Gender) > exceptional)
-                {
-                    exceptional++;
-                }
-                value = maximum;
-            }
-        }
-        else if (field == Charisma && race == Race.MountainDwarf && character.Identity.CharacterClass == CharacterClass.Paladin)
-        {
-            value = Math.Min(value, 17);
-        }
-        else
-        {
-            value = Math.Min(value, CharacterCreation.AbilityRange(race, field).Maximum);
-        }
+        var maximum = field == Strength ? CharacterCreation.StrengthRange(race, character.Identity.Gender).Maximum
+            : field == Charisma && race == Race.MountainDwarf && character.Identity.CharacterClass == CharacterClass.Paladin ? 17
+            : CharacterCreation.AbilityRange(race, field).Maximum;
+        var levels = character.Progression.ClassLevels;
+        var percentileMaximum = field == Strength &&
+            (levels[Fighter] > 0 || levels[Knight] > 0 || levels[Paladin] > 0 || levels[Ranger] > 0)
+                ? CharacterCreation.ExceptionalMaximum(race, character.Identity.Gender)
+                : 0;
+        var value = AbilityStepRules.Raise(
+            character.Abilities[field].Current, maximum, percentileMaximum, ref exceptional);
         SetScore(character, field, value);
         character.ExceptionalStrength = exceptional;
         if (field == Wisdom)
