@@ -40,6 +40,16 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
 
     public DaxPicture Picture(string archive, byte block) => pictures.Read(readArchive(archive), block);
 
+    /// <summary>The first frame of a PIC block, a script's close-up, or null when the archive has none.</summary>
+    public DaxPicture? CloseUp(int tileSet, byte block)
+    {
+        var archive = readArchive($"PIC{tileSet}.DAX");
+        var codec = new DaxArchiveCodec();
+        return codec.TryGetEntry(codec.Read(archive), block) is { } entry
+            ? PicAnimationCodec.Read(entry.Data, firstFrameOnly: true)
+            : null;
+    }
+
     /// <summary>Loads a WALLDEF block into the wall slots from <paramref name="first"/> (1-3), with its symbols.</summary>
     public void LoadWallSet(int tileSet, byte block, int first)
     {

@@ -165,9 +165,17 @@ machine in phase 3.
       `ScriptMachine` derives from it (user, 2026-12-28: D2). DKK behaves as before.
 - [x] PoR's script machine on it (`PoolScriptMachine`, `PoolScriptMemory`): loading a script, its five entries, the
       address blocks and the party's place. It keeps the original's differences: RETURN with no caller goes on, a
-      division keeps no remainder, CompareBothPairs compares numbers only. Nothing in the game runs it yet.
+      division keeps no remainder, CompareBothPairs compares numbers only.
 - [ ] The selected character behind $6B00 to $6EFF, with the select-character command.
-- [ ] Text, menus, pictures, map loading and the other game commands, then the events and their screens.
+- [x] Text, menus, typed answers, pictures, pauses, and the map and wall set commands (user, 2026-12-28). The
+      events and the script player moved to `ModernGoldBox.Scripting` and `ModernGoldBox.Presentation`, which DKK uses too.
+- [x] New Phlan's step and search entries run around each command in the window (`ExplorationScreen`), and the setup
+      entry once, as far as command 12. Checked on rendered screens with the game data; not tried in a window.
+- [ ] Command 12, the encounter display, which stops the setup entry; then the setup entry's moving of the party.
+- [ ] Commands New Phlan still stops at: select character (10), clear encounter (28), new script block (32), lose money
+      and items (40), choose party member (57).
+- [ ] The head and body close-up, map and wall set loading on the screen, and typed answers from the keyboard.
+- [ ] The remaining game commands: monsters, encounters, loot and the rest.
 - [ ] Journal references, shops, temple, training halls.
 - [ ] CoK's `EclVirtualMachine` moves after PoR runs (decision D3, open).
 

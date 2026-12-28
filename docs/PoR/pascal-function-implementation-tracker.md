@@ -93,20 +93,20 @@ Routines: 824. Verified: 0, Implemented: 67, Partial: 620, Not started: 52, Not 
 | ShowEncounterCommand | Partial | ScriptMachine.SetupMonster; EclVirtualMachine.SetupMonster | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | AddEncounterGroupCommand | Partial | ScriptMachine.LoadMonster; EclVirtualMachine.LoadMonster | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ApproachEncounterCommand | Partial | ScriptMachine.Approach | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| ShowCloseUpCommand | Partial | ScriptMachine.Command; ExplorationSession.ShowMonsterCloseUp; EclVirtualMachine.Picture | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| ReadNumberCommand | Partial | ScriptPlayer; NumberPrompt; EclVirtualMachine.Input | ModernGoldBox; ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| ReadStringCommand | Partial | ScriptPlayer; StringPrompt; EclVirtualMachine.Input | ModernGoldBox; ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| ShowTextCommand | Partial | ScriptMachine.Command; ScriptPlayer; EclVirtualMachine.Print | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| ShowCloseUpCommand | Partial | PoolScriptMachine; ExplorationScreen | PoolOfRadiance |  | Shows a PIC picture of tile set 3. The head and body close-up is missing. |
+| ReadNumberCommand | Partial | PoolScriptMachine; ScriptPlayer | ModernGoldBox; PoolOfRadiance |  | On the shared prompt; not compared, and no script reached it in New Phlan. |
+| ReadStringCommand | Partial | PoolScriptMachine; ScriptPlayer | ModernGoldBox; PoolOfRadiance |  | On the shared prompt; not compared, and typed characters are not yet passed to the screen. |
+| ShowTextCommand | Partial | PoolScriptMachine; ScriptPlayer | ModernGoldBox; PoolOfRadiance |  | On the shared message window; paging and glyph delay not compared. |
 | ReturnCommand | Implemented | ScriptInterpreter; PoolScriptMachine | ModernGoldBox; PoolOfRadiance | PoolScriptMachineTests |  |
 | CompareBothPairsCommand | Implemented | PoolScriptMachine | PoolOfRadiance | ScriptInterpreterTests; PoolScriptMachineTests |  |
 | RunIfCompared | Implemented | ScriptInterpreter | ModernGoldBox | ScriptInterpreterTests |  |
 | StartEclBlock | Partial | ScriptMachine.Command; EclVirtualMachine.NewScript | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| LoadAreaGraphics | Partial | ScriptMachine.LoadFiles; EclVirtualMachine.LoadFiles | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| LoadAreaGraphics | Partial | PoolScriptMachine | PoolOfRadiance |  | Reports the map and wall sets; the screen does not yet load them. |
 | BitwiseCommand | Implemented | ScriptInterpreter | ModernGoldBox | ScriptInterpreterTests |  |
 | CopyIndexedWordCommand | Implemented | ScriptInterpreter | ModernGoldBox | ScriptInterpreterTests |  |
 | StoreIndexedWordCommand | Implemented | ScriptInterpreter | ModernGoldBox | ScriptInterpreterTests |  |
-| ChooseFromListCommand | Partial | ScriptPlayer; VerticalMenuView; EclVirtualMachine.Menu | ModernGoldBox; ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| AskMenuCommand | Partial | ScriptPlayer; HorizontalMenu; EclVirtualMachine.Menu | ModernGoldBox; ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| ChooseFromListCommand | Partial | PoolScriptMachine; ScriptPlayer | ModernGoldBox; PoolOfRadiance |  | On the shared list menu; not compared. |
+| AskMenuCommand | Partial | PoolScriptMachine; ScriptPlayer | ModernGoldBox; PoolOfRadiance |  | On the shared menu: a word is highlighted and Enter chooses it. |
 | ClearEncounterCommand | Partial | ScriptMachine.ClearMonsters | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ComputePartyValueCommand | Not started |  |  |  | PoR command 29 (a byte summed over the party); no counterpart in the Krynn opcode sets found. |
 | WriteScanResults | Partial | ScriptMachine.CheckParty; EclVirtualMachine.CheckParty | ChampionsOfKrynn; DeathKnightsOfKrynn |  | Nested helper of ScanPartyCommand. |
@@ -120,23 +120,23 @@ Routines: 824. Verified: 0, Implemented: 67, Partial: 620, Not started: 52, Not 
 | EncounterActionCommand | Partial | ScriptMachine.Command; EclEncounterMenu | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ChooseAttitudeCommand | Partial | EclVirtualMachine.Parlay; ScriptMenuText | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ComparePartyItemCommand | Partial | ScriptMachine.FindItem | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| PauseCommand | Partial | ScriptMachine.Command; ScriptPlayer | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| PauseCommand | Partial | PoolScriptMachine; ExplorationScreen | PoolOfRadiance |  | Waits 225 ms a speed step; not compared. |
 | DamagePartyCommand | Partial | ScriptMachine.Damage; EclDamageService | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| RedrawAreaViewCommand | Partial | ScriptMachine.RefreshView | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| RedrawAreaViewCommand | Partial | PoolScriptMachine; ExplorationScreen | PoolOfRadiance |  | Draws the view again. |
 | PassTimeCommand | Partial | ScriptMachine.Clock; GameTime.AdvanceClock | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| NewLineCommand | Partial | ScriptPlayer; ScriptMachine.Command | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| NewLineCommand | Partial | PoolScriptMachine; ScriptPlayer | ModernGoldBox; PoolOfRadiance |  | Not compared. |
 | ClearPictureWindowCommand | Partial | ScriptMachine.Command; EclClearBoxState | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| ChoosePartyMemberCommand | Partial | ScriptPlayer; EclVirtualMachine.Event | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR command 57; see WhoEvent. |
+| ChoosePartyMemberCommand | Partial | ScriptPlayer; EclVirtualMachine.Event | ModernGoldBox; ChampionsOfKrynn |  | PoR command 57; see WhoEvent. |
 | AddComputerMemberCommand | Partial | ScriptMachine.AddNpc | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | FindMemorizedSpellCommand | Partial | ScriptMachine.FindSpell; EclVirtualMachine.FindMemorizedSpell | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| EngineActionCommand | Partial | ScriptMachine.Call; EclVirtualMachine.Call | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR engine action words are game-specific and need their own table. |
+| EngineActionCommand | Partial | PoolScriptMachine | PoolOfRadiance |  | Redraws the view. The sound, step forward, wall probe and duels are missing. |
 | RunCamp | Partial | ScriptMachine.CampScript; CampMenu | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ShowSpecialScreenCommand | Not started |  |  |  | PoR command 56: training hall or ending screens picked by operand. |
 | DrawGlyphRunCommand | Partial | CanvasText.DisplayString | ModernGoldBox |  | PoR command 60 (glyph run from script words); no opcode handler. |
 | DispatchCommand | Partial | PoolScriptMachine; ScriptInterpreter; PoolOfRadianceEcl.Layout | ModernGoldBox; PoolOfRadiance |  | Only the control and data commands. |
 | RunScriptFrom | Partial | PoolScriptMachine | PoolOfRadiance |  | Runs until the script ends; there are no events or party destroyed state yet. |
-| RunAreaStep | Partial | PartyMovement; ExplorationSession.RunGameLoopStep | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| RunWilderness | Partial | PartyMovement; ExplorationMenus; ExplorationSession.ExecuteOverland | Krynn; ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR outdoor map and its command loop differ. |
+| RunAreaStep | Partial | ExplorationScreen | PoolOfRadiance |  | Missing: the repeat when a script block starts, and the map pages. |
+| RunWilderness | Partial | ExplorationScreen | PoolOfRadiance |  | Step and search entries around a command, and the setup entry, which may not move the party. Missing: travel and block changes. |
 | ovl03_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl04
@@ -206,7 +206,7 @@ Routines: 824. Verified: 0, Implemented: 67, Partial: 620, Not started: 52, Not 
 | WriteVmString | Partial | PoolScriptMemory | PoolOfRadiance |  | Missing: the selected character name at $6B00. |
 | DecodeString | Partial | EclScriptCodec; DaxEclScriptCodec | ModernGoldBox |  | PoR behaviour not compared. |
 | ReadVmString | Partial | PoolScriptMemory; ScriptInterpreter | ModernGoldBox; PoolOfRadiance |  | Missing: the selected character name at $6B00. |
-| ParseHotkeys | Partial | HorizontalMenu.AppendChoice; ScriptMenuText | ModernGoldBox; DeathKnightsOfKrynn |  | PoR '~' hotkey markup needs comparison. |
+| ParseHotkeys | Partial | ScriptMenuWords | ModernGoldBox |  | The same preparation as the Krynn games, not compared. |
 | AskMenu | Partial | HorizontalMenu; HorizontalMenuView | ModernGoldBox |  | PoR behaviour not compared. |
 | AskListMenu | Partial | VerticalMenuList; VerticalMenuView | ModernGoldBox |  | PoR behaviour not compared. |
 | CompareStrings | Implemented | ScriptInterpreter; ScriptComparison | ModernGoldBox | PoolScriptMachineTests |  |

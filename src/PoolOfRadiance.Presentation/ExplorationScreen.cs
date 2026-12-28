@@ -3,13 +3,16 @@ using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
+using ModernGoldBox.Scripting;
 using PoolOfRadiance.Core.Exploration;
+using PoolOfRadiance.Formats.Scripting;
 
 namespace PoolOfRadiance.Presentation;
 
 /// <summary>
 /// The 3D area screen: the windows (RES12.PAS:DrawViewWindows), the view (OVL26.PAS:ShowAreaView), the party list,
-/// the location line and the command menu (OVL14.PAS:HandleWildernessKeys).
+/// the location line and the command menu (OVL14.PAS:HandleWildernessKeys). With a script machine, a command runs the
+/// area's step and search entries (OVL03.PAS:RunWilderness, 2318-2380), shown by the shared <see cref="ScriptPlayer"/>.
 /// </summary>
 public sealed class ExplorationScreen : IPoolCampView
 {
@@ -33,11 +36,20 @@ public sealed class ExplorationScreen : IPoolCampView
     private readonly IReadOnlyList<IPartyMember> party;
     private readonly PartyRosterPanel roster;
     private readonly ExplorationViewportBuilder viewports = new();
+    private readonly PoolScriptMachine? scripts;
+    private readonly ScriptPlayer player;
+    private readonly Func<byte> gameSpeed;
     private double messageLeft;
+    // HandleWildernessKeys clears the text window once, at the first key after a script wrote there (OVL14.PAS:471-474).
+    private bool textShown;
+    private bool scriptFailed;
 
     public ExplorationScreen(PoolOfRadianceGraphics graphics, CanvasText text, GeoMap map, IReadOnlyList<IPartyMember> party,
-        PartyExploration exploration)
+        PartyExploration exploration, PoolScriptMachine? scripts = null, Func<byte>? gameSpeed = null)
     {
+        this.scripts = scripts;
+        this.gameSpeed = gameSpeed ?? (() => 1);
+        player = new ScriptPlayer(text) { Failed = _ => scriptFailed = true };
         this.graphics = graphics;
         this.text = text;
         this.map = map;
@@ -45,6 +57,22 @@ public sealed class ExplorationScreen : IPoolCampView
         roster = new PartyRosterPanel(text);
         menu = new(text, new HorizontalMenu());
         Party = exploration;
+        SetUpArea();
+    }
+
+    // OVL03.PAS:RunWilderness (2341-2343): a loaded script's setup entry runs once; the other entries read what it sets.
+    // Unimplemented: what it shows. It stops at the encounter display (command 12), after setting its variables.
+    // PORT DEFECT: where it moves the party is ignored. A saved game does not yet keep the script's variables, so the
+    // script would take a loaded party for a new one and put it back at the start.
+    private void SetUpArea()
+    {
+        if (scripts is not null)
+        {
+            foreach (var _ in Entry(scripts, PoolScriptEntry.Initial, keepPlace: true))
+            {
+            }
+            scriptFailed = false;
+        }
     }
 
     public PartyExploration Party { get; }
@@ -53,6 +81,9 @@ public sealed class ExplorationScreen : IPoolCampView
 
     /// <summary>The message on the menu line, or null while the menu is there.</summary>
     public string? Message { get; private set; }
+
+    /// <summary>A script is running or waiting for an answer; keys go to it.</summary>
+    public bool ScriptRunning => player.Active;
 
     /// <summary>Encamp was chosen; the host makes camp and clears this.</summary>
     public bool CampRequested { get; set; }
@@ -85,25 +116,30 @@ public sealed class ExplorationScreen : IPoolCampView
     public void PressKey(IndexedCanvas canvas, char key, bool extended)
     {
         ArgumentNullException.ThrowIfNull(canvas);
+        if (player.Active)
+        {
+            player.PressKey(canvas, key, extended);
+            FinishScript(canvas);
+            return;
+        }
         Message = null;
+        if (textShown)
+        {
+            CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+            textShown = false;
+        }
         string? message = null;
+        Action command;
         if (extended)
         {
-            switch ((int)key)
+            command = (int)key switch
             {
-                case 72:
-                    message = Party.Forward() == StepResult.Locked ? "Locked." : null;
-                    break;
-                case 80:
-                    Party.TurnAround();
-                    break;
-                case 75:
-                    Party.TurnLeft();
-                    break;
-                case 77:
-                    Party.TurnRight();
-                    break;
-            }
+                72 => () => message = Party.Forward() == StepResult.Locked ? "Locked." : null,
+                80 => Party.TurnAround,
+                75 => Party.TurnLeft,
+                77 => Party.TurnRight,
+                _ => () => { },
+            };
         }
         else if (menu.PressKey(canvas, key, false) is { } answer && !menu.Menu.ExtendedKey)
         {
@@ -111,46 +147,185 @@ public sealed class ExplorationScreen : IPoolCampView
             {
                 case 0:
                     AreaMapShown = !AreaMapShown;
-                    break;
+                    Redraw(canvas, null);
+                    return;
                 case 3:
                     CampRequested = true;
-                    break;
+                    Redraw(canvas, null);
+                    return;
                 case 4:
-                    Party.ToggleSearch();
+                    command = Party.ToggleSearch;
                     break;
                 case 5:
-                    Party.Look();
+                    command = Party.Look;
                     break;
                 default:
                     // Unimplemented: Cast and View (phase 2).
-                    message = "Not ported yet.";
-                    break;
+                    Redraw(canvas, "Not ported yet.");
+                    return;
             }
         }
         else if (menu.IsOpen)
         {
             return;
         }
-
-        Draw(canvas);
-        if (message is not null)
+        else
         {
-            Message = message;
-            messageLeft = MessageMilliseconds;
-            CanvasText.ClearRect(canvas, 0, 24, 39, 24);
-            text.DisplayString(canvas, 0, 24, LightGreen, 0, message);
+            Redraw(canvas, null);
+            return;
         }
+
+        if (scripts is null)
+        {
+            command();
+            Redraw(canvas, message);
+            return;
+        }
+        scriptFailed = false;
+        player.Other = item => Show(canvas, item);
+        player.Start(canvas, CommandScripts(scripts, canvas, () =>
+        {
+            command();
+            Redraw(canvas, message);
+        }));
+        FinishScript(canvas);
     }
 
-    /// <summary>Time passes: a message gives the line back to the menu.</summary>
+    /// <summary>Time passes: a message gives the line back to the menu, and a script's pause runs out.</summary>
     public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
     {
+        if (player.Active)
+        {
+            player.Advance(canvas, elapsedMilliseconds);
+            FinishScript(canvas);
+            return;
+        }
         if (Message is null || (messageLeft -= elapsedMilliseconds) > 0)
         {
             return;
         }
         Message = null;
-        Draw(canvas);
+        CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+        OpenMenu(canvas);
+    }
+
+    // The step entry, the command itself, then the search entry.
+    private IEnumerable<ScriptEvent> CommandScripts(PoolScriptMachine machine, IndexedCanvas canvas, Action command)
+    {
+        foreach (var item in Entry(machine, PoolScriptEntry.Step))
+        {
+            yield return item;
+        }
+        command();
+        foreach (var item in Entry(machine, PoolScriptEntry.Search))
+        {
+            yield return item;
+        }
+    }
+
+    // A command the machine does not have yet ends that entry; the party still moves.
+    private IEnumerable<ScriptEvent> Entry(PoolScriptMachine machine, PoolScriptEntry entry, bool keepPlace = false)
+    {
+        Tell(machine.Memory);
+        using var run = machine.Run(entry).GetEnumerator();
+        while (true)
+        {
+            try
+            {
+                if (!run.MoveNext())
+                {
+                    break;
+                }
+            }
+            catch (Exception exception) when (exception is NotSupportedException or InvalidOperationException or InvalidDataException)
+            {
+                scriptFailed = true;
+                break;
+            }
+            yield return run.Current;
+        }
+        if (machine.Memory.PartyMoved && !keepPlace)
+        {
+            Party.Place(machine.Memory.Column, machine.Memory.Row, (int)machine.Memory.Facing);
+            machine.Memory.PartyMoved = false;
+        }
+    }
+
+    // What the engine keeps in the script's words before it runs (OVL03.PAS:RunAreaStep).
+    // Unimplemented: the clock and the other words the engine writes.
+    private void Tell(PoolScriptMemory memory)
+    {
+        memory.Column = Party.Column;
+        memory.Row = Party.Row;
+        memory.Facing = (MapFacing)Party.Facing;
+        memory.WallAhead = map.WallType(Party.Column, Party.Row, (MapFacing)Party.Facing);
+        memory.Event = map.EventAt(Party.Column, Party.Row);
+        memory.PartyMoved = false;
+        // Game variable 714, bit 0: the party is searching.
+        memory[0x6DCA] = (ushort)(Party.Searching ? 1 : 0);
+    }
+
+    // Events the shared player leaves to the game.
+    private void Show(IndexedCanvas canvas, ScriptEvent item)
+    {
+        switch (item)
+        {
+            case TextEvent or MenuEvent:
+                break;
+            case PictureEvent { Id: 255 }:
+                PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
+                DrawView(canvas);
+                break;
+            // Unimplemented: the head and body close-up (word $6DE1 not 255) and pictures of other tile sets.
+            case PictureEvent picture when scripts!.Memory[0x6DE1] == 0xFF && graphics.CloseUp(3, picture.Id) is { } image:
+                canvas.Draw(image.Frames[0], image.PixelWidth, image.Height, ViewPixels, ViewPixels);
+                break;
+            // RES06.PAS:550, DelayByGameSpeed: 225 milliseconds for each step of speed.
+            case PauseEvent:
+                player.Pause(gameSpeed() * 225);
+                break;
+        }
+    }
+
+    // The script is over: the party list, the location and the command menu come back.
+    private void FinishScript(IndexedCanvas canvas)
+    {
+        textShown = textShown || !player.BottomClear;
+        if (player.Active)
+        {
+            return;
+        }
+        player.BottomClear = true;
+        roster.DisplayParty(canvas, party, 0, InterfaceState.View3D, false);
+        DrawLocation(canvas);
+        OpenMenu(canvas);
+        if (scriptFailed)
+        {
+            scriptFailed = false;
+            ShowMessage(canvas, "Not ported yet.");
+        }
+    }
+
+    // The view, party list, location and menu again; the text window is left as it is.
+    private void Redraw(IndexedCanvas canvas, string? message)
+    {
+        PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
+        DrawView(canvas);
+        roster.DisplayParty(canvas, party, 0, InterfaceState.View3D, false);
+        DrawLocation(canvas);
+        OpenMenu(canvas);
+        if (message is not null)
+        {
+            ShowMessage(canvas, message);
+        }
+    }
+
+    private void ShowMessage(IndexedCanvas canvas, string message)
+    {
+        Message = message;
+        messageLeft = MessageMilliseconds;
+        CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+        text.DisplayString(canvas, 0, 24, LightGreen, 0, message);
     }
 
     private void OpenMenu(IndexedCanvas canvas)

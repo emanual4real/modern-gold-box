@@ -1,5 +1,6 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Formats;
+using ModernGoldBox.Scripting;
 using PoolOfRadiance.Formats.Scripting;
 
 namespace PoolOfRadiance.Formats.Tests;
@@ -19,7 +20,7 @@ public sealed class PoolScriptMachineTests
         machine.Memory[0x4A20] = 7;
         machine.Load(Block([.. Save(1, Out), 0x00]));
 
-        machine.Run(PoolScriptEntry.Initial);
+        _ = machine.Run(PoolScriptEntry.Initial).ToArray();
 
         Assert.Equal(
             [1, 0, 0, 7, 0xFF, 1],
@@ -71,7 +72,7 @@ public sealed class PoolScriptMachineTests
             0x00,
         ]));
 
-        machine.Run(PoolScriptEntry.Step);
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
 
         Assert.Equal((3, 2), (machine.Memory[Out], machine.Memory[Out + 1]));
         Assert.Equal((12, MapFacing.East, true), (machine.Memory.Row, machine.Memory.Facing, machine.Memory.PartyMoved));
@@ -109,11 +110,69 @@ public sealed class PoolScriptMachineTests
     public void ACommandThatIsNotImplementedStopsTheScript() =>
         Assert.Throws<NotSupportedException>(() => Run([0x1D, 0x00]));
 
+    // OVL03.PAS:ShowTextCommand (635-655), NewLineCommand and PauseCommand: a number is shown as its text.
+    [Fact]
+    public void TextNewLinesAndPausesAreShown()
+    {
+        // "AB" packed: two 6-bit codes, 1 and 2.
+        var events = Events([18, 0x80, 2, 0x04, 0x20, 51, 17, .. Word(300), 58, 49, 14, .. Byte(7), 0x00]);
+
+        Assert.Equal(
+            [new TextEvent("AB", true), new NewLineEvent(), new TextEvent("300", false), new PauseEvent(), new PictureEvent(255), new PictureEvent(7)],
+            events);
+    }
+
+    // OVL03.PAS:ChooseFromListCommand and AskMenuCommand (855-953): the choice is stored at the first operand.
+    [Theory]
+    [InlineData(43, false)]
+    [InlineData(21, true)]
+    public void AMenuStoresTheChoice(byte command, bool list)
+    {
+        byte[] option = [0x80, 2, 0x04, 0x20];
+        byte[] head = list ? [.. At(Out), .. option, .. Byte(2)] : [.. At(Out), .. Byte(2)];
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Load(Block([command, .. head, .. option, .. option, 0x00]));
+
+        foreach (var item in machine.Run(PoolScriptEntry.Step))
+        {
+            var menu = Assert.IsType<MenuEvent>(item);
+            Assert.Equal((list, list ? "AB" : "", 2), (menu.Vertical, menu.Prompt, menu.Options.Count));
+            menu.Choice = 1;
+        }
+
+        Assert.Equal(1, machine.Memory[Out]);
+    }
+
+    // OVL03.PAS:ReadNumberCommand and ReadStringCommand (597-633): an empty line is stored as a space.
+    [Fact]
+    public void TypedAnswersAreStored()
+    {
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Load(Block([15, .. Byte(0), .. At(Out), 16, .. Byte(0), .. At(Out + 1), 0x00]));
+
+        foreach (var item in machine.Run(PoolScriptEntry.Step))
+        {
+            if (item is InputNumberEvent number)
+            {
+                number.Value = 40_000;
+            }
+        }
+
+        Assert.Equal((40_000, ' '), ((int)machine.Memory[Out], (char)machine.Memory[Out + 1]));
+    }
+
+    private static ScriptEvent[] Events(byte[] code)
+    {
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Load(Block(code));
+        return machine.Run(PoolScriptEntry.Step).ToArray();
+    }
+
     private static PoolScriptMachine Run(byte[] code)
     {
         var machine = new PoolScriptMachine(new Highest());
         machine.Load(Block(code));
-        machine.Run(PoolScriptEntry.Step);
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
         return machine;
     }
 

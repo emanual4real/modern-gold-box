@@ -1,6 +1,8 @@
+using ModernGoldBox.Core;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Formats.Scripting;
 
 namespace PoolOfRadiance.Presentation.Tests;
 
@@ -66,12 +68,82 @@ public sealed class ExplorationScreenTests
         Assert.Null(screen.Message);
     }
 
-    private static ExplorationScreen Screen() => new(
+    // OVL03.PAS:RunWilderness (2341-2380): the step entry runs before the command and the search entry after it.
+    [Fact]
+    public void AMoveRunsTheStepEntryThenTheSearchEntry()
+    {
+        // Each entry stores the party's column.
+        var scripts = Scripts(step: [.. SaveColumn(0x4C40), 0x00], search: [.. SaveColumn(0x4C41), 0x00], setUp: [0x00]);
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = Screen(scripts);
+
+        screen.PressKey(canvas, (char)72, extended: true);
+
+        Assert.Equal((15, 14), (scripts.Memory[0x4C40], scripts.Memory[0x4C41]));
+    }
+
+    [Fact]
+    public void AScriptQuestionTakesTheKeysUntilAnswered()
+    {
+        // A menu of one word, "AB" packed, its choice stored at $4C42.
+        byte[] menu = [43, 1, 0x42, 0x4C, 0, 1, 0x80, 2, 0x04, 0x20, 0x00];
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = Screen(Scripts(step: [0x00], search: menu, setUp: [0x00]));
+
+        screen.PressKey(canvas, (char)72, extended: true);
+        Assert.True(screen.ScriptRunning);
+        screen.PressKey(canvas, (char)72, extended: true);
+        Assert.Equal(14, screen.Party.Column);
+        screen.PressKey(canvas, 'A', extended: false);
+
+        Assert.False(screen.ScriptRunning);
+    }
+
+    // The setup entry writes a place, which is ignored until a saved game keeps the script's variables.
+    [Fact]
+    public void TheSetUpEntryLeavesThePartyWhereItIs()
+    {
+        var screen = Screen(Scripts(step: [0x00], search: [0x00], setUp: [0x09, 0, 3, 1, 0x4B, 0xC0, 0x00]));
+
+        Assert.Equal(15, screen.Party.Column);
+    }
+
+    [Fact]
+    public void AScriptCommandNotPortedSaysSoAndThePartyStillMoves()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = Screen(Scripts(step: [0x1D, 0x00], search: [0x00], setUp: [0x00]));
+
+        screen.PressKey(canvas, (char)72, extended: true);
+
+        Assert.Equal((14, "Not ported yet."), (screen.Party.Column, screen.Message));
+    }
+
+    private static byte[] SaveColumn(int address) => [0x09, 1, 0x4B, 0xC0, 1, (byte)address, (byte)(address >> 8)];
+
+    // A two-byte prefix, the five header addresses, then the code of the step, search and setup entries.
+    private static PoolScriptMachine Scripts(byte[] step, byte[] search, byte[] setUp)
+    {
+        var start = 0x9914;
+        byte[] Entry(int address) => [0, 2, (byte)address, (byte)(address >> 8)];
+        var scripts = new PoolScriptMachine(new SystemRandom());
+        scripts.Load(
+        [
+            0, 0,
+            .. Entry(start), .. Entry(start + step.Length), .. Entry(start), .. Entry(start),
+            .. Entry(start + step.Length + search.Length),
+            .. step, .. search, .. setUp,
+        ]);
+        return scripts;
+    }
+
+    private static ExplorationScreen Screen(PoolScriptMachine? scripts = null) => new(
         Graphics(),
         new CanvasText(new byte[CanvasText.GlyphCount * 8]),
         new GeoMapCodec().Read(new byte[GeoMapCodec.SerializedLength]),
         [new PoolOfRadiance.Core.Characters.PoolCharacter { Name = "ONE", CurrentHitPoints = 10 }],
-        new PoolOfRadiance.Core.Exploration.PartyExploration((_, _, _) => 1));
+        new PoolOfRadiance.Core.Exploration.PartyExploration((_, _, _) => 1),
+        scripts);
 
     internal static PoolOfRadianceGraphics Graphics()
     {

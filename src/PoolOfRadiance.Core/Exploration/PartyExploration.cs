@@ -46,6 +46,14 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
         Searching = searching;
     }
 
+    /// <summary>Puts the party where a script moved or turned it, kept on the 16x16 map.</summary>
+    public void Place(int column, int row, int facing)
+    {
+        Column = Math.Clamp(column, 0, MapSize - 1);
+        Row = Math.Clamp(row, 0, MapSize - 1);
+        Facing = facing;
+    }
+
     public void TurnLeft() => Facing = (Facing + 6) % 8;
 
     public void TurnRight() => Facing = (Facing + 2) % 8;

@@ -15,9 +15,16 @@ public enum PoolScriptEntry
 }
 
 /// <summary>Runs Pool of Radiance's scripts (OVL03.PAS). A command not handled yet stops with an error.</summary>
-// Unimplemented: every command but those of ScriptInterpreter (OVL03.PAS:DispatchCommand, 2166).
+// Unimplemented: every command but those of ScriptInterpreter and the text, menu, input and picture commands
+// (OVL03.PAS:DispatchCommand, 2166).
 public sealed class PoolScriptMachine : ScriptInterpreter
 {
+    /// <summary>Game variable 197: the GEO block of the loaded map.</summary>
+    private const ushort MapBlockAddress = 0x49C5;
+
+    /// <summary>Game variable 230: the 3D wall view is shown.</summary>
+    private const ushort WallViewAddress = 0x49E6;
+
     private readonly EclScriptCodec header = new(PoolOfRadianceEcl.Layout, PoolOfRadianceEcl.CodeBase);
 
     public PoolScriptMachine(IRandom random)
@@ -42,7 +49,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         Begin(new(parsed.EntryPoints, Memory.Code, parsed.HeaderLength));
         // Spells are allowed again, the 3D view is shown, and the words the engine marks are reset.
         Memory[0x49E5] = 0;
-        Memory[0x49E6] = 1;
+        Memory[WallViewAddress] = 1;
         Memory[0x6DE1] = 0xFF;
         Memory[0x6DD2] = 0;
         Memory[0x6DD3] = 0;
@@ -61,24 +68,125 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     }
 
     /// <summary>Runs from an entry point until the script ends (OVL03.PAS:RunScriptFrom, 2225).</summary>
-    public void Run(PoolScriptEntry entry)
+    /// <returns>What the script shows and asks, one at a time; a question is answered on the event before the next is asked for.</returns>
+    public IEnumerable<ScriptEvent> Run(PoolScriptEntry entry)
     {
         Next = EntryPoint((int)entry);
         Stopped = false;
-        // Scripts loop on their menus, which will pause the run; nothing does yet, so a run is bounded.
-        for (var commands = 0; !Stopped; commands++)
+        // Scripts loop on their menus, so only a run with nothing to show is bounded.
+        var silent = 0;
+        while (!Stopped)
         {
-            if (commands > 100_000)
-            {
-                throw new InvalidOperationException($"A script runs without end at 0x{Next:X4}.");
-            }
             var instruction = Fetch();
-            LoadOperandStrings(instruction);
-            if (!TryExecuteShared(instruction))
+            var prompt = LoadOperandStrings(instruction);
+            var raised = TryExecuteShared(instruction) ? null : Execute(instruction, prompt);
+            if (raised is null)
             {
+                if (++silent > 100_000)
+                {
+                    throw new InvalidOperationException($"A script runs without end at 0x{instruction.Address:X4}.");
+                }
+                continue;
+            }
+            silent = 0;
+            yield return raised;
+            Answer(instruction, raised);
+        }
+    }
+
+    private ScriptEvent? Execute(EclInstruction instruction, string prompt)
+    {
+        var operands = instruction.Operands;
+        switch (instruction.Opcode)
+        {
+            // OVL03.PAS:ShowCloseUpCommand (560-595): a picture, or 255 for none.
+            case 14:
+                return new PictureEvent((byte)Value(operands[0]));
+            // OVL03.PAS:ReadNumberCommand and ReadStringCommand (597-633): the first operand is not used.
+            case 15:
+                return new InputNumberEvent();
+            case 16:
+                return new InputStringEvent();
+            // OVL03.PAS:ShowTextCommand (635-655): 17 goes on from the cursor, 18 starts a new page.
+            case 17 or 18:
+                return new TextEvent(IsString(operands[0]) ? Strings[0] : Value(operands[0]).ToString(), instruction.Opcode == 18);
+            // OVL03.PAS:ChooseFromListCommand (855-905).
+            case 21:
+                return new MenuEvent(Vertical: true, prompt, Strings[..(operands.Count - FixedOperands(21))]);
+            // OVL03.PAS:AskMenuCommand (908-953): a lone continue prompt is reworded.
+            // PORT DEFECT: the shared menu highlights a word and Enter chooses it; in OVL07.PAS:AskMenu (806-837) Enter
+            // answers only a menu of one word.
+            case 43:
+                var words = Strings[..(operands.Count - FixedOperands(43))];
+                if (words is ["PRESS <RETURN> OR BUTTON TO CONTINUE"])
+                {
+                    words = ["PRESS <ENTER>/<RETURN> TO CONTINUE"];
+                }
+                return new MenuEvent(Vertical: false, string.Empty, words);
+            // OVL03.PAS:LoadAreaGraphics (738-788): command 33 loads the map, unless the block is 255 or 127.
+            // Unimplemented: the combat tile set of its third operand, outside the wall view.
+            case 33:
+                var map = (byte)Value(operands[0]);
+                if (map is 0xFF or 0x7F || Memory[WallViewAddress] == 0)
+                {
+                    return null;
+                }
+                Memory[MapBlockAddress] = map;
+                return new MapLoadedEvent(map);
+            // Command 55 loads wall sets into slots 1 to 3; 127 first loads block 0 into slot 1.
+            case 55:
+                return new WallSetsEvent(WallSets((byte)Value(operands[0]), (byte)Value(operands[1]), (byte)Value(operands[2])));
+            // OVL03.PAS:EngineActionCommand: word $2C90 draws the area view again, $BA03 plays a sound.
+            // Unimplemented: the sound, the step forward ($C01E), the wall probe ($C018) and the duels ($8000, $8001).
+            case 45 when operands[0].Value == 0x2C90:
+                return new PictureEvent(255);
+            case 45 when operands[0].Value == 0xBA03:
+                return null;
+            // OVL03.PAS:RedrawAreaViewCommand: the view takes the place of a picture.
+            case 49:
+                return new PictureEvent(255);
+            case 51:
+                return new NewLineEvent();
+            case 58:
+                return new PauseEvent();
+            default:
                 throw new NotSupportedException(
                     $"Script command {instruction.Opcode} at 0x{instruction.Address:X4} is not implemented.");
-            }
+        }
+    }
+
+    // OVL03.PAS:LoadAreaGraphics (766-785); words 231 and 232 of the game variables mark a gate, which fills slots 1 and 3.
+    private List<WallSetLoad> WallSets(byte first, byte second, byte third)
+    {
+        if (first == 0x7F)
+        {
+            return [new(1, 0)];
+        }
+        if (Memory[0x49E7] != 0 && Memory[0x49E8] != 0)
+        {
+            return [new(1, first), new(3, third)];
+        }
+        return new[] { first, second, third }
+            .Select((block, index) => new WallSetLoad(index + 1, block == 0xFF ? null : block))
+            .ToList();
+    }
+
+    private void Answer(EclInstruction instruction, ScriptEvent raised)
+    {
+        var operands = instruction.Operands;
+        switch (raised)
+        {
+            case MenuEvent menu:
+                // The list menu stores at its first operand, as the prompt menu does.
+                Store(operands[0], (ushort)menu.Choice);
+                break;
+            case InputNumberEvent number:
+                Store(operands[1], number.Value);
+                break;
+            case InputStringEvent line:
+                // An empty answer is stored as one space, so the script's string is never empty.
+                Memory.WriteString(operands[1].Value, line.Reply.Length == 0 ? " " : line.Reply);
+                break;
         }
     }
 

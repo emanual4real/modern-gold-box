@@ -141,9 +141,15 @@ These are not in the originals and do not improve the game.
 ## Pool of Radiance (early)
 
 Pool of Radiance is at an early stage. You can create characters, form a party and
-walk around New Phlan. Nothing has been compared with the original on screen yet.
+walk around New Phlan, where the town's descriptions and questions now appear.
+Little of it has been compared with the original on screen.
 
-- No casting, shops, fights or scripted events.
+- No casting, shops or fights.
+- Many of New Phlan's events are not finished: shops, temples, inns and the like
+  stop partway, some with "Not ported yet". The opening arrival scene does not
+  play.
+- The continue and yes or no prompts highlight a word that Enter chooses, as in
+  the Krynn games.
 - In camp, the Magic menu cannot yet cast, so Display never has an effect to
   list. Memorized spells can't be used yet. There is no camp picture, and nothing
   interrupts a rest.

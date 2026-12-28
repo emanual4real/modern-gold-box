@@ -8,6 +8,7 @@ using ModernGoldBox.Presentation;
 using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Formats.Characters;
 using PoolOfRadiance.Formats.Saves;
+using PoolOfRadiance.Formats.Scripting;
 using PoolOfRadiance.Presentation;
 
 namespace PoolOfRadiance.MonoGame;
@@ -35,11 +36,16 @@ public static class PoolOfRadianceApp
         var front = new PoolOfRadianceFrontEnd(
             new SystemRandom(), graphics, text, new PoolCharacterFiles(saveDirectory),
             new BaseItemFileReader().Read(Read("ITEMS")), new PoolGameSaves(saveDirectory), exploration);
+        // ECL3 block 0 is New Phlan's script. Unimplemented: its setup entry, which needs the encounter display.
+        var scripts = new PoolScriptMachine(new SystemRandom());
+        var archives = new DaxArchiveCodec();
+        scripts.Load((archives.TryGetEntry(archives.Read(Read($"ECL{NewGameTileSet}.DAX")), 0)
+            ?? throw new InvalidDataException("New Phlan's script is missing.")).Data.ToArray());
         using var game = new PoolOfRadianceGame(
             font,
             skipIntro ? null : PoolOfRadianceTitle.Create(graphics, text),
             front,
-            () => new ExplorationScreen(graphics, text, map, front.Party, exploration));
+            () => new ExplorationScreen(graphics, text, map, front.Party, exploration, scripts, () => front.GameSpeed));
         game.Run();
     }
 
