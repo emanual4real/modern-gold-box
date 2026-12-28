@@ -1,8 +1,7 @@
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
-using Krynn.Core.Camp;
 
-namespace Krynn.Core.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 // DKK camp.pas:CampFixMenu (926-1293) and CoK camp.pas:969-1130, with the user's decisions CA-1 to CA-4 and CA-D1 to CA-D9 (compare/camp.md).
 public sealed class CampFixRulesTests

@@ -1,7 +1,6 @@
-using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
 
-namespace Krynn.Core.Camp;
+namespace ModernGoldBox.Core.Camp;
 
 /// <summary>The memorized spells Fix uses without casting them: each one counts for its cure (camp.pas:RollMemorizedCures).</summary>
 public enum FixCure
@@ -69,7 +68,7 @@ public interface IFixMember
 }
 
 /// <summary>
-/// camp.pas:CampFixMenu (CoK 969-1130, DKK 926-1293) and its nested routines: when the party is missing hit points or a member needs a cure,
+/// camp.pas:CampFixMenu (CoK 969-1130, DKK 926-1293; PoR has none and uses this one) and its nested routines: when the party is missing hit points or a member needs a cure,
 /// rolls what the memorized cure spells heal, rests the time the slots take, heals the party, applies the cures, and rests again for the
 /// rest of the cures. The game supplies its members, its rest time and its dice, and rests between the stages.
 /// </summary>

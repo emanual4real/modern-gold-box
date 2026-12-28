@@ -1,6 +1,5 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Camp;
-using Krynn.Core.Camp;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
