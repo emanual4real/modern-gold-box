@@ -167,7 +167,9 @@ machine in phase 3.
 - [x] PoR's script machine on it (`PoolScriptMachine`, `PoolScriptMemory`): loading a script, its five entries, the
       address blocks and the party's place. It keeps the original's differences: RETURN with no caller goes on, a
       division keeps no remainder, CompareBothPairs compares numbers only.
-- [ ] The selected character behind $6B00 to $6EFF, with the select-character command.
+- [x] The selected character behind $6B00 to $6EFF, with select character (10), choose party member (57) and lose
+      money and items (40) (user, 2026-12-28). Synthetic tests only.
+- [ ] Of those fields: memorized spells, status, side, quick fight, the monster experience, and tile and wall sets.
 - [x] Text, menus, typed answers, pictures, pauses, and the map and wall set commands (user, 2026-12-28). The
       events and the script player moved to `ModernGoldBox.Scripting` and `ModernGoldBox.Presentation`, which DKK uses too.
 - [x] New Phlan's step and search entries run around each command in the window (`ExplorationScreen`), and the setup
@@ -176,8 +178,8 @@ machine in phase 3.
       new party: Rolf's tour runs to its end. The sprite drawing is shared with DKK (`DungeonViewRenderer.DrawSprite`).
 - [x] Saved games keep the script's variables and bytes, and the setup entry runs for a loaded game too. New Phlan's
       only loads its map and wall sets then (checked with the game data).
-- [ ] Commands New Phlan still stops at: select character (10), clear encounter (28), new script block (32), lose money
-      and items (40), choose party member (57).
+- [ ] Commands New Phlan still stops at: add monsters (11), party value (29), new script block (32), shop and temple
+      (36), loot (39), add a computer member (54) and special screens (56).
 - [ ] Map and wall set loading on the screen, and typed answers from the keyboard.
 - [ ] The remaining game commands: monsters, encounters, loot and the rest.
 - [ ] Journal references, shops, temple, training halls.

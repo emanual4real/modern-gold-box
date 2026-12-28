@@ -1,5 +1,6 @@
 using ModernGoldBox.Formats;
 using ModernGoldBox.Scripting;
+using PoolOfRadiance.Core.Characters;
 
 namespace PoolOfRadiance.Formats.Scripting;
 
@@ -16,8 +17,10 @@ public sealed record PoolScriptState(ushort[] Game, ushort[] Second, ushort[] Th
 /// The addresses a Pool of Radiance script reads and writes (OVL07.PAS:MemRegion, ReadVmWord and WriteVmWord): three blocks of
 /// words, the bytes of the loaded script, and the party's place on the map. A word block holds one word at each address.
 /// </summary>
-// Unimplemented: the selected character behind $6B00 to $6EFF (its name at $6B00 and the fields of OVL07.PAS:GetCharacterVar
-// and SetCharacterVar, 373-515), and the tile set and wall sets a write there changes. Those addresses are plain words.
+// Unimplemented: of the selected character's fields (OVL07.PAS:GetCharacterVar and SetCharacterVar, 373-515): the memorized
+// spells a write at $20 to $70 changes, the byte at $B8, the monster experience at $F7 and $F9, and the status, side and
+// quick fight a write at $100 and $10C sets; nor the tile set and wall sets a write at $312 to $326 changes. Those
+// addresses are plain words.
 public sealed class PoolScriptMemory : IScriptMemory
 {
     private const ushort GameVariables = 0x4900;
@@ -35,6 +38,18 @@ public sealed class PoolScriptMemory : IScriptMemory
     public MapFacing Facing { get; set; }
     public byte WallAhead { get; set; }
     public byte Event { get; set; }
+
+    /// <summary>The party, whose selected member is behind $6B00 to $6EFF; null leaves those plain words.</summary>
+    public IPoolScriptParty? Party { get; set; }
+
+    // OVL07.PAS:SetCharacterVar and ReadVmString: a script has written 0 to the selected member's $100 and to its name, which
+    // lets the select-character command remove it.
+    internal bool ActiveCleared { get; set; }
+
+    internal bool NameCleared { get; set; }
+
+    internal PoolCharacter? Character =>
+        Party is { } party && party.Selected >= 0 && party.Selected < party.Members.Count ? party.Members[party.Selected] : null;
 
     /// <summary>A script moved or turned the party (OVL07.PAS:550-578); the host clears it when it has drawn the view.</summary>
     public bool PartyMoved { get; set; }
@@ -88,6 +103,7 @@ public sealed class PoolScriptMemory : IScriptMemory
     // Unimplemented: the engine's words at $B1, $FB and $FC, which read 0.
     public ushort Read(ushort address, EclOperandKind kind) => address switch
     {
+        >= SecondVariables and < SecondVariables + SecondLength when CharacterWord(address - SecondVariables) is { } word => word,
         _ when Words(address, out var block, out var index) => block[index],
         >= PoolOfRadianceEcl.CodeBase and < PoolOfRadianceEcl.CodeBase + CodeLength => code[address - PoolOfRadianceEcl.CodeBase],
         0x033D => (ushort)Facing,
@@ -106,6 +122,10 @@ public sealed class PoolScriptMemory : IScriptMemory
         if (Words(address, out var block, out var index))
         {
             block[index] = value;
+            if (ReferenceEquals(block, second))
+            {
+                SetCharacterWord(index, value);
+            }
             return;
         }
         switch (address)
@@ -132,6 +152,10 @@ public sealed class PoolScriptMemory : IScriptMemory
     /// <summary>The string at an address, a character in each word or byte up to a 0 (OVL07.PAS:ReadVmString, 741-780).</summary>
     public string ReadString(ushort address)
     {
+        if (address == SecondVariables && Character is { } character)
+        {
+            return character.Name;
+        }
         var text = new System.Text.StringBuilder();
         for (var at = address; IsStored(at) && text.Length < byte.MaxValue; at++)
         {
@@ -150,6 +174,12 @@ public sealed class PoolScriptMemory : IScriptMemory
     public void WriteString(ushort address, string text)
     {
         ArgumentNullException.ThrowIfNull(text);
+        // OVL07.PAS:652: $6B00 is the selected member's name, up to 15 characters.
+        if (address == SecondVariables && Character is { } character)
+        {
+            character.Name = text.Length > 15 ? text[..15] : text;
+            return;
+        }
         for (var index = 0; index <= text.Length; index++)
         {
             var at = (ushort)(address + index);
@@ -158,6 +188,70 @@ public sealed class PoolScriptMemory : IScriptMemory
                 return;
             }
             Write(at, index < text.Length ? (byte)text[index] : (ushort)0, EclOperandKind.WordAddress);
+        }
+    }
+
+    // OVL07.PAS:GetCharacterVar (373-441): the selected member's field, or null for a plain word.
+    // SOURCE DEFECT: OVL07.PAS:420 leaves the result unassigned for $10D; the port reads the plain word.
+    private ushort? CharacterWord(int offset)
+    {
+        if (Character is not { } character)
+        {
+            return null;
+        }
+        return offset switch
+        {
+            0x18 => character.Score(Ability.Constitution),
+            0x9B => character.SavingThrows[1],
+            0xA0 => character.HighestLevel,
+            >= 0xA5 and <= 0xAC => character.ThiefSkills[offset - 0xA5],
+            0xBB or 0xBD or 0xBF or 0xC1 or 0xC3 => character.Coins[(offset - 0xBB) / 2],
+            0xD8 => (ushort)character.Alignment,
+            // Every member of the port's party is in play, on the party's side and fought by the player.
+            0x100 => 1,
+            0x10C => 0,
+            0x11B => character.Movement,
+            0x2B1 or 0x2B4 => (ushort)Party!.Selected,
+            0x2CF => CharismaReaction(character.Score(Ability.Charisma)),
+            _ => null,
+        };
+    }
+
+    // OVL07.PAS:424-437.
+    private static ushort CharismaReaction(byte charisma) => charisma switch
+    {
+        <= 3 => 0,
+        4 => 5,
+        5 => 10,
+        6 => 15,
+        7 => 20,
+        <= 12 => 25,
+        13 => 30,
+        14 => 35,
+        15 => 40,
+        16 => 50,
+        17 => 55,
+        _ => 60,
+    };
+
+    // OVL07.PAS:SetCharacterVar (446-515).
+    private void SetCharacterWord(int offset, ushort value)
+    {
+        if (Character is not { } character)
+        {
+            return;
+        }
+        switch (offset)
+        {
+            case 0 when value == 0:
+                NameCleared = true;
+                break;
+            case 0xBB or 0xBD or 0xBF or 0xC1 or 0xC3:
+                character.Coins[(offset - 0xBB) / 2] = value;
+                break;
+            case 0x100 when value == 0:
+                ActiveCleared = true;
+                break;
         }
     }
 

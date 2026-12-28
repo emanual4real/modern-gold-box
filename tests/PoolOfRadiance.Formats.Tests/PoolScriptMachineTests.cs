@@ -1,4 +1,6 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Items;
+using PoolOfRadiance.Core.Characters;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Scripting;
 using PoolOfRadiance.Formats.Scripting;
@@ -200,6 +202,107 @@ public sealed class PoolScriptMachineTests
         machine.Load(Block([12, .. Byte(8), .. Byte(5), .. Byte(9), 0x00]));
 
         Assert.Equal([new MonsterEvent(8, 9, 0)], machine.Run(PoolScriptEntry.Step).ToArray());
+    }
+
+    // OVL07.PAS:GetCharacterVar, SetCharacterVar and ReadVmString (373-515, 741).
+    [Fact]
+    public void TheSelectedMembersFieldsAreBehindTheSecondBlock()
+    {
+        var party = new Party("ONE", "TWO") { Selected = 1 };
+        party.Members[1].Abilities[(int)Ability.Charisma] = 16;
+        party.Members[1].Coins[(int)CoinKind.Gold] = 30;
+        var memory = new PoolScriptMemory { Party = party };
+
+        memory[0x6BC3] = 9;
+        memory.WriteString(0x6B00, "NEW NAME");
+
+        Assert.Equal((50, 30, 1), (memory[0x6DCF], memory[0x6BC1], memory[0x6DB4]));
+        Assert.Equal(("NEW NAME", 9), (party.Members[1].Name, party.Members[1].Coins[(int)CoinKind.Platinum]));
+        Assert.Equal("NEW NAME", memory.ReadString(0x6B00));
+    }
+
+    // OVL03.PAS:SelectCharacterCommand (379-415) and EndCommand: the selection lasts until the script ends.
+    [Fact]
+    public void ASelectedMemberIsSelectedUntilTheScriptEnds()
+    {
+        var party = new Party("ONE", "TWO", "SIX");
+        var machine = Run([10, .. Byte(2), 0x09, 1, 0xB4, 0x6D, .. At(Out), 10, .. Byte(9), 0x00], party);
+
+        Assert.Equal((2, 0), ((int)machine.Memory[Out], party.Selected));
+    }
+
+    [Fact]
+    public void AMemberMarkedAsGoneIsRemoved()
+    {
+        var party = new Party("ONE", "TWO");
+        Run([10, .. Byte(1), 0x09, .. Byte(0), .. At(0x6C00), 0x09, .. Byte(0), .. At(0x6B00), 10, .. Byte(0x81), 0x00], party);
+
+        Assert.Equal(["ONE"], party.Members.Select(member => member.Name));
+    }
+
+    // OVL03.PAS:1432-1464 and OVL07.PAS:986-1028: half the money, and each item lost on a roll within the chance, which a
+    // heavy item lowers for those after it. The dice roll their highest, 100.
+    [Theory]
+    [InlineData(0, 50, 100)]
+    [InlineData(1, 50, 50)]
+    public void MoneyAndItemsAreLost(byte mode, int first, int second)
+    {
+        var party = new Party("ONE", "TWO");
+        foreach (var member in party.Members)
+        {
+            member.Coins[(int)CoinKind.Gold] = 100;
+        }
+
+        Run([40, .. Byte(mode), .. Byte(50), .. Byte(0), 0x00], party);
+
+        Assert.Equal((first, second), ((int)party.Members[0].Coins[(int)CoinKind.Gold], (int)party.Members[1].Coins[(int)CoinKind.Gold]));
+    }
+
+    [Fact]
+    public void AHeavyItemAndThoseAfterItAreHarderToLose()
+    {
+        var party = new Party("ONE");
+        party.Members[0].Items.AddRange([Carried(1, 10), Carried(2, 30), Carried(3, 10)]);
+
+        // Chance 100: the first item goes, and the heavy one brings the chance to 50 for itself and the last.
+        Run([40, .. Byte(0), .. Byte(100), .. Byte(0), 0x00], party);
+
+        Assert.Equal([2, 3], party.Members[0].Items.Select(item => (int)item.Type));
+        Assert.Equal(1, party.Changed);
+    }
+
+    [Fact]
+    public void APartyMemberIsAskedFor() =>
+        Assert.Equal([new WhoEvent("7")], Events([57, .. Byte(7), 0x00]));
+
+    private static Item Carried(int type, int weight) => new("", (byte)type, [0, 0, 0], 0, 0, false, 0, false, (ushort)weight, 1, 0, 0, 0, 0, null);
+
+    private static PoolScriptMachine Run(byte[] code, IPoolScriptParty party)
+    {
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Memory.Party = party;
+        machine.Load(Block(code));
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
+        return machine;
+    }
+
+    private sealed class Party(params string[] names) : IPoolScriptParty
+    {
+        private readonly List<PoolCharacter> members = [.. names.Select(name => new PoolCharacter { Name = name })];
+
+        public IReadOnlyList<PoolCharacter> Members => members;
+
+        public int Selected { get; set; }
+
+        public int Changed { get; private set; }
+
+        public void RemoveSelected()
+        {
+            members.RemoveAt(Selected);
+            Selected = Math.Max(0, Selected - 1);
+        }
+
+        public void ItemsChanged(PoolCharacter member) => Changed++;
     }
 
     private static ScriptEvent[] Events(byte[] code)

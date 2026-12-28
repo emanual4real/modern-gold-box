@@ -110,6 +110,38 @@ public sealed class ExplorationScreenTests
         Assert.Equal(3, screen.Party.Column);
     }
 
+    // OVL03.PAS:ChoosePartyMemberCommand: the choice moves the selected member.
+    [Fact]
+    public void AScriptAsksForAPartyMember()
+    {
+        var scripts = Scripts(step: [0x00], search: [0x00], setUp: [57, 0, 7, 0x00]);
+        var members = new TwoMembers();
+        scripts.Memory.Party = members;
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = Screen(scripts);
+
+        screen.Start(canvas);
+        screen.PressKey(canvas, (char)80, extended: true);
+        screen.PressKey(canvas, '\r', extended: false);
+
+        Assert.Equal((false, 1), (screen.ScriptRunning, members.Selected));
+    }
+
+    private sealed class TwoMembers : IPoolScriptParty
+    {
+        public IReadOnlyList<PoolOfRadiance.Core.Characters.PoolCharacter> Members { get; } = [new() { Name = "ONE" }, new() { Name = "TWO" }];
+
+        public int Selected { get; set; }
+
+        public void RemoveSelected()
+        {
+        }
+
+        public void ItemsChanged(PoolOfRadiance.Core.Characters.PoolCharacter member)
+        {
+        }
+    }
+
     // A script that walks the party while it talks: the screen follows at each thing it shows.
     [Fact]
     public void TheViewFollowsAScriptThatMovesThePartyAsItSpeaks()

@@ -1,6 +1,7 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Scripting;
+using PoolOfRadiance.Core.Characters;
 
 namespace PoolOfRadiance.Formats.Scripting;
 
@@ -30,6 +31,11 @@ public sealed class PoolScriptMachine : ScriptInterpreter
 
     private MonsterEvent? encounter;
     private byte[]? loaded;
+    private readonly IRandom random;
+    // OVL03.PAS:RunWilderness keeps the member selected at the last key, which the end of a script selects again after the
+    // select-character command.
+    private PoolCharacter? reselect;
+    private bool reselectPending;
     private readonly EclScriptCodec header = new(PoolOfRadianceEcl.Layout, PoolOfRadianceEcl.CodeBase);
 
     public PoolScriptMachine(IRandom random)
@@ -38,8 +44,11 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     }
 
     private PoolScriptMachine(IRandom random, PoolScriptMemory memory)
-        : base(memory, PoolOfRadianceEcl.Layout, PoolOfRadianceEcl.SkipLayout, random, PoolOfRadianceEcl.CodeBase) =>
+        : base(memory, PoolOfRadianceEcl.Layout, PoolOfRadianceEcl.SkipLayout, random, PoolOfRadianceEcl.CodeBase)
+    {
         Memory = memory;
+        this.random = random;
+    }
 
     public PoolScriptMemory Memory { get; }
 
@@ -79,6 +88,9 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         // The header reader wants the two bytes an archive block starts with.
         var parsed = header.Read([0, 0, .. Memory.Code.Span]);
         Begin(new(parsed.EntryPoints, Memory.Code, parsed.HeaderLength));
+        Memory.ActiveCleared = false;
+        Memory.NameCleared = false;
+        reselectPending = false;
         // Spells are allowed again, the 3D view is shown, and the words the engine marks are reset.
         Memory[0x49E5] = 0;
         Memory[WallViewAddress] = 1;
@@ -105,6 +117,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     {
         Next = EntryPoint((int)entry);
         Stopped = false;
+        reselect = Memory.Character;
         // Scripts loop on their menus, so only a run with nothing to show is bounded.
         var silent = 0;
         while (!Stopped)
@@ -131,6 +144,18 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         var operands = instruction.Operands;
         switch (instruction.Opcode)
         {
+            case 10:
+                SelectCharacter((byte)Value(operands[0]));
+                return null;
+            // OVL03.PAS:LoseMoneyAndItemsCommand (1432-1464): mode 0 is the selected member, another the whole party.
+            case 40:
+                LoseMoneyAndItems((byte)Value(operands[0]), (byte)Value(operands[1]));
+                return null;
+            // OVL03.PAS:ChoosePartyMemberCommand (1935-1943).
+            // PORT DEFECT: the shared prompt chooses the member by Up and Down; RES12.PAS:1706 (SelectPartyMember) uses
+            // Home and End.
+            case 57:
+                return new WhoEvent(IsString(operands[0]) ? Strings[0] : Value(operands[0]).ToString());
             // OVL03.PAS:ShowEncounterCommand (418-438): a sprite, how far away it may start, and its close-up.
             case 12:
                 var sprite = (byte)Value(operands[0]);
@@ -261,6 +286,91 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                 Memory.WriteString(operands[1].Value, line.Reply.Length == 0 ? " " : line.Reply);
                 break;
         }
+    }
+
+    // OVL03.PAS:SelectCharacterCommand (379-415): a place past the end selects nobody new; bit 7 removes the member a script
+    // has marked as gone.
+    private void SelectCharacter(byte position)
+    {
+        reselectPending = true;
+        if (Memory.Party is not { } party)
+        {
+            return;
+        }
+        if ((position & 0x7F) < party.Members.Count)
+        {
+            party.Selected = position & 0x7F;
+        }
+        if ((position & 0x80) != 0 && Memory.ActiveCleared && Memory.NameCleared && Memory.Character is { } member)
+        {
+            if (ReferenceEquals(member, reselect))
+            {
+                reselectPending = false;
+            }
+            party.RemoveSelected();
+            Memory.ActiveCleared = false;
+            Memory.NameCleared = false;
+        }
+    }
+
+    // SOURCE DEFECT: OVL03.PAS:1444-1446 reads operand 2 again as the chance of losing each item; operand 3 is not used.
+    private void LoseMoneyAndItems(byte mode, byte percent)
+    {
+        if (Memory.Party is not { } party)
+        {
+            return;
+        }
+        IEnumerable<PoolCharacter> losers = mode != 0 ? party.Members : Memory.Character is { } selected ? [selected] : [];
+        foreach (var member in losers)
+        {
+            // OVL07.PAS:ScaleMoney (986-995): each of the seven amounts, truncated.
+            for (var coin = 0; coin < member.Coins.Length; coin++)
+            {
+                member.Coins[coin] = unchecked((ushort)(member.Coins[coin] * (100 - percent) / 100));
+            }
+            if (LoseItems(member, percent))
+            {
+                party.ItemsChanged(member);
+            }
+        }
+    }
+
+    // OVL07.PAS:LoseItems (1000-1028): a heavy item lowers the chance for itself and every item after it.
+    private bool LoseItems(PoolCharacter member, int chance)
+    {
+        var lost = false;
+        foreach (var item in member.Items.ToArray())
+        {
+            if (item.Weight > 0xFF)
+            {
+                chance = Math.Max(0, chance - 90);
+            }
+            else if (item.Weight > 24)
+            {
+                chance = Math.Max(0, chance - 50);
+            }
+            if (random.Next(1, 100) <= chance)
+            {
+                member.Items.Remove(item);
+                lost = true;
+            }
+        }
+        return lost;
+    }
+
+    // OVL03.PAS:EndCommand (312).
+    protected override void Exit()
+    {
+        base.Exit();
+        if (reselectPending && Memory.Party is { } party && reselect is not null)
+        {
+            var index = party.Members.ToList().IndexOf(reselect);
+            if (index >= 0)
+            {
+                party.Selected = index;
+            }
+        }
+        reselectPending = false;
     }
 
     // OVL03.PAS:ReturnCommand (657-670): with no call to go back to, the script goes on after the command.

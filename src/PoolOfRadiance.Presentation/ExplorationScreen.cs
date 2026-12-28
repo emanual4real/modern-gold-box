@@ -68,6 +68,9 @@ public sealed class ExplorationScreen : IPoolCampView
 
     public PartyExploration Party { get; }
 
+    // SelectedCharacter, which the scripts keep.
+    private int Selected => scripts?.Memory.Party?.Selected ?? 0;
+
     public bool AreaMapShown { get; private set; }
 
     /// <summary>The message on the menu line, or null while the menu is there.</summary>
@@ -95,7 +98,7 @@ public sealed class ExplorationScreen : IPoolCampView
         PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 15, 15);
         PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
         DrawView(canvas);
-        roster.DisplayParty(canvas, party, 0, InterfaceState.View3D, false);
+        roster.DisplayParty(canvas, party, Selected, InterfaceState.View3D, false);
         DrawLocation(canvas);
         OpenMenu(canvas);
     }
@@ -114,7 +117,7 @@ public sealed class ExplorationScreen : IPoolCampView
         }
         // No command menu shows while the setup plays.
         CanvasText.ClearRect(canvas, 0, 24, 39, 24);
-        player.Other = item => Show(canvas, item);
+        Attach(canvas);
         player.Start(canvas, Entry(scripts, PoolScriptEntry.Initial));
         FinishScript(canvas);
     }
@@ -192,7 +195,7 @@ public sealed class ExplorationScreen : IPoolCampView
             return;
         }
         scriptFailed = false;
-        player.Other = item => Show(canvas, item);
+        Attach(canvas);
         player.Start(canvas, CommandScripts(scripts, canvas, () =>
         {
             command();
@@ -217,6 +220,20 @@ public sealed class ExplorationScreen : IPoolCampView
         Message = null;
         CanvasText.ClearRect(canvas, 0, 24, 39, 24);
         OpenMenu(canvas);
+    }
+
+    private void Attach(IndexedCanvas canvas)
+    {
+        player.Other = item => Show(canvas, item);
+        // A script asks for a party member: Up is the one before, Down the one after, round the list.
+        player.SelectAdjacent = key =>
+        {
+            if (scripts?.Memory.Party is { Members.Count: > 0 } members)
+            {
+                members.Selected = (members.Selected + (key == 72 ? members.Members.Count - 1 : 1)) % members.Members.Count;
+                roster.DisplayParty(canvas, party, Selected, InterfaceState.View3D, false);
+            }
+        };
     }
 
     // The step entry, the command itself, then the search entry.
@@ -350,7 +367,7 @@ public sealed class ExplorationScreen : IPoolCampView
             return;
         }
         player.BottomClear = true;
-        roster.DisplayParty(canvas, party, 0, InterfaceState.View3D, false);
+        roster.DisplayParty(canvas, party, Selected, InterfaceState.View3D, false);
         DrawLocation(canvas);
         OpenMenu(canvas);
         if (scriptFailed)
@@ -365,7 +382,7 @@ public sealed class ExplorationScreen : IPoolCampView
     {
         PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
         DrawView(canvas);
-        roster.DisplayParty(canvas, party, 0, InterfaceState.View3D, false);
+        roster.DisplayParty(canvas, party, Selected, InterfaceState.View3D, false);
         DrawLocation(canvas);
         OpenMenu(canvas);
         if (message is not null)
