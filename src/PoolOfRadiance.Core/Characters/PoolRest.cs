@@ -1,6 +1,7 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Magic;
 
 namespace PoolOfRadiance.Core.Characters;
 
@@ -71,8 +72,7 @@ public static class PoolRest
 /// The party while it rests in camp, one five-minute step at a time (OVL20.PAS:RunRestPeriod), on the shared
 /// <see cref="RestStep"/>.
 /// </summary>
-// Unimplemented: memorizing and scribing while resting (with PoR's spell memory), and the random interruption, whose
-// period and chance the area's script sets (phase 3).
+// Unimplemented: the random interruption, whose period and chance the area's script sets (phase 3).
 public sealed class PoolRestingParty(IReadOnlyList<PoolCharacter> party, RestTime time, Func<GameClock> clock) : IRestingParty
 {
     private int healingSteps;
@@ -117,15 +117,16 @@ public sealed class PoolRestingParty(IReadOnlyList<PoolCharacter> party, RestTim
 
     public void AnnounceInterruption() => Notices.Add(new RestNotice.Interrupted());
 
-    public int MemberCount => 0;
+    public int MemberCount => party.Count;
 
-    public int PreparationWait(int member) => 0;
+    public int PreparationWait(int member) => party[member].RestHours;
 
-    public void SetPreparationWait(int member, int wait)
-    {
-    }
+    public void SetPreparationWait(int member, int wait) => party[member].RestHours = (byte)wait;
 
-    public byte CheckScribeDone(int member, ref bool done) => 0;
+    // Unimplemented: Fix's rest finishes no spell, with Fix.
+    public byte CheckScribeDone(int member, ref bool done) =>
+        SpellFinishing.Scribe(new PoolPreparingCaster(party[member], Notices), fixRest: false, ref done);
 
-    public byte CheckMemorizeDone(int member, ref bool done) => 0;
+    public byte CheckMemorizeDone(int member, ref bool done) =>
+        SpellFinishing.Memorize(new PoolPreparingCaster(party[member], Notices), fixRest: false, enabled: true, ref done);
 }

@@ -359,18 +359,18 @@ ovl14,ovl14:0818,CheckMapCell,Partial,PartyMovement; ExplorationSession.ResolveO
 ovl14,ovl14:0989,HandleWildernessKeys,Partial,ExplorationScreen.PressKey; PartyExploration,,origin source/poolrad-decomp/src/OVL14.PAS:341,Phase 1 walkabout. Not compared on screen.
 ovl14,ovl14:0D6D,DoWildernessMenu,Partial,PartyExploration.Forward,,origin source/poolrad-decomp/src/OVL14.PAS:487,Phase 1 walkabout. Not compared on screen.
 ovl14,ovl14:10A7,ovl14_init,Not applicable,,,origin source/poolrad-decomp/src/OVL14.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl15,ovl15:0000,StudyRestMinutes,Partial,SpellPreparationTime; CampRules.SpellPrepTime,,origin source/poolrad-decomp/src/OVL15.PAS:106,PoR behaviour not compared.
-ovl15,ovl15:0159,CancelMemorizing,Partial,CampRules.ResetMemorize; SpellStorageRules,,origin source/poolrad-decomp/src/OVL15.PAS:144,PoR behaviour not compared.
-ovl15,ovl15:019C,CancelScribing,Partial,CampRules.ResetScribe; SpellStorageRules,,origin source/poolrad-decomp/src/OVL15.PAS:155,PoR behaviour not compared.
-ovl15,ovl15:0214,CancelPartyStudy,Partial,CampRules.ResetPartySpellActivities,,origin source/poolrad-decomp/src/OVL15.PAS:172,PoR behaviour not compared.
-ovl15,ovl15:025C,SpellSlotsLeft,Partial,CampRules.SpellSlotsRemaining; CampSpellRules,,origin source/poolrad-decomp/src/OVL15.PAS:187,PoR has spell levels 1-3 and two classes.
-ovl15,ovl15:036C,MayUseMagic,Partial,CampRules.CanDoSpellActivity; CampSpellRules,,origin source/poolrad-decomp/src/OVL15.PAS:204,PoR behaviour not compared.
+ovl15,ovl15:0000,StudyRestMinutes,Implemented,SpellStorageRules.PreparationMinutes; SpellPreparationTime,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:106,
+ovl15,ovl15:0159,CancelMemorizing,Implemented,SpellStorageRules.ResetMemorize,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:144,
+ovl15,ovl15:019C,CancelScribing,Implemented,SpellStorageRules.ResetScribe,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:155,
+ovl15,ovl15:0214,CancelPartyStudy,Implemented,PoolSpells.CancelStudy,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:172,
+ovl15,ovl15:025C,SpellSlotsLeft,Implemented,PoolSpells.SlotsLeft,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:187,
+ovl15,ovl15:036C,MayUseMagic,Partial,SpellPreparationScreen,,origin source/poolrad-decomp/src/OVL15.PAS:204,No character states or no-casting area yet.
 ovl15,ovl15:04A1,CastSpells,Partial,CastScreen.Open,,origin source/poolrad-decomp/src/OVL15.PAS:232,PoR behaviour not compared.
-ovl15,ovl15:05A4,ShowSpellSlotsLeft,Partial,CampRules.DisplaySpellSlots; CampMagicScreens,,origin source/poolrad-decomp/src/OVL15.PAS:262,PoR behaviour not compared.
-ovl15,ovl15:077A,RestParty,Partial,RestScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL15.PAS:314,The study time of memorizing and scribing is missing.
-ovl15,ovl15:0824,SortMemorizedSpells,Partial,CampRules.SortMemorizedSpells; SpellStorageRules,,origin source/poolrad-decomp/src/OVL15.PAS:336,PoR behaviour not compared.
-ovl15,ovl15:090A,MemorizeSpells,Partial,SpellPreparationScreen; SpellStorageRules,,origin source/poolrad-decomp/src/OVL15.PAS:355,PoR behaviour not compared.
-ovl15,ovl15:0B5B,ScribeScrolls,Partial,SpellPreparationScreen; SpellStorageRules,,origin source/poolrad-decomp/src/OVL15.PAS:413,PoR behaviour not compared.
+ovl15,ovl15:05A4,ShowSpellSlotsLeft,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL15.PAS:262,Not seen in a window.
+ovl15,ovl15:077A,RestParty,Partial,RestScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL15.PAS:314,Not seen in a window.
+ovl15,ovl15:0824,SortMemorizedSpells,Implemented,SpellStorageRules.Sort,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:336,
+ovl15,ovl15:090A,MemorizeSpells,Partial,SpellPreparationScreen; PoolOfRadianceFrontEnd; PoolSpells.TryMemorize,,origin source/poolrad-decomp/src/OVL15.PAS:355,Shared screen with DKK's words; not seen in a window.
+ovl15,ovl15:0B5B,ScribeScrolls,Partial,SpellPreparationScreen; PoolOfRadianceFrontEnd; PoolSpells.TryScribe,,origin source/poolrad-decomp/src/OVL15.PAS:413,No scrolls can be had yet; not seen in a window.
 ovl15,ovl15:0E37,AddDisplayLine,Partial,EffectListRows,,origin source/poolrad-decomp/src/OVL15.PAS:532,PoR behaviour not compared.
 ovl15,ovl15:0FBC,DisplaySpellEffects,Partial,EffectListScreen; EffectListRows; CampRules.SpellEffectRows,,origin source/poolrad-decomp/src/OVL15.PAS:513,PoR behaviour not compared.
 ovl15,ovl15:13F1,CampMagicMenu,Partial,CampMagicMenu; CampMagicScreens,,origin source/poolrad-decomp/src/OVL15.PAS:615,PoR behaviour not compared.
@@ -449,10 +449,10 @@ ovl20,ovl20:0565,TwoDigitText,Partial,RestTimeRules.TwoDigitStr,,origin source/p
 ovl20,ovl20:05F0,ShowRestTime,Partial,RestScreen; GameTime.ShowRestTime,,origin source/poolrad-decomp/src/OVL20.PAS:324,PoR behaviour not compared.
 ovl20,ovl20:0721,RestTimeMenu,Partial,RestScreen; CampRestMenu,,origin source/poolrad-decomp/src/OVL20.PAS:355,PoR behaviour not compared.
 ovl20,ovl20:0871,CheckRestHealing,Partial,PoolRest; RestStep,,origin source/poolrad-decomp/src/OVL20.PAS:417,The healed message is DKK's.
-ovl20,ovl20:0925,ProcessMemorizedSpell,Partial,SpellFinishing; GameTime.CheckMemorizeDone,,origin source/poolrad-decomp/src/OVL20.PAS:447,PoR behaviour not compared.
-ovl20,ovl20:09E7,ProcessPendingScribedSpell,Partial,SpellFinishing; GameTime.CheckScribeDone,,origin source/poolrad-decomp/src/OVL20.PAS:475,PoR behaviour not compared.
-ovl20,ovl20:0B0A,AdvanceRestStudies,Partial,SpellPreparationTimers,,origin source/poolrad-decomp/src/OVL20.PAS:514,PoR behaviour not compared.
-ovl20,ovl20:0BB2,AdvanceRestHour,Partial,SpellPreparationTimers; RestStep,,origin source/poolrad-decomp/src/OVL20.PAS:545,PoR behaviour not compared.
+ovl20,ovl20:0925,ProcessMemorizedSpell,Implemented,SpellFinishing; PoolPreparingCaster,PoolSpellsTests,origin source/poolrad-decomp/src/OVL20.PAS:447,
+ovl20,ovl20:09E7,ProcessPendingScribedSpell,Implemented,SpellFinishing; PoolPreparingCaster,PoolSpellsTests,origin source/poolrad-decomp/src/OVL20.PAS:475,
+ovl20,ovl20:0B0A,AdvanceRestStudies,Partial,SpellPreparationTimers; PoolRestingParty,,origin source/poolrad-decomp/src/OVL20.PAS:514,PoR behaviour not compared.
+ovl20,ovl20:0BB2,AdvanceRestHour,Partial,SpellPreparationTimers; RestStep; PoolRestingParty,,origin source/poolrad-decomp/src/OVL20.PAS:545,PoR behaviour not compared.
 ovl20,ovl20:0C9A,RunRestPeriod,Partial,RestProgress; PoolRestingParty,,origin source/poolrad-decomp/src/OVL20.PAS:586,No study or random interruption.
 ovl20,ovl20:0E60,ovl20_init,Not applicable,,,origin source/poolrad-decomp/src/OVL20.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl21,ovl21:0000,CarryLimit,Implemented,PoolInventory.Capacity,PoolInventoryTests,origin source/poolrad-decomp/src/OVL21.PAS:62,
@@ -478,10 +478,10 @@ ovl21,ovl21:1010,BuildTreasureItem,Partial,RandomItemGenerator.Generate,,origin 
 ovl21,ovl21:19B2,AppraiseGems,Partial,AppraisalValues; MoneyRules.ResolveAppraised; ItemAppraisalService,,origin source/poolrad-decomp/src/OVL21.PAS:762,PoR behaviour not compared.
 ovl21,ovl21:2256,ovl21_init,Not applicable,,,origin source/poolrad-decomp/src/OVL21.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl22,ovl22:008A,PickSpellFromMenu,Partial,SpellListMenu; ChampionsFightSpellList; SpellList,,origin source/poolrad-decomp/src/OVL22.PAS:106,PoR behaviour not compared. CoK screens and the DKK list model; no shared screen.
-ovl22,ovl22:028D,AddSpellMenuLine,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL22.PAS:192,Only the list of spells to choose from.
-ovl22,ovl22:044E,AddItemSpells,Partial,ScrollRules.AddScrollSpells,,origin source/poolrad-decomp/src/OVL22.PAS:247,PoR behaviour not compared.
-ovl22,ovl22:051C,AddScrollSpells,Partial,ScrollRules.AddAllScrollSpells,,origin source/poolrad-decomp/src/OVL22.PAS:279,PoR behaviour not compared.
-ovl22,ovl22:059C,BuildSpellList,Partial,PoolTraining.LearnableSpells,,origin source/poolrad-decomp/src/OVL22.PAS:301,Only the list of spells to choose from.
+ovl22,ovl22:028D,AddSpellMenuLine,Partial,PoolOfRadianceFrontEnd; SpellListLines,,origin source/poolrad-decomp/src/OVL22.PAS:192,Copies are counted on one line.
+ovl22,ovl22:044E,AddItemSpells,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL22.PAS:247,Only for the Scribe lists.
+ovl22,ovl22:051C,AddScrollSpells,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL22.PAS:279,Only for the Scribe lists.
+ovl22,ovl22:059C,BuildSpellList,Partial,PoolOfRadianceFrontEnd; PoolTraining.LearnableSpells,,origin source/poolrad-decomp/src/OVL22.PAS:301,The memorized and single-scroll lists wait for Cast and Use.
 ovl22,ovl22:0729,SpellAreaSize,Partial,SpellShapes; SpellRules.CalcSpellRange,,origin source/poolrad-decomp/src/OVL22.PAS:342,PoR 16-byte SpellTable row needs its own data.
 ovl22,ovl22:07D6,SpellAffectDuration,Partial,SpellRules.CalcSpellDuration,,origin source/poolrad-decomp/src/OVL22.PAS:364,PoR behaviour not compared.
 ovl22,ovl22:08C3,ApplySpellToTargets,Partial,SpellCaster.ApplyEffectToTargets,,origin source/poolrad-decomp/src/OVL22.PAS:407,PoR behaviour not compared.
@@ -547,7 +547,7 @@ ovl22,ovl22:3092,CastMonsterNoEffect,Partial,SpellCaster.SpellNoEffect,,origin s
 ovl22,ovl22:30A2,CastMonsterReadMagic,Partial,SpellCaster.SpellDetection,,origin source/poolrad-decomp/src/OVL22.PAS:1954,PoR behaviour not compared.
 ovl22,ovl22:30D9,MonsterBreath,Partial,BreathAttacks; SpellCaster.EffDragonBreath,,origin source/poolrad-decomp/src/OVL22.PAS:1971,PoR behaviour not compared.
 ovl22,ovl22:323D,IsScroll,Partial,ScrollRules; ItemRules.ItemReadable,,origin source/poolrad-decomp/src/OVL22.PAS:2018,PoR behaviour not compared.
-ovl22,ovl22:328A,ConsumeScrollSpell,Partial,ScrollRules.RemoveSpellFromScroll,,origin source/poolrad-decomp/src/OVL22.PAS:2037,PoR behaviour not compared.
+ovl22,ovl22:328A,ConsumeScrollSpell,Implemented,PoolSpells.ConsumeScrollSpell,PoolSpellsTests,origin source/poolrad-decomp/src/OVL22.PAS:2037,
 ovl22,ovl22:331A,ShowSpellMessage,Partial,CombatMessageRules.PrintCastSpellMessage,,origin source/poolrad-decomp/src/OVL22.PAS:2067,PoR behaviour not compared.
 ovl22,ovl22:3413,InitSpellHandlers,Partial,SpellCaster.InitSpellFns; SpellCaster.Register,,origin source/poolrad-decomp/src/OVL22.PAS:2100,PoR needs its own spell table (67 entries).
 ovl22,ovl22:37B0,ovl22_init,Not applicable,,,origin source/poolrad-decomp/src/OVL22.PAS,Unit initialisation part; C# has no unit initialisation.

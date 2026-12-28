@@ -1,5 +1,6 @@
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
@@ -20,7 +21,7 @@ public interface IPoolCampView
 /// </summary>
 // DECIDED (user, 2026-12-27): the Krynn games' camp menu. OVL15.PAS:857-900 has no Fix, its Alter menu has Pics
 // (lines 809-855, the monster pictures and portraits switches) and no difficulty Level.
-// Unimplemented: the camp picture, the Magic menu's Cast, Memorize, Scribe and Display, Fix, and Alter's Icon.
+// Unimplemented: the camp picture, the Magic menu's Cast and Display, Fix, and Alter's Icon.
 public sealed partial class PoolOfRadianceFrontEnd
 {
     private const string NotPorted = "Not ported yet.";
@@ -51,6 +52,7 @@ public sealed partial class PoolOfRadianceFrontEnd
         campView = view;
         resting ??= new PoolRestingParty(party, restTime, () => exploration.Clock);
         resting.Camp();
+        PoolSpells.CancelStudy(party);
         camp = new CampScreens(text, new HorizontalMenuView(text, new HorizontalMenu()), roster, new CampState(this), new CampHost(this));
         current = Math.Clamp(current, 0, party.Count - 1);
         campView.DrawCamp(canvas, current);
@@ -86,9 +88,11 @@ public sealed partial class PoolOfRadianceFrontEnd
                 break;
             case CampScreenResult.Exit or CampScreenResult.Interrupted:
                 // OVL15.PAS:MakeCamp, leaving: the message and prompt lines are cleared by the area screen.
+                PoolSpells.CancelStudy(party);
                 camp = null;
                 break;
             case CampScreenResult.Quit:
+                PoolSpells.CancelStudy(party);
                 Exited = true;
                 break;
         }
@@ -154,7 +158,7 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         public CastScreen CastScreen => cast ??= new CastScreen(end.text, end.roster, this);
 
-        public ISpellPreparationHost NewPreparation() => new NoPreparation(end);
+        public ISpellPreparationHost NewPreparation() => new PreparationHost(end);
 
         public void DrawDisplayFrame(IndexedCanvas canvas) =>
             PoolOfRadianceFrame.Window(canvas, end.graphics, 1, 1, 38, 22);
@@ -167,10 +171,12 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         public bool Remaining => !end.restTime.IsZero;
 
-        // Unimplemented: the time the party's memorizing and scribing need (OVL15.PAS:106, StudyRestMinutes).
+        // OVL15.PAS:314-325, RestParty: the longest study in the party.
         public void BeginPreparationRest()
         {
             end.restTime.Clear();
+            end.restTime.SetHoursAndMinutes(end.party.Max(
+                member => SpellStorageRules.PreparationMinutes(member, spell => PoolSpells.Level(spell))));
             end.restProgress.Begin();
         }
 
@@ -222,34 +228,137 @@ public sealed partial class PoolOfRadianceFrontEnd
         }
     }
 
-    private sealed class NoPreparation(PoolOfRadianceFrontEnd end) : ISpellPreparationHost
+    // OVL15.PAS:336-500, MemorizeSpells and ScribeScrolls, on the shared SpellPreparationScreen.
+    // PORT DEFECT: OVL22.PAS:301-445 lists every copy of a spell on its own line; the port counts them on one, as DKK
+    // does, in the memorized and known lists.
+    private sealed class PreparationHost(PoolOfRadianceFrontEnd end) : ISpellPreparationHost
     {
-        public IPartyMember Member => end.party[end.current];
+        private const byte LightGreen = 10;
+        // OVL22.PAS:451-471: the Read Magic effect and a cleric's scroll show a scroll's hidden spells.
+        private const byte ReadMagic = 0x10;
+        private const byte ClericScrollSlot = 0x0C;
+
+        private readonly List<byte> entries = [];
+
+        private PoolCharacter Current => end.party[end.current];
+
+        public IPartyMember Member => Current;
 
         public byte TextDelay => end.TextDelay;
 
-        public string? MemorizeRefusal() => NotPorted;
+        // Unimplemented: the refusals of OVL15.PAS:204-230, for the states a character cannot yet be in.
+        public string? MemorizeRefusal() => null;
 
-        public string? ScribeRefusal() => NotPorted;
+        public string? ScribeRefusal() => null;
 
-        public IReadOnlyList<VerticalMenuRow>? List(SpellPreparationList list) => null;
-
-        public bool DrawSlots(IndexedCanvas canvas, CanvasText text) => false;
-
-        public void DrawListFrame(IndexedCanvas canvas, bool memorize)
+        public IReadOnlyList<VerticalMenuRow>? List(SpellPreparationList list)
         {
+            var lines = list switch
+            {
+                SpellPreparationList.PendingMemorized => Grouped(Current.MemorizedSpells
+                    .Where(slot => slot.Pending).Select(slot => (byte)(slot.Spell | 0x80))),
+                SpellPreparationList.Known => Grouped(Enumerable.Range(1, PoolCharacter.SpellCount - 1)
+                    .Where(spell => Current.KnownSpells[spell]).Select(spell => (byte)spell)),
+                _ => SpellListLines.InOrder(
+                    ScrollSpells(list == SpellPreparationList.PendingScribed), entry => Level(entry)),
+            };
+            entries.Clear();
+            List<VerticalMenuRow> rows = [];
+            foreach (var line in lines)
+            {
+                if (line.IsHeading)
+                {
+                    rows.Add(new(SpellListLines.LevelLabels[line.Level], Heading: true));
+                    continue;
+                }
+                var spell = (byte)(line.Entry & 0x7F);
+                entries.Add(spell);
+                rows.Add(new(SpellListLines.SpellText(line.Entry > 0x7F, SpellNames.All[spell], line.Count)));
+            }
+            return rows.Count == 0 ? null : rows;
         }
 
-        public bool? Memorize(int entry) => null;
+        private static byte Level(byte entry) => (byte)PoolSpells.Level((byte)(entry & 0x7F));
 
-        public string? Scribe(int entry) => NotPorted;
+        private static IReadOnlyList<SpellListLine<byte>> Grouped(IEnumerable<byte> spells) =>
+            SpellListLines.Grouped(spells, spell => spell & 0x7F, Level);
 
-        public void ResetMemorize()
+        // Each spell of the scrolls the member can read, with bit 7 for one being scribed.
+        private IEnumerable<byte> ScrollSpells(bool pendingOnly)
         {
+            foreach (var item in Current.Items)
+            {
+                if (item.ScrollSpells is null)
+                {
+                    continue;
+                }
+                if (Current.Effects.Any(effect => effect.Id == ReadMagic) ||
+                    (Current.Level(CharacterClass.Cleric) > 0 && end.baseItems[item.Type].Slot == ClericScrollSlot))
+                {
+                    item.UnidentifiedMask = 0;
+                }
+                if (item.UnidentifiedMask != 0)
+                {
+                    continue;
+                }
+                foreach (var held in item.ScrollSpells)
+                {
+                    if (held.Spell is > 0 and <= PoolCharacter.SpellCount && (held.Pending || !pendingOnly))
+                    {
+                        yield return (byte)(held.Spell | (held.Pending ? 0x80 : 0));
+                    }
+                }
+            }
         }
 
-        public void ResetScribe()
+        // OVL15.PAS:262-312, ShowSpellSlotsLeft.
+        public bool DrawSlots(IndexedCanvas canvas, CanvasText text)
         {
+            var member = Current;
+            if (member.SpellSlots.All(slots => slots.All(count => count == 0)))
+            {
+                return false;
+            }
+            CanvasText.ClearRect(canvas, 1, 18, 38, 22);
+            end.roster.DisplayCreatureName(canvas, member, 1, 19, false, InterfaceState.Camping);
+            text.DisplayString(canvas, member.Name.Length + 2, 19, LightGreen, 0, "can memorize:");
+            var row = 20;
+            for (var spellClass = 0; spellClass < 2; spellClass++)
+            {
+                if (member.SpellSlots[spellClass].All(count => count == 0))
+                {
+                    continue;
+                }
+                text.DisplayString(canvas, 1, row, LightGreen, 0, spellClass == 0 ? "    Cleric Spells:" : "Magic-User Spells:");
+                for (var level = 1; level <= PoolCharacter.SpellLevels; level++)
+                {
+                    if (member.SpellSlots[spellClass][level - 1] > 0)
+                    {
+                        text.DisplayString(canvas, 17 + (level * 3), row, LightGreen, 0,
+                            PoolSpells.SlotsLeft(member, spellClass, level).ToString());
+                    }
+                }
+                row++;
+            }
+            return true;
         }
+
+        // The list to choose from leaves the free slots below it.
+        public void DrawListFrame(IndexedCanvas canvas, bool memorize) =>
+            PoolOfRadianceFrame.Window(canvas, end.graphics, 1, 1, 38, memorize ? 16 : 22);
+
+        public bool? Memorize(int entry) => PoolSpells.TryMemorize(Current, entries[entry]) ? false : null;
+
+        public string? Scribe(int entry) => PoolSpells.TryScribe(Current, entries[entry]) switch
+        {
+            ScribeResult.AlreadyKnown => SpellStudyRules.AlreadyKnows,
+            ScribeResult.AlreadyScribing => SpellStudyRules.AlreadyScribing,
+            ScribeResult.CannotScribe => SpellStudyRules.CannotScribe,
+            _ => null,
+        };
+
+        public void ResetMemorize() => SpellStorageRules.ResetMemorize(Current);
+
+        public void ResetScribe() => SpellStorageRules.ResetScribe(Current);
     }
 }

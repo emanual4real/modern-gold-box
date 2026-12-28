@@ -140,7 +140,9 @@ machine in phase 3.
 - [ ] Training's conscious check, drained levels and the STING cheat (with states, combat and cheats).
 - [x] Camp (`PoolOfRadianceCamp`, on the shared `CampScreens`): view, rest, the day's healing, Alter (order, drop, speed,
       level) and save. Timed effects run out with rest and walking (`PoolRest`).
-- [ ] Camp: the Magic menu (memorize, scribe, display, cast) with PoR's spell memory; rest then needs the study time.
+- [x] Camp: Memorize and Scribe with PoR's spell memory, on the shared `SpellPreparationScreen`; rest takes the study time
+      and finishes the spells (`PoolSpells`, `PoolRestingParty`). Not yet seen in a window.
+- [ ] Camp: the Magic menu's Display (needs the spells' effect ids) and Cast (spell effects, phase 5).
 - [ ] Camp: Fix (user, 2026-12-27), after memorizing.
 - [ ] Camp: Alter's Icon, the camp picture, and the random interruption of rest (scripts, phase 3).
 - [ ] Difficulty's effect on fights (phase 4).

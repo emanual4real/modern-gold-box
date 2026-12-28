@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
@@ -210,7 +211,21 @@ public sealed class CreationTests
         var member = (PoolCharacter)front.Party[0];
         member.CurrentHitPoints = 1;
 
+        member.SpellSlots[0][0] = 1;
+        member.KnownSpells[1] = true;
         front.Encamp(canvas, new NoView());
+
+        // Magic, Memorize: take Bless, leave the list, keep it; then rest the four and a quarter hours it needs.
+        Type("MMM");
+        front.PressKey(canvas, 'E', extended: false);
+        front.Advance(canvas, 60_000);
+        Type("KRR");
+        for (var update = 0; update < 1000; update++)
+        {
+            front.Advance(canvas, 1000);
+        }
+        Assert.Equal(new StoredSpell(1, false), member.MemorizedSpells[^1]);
+        Type("E");
 
         // Rest: pick days, add one, rest until the camp menu is back.
         Type("RDAR");

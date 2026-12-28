@@ -7,7 +7,7 @@ namespace PoolOfRadiance.Core.Characters;
 /// A Pool of Radiance character (POOLVARS.PAS, TCharacter), changed in place as the game changes it. It holds what
 /// creation, the class statistics and the item list use; icon and combat fields are added with their systems.
 /// </summary>
-public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
+public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
 {
     public const int ClassCount = 8;
     public const int SpellCount = 0x38;
@@ -132,6 +132,7 @@ public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
         copy.ThiefSkills = [.. ThiefSkills];
         copy.SpellSlots = [[.. SpellSlots[0]], [.. SpellSlots[1]]];
         copy.KnownSpells = [.. KnownSpells];
+        copy.MemorizedSpells = [.. MemorizedSpells];
         copy.Effects = [.. Effects.Select(effect => effect.Clone())];
         copy.Items = [.. Items.Select(item => item.Clone())];
         return copy;

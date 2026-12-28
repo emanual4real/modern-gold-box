@@ -144,8 +144,8 @@ Pool of Radiance is at an early stage. You can create characters, form a party a
 walk around New Phlan. Nothing has been compared with the original on screen yet.
 
 - No casting, shops, fights or scripted events.
-- In camp, the Magic menu cannot yet cast, memorize, scribe or list spell effects,
-  and Fix and the icon editor do nothing. There is no camp picture, and nothing
+- In camp, the Magic menu cannot yet cast or list spell effects,
+  and Fix and the icon editor do nothing. Memorized spells can't be used yet. There is no camp picture, and nothing
   interrupts a rest.
 - The difficulty chosen in camp changes nothing yet, because there are no fights.
 - Modify Character does nothing yet, and a viewed character has no items or

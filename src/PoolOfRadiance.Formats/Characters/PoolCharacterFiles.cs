@@ -1,5 +1,6 @@
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Formats;
 using PoolOfRadiance.Core;
 using PoolOfRadiance.Core.Characters;
@@ -53,7 +54,8 @@ public sealed class PoolCharacterFiles(string directory)
             Numbers(c.ThiefSkills), Numbers(c.SpellSlots[0]), Numbers(c.SpellSlots[1]),
             [.. Enumerable.Range(1, PoolCharacter.SpellCount).Where(spell => c.KnownSpells[spell])],
             [.. c.Effects.Select(e => new EffectRecord(e.Id, e.Duration, e.Strength, e.OnRemove))], c.LayOnHandsWait,
-            [.. c.Items], c.Experience);
+            [.. c.Items], c.Experience,
+            [.. c.MemorizedSpells.Select(held => held.Spell | (held.Pending ? PendingSpell : 0))], c.RestHours);
 
     public static PoolCharacter Decode(byte[] data)
     {
@@ -81,7 +83,8 @@ public sealed class PoolCharacterFiles(string directory)
             HighestLevel = r.HighestLevel, MaximumHitPoints = r.MaximumHitPoints,
             CurrentHitPoints = r.CurrentHitPoints, RolledHitPoints = r.RolledHitPoints, ToHit = r.ToHit,
             BaseArmorClass = r.BaseArmorClass, Attacks = r.Attacks, BaseDamageSides = r.BaseDamageSides,
-            Movement = r.Movement, CombatSize = r.CombatSize, ItemBits = r.ItemBits, IconSize = r.IconSize, LayOnHandsWait = r.LayOnHandsWait, Experience = r.Experience
+            Movement = r.Movement, CombatSize = r.CombatSize, ItemBits = r.ItemBits, IconSize = r.IconSize, LayOnHandsWait = r.LayOnHandsWait, Experience = r.Experience,
+            RestHours = r.RestHours
         };
         // The tables are indexed by these, so each has a limit.
         Fill(c.Abilities, r.Abilities, 19);
@@ -107,10 +110,22 @@ public sealed class PoolCharacterFiles(string directory)
         {
             c.KnownSpells[spell] = true;
         }
+        var memorized = r.Memorized ?? [];
+        if (memorized.Length > PoolCharacter.MemorizedSlotCount ||
+            memorized.Any(value => value is < 0 or > byte.MaxValue || (value & ~PendingSpell) > PoolCharacter.SpellCount))
+        {
+            throw new InvalidDataException("The character file has a memorized spell that is not valid.");
+        }
+        for (var slot = 0; slot < memorized.Length; slot++)
+        {
+            c.MemorizedSpells[slot] = new((byte)(memorized[slot] & ~PendingSpell), (memorized[slot] & PendingSpell) != 0);
+        }
         c.Items.AddRange((r.Items ?? []).Select(Checked));
         c.Effects.AddRange(r.Effects.Select(e => new Effect(e.Id, e.Duration, e.Strength, e.OnRemove)));
         return c;
     }
+
+    private const int PendingSpell = 0x80;
 
     // A thief trains to level 9, a level past the other classes' tables.
     private const int ThiefLevels = 9;
@@ -148,5 +163,5 @@ public sealed class PoolCharacterFiles(string directory)
         byte CurrentHitPoints, byte RolledHitPoints, int[] Coins, byte ToHit, byte BaseArmorClass, byte Attacks,
         byte BaseDamageSides, byte Movement, byte CombatSize, byte ItemBits, byte IconSize, int[] SavingThrows,
         int[] ThiefSkills, int[] ClericSlots, int[] MagicUserSlots, int[] KnownSpells, EffectRecord[] Effects,
-        ushort LayOnHandsWait, Item[]? Items, int Experience = 0);
+        ushort LayOnHandsWait, Item[]? Items, int Experience = 0, int[]? Memorized = null, byte RestHours = 0);
 }

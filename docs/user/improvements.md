@@ -133,6 +133,8 @@ How this version differs, for the better, from the original games.
 
 - In camp, the Up and Down arrows choose a party member, as in *Death Knights of
   Krynn*. The original used Home and End.
+- Memorize and Scribe use the *Krynn* games' screens. Copies of a spell are
+  counted on one line, and only a scroll's spell can be marked for scribing.
 - Camp has the Fix command (not working yet) and a difficulty Level, from the
   *Krynn* games. The switches for monster pictures and portraits are gone.
 - Join puts otherwise identical stacks together even when their weights differ.

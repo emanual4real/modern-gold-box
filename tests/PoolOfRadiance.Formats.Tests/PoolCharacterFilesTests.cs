@@ -22,6 +22,20 @@ public sealed class PoolCharacterFilesTests
     }
 
     [Fact]
+    public void TheMemorizedSpellsAndTheStudyHoursAreKept()
+    {
+        var character = Sample();
+        character.MemorizedSpells[19] = new(3, false);
+        character.MemorizedSpells[20] = new(1, true);
+        character.RestHours = 4;
+
+        var read = PoolCharacterFiles.Decode(PoolCharacterFiles.Encode(character));
+
+        Assert.Equal(character.MemorizedSpells, read.MemorizedSpells);
+        Assert.Equal(4, read.RestHours);
+    }
+
+    [Fact]
     public void ACharacterReadsBackAsWritten() =>
         Assert.Equivalent(Sample(), PoolCharacterFiles.Decode(PoolCharacterFiles.Encode(Sample())), strict: true);
 
