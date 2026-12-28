@@ -27,15 +27,32 @@ public sealed class PoolScriptMachineTests
             new[] { Out, (ushort)0x4A00, (ushort)0x6E82, (ushort)0x4A20, (ushort)0x6DE1, (ushort)0x49E6 }.Select(a => (int)machine.Memory[a]));
     }
 
+    // OVL16.PAS:276-279 with OVL07.PAS:165-177: a game saved in play keeps its script and the script's variables.
     [Fact]
-    public void ALoadedGameKeepsTheScriptVariables()
+    public void AResumedScriptKeepsItsVariablesAndItsBytes()
     {
+        var saved = new PoolScriptMachine(new Highest());
+        saved.Load(Block([.. Save(5, Out), 0x00]));
+        saved.Memory[0x4A00] = 7;
+        saved.Memory[0x6E82] = 7;
+
         var machine = new PoolScriptMachine(new Highest());
-        machine.Memory[0x4A00] = 7;
+        machine.Load(Block([0x00]));
+        machine.Resume(saved.Memory.Snapshot());
+        _ = machine.Run(PoolScriptEntry.Initial).ToArray();
 
-        machine.Load(Block([0x00]), keepVariables: true);
+        Assert.Equal((5, 7, 7), (machine.Memory[Out], machine.Memory[0x4A00], machine.Memory[0x6E82]));
+    }
 
-        Assert.Equal(7, machine.Memory[0x4A00]);
+    [Fact]
+    public void ARestartedScriptHasNoVariablesLeft()
+    {
+        var machine = Run([.. Save(5, Out), 0x00]);
+        machine.Memory[0x4A20] = 7;
+
+        machine.Restart();
+
+        Assert.Equal((0, 0), (machine.Memory[Out], machine.Memory[0x4A20]));
     }
 
     // OVL03.PAS:ReturnCommand (657-670).

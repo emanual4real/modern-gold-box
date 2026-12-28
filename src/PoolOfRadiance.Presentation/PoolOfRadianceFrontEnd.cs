@@ -11,6 +11,7 @@ using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Core.Items;
 using PoolOfRadiance.Formats.Characters;
 using PoolOfRadiance.Formats.Saves;
+using PoolOfRadiance.Formats.Scripting;
 
 namespace PoolOfRadiance.Presentation;
 
@@ -33,6 +34,8 @@ public sealed partial class PoolOfRadianceFrontEnd
     private readonly BaseItemTable baseItems;
     private readonly PoolGameSaves saves;
     private readonly PartyExploration exploration;
+    private readonly PoolScriptMachine? scripts;
+    private bool resumed;
     private readonly List<PoolCharacter> party = [];
     private readonly PartyMenuScreen menu;
     private CharacterCreationScreen? creation;
@@ -43,8 +46,9 @@ public sealed partial class PoolOfRadianceFrontEnd
     private int current = -1;
 
     public PoolOfRadianceFrontEnd(IRandom random, PoolOfRadianceGraphics graphics, CanvasText text, PoolCharacterFiles files,
-        BaseItemTable baseItems, PoolGameSaves saves, PartyExploration exploration)
+        BaseItemTable baseItems, PoolGameSaves saves, PartyExploration exploration, PoolScriptMachine? scripts = null)
     {
+        this.scripts = scripts;
         this.random = random;
         this.graphics = graphics;
         this.text = text;
@@ -69,9 +73,6 @@ public sealed partial class PoolOfRadianceFrontEnd
 
     /// <summary>Begin Adventuring was chosen.</summary>
     public bool Begun { get; private set; }
-
-    /// <summary>The party came from a saved game.</summary>
-    public bool Loaded { get; private set; }
 
     /// <summary>Exit was chosen.</summary>
     public bool Exited { get; private set; }
@@ -393,11 +394,23 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         // OVL17.PAS:593-690, LoadGame: the party of the slot, each joining as AddPartyMember works them out, the first
         // one selected.
+        // PORT DEFECT: OVL16.PAS:276-279 leaves the menu straight for the game after loading a game saved in play; the port
+        // stays in the party menu until Begin Adventuring is chosen.
         public string? Load(char? slot)
         {
             try
             {
                 var save = end.saves.Load(slot!.Value);
+                // OVL17.PAS:622-625: the game's variables and script come back with it.
+                if (save.Script is { } state)
+                {
+                    end.scripts?.Resume(state);
+                }
+                else
+                {
+                    end.scripts?.Restart();
+                }
+                end.resumed = save.Script is not null;
                 end.party.Clear();
                 foreach (var member in save.Party)
                 {
@@ -407,7 +420,6 @@ public sealed partial class PoolOfRadianceFrontEnd
                 end.exploration.Restore(save.Column, save.Row, save.Facing, save.Searching, save.Clock);
                 end.Difficulty = (byte)save.Difficulty;
                 end.GameSpeed = (byte)save.GameSpeed;
-                end.Loaded = true;
                 RecentlySaved = false;
                 return null;
             }

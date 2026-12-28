@@ -411,8 +411,8 @@ ovl17,ovl17:0AEC,LoadCharacterFile,Partial,PoolCharacterFiles.List,,origin sourc
 ovl17,ovl17:0EC4,LoadMonster,Partial,MonsterLibrary.Load; DaxEclCreatureCatalog,,origin source/poolrad-decomp/src/OVL17.PAS:398,PoR monster record format differs.
 ovl17,ovl17:1262,AddMonsterToParty,Partial,SaveRules.AddCreatureToParty; ScriptMachine.AddNpc,,origin source/poolrad-decomp/src/OVL17.PAS:488,PoR behaviour not compared.
 ovl17,ovl17:1446,AddPartyMember,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL17.PAS:538,Combat icon numbers missing.
-ovl17,ovl17:1602,LoadGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:593,The party and its place only; script state comes with phase 3. DOS save compatibility is not required.
-ovl17,ovl17:1D58,SaveGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:704,The party and its place only; script state comes with phase 3.
+ovl17,ovl17:1602,LoadGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:593,"Party, place, script variables and bytes. Missing: tile set, view mode, wall sets and picture settings. DOS save compatibility is not required."
+ovl17,ovl17:1D58,SaveGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:704,"Party, place, script variables and bytes. Missing: tile set, view mode, wall sets and picture settings."
 ovl17,ovl17:22D5,SaveAndExit,Not started,,,origin source/poolrad-decomp/src/OVL17.PAS:795,PoR's prompt before an area transition (disk era).
 ovl17,ovl17:23E0,ovl17_init,Not applicable,,,origin source/poolrad-decomp/src/OVL17.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl18,ovl18:0006,AnimateFinalPicture,Partial,PicAnimationCodec; AnimationPlayback,,origin source/poolrad-decomp/src/OVL18.PAS:22,PoR behaviour not compared.

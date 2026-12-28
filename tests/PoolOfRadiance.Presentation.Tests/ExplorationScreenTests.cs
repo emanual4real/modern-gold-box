@@ -99,18 +99,15 @@ public sealed class ExplorationScreenTests
         Assert.False(screen.ScriptRunning);
     }
 
-    // The setup entry writes a column. A new party goes there; for a loaded game it is ignored until a saved game keeps the
-    // script's variables.
-    [Theory]
-    [InlineData(true, 3)]
-    [InlineData(false, 15)]
-    public void TheSetUpEntryMovesOnlyANewParty(bool newGame, int column)
+    // OVL03.PAS:RunWilderness (2341-2343): the setup entry runs as the game begins, and can place the party.
+    [Fact]
+    public void TheSetUpEntryPlacesTheParty()
     {
         var screen = Screen(Scripts(step: [0x00], search: [0x00], setUp: [0x09, 0, 3, 1, 0x4B, 0xC0, 0x00]));
 
-        screen.Start(new IndexedCanvas(320, 200), newGame);
+        screen.Start(new IndexedCanvas(320, 200));
 
-        Assert.Equal(column, screen.Party.Column);
+        Assert.Equal(3, screen.Party.Column);
     }
 
     // A script that walks the party while it talks: the screen follows at each thing it shows.
@@ -128,7 +125,7 @@ public sealed class ExplorationScreenTests
         var canvas = new IndexedCanvas(320, 200);
         var screen = Screen(Scripts(step: [0x00], search: [0x00], setUp: setUp));
 
-        screen.Start(canvas, newGame: true);
+        screen.Start(canvas);
         Assert.Equal((true, 3), (screen.ScriptRunning, screen.Party.Column));
         screen.PressKey(canvas, 'A', extended: false);
 

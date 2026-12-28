@@ -29,6 +29,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     private const ushort EncounterLimitAddress = 0x6DC0, StepsAheadAddress = 0x6DC1;
 
     private MonsterEvent? encounter;
+    private byte[]? loaded;
     private readonly EclScriptCodec header = new(PoolOfRadianceEcl.Layout, PoolOfRadianceEcl.CodeBase);
 
     public PoolScriptMachine(IRandom random)
@@ -45,14 +46,38 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     /// <summary>The wall of a cell facing a way, 0 for none, which the host reads from its map (OVL29.PAS:WallIdAt).</summary>
     public Func<int, int, MapFacing, byte> WallAt { get; set; } = (_, _, _) => 0;
 
-    /// <summary>Loads a script block and resets the machine (OVL07.PAS:LoadEcl and InitScript, 134-200).</summary>
+    /// <summary>Loads a script block and resets the machine and the script's own variables (OVL07.PAS:LoadEcl and InitScript, 134-200).</summary>
     /// <param name="block">A block of an ECL archive, its two-byte prefix included.</param>
-    /// <param name="keepVariables">A loaded game keeps the script's own variables (SkipAreaScriptLoad).</param>
-    public void Load(byte[] block, bool keepVariables = false)
+    public void Load(byte[] block)
     {
         ArgumentNullException.ThrowIfNull(block);
-        var parsed = header.Read(block);
+        loaded = [.. block];
         Memory.LoadCode(block.AsSpan(2));
+        Initialize(keepVariables: false);
+    }
+
+    /// <summary>Goes back to the loaded block with every variable zero, as in a game not yet played.</summary>
+    public void Restart()
+    {
+        Memory.Clear();
+        Load(loaded ?? throw new InvalidOperationException("No script is loaded."));
+    }
+
+    /// <summary>
+    /// Takes up a saved game's script, keeping its variables (OVL16.PAS:276-279 sets SkipAreaScriptLoad for a game saved
+    /// in play, so OVL03.PAS:2326 does not load the script again).
+    /// </summary>
+    public void Resume(PoolScriptState state)
+    {
+        Memory.Restore(state);
+        Initialize(keepVariables: true);
+    }
+
+    // OVL07.PAS:InitScript (134-180).
+    private void Initialize(bool keepVariables)
+    {
+        // The header reader wants the two bytes an archive block starts with.
+        var parsed = header.Read([0, 0, .. Memory.Code.Span]);
         Begin(new(parsed.EntryPoints, Memory.Code, parsed.HeaderLength));
         // Spells are allowed again, the 3D view is shown, and the words the engine marks are reset.
         Memory[0x49E5] = 0;

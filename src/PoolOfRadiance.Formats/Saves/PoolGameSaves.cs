@@ -2,6 +2,7 @@ using ModernGoldBox.Formats;
 using PoolOfRadiance.Core;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Formats.Characters;
+using PoolOfRadiance.Formats.Scripting;
 
 namespace PoolOfRadiance.Formats.Saves;
 
@@ -9,9 +10,10 @@ namespace PoolOfRadiance.Formats.Saves;
 /// <param name="Clock">The seven parts of the game clock.</param>
 /// <param name="Difficulty">1 (Novice) to 5 (Champion).</param>
 /// <param name="GameSpeed">0 (fastest) to 9 (slowest).</param>
+/// <param name="Script">The script's variables and bytes, or null for a party that has not begun adventuring.</param>
 public sealed record PoolGameSave(
     int Column, int Row, int Facing, bool Searching, IReadOnlyList<long> Clock, IReadOnlyList<PoolCharacter> Party,
-    int Difficulty = 3, int GameSpeed = 1);
+    int Difficulty = 3, int GameSpeed = 1, PoolScriptState? Script = null);
 
 /// <summary>
 /// Pool of Radiance's saved games, <c>slotA.por-save.json</c> to <c>slotJ.por-save.json</c>, in the shared
@@ -19,8 +21,8 @@ public sealed record PoolGameSave(
 /// </summary>
 // PORT DEFECT: OVL17.PAS:704-790 (SaveGame) writes savgam<letter>.dat and CHRDAT<letter><n> files; the port writes one
 // JSON file of its own and reads no original ones (docs/PoR/PLAN.md, D6).
-// Unimplemented: the tile set, the three variable blocks, the script code, the view mode, the wall sets and the
-// settings the source saves with them; they belong to the scripts (phase 3). The party is always in New Phlan.
+// Unimplemented: the tile set, the view mode, the wall sets and the picture settings the source saves with them (phase 3).
+// The party is always in New Phlan.
 public sealed class PoolGameSaves(string directory)
 {
     public const string Suffix = ".por-save.json";
@@ -63,7 +65,8 @@ public sealed class PoolGameSaves(string directory)
         return SaveEnvelope.Write(
             new SaveHeader(SaveEnvelope.SaveFormat, Version, PoolOfRadianceModule.GameId),
             new Record(save.Column, save.Row, save.Facing, save.Searching, [.. save.Clock],
-                [.. save.Party.Select(PoolCharacterFiles.ToRecord)], save.Difficulty, save.GameSpeed),
+                [.. save.Party.Select(PoolCharacterFiles.ToRecord)], save.Difficulty, save.GameSpeed,
+                save.Script),
             maximumLength: MaximumLength);
     }
 
@@ -75,12 +78,14 @@ public sealed class PoolGameSaves(string directory)
         if (r.Column is < 0 or > 15 || r.Row is < 0 or > 15 || r.Facing is not (0 or 2 or 4 or 6) ||
             r.Clock is not { Length: 7 } || r.Clock.Any(part => part is < 0 or > ushort.MaxValue) ||
             r.Party is not { Length: > 0 and <= MaximumMembers } ||
-            r.Difficulty is < 1 or > 5 || r.GameSpeed is < 0 or > 9)
+            r.Difficulty is < 1 or > 5 || r.GameSpeed is < 0 or > 9 ||
+            r.Script is { IsComplete: false })
         {
             throw new InvalidDataException("The saved game has a value out of range.");
         }
         return new PoolGameSave(
-            r.Column, r.Row, r.Facing, r.Searching, r.Clock, [.. r.Party.Select(PoolCharacterFiles.FromRecord)], r.Difficulty, r.GameSpeed);
+            r.Column, r.Row, r.Facing, r.Searching, r.Clock, [.. r.Party.Select(PoolCharacterFiles.FromRecord)], r.Difficulty, r.GameSpeed,
+            r.Script);
     }
 
     // A file of the same name that holds another character is left alone, and so is one that cannot be removed: the
@@ -102,5 +107,5 @@ public sealed class PoolGameSaves(string directory)
 
     private sealed record Record(
         int Column, int Row, int Facing, bool Searching, long[] Clock, PoolCharacterFiles.Record[] Party,
-        int Difficulty = 3, int GameSpeed = 1);
+        int Difficulty = 3, int GameSpeed = 1, PoolScriptState? Script = null);
 }

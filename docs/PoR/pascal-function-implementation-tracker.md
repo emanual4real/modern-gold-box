@@ -556,8 +556,8 @@ Routines: 824. Verified: 0, Implemented: 70, Partial: 617, Not started: 52, Not 
 | LoadMonster | Partial | MonsterLibrary.Load; DaxEclCreatureCatalog | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR monster record format differs. |
 | AddMonsterToParty | Partial | SaveRules.AddCreatureToParty; ScriptMachine.AddNpc | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | AddPartyMember | Partial | PoolOfRadianceFrontEnd | PoolOfRadiance |  | Combat icon numbers missing. |
-| LoadGame | Partial | PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen | ModernGoldBox; PoolOfRadiance |  | The party and its place only; script state comes with phase 3. DOS save compatibility is not required. |
-| SaveGame | Partial | PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen | ModernGoldBox; PoolOfRadiance |  | The party and its place only; script state comes with phase 3. |
+| LoadGame | Partial | PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen | ModernGoldBox; PoolOfRadiance |  | Party, place, script variables and bytes. Missing: tile set, view mode, wall sets and picture settings. DOS save compatibility is not required. |
+| SaveGame | Partial | PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen | ModernGoldBox; PoolOfRadiance |  | Party, place, script variables and bytes. Missing: tile set, view mode, wall sets and picture settings. |
 | SaveAndExit | Not started |  |  |  | PoR's prompt before an area transition (disk era). |
 | ovl17_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 

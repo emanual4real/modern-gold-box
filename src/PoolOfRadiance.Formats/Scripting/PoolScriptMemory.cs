@@ -3,6 +3,15 @@ using ModernGoldBox.Scripting;
 
 namespace PoolOfRadiance.Formats.Scripting;
 
+/// <summary>What a saved game keeps of a script (OVL17.PAS:622-625): the three blocks of words and the script's bytes.</summary>
+public sealed record PoolScriptState(ushort[] Game, ushort[] Second, ushort[] Third, byte[] Code)
+{
+    /// <summary>Each block has its full size.</summary>
+    public bool IsComplete =>
+        Game is { Length: PoolScriptMemory.GameLength } && Second is { Length: PoolScriptMemory.SecondLength } &&
+        Third is { Length: PoolScriptMemory.ThirdLength } && Code is { Length: PoolScriptMemory.CodeLength };
+}
+
 /// <summary>
 /// The addresses a Pool of Radiance script reads and writes (OVL07.PAS:MemRegion, ReadVmWord and WriteVmWord): three blocks of
 /// words, the bytes of the loaded script, and the party's place on the map. A word block holds one word at each address.
@@ -14,11 +23,11 @@ public sealed class PoolScriptMemory : IScriptMemory
     private const ushort GameVariables = 0x4900;
     private const ushort SecondVariables = 0x6B00;
     private const ushort ThirdVariables = 0x9700;
-    private const int CodeLength = 0x1E00;
+    internal const int GameLength = 0x400, SecondLength = 0x400, ThirdLength = 0x200, CodeLength = 0x1E00;
 
-    private readonly ushort[] game = new ushort[0x400];
-    private readonly ushort[] second = new ushort[0x400];
-    private readonly ushort[] third = new ushort[0x200];
+    private readonly ushort[] game = new ushort[GameLength];
+    private readonly ushort[] second = new ushort[SecondLength];
+    private readonly ushort[] third = new ushort[ThirdLength];
     private readonly byte[] code = new byte[CodeLength];
 
     public int Column { get; set; }
@@ -45,6 +54,33 @@ public sealed class PoolScriptMemory : IScriptMemory
         ArgumentOutOfRangeException.ThrowIfGreaterThan(script.Length, CodeLength, nameof(script));
         Array.Clear(code);
         script.CopyTo(code);
+    }
+
+    /// <summary>A copy of what a saved game keeps.</summary>
+    public PoolScriptState Snapshot() => new([.. game], [.. second], [.. third], [.. code]);
+
+    /// <summary>Puts a saved game's blocks and script back (OVL17.PAS:622-625).</summary>
+    /// <exception cref="InvalidDataException">A block is not of its size.</exception>
+    public void Restore(PoolScriptState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!state.IsComplete)
+        {
+            throw new InvalidDataException("The saved script variables are not complete.");
+        }
+        state.Game.CopyTo(game, 0);
+        state.Second.CopyTo(second, 0);
+        state.Third.CopyTo(third, 0);
+        state.Code.CopyTo(code, 0);
+    }
+
+    /// <summary>Zeroes the blocks and the script, as in a game not yet played.</summary>
+    public void Clear()
+    {
+        Array.Clear(game);
+        Array.Clear(second);
+        Array.Clear(third);
+        Array.Clear(code);
     }
 
     // SOURCE DEFECT: OVL07.PAS:597-638 (ReadVmWord) leaves the result unassigned for an address it does not know; C# has to
@@ -132,9 +168,9 @@ public sealed class PoolScriptMemory : IScriptMemory
     {
         (block, index) = address switch
         {
-            >= GameVariables and < GameVariables + 0x400 => (game, address - GameVariables),
-            >= SecondVariables and < SecondVariables + 0x400 => (second, address - SecondVariables),
-            >= ThirdVariables and < ThirdVariables + 0x200 => (third, address - ThirdVariables),
+            >= GameVariables and < GameVariables + GameLength => (game, address - GameVariables),
+            >= SecondVariables and < SecondVariables + SecondLength => (second, address - SecondVariables),
+            >= ThirdVariables and < ThirdVariables + ThirdLength => (third, address - ThirdVariables),
             _ => (Array.Empty<ushort>(), -1),
         };
         return index >= 0;

@@ -1,6 +1,7 @@
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Formats.Characters;
 using PoolOfRadiance.Formats.Saves;
+using PoolOfRadiance.Formats.Scripting;
 
 namespace PoolOfRadiance.Formats.Tests;
 
@@ -49,6 +50,33 @@ public sealed class PoolGameSavesTests : IDisposable
         saves.Load('A');
 
         Assert.Equal(["ALIA"], files.List().Select(entry => entry.Character.Name));
+    }
+
+    // OVL17.PAS:622-625 and 741-743: the three blocks and the script are saved with the game.
+    [Fact]
+    public void TheScriptsVariablesAndBytesReadBack()
+    {
+        var memory = new PoolScriptMemory();
+        memory[0x4A00] = 7;
+        memory[0x6E79] = 0x1234;
+        memory[0x97FF] = 9;
+        memory[0x9900] = 0x2B;
+        var save = Sample() with { Script = memory.Snapshot() };
+
+        var read = PoolGameSaves.Decode(PoolGameSaves.Encode(save));
+
+        var restored = new PoolScriptMemory();
+        restored.Restore(read.Script!);
+        Assert.Equal((7, 0x1234, 9, 0x2B), (restored[0x4A00], restored[0x6E79], restored[0x97FF], restored[0x9900]));
+    }
+
+    [Fact]
+    public void ACutShortScriptBlockIsRefused()
+    {
+        var state = new PoolScriptMemory().Snapshot();
+        var save = Sample() with { Script = state with { Third = new ushort[1] } };
+
+        Assert.Throws<InvalidDataException>(() => PoolGameSaves.Decode(PoolGameSaves.Encode(save)));
     }
 
     [Theory]

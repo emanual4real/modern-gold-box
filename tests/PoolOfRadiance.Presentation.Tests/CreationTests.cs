@@ -7,6 +7,7 @@ using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Formats.Characters;
 using PoolOfRadiance.Formats.Saves;
+using PoolOfRadiance.Formats.Scripting;
 
 namespace PoolOfRadiance.Presentation.Tests;
 
@@ -173,6 +174,43 @@ public sealed class CreationTests
 
         Assert.Equal("BORIN", Assert.Single(second.Party).Name);
         Assert.Equal((15, 1, 6), (exploration.Column, exploration.Row, exploration.Facing));
+    }
+
+    // OVL17.PAS:622-625: a game brings its script variables with it, and one saved before adventuring has none.
+    [Fact]
+    public void LoadingAGameBringsItsScriptVariables()
+    {
+        var saves = Saves();
+        var scripts = new PoolScriptMachine(new HighDice());
+        scripts.Load([0, 0, .. Enumerable.Repeat<byte[]>([0, 2, 0x14, 0x99], 5).SelectMany(entry => entry), 0]);
+        scripts.Memory[0x4A00] = 7;
+        var member = new PoolCharacter { Name = "ONE", Race = Race.Elf };
+        member.ClassLevels[(int)CharacterClass.Thief] = 1;
+        PoolCharacter[] party = [member];
+        saves.Save('A', new(3, 3, 0, false, new long[7], party, Script: scripts.Memory.Snapshot()));
+        saves.Save('B', new(3, 3, 0, false, new long[7], party));
+        scripts.Memory[0x4A00] = 0;
+        var canvas = new IndexedCanvas(320, 200);
+
+        int Loaded(char slot)
+        {
+            var front = new PoolOfRadianceFrontEnd(
+                new HighDice(), ExplorationScreenTests.Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]),
+                new PoolCharacterFiles(Directory.CreateTempSubdirectory("por-test-").FullName), new BaseItemTable([]), saves,
+                Exploration(), scripts);
+            front.Start(canvas);
+            // Load Saved Game is the third row with no party.
+            foreach (var (key, extended) in new[] { ((char)80, true), ((char)80, true), ('\r', false), (slot, false) })
+            {
+                front.PressKey(canvas, key, extended);
+                front.Advance(canvas, 60_000);
+            }
+            Assert.Single(front.Party);
+            return scripts.Memory[0x4A00];
+        }
+
+        Assert.Equal(7, Loaded('A'));
+        Assert.Equal(0, Loaded('B'));
     }
 
     // OVL16.PAS:949: a new character's strength is changed and kept from the main menu.

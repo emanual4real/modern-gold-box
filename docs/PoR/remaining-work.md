@@ -155,8 +155,9 @@ machine in phase 3.
 - [ ] Camp: the camp picture, and the random interruption of rest (scripts, phase 3).
 - [ ] Difficulty's effect on fights (phase 4).
 - [x] Saved games in the port's own format (`PoolGameSaves`), slots A to J from the party menu, on the shared
-      `SaveSlots`. A save holds the party, its place and the clock.
-- [ ] Saved games: the script state (variables, code, wall sets, settings), with the scripts (phase 3).
+      `SaveSlots`. A save holds the party, its place, the clock and the script's variables and bytes.
+- [x] Saved games: the script's variables and bytes (user, 2026-12-28).
+- [ ] Saved games: the tile set, view mode, wall sets and picture settings, once the screen uses them.
 - [x] Saving from camp, with the game speed and difficulty.
 
 ## Phase 3: scripts and town
@@ -173,7 +174,8 @@ machine in phase 3.
       entry once. Checked on rendered screens with the game data; not tried in a window.
 - [x] The encounter display (commands 12, 13 and 28), with the head and body close-up. The setup entry now plays for a
       new party: Rolf's tour runs to its end. The sprite drawing is shared with DKK (`DungeonViewRenderer.DrawSprite`).
-- [ ] Keep the script's variables in saved games, so a loaded game's setup entry can run as the original's does.
+- [x] Saved games keep the script's variables and bytes, and the setup entry runs for a loaded game too. New Phlan's
+      only loads its map and wall sets then (checked with the game data).
 - [ ] Commands New Phlan still stops at: select character (10), clear encounter (28), new script block (32), lose money
       and items (40), choose party member (57).
 - [ ] Map and wall set loading on the screen, and typed answers from the keyboard.

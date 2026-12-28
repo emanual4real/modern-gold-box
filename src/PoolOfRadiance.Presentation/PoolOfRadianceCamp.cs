@@ -138,9 +138,11 @@ public sealed partial class PoolOfRadianceFrontEnd
     {
         try
         {
+            // A party still in its first party menu has no script state yet, and its setup plays when it is loaded.
             saves.Save(slot, new(
                 exploration.Column, exploration.Row, exploration.Facing, exploration.Searching,
-                exploration.Clock.Snapshot(), party, Difficulty, GameSpeed));
+                exploration.Clock.Snapshot(), party, Difficulty, GameSpeed,
+                Begun || resumed ? scripts?.Memory.Snapshot() : null));
             return null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)

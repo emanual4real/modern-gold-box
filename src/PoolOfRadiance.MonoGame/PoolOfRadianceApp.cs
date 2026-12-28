@@ -33,14 +33,14 @@ public static class PoolOfRadianceApp
         var text = new CanvasText(font);
         var map = new DaxGeoMapCodec().Read(Read($"GEO{NewGameTileSet}.DAX"), 0);
         var exploration = new PartyExploration((column, row, facing) => map.BarrierType(column, row, (MapFacing)facing));
-        var front = new PoolOfRadianceFrontEnd(
-            new SystemRandom(), graphics, text, new PoolCharacterFiles(saveDirectory),
-            new BaseItemFileReader().Read(Read("ITEMS")), new PoolGameSaves(saveDirectory), exploration);
         // ECL3 block 0 is New Phlan's script.
         var scripts = new PoolScriptMachine(new SystemRandom());
         var archives = new DaxArchiveCodec();
         scripts.Load((archives.TryGetEntry(archives.Read(Read($"ECL{NewGameTileSet}.DAX")), 0)
             ?? throw new InvalidDataException("New Phlan's script is missing.")).Data.ToArray());
+        var front = new PoolOfRadianceFrontEnd(
+            new SystemRandom(), graphics, text, new PoolCharacterFiles(saveDirectory),
+            new BaseItemFileReader().Read(Read("ITEMS")), new PoolGameSaves(saveDirectory), exploration, scripts);
         using var game = new PoolOfRadianceGame(
             font,
             skipIntro ? null : PoolOfRadianceTitle.Create(graphics, text),
@@ -135,7 +135,7 @@ public static class PoolOfRadianceApp
                     if (screen is null)
                     {
                         screen = explore();
-                        screen.Start(canvas, newGame: !front.Loaded);
+                        screen.Start(canvas);
                     }
                     else
                     {

@@ -100,24 +100,16 @@ public sealed class ExplorationScreen : IPoolCampView
         OpenMenu(canvas);
     }
 
-    /// <summary>Draws the screen and runs the loaded script's setup entry (OVL03.PAS:RunWilderness, 2341-2343).</summary>
-    /// <param name="newGame">The party is new: the setup plays. For a loaded game it only sets the script's variables.</param>
-    // PORT DEFECT: a saved game does not yet keep the script's variables, so the setup cannot tell a loaded party from a new
-    // one, as it does in the original: for a loaded game nothing is shown and where it moves the party is ignored.
-    public void Start(IndexedCanvas canvas, bool newGame)
+    /// <summary>
+    /// Draws the screen and runs the loaded script's setup entry (OVL03.PAS:RunWilderness, 2341-2343), for a new and a
+    /// loaded game alike: the script's variables tell them apart.
+    /// </summary>
+    public void Start(IndexedCanvas canvas)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         Draw(canvas);
         if (scripts is null)
         {
-            return;
-        }
-        if (!newGame)
-        {
-            foreach (var _ in Entry(scripts, PoolScriptEntry.Initial, keepPlace: true))
-            {
-            }
-            scriptFailed = false;
             return;
         }
         // No command menu shows while the setup plays.
@@ -242,7 +234,7 @@ public sealed class ExplorationScreen : IPoolCampView
     }
 
     // A command the machine does not have yet ends that entry; the party still moves.
-    private IEnumerable<ScriptEvent> Entry(PoolScriptMachine machine, PoolScriptEntry entry, bool keepPlace = false)
+    private IEnumerable<ScriptEvent> Entry(PoolScriptMachine machine, PoolScriptEntry entry)
     {
         Tell(machine.Memory);
         using var run = machine.Run(entry).GetEnumerator();
@@ -261,15 +253,15 @@ public sealed class ExplorationScreen : IPoolCampView
                 break;
             }
             // A script can walk the party while it talks, so the view follows it at each event.
-            Follow(machine.Memory, keepPlace);
+            Follow(machine.Memory);
             yield return run.Current;
         }
-        Follow(machine.Memory, keepPlace);
+        Follow(machine.Memory);
     }
 
-    private void Follow(PoolScriptMemory memory, bool keepPlace)
+    private void Follow(PoolScriptMemory memory)
     {
-        if (memory.PartyMoved && !keepPlace)
+        if (memory.PartyMoved)
         {
             Party.Place(memory.Column, memory.Row, (int)memory.Facing);
             memory.PartyMoved = false;
