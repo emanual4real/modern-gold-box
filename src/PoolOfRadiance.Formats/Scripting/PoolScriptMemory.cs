@@ -1,4 +1,5 @@
 using ModernGoldBox.Formats;
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Scripting;
 using PoolOfRadiance.Core.Characters;
 
@@ -212,27 +213,10 @@ public sealed class PoolScriptMemory : IScriptMemory
             0x10C => 0,
             0x11B => character.Movement,
             0x2B1 or 0x2B4 => (ushort)Party!.Selected,
-            0x2CF => CharismaReaction(character.Score(Ability.Charisma)),
+            0x2CF => CharismaRules.Reaction(character.Score(Ability.Charisma)),
             _ => null,
         };
     }
-
-    // OVL07.PAS:424-437.
-    private static ushort CharismaReaction(byte charisma) => charisma switch
-    {
-        <= 3 => 0,
-        4 => 5,
-        5 => 10,
-        6 => 15,
-        7 => 20,
-        <= 12 => 25,
-        13 => 30,
-        14 => 35,
-        15 => 40,
-        16 => 50,
-        17 => 55,
-        _ => 60,
-    };
 
     // OVL07.PAS:SetCharacterVar (446-515).
     private void SetCharacterWord(int offset, ushort value)

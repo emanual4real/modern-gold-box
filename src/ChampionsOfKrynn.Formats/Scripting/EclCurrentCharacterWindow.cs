@@ -181,7 +181,7 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
                 value = CharacterMovement.Current(character);
                 return true;
             case Loyalty:
-                value = LoyaltyBase(
+                value = CharismaRules.Reaction(
                     character.Abilities[Ability.Charisma].Current);
                 return true;
             case KnightOrder:
@@ -319,25 +319,6 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
 
     private static ushort SignExtend(sbyte value) =>
         unchecked((ushort)value);
-
-    // eclmenu.pas:SpecialReadZ1, lines 547-561: Charisma to loyalty base.
-    // SOURCE DEFECT: a score outside 3..25 leaves the result undefined
-    // (lines 549-561); C# requires a value, so it reads 0.
-    private static ushort LoyaltyBase(byte charisma) => charisma switch
-    {
-        4 => 5,
-        5 => 10,
-        6 => 15,
-        7 => 20,
-        >= 8 and <= 12 => 25,
-        13 => 30,
-        14 => 35,
-        15 => 40,
-        16 => 50,
-        17 => 55,
-        >= 18 and <= 25 => 60,
-        _ => 0,
-    };
 
     private static bool IsCoin(ushort offset) =>
         (offset - FirstCoin) % 2 == 0;

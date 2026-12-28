@@ -1,4 +1,5 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Scripting;
 using PoolOfRadiance.Core.Characters;
@@ -335,21 +336,13 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         }
     }
 
-    // OVL07.PAS:LoseItems (1000-1028): a heavy item lowers the chance for itself and every item after it.
-    private bool LoseItems(PoolCharacter member, int chance)
+    // OVL07.PAS:LoseItems (1000-1028): each item on the shared theft roll.
+    private bool LoseItems(PoolCharacter member, byte chance)
     {
         var lost = false;
         foreach (var item in member.Items.ToArray())
         {
-            if (item.Weight > 0xFF)
-            {
-                chance = Math.Max(0, chance - 90);
-            }
-            else if (item.Weight > 24)
-            {
-                chance = Math.Max(0, chance - 50);
-            }
-            if (random.Next(1, 100) <= chance)
+            if (RobberyRules.Takes(ref chance, item.Weight, () => random.Next(1, 100)))
             {
                 member.Items.Remove(item);
                 lost = true;

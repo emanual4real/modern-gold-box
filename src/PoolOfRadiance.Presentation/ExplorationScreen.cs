@@ -1,4 +1,5 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
@@ -230,7 +231,7 @@ public sealed class ExplorationScreen : IPoolCampView
         {
             if (scripts?.Memory.Party is { Members.Count: > 0 } members)
             {
-                members.Selected = (members.Selected + (key == 72 ? members.Members.Count - 1 : 1)) % members.Members.Count;
+                members.Selected = PartyOrder.Adjacent(members.Members.Count, members.Selected, key);
                 roster.DisplayParty(canvas, party, Selected, InterfaceState.View3D, false);
             }
         };
