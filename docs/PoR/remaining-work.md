@@ -130,7 +130,7 @@ machine in phase 3.
 - [x] Items, reading: the `ITEMS` reader, the item class and the 63-byte item record moved to
       ModernGoldBox (they match DKK's); `PoolItemBlock` reads `ITEM1` to `ITEM8`.
 - [x] Items on characters: inventory, saving, and Items under View (Ready, Trade, Drop, Halve, Join) on the
-      shared screen. Shops give characters items (phase 3); treasure is still to come.
+      shared screen. Shops and found treasure give characters items (phase 3).
 - [x] Values readied items change: armor class, to hit, damage, movement (`RecalcCombatValues`), and the sheet's
       weapon, armor and encumbrance lines.
 - [ ] The second attack and the sweep attacks (combat).
@@ -139,7 +139,9 @@ machine in phase 3.
       2026-12-27). Trade and Drop under View are on them.
 - [x] Coin values in gold and payment (training).
 - [x] Pool, share, take and appraisal, in shops and temples.
-- [ ] The treasure menu after a fight or a find (with command 36's other half).
+- [x] Found treasure (command 36 with no shop, temple or monsters): the companions' shares (`HirelingShareRules`,
+      shared with CoK), the experience and the treasure menu on the shared `TreasureScreen`. Not tried in a window.
+- [ ] The treasure menu after a fight (phase 4), and its Detect (phase 5).
 - [x] Training (`PoolTraining`, on the shared `LevelTrainingRules` and `TrainingScreen`): fees, race limits, hit
       points and a magic-user's new spell. Paladins and rangers stop at level 8 (user, 2026-12-27).
 - [x] Training halls (command 56, screen 0): a script opens the party menu with Train Character, and Begin
@@ -189,13 +191,14 @@ machine in phase 3.
       identify, appraise, pool, share, take and the nine cures (`PoolShopRules`, `PoolTempleRules`). Payment and bought
       stacks follow the Krynn games ([decisions](../decisions.md)). New Phlan's temple and weapon shop were opened from
       its scripts and checked on rendered screens; not tried in a window.
-- [ ] Command 36 without a shop or temple (fights and the treasure menu), and command 39's random treasure.
+- [ ] Command 36 with monsters (a fight), and command 39's random treasure (`BuildTreasureItem`; seven scripts use
+      it, none in New Phlan).
 - [ ] Raise Dead and Stone to Flesh, which wait for character states. No vault (Deposit) yet.
 - [x] Special screens (56): the party menu and the camp (the inn's).
 - [x] Computer members (54): the monster record, items and effects (`PoolMonsterRecord`), its portrait and colors
       (`PoolCompanions`), the "(NPC)" tag, and no trading, selling or pooled money for it. All six the scripts add were
       loaded from the game data, saved and read back; not tried in a window.
-- [ ] A computer member in a fight: morale, the monsters' side (kind $18) and its treasure shares (phase 4).
+- [ ] A computer member in a fight: morale and the monsters' side (kind $18) (phase 4).
 - [ ] Commands New Phlan still stops at: add monsters (11).
 - [ ] The ending narrative (command 56, screen 8).
 - [x] Typed answers from the keyboard, with Backspace and punctuation (`ScriptPlayer.TakesText`). Not tried in a window.

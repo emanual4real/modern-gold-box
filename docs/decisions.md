@@ -50,6 +50,7 @@ original wording, so some describe the code as it was on that date.
 | 2026-12-28 | All three games: Keep in Modify Character refuses a name with no letter, digit, '-' or '_', and the screen stays. The check is in the shared `CharacterModifyScreen`. Replaces DKK's keeping of any name (`chargen.pas:895-1198`) |
 | 2026-12-28 | Pool of Radiance: loading a saved game, in a training hall too, stays in the party menu until Begin Adventuring, as in the Krynn games. Replaces `OVL16.PAS:276-279`, which goes straight into a game saved during play |
 | 2026-12-28 | All three games: Remove Character saves a non-player character and takes it out of the party, as a player character. Replaces CoK and DKK's drop of it, files deleted (`chargen.pas:197-201`, DKK the same); PoR keeps its own behavior |
+| 2026-12-28 | Pool of Radiance: bonus experience follows the Krynn games' rule (`ExperienceShareRules`): a cleric from 15 Wisdom, and a paladin or ranger with high scores. Replaces `OVL05.PAS:152-185`, 16 Wisdom and no paladin or ranger bonus |
 
 ## Further decisions and completed work
 

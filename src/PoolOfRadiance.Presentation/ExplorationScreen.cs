@@ -103,6 +103,9 @@ public sealed class ExplorationScreen : IPoolCampView
     /// </summary>
     public byte? TrainingRequested { get; private set; }
 
+    /// <summary>A script found the party treasure; the host runs its menu and calls <see cref="EndVisit"/>.</summary>
+    public bool TreasureRequested { get; private set; }
+
     // The close-up last shown, which a shop or temple keeps on screen (RES12.PAS:RedrawView).
     private byte closeUp = 255;
 
@@ -111,6 +114,7 @@ public sealed class ExplorationScreen : IPoolCampView
     {
         VisitRequested = null;
         TrainingRequested = null;
+        TreasureRequested = false;
         // OVL03.PAS:2109, RedrawView: the party menu covered the whole screen.
         canvas.Clear();
         Draw(canvas);
@@ -458,6 +462,10 @@ public sealed class ExplorationScreen : IPoolCampView
                 break;
             case TempleVisitEvent:
                 VisitRequested = ShopTempleKind.Temple;
+                player.Hold();
+                break;
+            case TreasureFoundEvent:
+                TreasureRequested = true;
                 player.Hold();
                 break;
             case PartyChangedEvent:

@@ -108,6 +108,27 @@ public static class PoolInventory
         return ItemStackRules.Halve(character.Items, item);
     }
 
+    /// <summary>
+    /// The character gets a copy of the item (OVL06.PAS:74-119, AddInventoryItem); false, with nothing given, when
+    /// they cannot carry it.
+    /// </summary>
+    // DECIDED (user, 2026-12-28): a stack joins a matching one, as in the Krynn games; the original adds a line.
+    public static bool Give(PoolCharacter character, Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (CannotCarry(character, item))
+        {
+            return false;
+        }
+        var copy = item.Clone();
+        character.Items.Add(copy);
+        if (copy.Quantity > 0)
+        {
+            Join(character, copy);
+        }
+        return true;
+    }
+
     /// <summary>OVL19.PAS:687-736, JoinItem.</summary>
     // DECIDED (user, 2026-12-27): OVL19.PAS:687-736 also wants equal weights; as in the Krynn games, the port does not. The
     // joined stack keeps the chosen item's weight and value.

@@ -172,7 +172,8 @@ public static class PoolOfRadianceApp
                         screen = explore();
                         screen.Start(canvas);
                     }
-                    else if (screen.VisitRequested is not null || screen.TrainingRequested is not null)
+                    else if (screen.VisitRequested is not null || screen.TrainingRequested is not null ||
+                        screen.TreasureRequested)
                     {
                         screen.EndVisit(canvas);
                     }
@@ -187,7 +188,8 @@ public static class PoolOfRadianceApp
                 foreach (var (character, extended) in Keystrokes(screen!.TakesText, pressed))
                 {
                     screen.PressKey(canvas, character, extended);
-                    if (screen.CampRequested || screen.VisitRequested is not null || screen.TrainingRequested is not null)
+                    if (screen.CampRequested || screen.VisitRequested is not null || screen.TrainingRequested is not null ||
+                        screen.TreasureRequested)
                     {
                         break;
                     }
@@ -201,6 +203,10 @@ public static class PoolOfRadianceApp
                 else if (screen.VisitRequested is { } visit)
                 {
                     front.Visit(canvas, screen, visit);
+                }
+                else if (screen.TreasureRequested)
+                {
+                    front.FindTreasure(canvas, screen);
                 }
                 else if (screen.TrainingRequested is { } classes)
                 {

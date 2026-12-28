@@ -38,7 +38,7 @@ ovl03,ovl03:13D7,WriteScanResults,Partial,ScriptMachine.CheckParty; EclVirtualMa
 ovl03,ovl03:1435,ScanPartyCommand,Implemented,PoolScriptMachine.ScanParty; ScriptPartyRules,PoolScriptMachineTests.ThePartyIsScanned,origin source/poolrad-decomp/src/OVL03.PAS:1026,Command 30.
 ovl03,ovl03:1629,CheckPartyHasRangerCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.ThePartysStrengthAndRangerAreAsked,origin source/poolrad-decomp/src/OVL03.PAS:1124,Command 34.
 ovl03,ovl03:16C9,RollSurpriseCommand,Implemented,PoolScriptMachine; ScriptPartyRules,ScriptPartyRulesTests.TwoDiceSayWhoIsSurprised,origin source/poolrad-decomp/src/OVL03.PAS:1161,Command 35.
-ovl03,ovl03:179B,RunAreaEventCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:1204,Shop and temple; no fight or treasure menu.
+ovl03,ovl03:179B,RunAreaEventCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:1204,Shop; temple and found treasure. No fight.
 ovl03,ovl03:18F8,SelectCaseCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:1256,
 ovl03,ovl03:19B0,AddLootCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:1302,No random treasure.
 ovl03,ovl03:1DB1,LoseMoneyAndItemsCommand,Implemented,PoolScriptMachine.LoseMoneyAndItems,PoolScriptMachineTests.MoneyAndItemsAreLost,origin source/poolrad-decomp/src/OVL03.PAS:1432,Command 40.
@@ -75,17 +75,17 @@ ovl04,ovl04:0928,StoneToFlesh,Partial,PoolTempleRules,,origin source/poolrad-dec
 ovl04,ovl04:09D7,HealMenu,Implemented,PoolOfRadianceFrontEnd; ShopTempleScreen,CreationTests,origin source/poolrad-decomp/src/OVL04.PAS:382,Shared screen with DKK words.
 ovl04,ovl04:0D09,VisitTemple,Implemented,PoolOfRadianceFrontEnd; ShopTempleScreen,CreationTests,origin source/poolrad-decomp/src/OVL04.PAS:451,Shared screen with DKK words.
 ovl04,ovl04:0F32,ovl04_init,Not applicable,,,origin source/poolrad-decomp/src/OVL04.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl05,ovl05:0000,ComputeBattleExperience,Partial,PostCombat.DetermineLootExp; PostCombatExperienceCalculator; PostCombatLootCollector,,origin source/poolrad-decomp/src/OVL05.PAS:75,Duel experience exists in CoK only.
-ovl05,ovl05:0355,AwardExperience,Partial,AfterCombatRules.MemberExperience; PostCombat.AwardExperience; PostCombatExperienceCalculator,,origin source/poolrad-decomp/src/OVL05.PAS:152,PoR prime-requisite 10% bonus and level caps need comparison. The Krynn share rule is shared.
+ovl05,ovl05:0000,ComputeBattleExperience,Partial,PoolTreasureRewards.Experience,,origin source/poolrad-decomp/src/OVL05.PAS:75,Found treasure only; no monsters.
+ovl05,ovl05:0355,AwardExperience,Implemented,PoolTreasureRewards.Award,PoolTreasureRewardsTests.ExperienceDependsOnTheClass,origin source/poolrad-decomp/src/OVL05.PAS:152,
 ovl05,ovl05:04C9,SettleBattleOutcome,Partial,PostCombat.DetermineCombatResults; PostCombatResolver,,origin source/poolrad-decomp/src/OVL05.PAS:188,PoR behaviour not compared.
-ovl05,ovl05:0916,ShowBattleResult,Partial,CampMenu.SummaryFlow; PostCombatScreenSession,,origin source/poolrad-decomp/src/OVL05.PAS:315,PoR duel messages.
+ovl05,ovl05:0916,ShowBattleResult,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL05.PAS:315,Found treasure only.
 ovl05,ovl05:0B14,ChooseLootItem,Partial,TreasureScreen,,origin source/poolrad-decomp/src/OVL05.PAS:358,PoR behaviour not compared.
-ovl05,ovl05:0C06,TakeLootItems,Partial,TreasureScreen; PostCombat.TakeMenuItems,,origin source/poolrad-decomp/src/OVL05.PAS:382,PoR behaviour not compared.
-ovl05,ovl05:0D38,TakeTreasure,Partial,TreasureScreen,,origin source/poolrad-decomp/src/OVL05.PAS:429,PoR behaviour not compared.
-ovl05,ovl05:0ECD,TreasureMenu,Partial,TreasureScreen; LootMenuRules,,origin source/poolrad-decomp/src/OVL05.PAS:475,PoR behaviour not compared.
+ovl05,ovl05:0C06,TakeLootItems,Partial,TreasureScreen; PoolInventory.Give,,origin source/poolrad-decomp/src/OVL05.PAS:382,Not tried in a window.
+ovl05,ovl05:0D38,TakeTreasure,Partial,TreasureScreen,,origin source/poolrad-decomp/src/OVL05.PAS:429,Not tried in a window.
+ovl05,ovl05:0ECD,TreasureMenu,Partial,TreasureScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL05.PAS:475,No Detect.
 ovl05,ovl05:11AC,RemoveBattleCombatants,Partial,ScriptMachine.CleanUpMonsters; AfterCombatRules,,origin source/poolrad-decomp/src/OVL05.PAS:560,PoR behaviour not compared.
-ovl05,ovl05:12E8,TakeHirelingShares,Partial,NpcTreasureShareService,,origin source/poolrad-decomp/src/OVL05.PAS:596,PoR shares count hireling weight 7; compare.
-ovl05,ovl05:1527,EndBattle,Partial,ScriptMachine.PostCombat; ScriptMachine.SettleFight,,origin source/poolrad-decomp/src/OVL05.PAS:656,PoR behaviour not compared.
+ovl05,ovl05:12E8,TakeHirelingShares,Implemented,HirelingShareRules; PoolTreasureRewards.TakeShares,HirelingShareRulesTests; PoolTreasureRewardsTests.ACompanionHidesItsShare,origin source/poolrad-decomp/src/OVL05.PAS:596,
+ovl05,ovl05:1527,EndBattle,Partial,PoolScriptMachine; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL05.PAS:656,Found treasure only; no fight.
 ovl05,ovl05:1671,ovl05_init,Not applicable,,,origin source/poolrad-decomp/src/OVL05.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl06,ovl06:0030,ChooseShopItem,Implemented,PoolShopRules.Price; ShopTempleScreen,PoolTownTests; CreationTests,origin source/poolrad-decomp/src/OVL06.PAS:28,Shared screen with DKK words.
 ovl06,ovl06:0239,AddInventoryItem,Implemented,PoolShopRules.Buy,PoolTownTests; CreationTests,origin source/poolrad-decomp/src/OVL06.PAS:74,"Bought stacks join (user, 2026-12-28)."

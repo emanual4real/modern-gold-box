@@ -31,6 +31,9 @@ public sealed record TrainingHallEvent(byte Classes) : ScriptEvent;
 /// <summary>A member has joined the party, so its list is to be drawn again.</summary>
 public sealed record PartyChangedEvent : ScriptEvent;
 
+/// <summary>A script lays treasure before the party, with nothing to fight.</summary>
+public sealed record TreasureFoundEvent : ScriptEvent;
+
 /// <summary>A script makes the party camp, and ends.</summary>
 public sealed record CampVisitEvent : ScriptEvent;
 
@@ -52,6 +55,10 @@ public sealed class PoolScriptMachine : ScriptInterpreter
 
     /// <summary>A monster of the set, as a character, or null when the set has none of the number.</summary>
     public Func<int, byte, PoolCharacter?> Monsters { get; set; } = (_, _) => null;
+
+    // OVL05.PAS:28-36: the battle's outcome, the combatants removed, no item loot, fixed experience, and three words
+    // of unknown meaning.
+    private static readonly ushort[] ClearedAfterBattle = [0x6DC7, 0x6DC8, 0x6DE3, 0x6DE6, 0x6E70, 0x6E71, 0x6E72];
 
     // OVL16.PAS:45, TrainableClassesWord: word 680 of the second block.
     private const ushort TrainableClassesAddress = 0x6DA8;
@@ -627,8 +634,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     }
 
     // OVL03.PAS:RunAreaEventCommand (1189-1232): the shop or the temple the script asks for.
-    // Unimplemented: the fight with monsters a script added, and the treasure menu, which EndBattle shows without a
-    // shop or temple (OVL05.PAS:666).
+    // Unimplemented: the fight with monsters a script added (command 11 stops the script first).
     private ScriptEvent VisitTown()
     {
         ScriptEvent visit;
@@ -644,11 +650,26 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         }
         else
         {
-            throw new NotSupportedException("Script command 36 starts a fight or shares treasure.");
+            EndBattle();
+            visit = new TreasureFoundEvent();
         }
         // Searching stays; the rest of word 714 goes.
         Memory[SearchingAddress] &= 1;
         return visit;
+    }
+
+    // OVL05.PAS:662-705, EndBattle with no fight: the words it clears, and the first member selected
+    // (RemoveBattleCombatants, 560-601). The treasure menu is the host's.
+    private void EndBattle()
+    {
+        foreach (var address in ClearedAfterBattle)
+        {
+            Memory[address] = 0;
+        }
+        if (Memory.Party is { Members.Count: > 0 } party)
+        {
+            party.Selected = 0;
+        }
     }
 
     // OVL03.PAS:AddLootCommand (1300-1425): seven kinds of coin, then a block of the tile set's ITEM archive whose items

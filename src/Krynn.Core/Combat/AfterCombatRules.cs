@@ -106,24 +106,23 @@ public static class AfterCombatRules
     /// postcbt.pas:AwardExperience: what a member of this class gets of the share. A single class with high prime requisites
     /// gets a tenth more, two classes half and three a third; a Knight has no prime requisite.
     /// </summary>
-    // The cleric's Wisdom threshold is one below the others, in both sources.
     public static long MemberExperience(CharacterClass characterClass, Func<Ability, int> score, long share)
     {
         ArgumentNullException.ThrowIfNull(score);
-        bool Over(Ability ability, int limit = 15) => score(ability) > limit;
-        var bonus = share + share / 10;
-        return characterClass switch
+        var which = characterClass switch
         {
-            CharacterClass.Cleric => Over(Ability.Wisdom, 14) ? bonus : share,
-            CharacterClass.Fighter => Over(Ability.Strength) ? bonus : share,
-            CharacterClass.Paladin => Over(Ability.Strength) && Over(Ability.Wisdom) ? bonus : share,
-            CharacterClass.Ranger => Over(Ability.Strength) && Over(Ability.Intelligence) && Over(Ability.Wisdom) ? bonus : share,
-            CharacterClass.Mage => Over(Ability.Intelligence) ? bonus : share,
-            CharacterClass.Thief => Over(Ability.Dexterity) ? bonus : share,
+            CharacterClass.Cleric => ExperienceClass.Cleric,
+            CharacterClass.Fighter => ExperienceClass.Fighter,
+            CharacterClass.Paladin => ExperienceClass.Paladin,
+            CharacterClass.Ranger => ExperienceClass.Ranger,
+            CharacterClass.Mage => ExperienceClass.MagicUser,
+            CharacterClass.Thief => ExperienceClass.Thief,
             CharacterClass.ClericFighter or CharacterClass.ClericRanger or CharacterClass.ClericMage or CharacterClass.ClericThief
-                or CharacterClass.FighterMage or CharacterClass.FighterThief or CharacterClass.MageThief => share / 2,
-            CharacterClass.ClericFighterMage or CharacterClass.FighterMageThief => share / 3,
-            _ => share,
+                or CharacterClass.FighterMage or CharacterClass.FighterThief or CharacterClass.MageThief => ExperienceClass.TwoClasses,
+            CharacterClass.ClericFighterMage or CharacterClass.FighterMageThief => ExperienceClass.ThreeClasses,
+            _ => ExperienceClass.Other,
         };
+        return ExperienceShareRules.Gain(
+            which, share, score(Ability.Strength), score(Ability.Intelligence), score(Ability.Wisdom), score(Ability.Dexterity));
     }
 }

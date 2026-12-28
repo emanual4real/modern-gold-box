@@ -172,3 +172,6 @@ How this version differs, for the better, from the original games.
 - Fighters, paladins and rangers, multi-class ones too, get the higher
   Constitution hit point bonus. The original gave it only to single-class fighters.
 - Hit dice are rolled twice and the better roll is kept, as in the Krynn games.
+- Bonus experience for high scores follows the Krynn games: paladins and rangers
+  earn the extra tenth too, and clerics from Wisdom 15. The original started
+  clerics at 16.

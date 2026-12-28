@@ -194,10 +194,21 @@ public sealed class PoolScriptMachineTests
         Assert.Equal((0, false), (machine.Treasure.Items.Count, machine.Treasure.HasMoney));
     }
 
-    // Without a shop or temple the command ends a fight or shares the treasure, neither of which is ported.
+    // OVL03.PAS:RunAreaEventCommand and OVL05.PAS:662-705: with no shop, temple or monsters the treasure is found;
+    // EndBattle clears its words and the first member is selected.
     [Fact]
-    public void AnAreaEventWithoutAShopOrTempleStopsTheScript() =>
-        Assert.Throws<NotSupportedException>(() => Run([36, 0x00]));
+    public void AnAreaEventWithoutAShopOrTempleFindsTheTreasure()
+    {
+        var party = new Party("ONE", "TWO") { Selected = 1 };
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Memory.Party = party;
+        machine.Load(Block([.. Save(1, 0x6DE3), 36, 0x00]));
+
+        var raised = machine.Run(PoolScriptEntry.Step).ToArray();
+
+        Assert.IsType<TreasureFoundEvent>(Assert.Single(raised));
+        Assert.Equal((0, 0), (machine.Memory[0x6DE3], party.Selected));
+    }
 
     private static Item Thing(string name) => new(name, 1, [0, 0, 0], 0, 0, false, 0, false, 1, 0, 1, 0, 0, 0, null);
 

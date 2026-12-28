@@ -19,7 +19,7 @@ public sealed partial class PoolOfRadianceFrontEnd
     private ShopTempleKind townKind;
 
     /// <summary>The party is in a shop or temple.</summary>
-    public bool Visiting => town is not null;
+    public bool Visiting => town is not null || loot is not null;
 
     /// <summary>The party enters a shop or temple a script opened. The money pooled there starts empty.</summary>
     public void Visit(IndexedCanvas canvas, IPoolCampView view, ShopTempleKind kind)
@@ -37,7 +37,8 @@ public sealed partial class PoolOfRadianceFrontEnd
 
     private void DrawTown(IndexedCanvas canvas) => campView!.DrawVisit(canvas, current);
 
-    private InterfaceState ViewingState => town is null ? InterfaceState.MainMenu : InterfaceState.ShopTemple;
+    private InterfaceState ViewingState =>
+        loot is not null ? InterfaceState.Loot : town is null ? InterfaceState.MainMenu : InterfaceState.ShopTemple;
 
     // True while the shop or temple waits for input; false once it has been moved on.
     private bool PumpTown(IndexedCanvas canvas)
@@ -63,7 +64,7 @@ public sealed partial class PoolOfRadianceFrontEnd
                 view.Open(canvas);
                 return false;
             case ShopTempleRequest.TakeMoney:
-                take = new TreasureScreen(text, InterfaceState.ShopTemple, new TakeHost(this));
+                take = new TreasureScreen(text, InterfaceState.ShopTemple, new TakeHost(this, loot: false));
                 take.OpenTakeMoney(canvas);
                 return false;
             case ShopTempleRequest.Redraw:
@@ -199,18 +200,26 @@ public sealed partial class PoolOfRadianceFrontEnd
         public void DrawRoster(IndexedCanvas canvas) => end.DrawTownRoster(canvas);
     }
 
-    private sealed class TakeHost(PoolOfRadianceFrontEnd end) : ITreasureHost
+    // In a shop or temple only money is taken from the pool; found treasure has items too (OVL05.PAS:475-558).
+    private sealed class TakeHost(PoolOfRadianceFrontEnd end, bool loot) : ITreasureHost
     {
         private List<int> Kinds => [.. CoinTypes.Where(kind => end.treasure.Money[kind] > 0)];
 
         public TreasureTexts Texts { get; } =
-            new("", CharacterViewScreen.SelectCoinQuery, "", "", "");
+            new("Take: ", CharacterViewScreen.SelectCoinQuery, ShopTempleScreen.ItemsQuery,
+                "There is still treasure left.  ", "Do you want to go back and claim your treasure?");
 
         public bool HasCoins => end.treasure.HasMoney;
 
-        public bool HasItems => false;
+        public bool HasItems => loot && end.treasure.Items.Count > 0;
 
-        public bool Offers(TreasureCommand command) => false;
+        public bool Offers(TreasureCommand command) => command switch
+        {
+            TreasureCommand.Take => HasCoins || HasItems,
+            TreasureCommand.Share => HasCoins,
+            TreasureCommand.Detect => false,
+            _ => true,
+        };
 
         public IReadOnlyList<TreasureCoin> Coins =>
             [.. Kinds.Select(kind => new TreasureCoin(
@@ -218,14 +227,26 @@ public sealed partial class PoolOfRadianceFrontEnd
                 (ushort)Math.Min(end.treasure.Money[kind], ushort.MaxValue),
                 $"How much {PoolOfRadianceSheet.CoinNames[kind]} will you take? "))];
 
-        public IReadOnlyList<string> ItemRows => [];
+        public IReadOnlyList<string> ItemRows =>
+            [.. end.treasure.Items.Select(item => PoolItemNames.Build(item, readiedColumn: false, detectMagic: false))];
 
         public string? TakeCoins(int id, ushort amount) => PartyMoneyRules.Take(
             new PoolMoneyHolder(end.party[end.current]), end.treasure.Money, id, amount, out _)
             ? null
             : ItemsScreen.Overloaded;
 
-        public string? TakeItem(int index) => null;
+        // OVL05.PAS:TakeLootItems (382-427): the item leaves the treasure unless the member cannot carry it.
+        public string? TakeItem(int index)
+        {
+            var member = end.party[end.current];
+            if (!PoolInventory.Give(member, end.treasure.Items[index]))
+            {
+                return ItemsScreen.Overloaded;
+            }
+            end.treasure.Items.RemoveAt(index);
+            PoolCombatValues.Recalculate(member, end.baseItems);
+            return null;
+        }
 
         public void Pool() => end.PoolPartyMoney();
 

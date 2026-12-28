@@ -140,6 +140,10 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         {
             take.PressKey(canvas, key, extended);
         }
+        else if (loot is not null)
+        {
+            LootKey(canvas, key, extended);
+        }
         else if (town is not null)
         {
             town.PressKey(canvas, key, extended);
@@ -184,6 +188,10 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         else if (take is not null)
         {
             take.Advance(canvas, elapsedMilliseconds);
+        }
+        else if (loot is not null)
+        {
+            loot.Advance(canvas, elapsedMilliseconds);
         }
         else if (town is not null)
         {
@@ -258,7 +266,12 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             else if (view is { Request: CharacterViewRequest.Closed })
             {
                 view = null;
-                if (town is not null)
+                if (loot is not null)
+                {
+                    DrawTown(canvas);
+                    loot.Continue(canvas);
+                }
+                else if (town is not null)
                 {
                     DrawTown(canvas);
                     town.Continue(canvas);
@@ -276,6 +289,13 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             else if (view is { Request: not CharacterViewRequest.None })
             {
                 view.Continue(canvas);
+            }
+            else if (loot is not null)
+            {
+                if (PumpLoot(canvas))
+                {
+                    return;
+                }
             }
             else if (town is not null)
             {

@@ -144,7 +144,7 @@ Pool of Radiance is at an early stage. You can create characters, form a party a
 walk around New Phlan, where the town's descriptions and questions now appear.
 Little of it has been compared with the original on screen.
 
-- No casting or fights, so no treasure to find.
+- No casting or fights yet.
 - Shops and temples are new and have not been tried against the original. Raise
   Dead and Stone to Flesh take the money and do nothing, as characters cannot yet
   die or be turned to stone.
@@ -161,8 +161,7 @@ Little of it has been compared with the original on screen.
   So are the companions who join you.
 - Paladins cannot cure disease yet, and once one has laid on hands they cannot do
   so again until enough time has passed by walking or resting.
-- Items cannot be used, and the magic effects of readied items do nothing yet. No
-  shop or treasure hands out items yet.
+- Items cannot be used, and the magic effects of readied items do nothing yet.
 - Locked doors cannot be bashed, picked or knocked open.
 - A few places outside New Phlan can be reached, such as Sokal Keep, but most of
   their events stop with "Not ported yet", and you cannot travel across the land.

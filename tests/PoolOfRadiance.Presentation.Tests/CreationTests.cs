@@ -174,6 +174,46 @@ public sealed class CreationTests
         Assert.Equal(0, front.TrainingHall);
     }
 
+    // OVL05.PAS:315-380 and 475-558: the result, then the menu; Take gives the item, and leaving loses what is left.
+    [Fact]
+    public void FoundTreasureGivesExperienceAndItsItemsCanBeTaken()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        var scripts = new PoolScriptMachine(new HighDice());
+        var front = new PoolOfRadianceFrontEnd(
+            new HighDice(), ExplorationScreenTests.Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]),
+            Files(), new BaseItemTable([new BaseItem(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0, 0)]), Saves(),
+            Exploration(), scripts);
+        front.Start(canvas);
+        void Type(string keys)
+        {
+            foreach (var key in keys)
+            {
+                front.PressKey(canvas, key, extended: false);
+                front.Advance(canvas, 60_000);
+            }
+        }
+        Type("\r\r\r\r\rNBORIN\rKEYY");
+        front.PressKey(canvas, (char)80, extended: true);
+        Type("\rAE");
+        var member = (PoolCharacter)front.Party[0];
+        member.Items.Clear();
+        var experience = member.Experience;
+        scripts.Treasure.Money[(int)CoinKind.Gold] = 100;
+        scripts.Treasure.Items.Add(new Item("", 0, [36, 0, 0], 1, 0, false, 0, false, 1, 0, 15, 0, 0, 0, null));
+        scripts.Treasure.Items.Add(new Item("", 0, [36, 0, 0], 0, 0, false, 0, false, 1, 0, 15, 0, 0, 0, null));
+
+        front.FindTreasure(canvas, new NoView());
+        Assert.True(front.Visiting);
+        // Enter on the result; Take, Items, the first one, out of the list and the Take menu; Exit, and do not go back.
+        Type("\rTIT\u001bEEN");
+
+        Assert.False(front.Visiting);
+        Assert.Single(member.Items);
+        Assert.Empty(scripts.Treasure.Items);
+        Assert.True(member.Experience > experience);
+    }
+
     // OVL16.PAS:154-160 and OVL17.PAS:593-790: the party is saved to a lettered slot and read back into an empty party.
     [Fact]
     public void ASavedGameBringsThePartyBack()

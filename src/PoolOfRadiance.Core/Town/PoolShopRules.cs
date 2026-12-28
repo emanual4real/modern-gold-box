@@ -83,7 +83,6 @@ public static class PoolShopRules
     }
 
     /// <summary>OVL06.PAS:121-182, BuyItems: the character gets a copy of the item, and the stock stays.</summary>
-    // DECIDED (user, 2026-12-28): a stack joins a matching one, as in the Krynn games; OVL06.PAS:74-119 adds a line.
     public static PoolBuyResult Buy(PoolCharacter character, PoolTreasure pool, Item item)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -98,12 +97,7 @@ public static class PoolShopRules
             return PoolBuyResult.Overloaded;
         }
         Pay(character, pool, price);
-        var copy = item.Clone();
-        character.Items.Add(copy);
-        if (copy.Quantity > 0)
-        {
-            PoolInventory.Join(character, copy);
-        }
+        PoolInventory.Give(character, item);
         return PoolBuyResult.Bought;
     }
 

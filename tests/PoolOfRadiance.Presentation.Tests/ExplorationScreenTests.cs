@@ -197,7 +197,8 @@ public sealed class ExplorationScreenTests
     public void AScriptCommandNotPortedSaysSoAndThePartyStillMoves()
     {
         var canvas = new IndexedCanvas(320, 200);
-        var screen = Screen(Scripts(step: [0x24, 0x00], search: [0x00], setUp: [0x00]));
+        // Command 56 with screen 8, the ending.
+        var screen = Screen(Scripts(step: [56, 0, 8, 0x00], search: [0x00], setUp: [0x00]));
 
         screen.PressKey(canvas, (char)72, extended: true);
 
