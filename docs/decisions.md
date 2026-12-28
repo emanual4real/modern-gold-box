@@ -44,6 +44,7 @@ original wording, so some describe the code as it was on that date.
 | 2026-12-24 | Shared screens, tested once: the menus, the main (party) menu, camp and combat become shared code that each game configures, so a feature is written, unit-tested and accepted once. Built from DKK's screens (the newer game); CoK moves onto them as well, system by system. Order: menu widgets, main menu, camp, combat. Acceptance and structure: see CLAUDE.md, "Shared screens" and "Status values" |
 | 2026-12-28 | Pool of Radiance: Subtract in Modify Character stops at the class minimum, as in CoK and DKK. Replaces the drop to the race minimum (`OVL16.PAS:1043-1100`), which could leave a score below what the class needs |
 | 2026-12-28 | Pool of Radiance: the character sheet is the shared one in a second arrangement, `CharacterSheetLayout.PortraitRight`, which leaves the top right free for the head and body portrait. CoK and DKK keep DKK's arrangement |
+| 2026-12-28 | All three games: Keep in Modify Character refuses a name with no letter, digit, '-' or '_', and the screen stays. The check is in the shared `CharacterModifyScreen`. Replaces DKK's keeping of any name (`chargen.pas:895-1198`) |
 
 ## Further decisions and completed work
 

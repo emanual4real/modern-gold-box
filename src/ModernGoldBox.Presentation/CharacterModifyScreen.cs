@@ -1,4 +1,5 @@
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation.Menus;
 
 namespace ModernGoldBox.Presentation;
@@ -29,8 +30,8 @@ public interface ICharacterModifyHost
     /// <summary>Puts back what the character had when the screen opened.</summary>
     void Restore();
 
-    /// <summary>Keeps the changes; false when the name cannot be kept, and the screen stays.</summary>
-    bool Keep();
+    /// <summary>Keeps the changes; the screen asks only with a name a character can have.</summary>
+    void Keep();
 
     double MessageMilliseconds { get; }
 }
@@ -152,9 +153,15 @@ public sealed class CharacterModifyScreen(CanvasText text, InterfaceState interf
                 {
                     host.Adjust(field, increase: Answer == 0);
                 }
-                else if (Answer == 2 && host.Keep())
+                else if (Answer == 2)
                 {
-                    yield break;
+                    // DECIDED (user, 2026-12-28): a name with no letter, digit, '-' or '_' is not kept, and the screen stays.
+                    // DKK chargen.pas:895-1198 keeps any name.
+                    if (CharacterFileStem.Create(edit.Name).Length > 0)
+                    {
+                        host.Keep();
+                        yield break;
+                    }
                 }
                 else
                 {

@@ -102,6 +102,10 @@ How this version differs, for the better, from the original games.
 
 ## Death Knights of Krynn
 
+### Characters
+
+- Modify Character does not let you keep a blank name. The original did.
+
 ### Saving
 
 - **Quick save and load.** F5 saves and F7 loads, separately from the ten save

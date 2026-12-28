@@ -251,14 +251,9 @@ internal sealed class ChampionsModifyHost(
 
     public void Restore() => modification.Cancel(member, snapshot!);
 
-    public bool Keep()
+    public void Keep()
     {
-        if (CharacterSaveFileName.CreateStem(name).Length == 0)
-        {
-            return false;
-        }
         member.Identity.Rename(name);
         modification.Finalize(member);
-        return true;
     }
 }

@@ -1,5 +1,4 @@
 using ModernGoldBox.Core.Characters;
-using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
@@ -49,15 +48,10 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         public void Restore() => PoolModification.Restore(Member, saved!);
 
-        public bool Keep()
+        public void Keep()
         {
-            if (CharacterFileStem.Create(name).Length == 0)
-            {
-                return false;
-            }
             Member.Name = name;
             PoolModification.Finish(Member);
-            return true;
         }
     }
 }
