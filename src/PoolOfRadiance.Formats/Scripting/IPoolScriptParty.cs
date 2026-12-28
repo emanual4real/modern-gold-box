@@ -16,6 +16,9 @@ public interface IPoolScriptParty
     /// </summary>
     void RemoveSelected();
 
+    /// <summary>A character joins at the end of the party and is selected (OVL17.PAS:538-583, AddPartyMember).</summary>
+    void Join(PoolCharacter member);
+
     /// <summary>A script lets time pass (OVL20.PAS:AdvanceGameClock).</summary>
     /// <returns>The seven parts of the clock afterwards.</returns>
     IReadOnlyList<long> PassMinutes(int minutes);

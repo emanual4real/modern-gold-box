@@ -55,7 +55,7 @@ public sealed class PoolCharacterFiles(string directory)
             [.. Enumerable.Range(1, PoolCharacter.SpellCount).Where(spell => c.KnownSpells[spell])],
             [.. c.Effects.Select(e => new EffectRecord(e.Id, e.Duration, e.Strength, e.OnRemove))], c.LayOnHandsWait,
             [.. c.Items], c.Experience,
-            [.. c.MemorizedSpells.Select(held => held.Spell | (held.Pending ? PendingSpell : 0))], c.RestHours, c.Head, c.Body, c.IconHead, c.IconBody, Numbers(c.IconColors));
+            [.. c.MemorizedSpells.Select(held => held.Spell | (held.Pending ? PendingSpell : 0))], c.RestHours, c.Head, c.Body, c.IconHead, c.IconBody, Numbers(c.IconColors), c.Npc, c.HirelingShare);
 
     public static PoolCharacter Decode(byte[] data)
     {
@@ -85,7 +85,8 @@ public sealed class PoolCharacterFiles(string directory)
             CurrentHitPoints = r.CurrentHitPoints, RolledHitPoints = r.RolledHitPoints, ToHit = r.ToHit,
             BaseArmorClass = r.BaseArmorClass, Attacks = r.Attacks, BaseDamageSides = r.BaseDamageSides,
             Movement = r.Movement, CombatSize = r.CombatSize, ItemBits = r.ItemBits, IconSize = r.IconSize, LayOnHandsWait = r.LayOnHandsWait, Experience = r.Experience,
-            RestHours = r.RestHours, Head = r.Head, Body = r.Body, IconHead = r.IconHead, IconBody = r.IconBody
+            RestHours = r.RestHours, Head = r.Head, Body = r.Body, IconHead = r.IconHead, IconBody = r.IconBody,
+            Npc = r.Npc, HirelingShare = r.HirelingShare
         };
         // The tables are indexed by these, so each has a limit.
         Fill(c.Abilities, r.Abilities, 19);
@@ -169,5 +170,6 @@ public sealed class PoolCharacterFiles(string directory)
         byte BaseDamageSides, byte Movement, byte CombatSize, byte ItemBits, byte IconSize, int[] SavingThrows,
         int[] ThiefSkills, int[] ClericSlots, int[] MagicUserSlots, int[] KnownSpells, EffectRecord[] Effects,
         ushort LayOnHandsWait, Item[]? Items, int Experience = 0, int[]? Memorized = null, byte RestHours = 0,
-        byte Head = 0, byte Body = 0, byte IconHead = 0, byte IconBody = 0, int[]? IconColors = null);
+        byte Head = 0, byte Body = 0, byte IconHead = 0, byte IconBody = 0, int[]? IconColors = null,
+        byte Npc = 0, byte HirelingShare = 0);
 }

@@ -148,6 +148,10 @@ public sealed class ExplorationScreenTests
         public void ItemsChanged(PoolOfRadiance.Core.Characters.PoolCharacter member)
         {
         }
+
+        public void Join(PoolOfRadiance.Core.Characters.PoolCharacter member)
+        {
+        }
     }
 
     // OVL03.PAS:RunWilderness (2362-2368): a step entry that starts a block gives way to its area step, and the party does

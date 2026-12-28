@@ -12,6 +12,12 @@ How this version differs, for the better, from the original games.
   and F12 saves a screenshot.
 - **No setup questions.** Sound and other choices are kept in a settings file.
 
+### Party
+
+- **Companions can be set aside.** Remove Character saves a computer-run
+  companion, and you can add them back later. Champions of Krynn and Death
+  Knights of Krynn deleted them.
+
 ### Camp and treasure
 
 - **Fix takes a fair amount of time.** Only members who can actually cast count

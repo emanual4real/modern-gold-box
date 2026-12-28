@@ -1,4 +1,5 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Scripting;
 using ModernGoldBox.Formats;
@@ -27,6 +28,9 @@ public sealed record TempleVisitEvent : ScriptEvent;
 /// <summary>A script opens the party menu, which trains the classes of <paramref name="Classes"/> (the game's word 680).</summary>
 public sealed record TrainingHallEvent(byte Classes) : ScriptEvent;
 
+/// <summary>A member has joined the party, so its list is to be drawn again.</summary>
+public sealed record PartyChangedEvent : ScriptEvent;
+
 /// <summary>A script makes the party camp, and ends.</summary>
 public sealed record CampVisitEvent : ScriptEvent;
 
@@ -42,6 +46,12 @@ public sealed class PoolScriptMachine : ScriptInterpreter
 
     /// <summary>GameVars2 words 714, 738 and 876: searching, and the temple and shop a script asks for.</summary>
     private const ushort SearchingAddress = 0x6DCA, TempleRequestAddress = 0x6DE2, ShopRequestAddress = 0x6E6C;
+
+    // OVL17.PAS:501: a party of more than seven takes no monster.
+    private const int MaximumPartyBeforeJoining = 7;
+
+    /// <summary>A monster of the set, as a character, or null when the set has none of the number.</summary>
+    public Func<int, byte, PoolCharacter?> Monsters { get; set; } = (_, _) => null;
 
     // OVL16.PAS:45, TrainableClassesWord: word 680 of the second block.
     private const ushort TrainableClassesAddress = 0x6DA8;
@@ -234,6 +244,8 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                 return null;
             case 36:
                 return VisitTown();
+            case 54:
+                return AddComputerMember((byte)Value(operands[0]), (byte)Value(operands[1]));
             case 56:
                 return SpecialScreen((byte)Value(operands[0]));
             case 39:
@@ -560,6 +572,30 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     {
         ArgumentNullException.ThrowIfNull(operands);
         return Value(operands[0]) == Value(operands[1]) && Value(operands[2]) == Value(operands[3]);
+    }
+
+    // OVL03.PAS:AddComputerMemberCommand (1950-1969) and OVL17.PAS:488-530, AddMonsterToParty.
+    // Unimplemented: kind $18 joins the monsters' side, which matters in a fight (phase 4).
+    private ScriptEvent? AddComputerMember(byte kind, byte morale)
+    {
+        if (Memory.Party is not { } party)
+        {
+            return null;
+        }
+        if (party.Members.Count <= MaximumPartyBeforeJoining)
+        {
+            var monster = Monsters(Memory.TileSet, kind) ??
+                throw new InvalidDataException($"Monster {kind} of set {Memory.TileSet} is missing.");
+            PoolCompanions.Dress(monster, Random);
+            party.Join(monster);
+        }
+        // SOURCE DEFECT: OVL03.PAS:1958-1962 sets the morale even when a party of eight took nobody, which makes the
+        // selected character a non-player one.
+        if (Memory.Character is { } selected)
+        {
+            selected.Npc = (byte)((morale >> 1) | PartyAdditionRules.NonPlayer);
+        }
+        return new PartyChangedEvent();
     }
 
     // OVL03.PAS:ShowSpecialScreenCommand (2091-2118): 0 the party menu, which is how a script opens a training hall, 9

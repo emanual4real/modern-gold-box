@@ -27,8 +27,6 @@ public sealed partial class StartupMenuSession
 
         public void Select(int index) => session.Party.TrySelectIndex(index);
 
-        public bool IsNonPlayer(int index) => session.Party.Members[index].Identity.Npc >= PartyAdditionRules.NonPlayer;
-
         public bool TrainingOffered => session.GameLoop.TrainingMask > 0;
 
         public string PromotionCaption => KnightOrderScreen.MenuCaption;

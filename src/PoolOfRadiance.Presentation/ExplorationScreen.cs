@@ -460,6 +460,9 @@ public sealed class ExplorationScreen : IPoolCampView
                 VisitRequested = ShopTempleKind.Temple;
                 player.Hold();
                 break;
+            case PartyChangedEvent:
+                roster.DisplayParty(canvas, party, Selected, InterfaceState.View3D, false);
+                break;
             case TrainingHallEvent hall:
                 TrainingRequested = hall.Classes;
                 player.Hold();

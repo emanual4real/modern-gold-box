@@ -192,7 +192,11 @@ machine in phase 3.
 - [ ] Command 36 without a shop or temple (fights and the treasure menu), and command 39's random treasure.
 - [ ] Raise Dead and Stone to Flesh, which wait for character states. No vault (Deposit) yet.
 - [x] Special screens (56): the party menu and the camp (the inn's).
-- [ ] Commands New Phlan still stops at: add monsters (11) and add a computer member (54).
+- [x] Computer members (54): the monster record, items and effects (`PoolMonsterRecord`), its portrait and colors
+      (`PoolCompanions`), the "(NPC)" tag, and no trading, selling or pooled money for it. All six the scripts add were
+      loaded from the game data, saved and read back; not tried in a window.
+- [ ] A computer member in a fight: morale, the monsters' side (kind $18) and its treasure shares (phase 4).
+- [ ] Commands New Phlan still stops at: add monsters (11).
 - [ ] The ending narrative (command 56, screen 8).
 - [x] Typed answers from the keyboard, with Backspace and punctuation (`ScriptPlayer.TakesText`). Not tried in a window.
 - [ ] The remaining game commands: monsters, encounters and the rest.

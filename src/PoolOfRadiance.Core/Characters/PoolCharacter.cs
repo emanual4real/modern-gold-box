@@ -20,6 +20,18 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
     /// <summary>A random byte that tells two characters of one name apart (OVL16.PAS:AddSavedCharacters).</summary>
     public byte RandomTag { get; set; }
 
+    /// <summary>
+    /// +$84: from <c>0x80</c> the computer runs the member, a non-player character, and the low bits are its morale;
+    /// 0 for a player's character.
+    /// </summary>
+    public byte Npc { get; set; }
+
+    /// <summary>+$85: the treasure shares a non-player character takes after a fight.</summary>
+    // Unimplemented: the share taken, which comes with fights (phase 4).
+    public byte HirelingShare { get; set; }
+
+    public bool IsNonPlayer => Npc >= PartyAdditionRules.NonPlayer;
+
     public Race Race { get; set; }
 
     public Sex Sex { get; set; }

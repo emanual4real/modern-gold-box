@@ -1687,6 +1687,23 @@ public sealed class CampMenuTests
         Assert.Equal("Caramon", Assert.Single(state.Machine!.Party).Identity.Name);
     }
 
+    // User decision 2026-12-28: Remove keeps a non-player character too (chargen.pas:197-201 drops one).
+    [Fact]
+    public void PartyMenuRemoveKeepsANonPlayerCharacter()
+    {
+        var state = CampingTwo();
+        state.Machine!.Party[0].Identity.Npc = 0xB0;
+        var roster = new FakeRoster();
+        state.Roster = roster;
+        var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 5); // Remove
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false); // Pick
+        Assert.Equal(["Tas"], roster.Saved);
+        Assert.Empty(roster.Deleted);
+        Assert.Single(state.Machine!.Party);
+    }
+
     // chargen.pas:870-892: Drop asks twice, then deletes the character's files.
     [Fact]
     public void PartyMenuDropDeletesTheCharacter()

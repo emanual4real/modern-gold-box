@@ -158,6 +158,7 @@ Little of it has been compared with the original on screen.
 - The difficulty chosen in camp changes nothing yet, because there are no fights.
 - A viewed character has no items or spells to show.
 - Training halls and inns are new and have not been tried against the original.
+  So are the companions who join you.
 - Paladins cannot cure disease yet, and once one has laid on hands they cannot do
   so again until enough time has passed by walking or resting.
 - Items cannot be used, and the magic effects of readied items do nothing yet. No

@@ -52,7 +52,7 @@ ovl03,ovl03:2AC1,PassTimeCommand,Implemented,PoolScriptMachine,PoolScriptMachine
 ovl03,ovl03:2AEB,NewLineCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:1903,Not compared.
 ovl03,ovl03:2B14,ClearPictureWindowCommand,Partial,ScriptMachine.Command; EclClearBoxState,,origin source/poolrad-decomp/src/OVL03.PAS:1923,PoR behaviour not compared.
 ovl03,ovl03:2B33,ChoosePartyMemberCommand,Implemented,PoolScriptMachine; ScriptPlayer,PoolScriptMachineTests.APartyMemberIsAskedFor; ExplorationScreenTests.AScriptAsksForAPartyMember,origin source/poolrad-decomp/src/OVL03.PAS:1935,"Up and Down choose, not Home and End."
-ovl03,ovl03:2B7E,AddComputerMemberCommand,Partial,ScriptMachine.AddNpc,,origin source/poolrad-decomp/src/OVL03.PAS:1950,PoR behaviour not compared.
+ovl03,ovl03:2B7E,AddComputerMemberCommand,Implemented,PoolScriptMachine.AddComputerMember,PoolScriptMachineTests.AComputerMemberJoins; PoolScriptMachineTests.AFullPartyTakesNobodyAndTheSelectedMemberBecomesComputerRun,origin source/poolrad-decomp/src/OVL03.PAS:1950,Command 54.
 ovl03,ovl03:2C03,FindMemorizedSpellCommand,Not applicable,,,origin source/poolrad-decomp/src/OVL03.PAS:1980,"The source writes to truncated addresses, so it has no effect."
 ovl03,ovl03:2CCF,EngineActionCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:2027,"Redraws the view. The sound, step forward, wall probe and duels are missing."
 ovl03,ovl03:2DD3,RunCamp,Partial,ScriptMachine.CampScript; CampMenu,,origin source/poolrad-decomp/src/OVL03.PAS:2070,PoR behaviour not compared.
@@ -408,8 +408,8 @@ ovl17,ovl17:032F,MergePictureData,Implemented,HeadAndBodyIconArt,HeadAndBodyIcon
 ovl17,ovl17:0482,BuildCharacterIcon,Implemented,HeadAndBodyIconArt,HeadAndBodyIconArtTests,origin source/poolrad-decomp/src/OVL17.PAS:194,
 ovl17,ovl17:069E,SaveCharacter,Partial,PoolCharacterFiles.Save,,origin source/poolrad-decomp/src/OVL17.PAS:236,Items not ported; own format.
 ovl17,ovl17:0AEC,LoadCharacterFile,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:327,Items not ported; own format.
-ovl17,ovl17:0EC4,LoadMonster,Partial,MonsterLibrary.Load; DaxEclCreatureCatalog,,origin source/poolrad-decomp/src/OVL17.PAS:398,PoR monster record format differs.
-ovl17,ovl17:1262,AddMonsterToParty,Partial,SaveRules.AddCreatureToParty; ScriptMachine.AddNpc,,origin source/poolrad-decomp/src/OVL17.PAS:488,PoR behaviour not compared.
+ovl17,ovl17:0EC4,LoadMonster,Partial,PoolMonsterRecord; PoolCompanions,,origin source/poolrad-decomp/src/OVL17.PAS:398,Fight fields missing.
+ovl17,ovl17:1262,AddMonsterToParty,Partial,PoolCompanions; PoolScriptMachine.AddComputerMember,,origin source/poolrad-decomp/src/OVL17.PAS:488,No combat icon number.
 ovl17,ovl17:1446,AddPartyMember,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL17.PAS:538,Combat icon numbers missing.
 ovl17,ovl17:1602,LoadGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:593,"Party, place, script variables and bytes. Missing: tile set, view mode, wall sets and picture settings. DOS save compatibility is not required."
 ovl17,ovl17:1D58,SaveGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:704,"Party, place, script variables and bytes. Missing: tile set, view mode, wall sets and picture settings."
@@ -419,7 +419,7 @@ ovl18,ovl18:0006,AnimateFinalPicture,Partial,PicAnimationCodec; AnimationPlaybac
 ovl18,ovl18:02A4,ShowEndingNarrative,Not started,,,origin source/poolrad-decomp/src/OVL18.PAS:57,PoR ending text.
 ovl18,ovl18:06B3,AnimateAreaDoors,Not started,,,origin source/poolrad-decomp/src/OVL18.PAS:113,PoR ending door animation.
 ovl18,ovl18:08F6,ovl18_init,Not applicable,,,origin source/poolrad-decomp/src/OVL18.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl19,ovl19:004A,ShowCharacterSheet,Partial,PoolOfRadianceSheet; CharacterSheetPanel; PoolOfRadiancePortrait,,origin source/poolrad-decomp/src/OVL19.PAS:83,"DKK's layout around the portrait (user). The NPC tag and the statuses but Okay are missing."
+ovl19,ovl19:004A,ShowCharacterSheet,Partial,PoolOfRadianceSheet; CharacterSheetPanel; PoolOfRadiancePortrait,,origin source/poolrad-decomp/src/OVL19.PAS:83,"DKK's layout around the portrait (user). The statuses but Okay are missing."
 ovl19,ovl19:050D,ShowCharacterMoney,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:179,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
 ovl19,ovl19:0608,ShowCombatStats,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:212,"DKK's layout (user). Haste and Slow do not change the movement shown."
 ovl19,ovl19:0901,ShowAbilityScore,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:267,"DKK's layout (user). Item, encumbrance and combat-value lines missing."

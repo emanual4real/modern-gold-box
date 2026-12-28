@@ -22,9 +22,11 @@ public sealed class CharacterSheetPanelTests
 
     private static int At(IndexedCanvas canvas, int column, int row) => canvas[column * 8, row * 8];
 
-    private static CharacterSheetContents Contents(IReadOnlyList<SheetMoney>? money = null, IReadOnlyList<SheetAbility>? abilities = null) => new()
+    private static CharacterSheetContents Contents(IReadOnlyList<SheetMoney>? money = null, IReadOnlyList<SheetAbility>? abilities = null,
+        bool nonPlayer = false) => new()
     {
         Member = new Member(),
+        NonPlayer = nonPlayer,
         Status = "Okay",
         Gender = "Male",
         Age = 25,
@@ -62,6 +64,17 @@ public sealed class CharacterSheetPanelTests
         Assert.Equal(15, At(canvas, 1, 5));
         Assert.Equal(15, At(canvas, 7, 7));
         Assert.Equal(15, At(canvas, 20, 7));
+    }
+
+    // PoR OVL19.PAS:114-115: "(NPC)" two columns after the name of a character the computer runs.
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 10)]
+    public void ANonPlayerCharacterIsMarkedAfterItsName(bool nonPlayer, int color)
+    {
+        var (_, canvas) = Draw(Contents(nonPlayer: nonPlayer));
+
+        Assert.Equal(color, At(canvas, 6, 1));
     }
 
     [Fact]

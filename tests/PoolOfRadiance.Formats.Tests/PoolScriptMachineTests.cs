@@ -484,6 +484,48 @@ public sealed class PoolScriptMachineTests
         }
 
         public void ItemsChanged(PoolCharacter member) => Changed++;
+
+        public void Join(PoolCharacter member)
+        {
+            members.Add(member);
+            Selected = members.Count - 1;
+        }
+    }
+
+    // OVL03.PAS:1950-1969: the monster joins and is selected, computer-run with half the second number as its morale.
+    // Word $6E3E counts the party (OVL17.PAS:580).
+    [Fact]
+    public void AComputerMemberJoins()
+    {
+        var party = new Party("ONE");
+        var machine = new PoolScriptMachine(new Highest())
+        {
+            Monsters = (tileSet, number) => number == 0x6B
+                ? new PoolCharacter { Name = "DIRTEN", Race = Race.Human }
+                : null,
+        };
+        machine.Memory.Party = party;
+        machine.Load(Block([54, .. Byte(0x6B), .. Byte(0x63), 0x00]));
+
+        var raised = machine.Run(PoolScriptEntry.Step).ToArray();
+
+        Assert.IsType<PartyChangedEvent>(Assert.Single(raised));
+        Assert.Equal((2, 1, "DIRTEN", 0xB1), (party.Members.Count, party.Selected, party.Members[1].Name, party.Members[1].Npc));
+        Assert.Equal(2, machine.Memory[0x6E3E]);
+    }
+
+    // SOURCE DEFECT: OVL03.PAS:1958-1962.
+    [Fact]
+    public void AFullPartyTakesNobodyAndTheSelectedMemberBecomesComputerRun()
+    {
+        var party = new Party("1", "2", "3", "4", "5", "6", "7", "8");
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Memory.Party = party;
+        machine.Load(Block([54, .. Byte(1), .. Byte(0x64), 0x00]));
+
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
+
+        Assert.Equal((8, 0xB2), (party.Members.Count, party.Members[0].Npc));
     }
 
     private static ScriptEvent[] Events(byte[] code)

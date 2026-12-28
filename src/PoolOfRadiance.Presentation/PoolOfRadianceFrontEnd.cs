@@ -346,6 +346,20 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
     void IPoolScriptParty.RemoveSelected() => RemoveMember();
 
+    void IPoolScriptParty.Join(PoolCharacter member)
+    {
+        Join(member);
+        current = party.Count - 1;
+    }
+
+    // Joining works the class statistics out again (OVL17.PAS:575, AddPartyMember).
+    private void Join(PoolCharacter member)
+    {
+        ClassStatistics.Recalculate(member);
+        PoolCombatValues.Recalculate(member, baseItems);
+        party.Add(member);
+    }
+
     IReadOnlyList<long> IPoolScriptParty.PassMinutes(int minutes)
     {
         exploration.Pass(minutes);
@@ -369,8 +383,6 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         public int CurrentIndex => end.current;
 
         public void Select(int index) => end.current = index;
-
-        public bool IsNonPlayer(int index) => false;
 
         public bool TrainingOffered => end.TrainingHall != 0;
 
@@ -442,8 +454,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                 entry.Character.Name, end.party.Any(member => Same(member, entry.Character))))];
         }
 
-        // OVL16.PAS:AddSavedCharacters: six player characters; joining works the class statistics out again
-        // (OVL17.PAS:575, AddPartyMember).
+        // OVL16.PAS:AddSavedCharacters: six player characters, and eight members with the non-player ones.
         // DECIDED (user, 2026-12-27): the Krynn games' refusals too: no evil beside a paladin, and three rangers at most.
         public string? Add(int index)
         {
@@ -452,7 +463,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                 Candidate(character), [.. end.party.Select(Candidate)], end.party.Count);
             if (failure == PartyAdditionFailure.None)
             {
-                Join(character);
+                end.Join(character);
                 end.current = end.party.Count - 1;
                 return null;
             }
@@ -461,10 +472,12 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         }
 
         private static PartyCandidate Candidate(PoolCharacter character) => new(
-            character.Name, character.RandomTag, 0, (sbyte)character.Alignment,
+            character.Name, character.RandomTag, character.Npc, (sbyte)character.Alignment,
             character.Level(CharacterClass.Paladin) > 0, character.Level(CharacterClass.Ranger) > 0);
 
-        public bool PartyFull => end.party.Count >= MaximumPlayers;
+        public bool PartyFull =>
+            end.party.Count(member => !member.IsNonPlayer) >= MaximumPlayers ||
+            end.party.Count >= PartyAdditionRules.MaxMembers;
 
         public IReadOnlyList<char> ExistingSlots => end.saves.Existing();
 
@@ -498,7 +511,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                 end.party.Clear();
                 foreach (var member in save.Party)
                 {
-                    Join(member);
+                    end.Join(member);
                 }
                 end.current = 0;
                 end.exploration.Restore(save.Column, save.Row, save.Facing, save.Searching, save.Clock);
@@ -515,13 +528,6 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         // OVL17.PAS:704-790, SaveGame, which overwrites a used slot without asking.
         public string? Save(char slot) => end.SaveGame(slot);
-
-        private void Join(PoolCharacter character)
-        {
-            ClassStatistics.Recalculate(character);
-            PoolCombatValues.Recalculate(character, end.baseItems);
-            end.party.Add(character);
-        }
 
         public void Begin()
         {
@@ -556,7 +562,8 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         public byte TextDelay => end.TextDelay;
 
         // Unimplemented: Use, which needs the spells and effects (phase 5).
-        public ItemsOffer Offer => new(MayUse: false, MayTrade: true);
+        // OVL19.PAS:447-458: a non-player character's things are not traded or sold.
+        public ItemsOffer Offer => new(MayUse: false, MayTrade: !Member.IsNonPlayer);
 
         // Unimplemented: the mark on magic items, which needs Detect Magic (phase 5).
         public IReadOnlyList<string> Rows =>
@@ -712,7 +719,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public ViewCharacterOffer Offer => new(
             HasItems: Member.Items.Count > 0, HasSpells: false, HasMoney: Member.Coins.Any(amount => amount > 0),
-            MayTrade: end.party.Count > 1, InVault: false,
+            MayTrade: end.party.Count > 1 && !Member.IsNonPlayer, InVault: false,
             // Unimplemented: Cure Disease, which waits for the game's diseases.
             CanHeal: PaladinRules.CanLayOnHands(
                 Member.Classes == ClassCombination.Paladin, CreatureStatus.Okay, false, Member.LayOnHandsWait > 0),

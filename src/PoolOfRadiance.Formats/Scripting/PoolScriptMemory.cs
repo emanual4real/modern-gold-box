@@ -40,6 +40,8 @@ public sealed class PoolScriptMemory : IScriptMemory
     private readonly ushort[] third = new ushort[ThirdLength];
     private readonly byte[] code = new byte[CodeLength];
 
+    private const ushort PartySizeAddress = 0x6E3E;
+
     public int Column { get; set; }
     public int Row { get; set; }
     public MapFacing Facing { get; set; }
@@ -133,6 +135,8 @@ public sealed class PoolScriptMemory : IScriptMemory
     public ushort Read(ushort address, EclOperandKind kind) => address switch
     {
         TileSetAddress => TileSet,
+        // OVL17.PAS:580: word 830 of the second block counts the party.
+        PartySizeAddress when Party is { } party => (ushort)party.Members.Count,
         >= SecondVariables and < SecondVariables + SecondLength when CharacterWord(address - SecondVariables) is { } word => word,
         _ when Words(address, out var block, out var index) => block[index],
         >= PoolOfRadianceEcl.CodeBase and < PoolOfRadianceEcl.CodeBase + CodeLength => code[address - PoolOfRadianceEcl.CodeBase],

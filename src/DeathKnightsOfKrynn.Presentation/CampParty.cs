@@ -154,8 +154,6 @@ public sealed partial class CampMenu
 
         public void Select(int index) => state.SelectMember(index);
 
-        public bool IsNonPlayer(int index) => state.Party[index].Identity.Npc >= PartyAdditionRules.NonPlayer;
-
         // chargen.pas:139-140: Train (3) and Knight (4) are on while the zone's train mask is set (or testTrainMode, which is always 0 here).
         public bool TrainingOffered => state.TrainMask > 0;
 

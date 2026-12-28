@@ -30,8 +30,6 @@ public interface IPartyMenuHost
 
     void Select(int index);
 
-    bool IsNonPlayer(int index);
-
     /// <summary>Whether Train and the promotion are offered (the zone's train mask).</summary>
     bool TrainingOffered { get; }
 
@@ -422,8 +420,9 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
         }
     }
 
-    // chargen.pas:MainMenu, 'R' (CoK 197-204, DKK 195-203): the member goes back to its file and leaves; a non-player character is
-    // dropped instead.
+    // chargen.pas:MainMenu, 'R' (CoK 197-204, DKK 195-203): the member goes back to its file and leaves.
+    // DECIDED (user, 2026-12-28): a non-player character is saved and removed too. CoK chargen.pas:197-201 (and DKK) send one to
+    // DropCharacterMenu instead, which deletes it.
     private IEnumerable<bool> Remove(IndexedCanvas canvas)
     {
         foreach (var step in Pick(canvas))
@@ -432,15 +431,6 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
         }
         if (!picked)
         {
-            yield break;
-        }
-        if (host.IsNonPlayer(host.CurrentIndex))
-        {
-            // PORT DEFECT: DropCharacterMenu asks "Pick Character" again (CoK chargen.pas:865, DKK 876); the port drops the member picked.
-            foreach (var step in DropPicked(canvas))
-            {
-                yield return step;
-            }
             yield break;
         }
         // saveload.pas:SaveChar (CoK 383-393, DKK 360-369): a name already saved is overwritten, or a new one is asked for.

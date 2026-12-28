@@ -20,6 +20,9 @@ public sealed record SheetMoney(string Name, long Amount);
 public sealed class CharacterSheetContents
 {
     public required IPartyMember Member { get; init; }
+
+    /// <summary>A character the computer runs, marked "(NPC)" after the name (PoR OVL19.PAS:114).</summary>
+    public bool NonPlayer { get; init; }
     public required string Status { get; init; }
     public required string Gender { get; init; }
     public required int Age { get; init; }
@@ -89,6 +92,10 @@ public sealed class CharacterSheetPanel(CanvasText text, PartyRosterPanel panel,
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(view);
         panel.DisplayCreatureName(canvas, view.Member, 1, 1, false, state);
+        if (view.NonPlayer)
+        {
+            text.DisplayString(canvas, view.Member.Name.Length + 3, 1, LightGreen, 0, "(NPC)");
+        }
         var (statusColumn, statusRow) = Layout.Status;
         text.DisplayString(canvas, statusColumn, statusRow, White, 0, "Status:");
         text.DisplayString(canvas, statusColumn + 7, statusRow, LightGreen, 0, view.Status);

@@ -45,6 +45,17 @@ public static class PoolOfRadianceApp
             archives.TryGetEntry(archives.Read(Read($"ITEM{tileSet}.DAX")), number) is { } entry
                 ? PoolItemBlock.Read(entry.Data.ToArray(), baseItems)
                 : null;
+        scripts.Monsters = (tileSet, number) =>
+        {
+            byte[] Block(string kind) => File.Exists(Path.Combine(contentDirectory, $"MON{tileSet}{kind}.DAX")) &&
+                archives.TryGetEntry(archives.Read(Read($"MON{tileSet}{kind}.DAX")), number) is { } entry
+                    ? entry.Data.ToArray()
+                    : [];
+            var record = Block("CHA");
+            return record.Length == 0
+                ? null
+                : PoolMonsterRecord.Read(record, Block("ITM"), Block("SPC"), baseItems);
+        };
         scripts.Load(scripts.Blocks(NewGameTileSet, 0) ?? throw new InvalidDataException("New Phlan's script is missing."));
         var front = new PoolOfRadianceFrontEnd(
             new SystemRandom(), graphics, text, new PoolCharacterFiles(saveDirectory),

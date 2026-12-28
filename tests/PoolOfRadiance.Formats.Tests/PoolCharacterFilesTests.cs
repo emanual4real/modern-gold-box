@@ -9,7 +9,10 @@ public sealed class PoolCharacterFilesTests
 {
     private static PoolCharacter Sample()
     {
-        var character = new PoolCharacter { Name = "BORIN", RandomTag = 7, Race = Race.Dwarf, Age = 60, Experience = 2001 };
+        var character = new PoolCharacter
+        {
+            Name = "BORIN", RandomTag = 7, Race = Race.Dwarf, Age = 60, Experience = 2001, Npc = 0xB1, HirelingShare = 2,
+        };
         character.Abilities[0] = 18;
         character.ClassLevels[(int)CharacterClass.Fighter] = 1;
         character.Coins[(int)CoinKind.Gold] = 200;

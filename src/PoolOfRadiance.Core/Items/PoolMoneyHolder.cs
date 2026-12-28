@@ -19,8 +19,8 @@ public sealed class PoolMoneyHolder(PoolCharacter character) : IMoneyHolder
 {
     public static int Kinds { get; } = Enum.GetValues<CoinKind>().Length;
 
-    // Unimplemented: the computer-run and animated members (+$84); no character is one yet.
-    public byte Npc => 0;
+    // Unimplemented: the animated members; no character is one yet.
+    public byte Npc => character.Npc;
 
     public long CarryingCapacity => PoolInventory.Capacity(character);
 

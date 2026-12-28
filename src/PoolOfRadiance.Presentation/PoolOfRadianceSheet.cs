@@ -11,7 +11,7 @@ namespace PoolOfRadiance.Presentation;
 /// game's words (POOLVARS.PAS, RaceNames and the tables after it).
 /// </summary>
 // DECIDED (user, 2026-12-27): DKK's sheet layout, not PoR's.
-// Unimplemented: the NPC tag, every status but Okay, and Haste and Slow changing the movement shown (OVL19.PAS:264-267),
+// Unimplemented: every status but Okay, and Haste and Slow changing the movement shown (OVL19.PAS:264-267),
 // which wait for effects (phase 5).
 public static class PoolOfRadianceSheet
 {
@@ -40,6 +40,7 @@ public static class PoolOfRadianceSheet
         return new CharacterSheetContents
         {
             Member = character,
+            NonPlayer = character.IsNonPlayer,
             Status = "Okay",
             Gender = CharacterWords.Genders[(int)character.Sex],
             Age = character.Age,
