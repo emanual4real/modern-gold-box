@@ -148,8 +148,8 @@ Little of it has been compared with the original on screen.
 - Shops and temples are new and have not been tried against the original. Raise
   Dead and Stone to Flesh take the money and do nothing, as characters cannot yet
   die or be turned to stone.
-- Many of New Phlan's events are not finished: inns, training halls and the like
-  stop partway, some with "Not ported yet".
+- Many of New Phlan's events are not finished: they stop partway, some with "Not
+  ported yet".
 - The continue and yes or no prompts highlight a word that Enter chooses, as in
   the Krynn games.
 - In camp, the Magic menu cannot yet cast, so Display never has an effect to
@@ -157,7 +157,7 @@ Little of it has been compared with the original on screen.
   interrupts a rest.
 - The difficulty chosen in camp changes nothing yet, because there are no fights.
 - A viewed character has no items or spells to show.
-- There are no training halls yet, so no one can train.
+- Training halls and inns are new and have not been tried against the original.
 - Paladins cannot cure disease yet, and once one has laid on hands they cannot do
   so again until enough time has passed by walking or resting.
 - Items cannot be used, and the magic effects of readied items do nothing yet. No

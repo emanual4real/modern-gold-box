@@ -94,6 +94,12 @@ public sealed class ExplorationScreen : IPoolCampView
     /// </summary>
     public ShopTempleKind? VisitRequested { get; private set; }
 
+    /// <summary>
+    /// A script opened the party menu as a training hall of these classes; the host runs it and calls
+    /// <see cref="EndVisit"/>.
+    /// </summary>
+    public byte? TrainingRequested { get; private set; }
+
     // The close-up last shown, which a shop or temple keeps on screen (RES12.PAS:RedrawView).
     private byte closeUp = 255;
 
@@ -101,6 +107,9 @@ public sealed class ExplorationScreen : IPoolCampView
     public void EndVisit(IndexedCanvas canvas)
     {
         VisitRequested = null;
+        TrainingRequested = null;
+        // OVL03.PAS:2109, RedrawView: the party menu covered the whole screen.
+        canvas.Clear();
         Draw(canvas);
         CanvasText.ClearRect(canvas, 0, 24, 39, 24);
         closeUp = 255;
@@ -447,6 +456,16 @@ public sealed class ExplorationScreen : IPoolCampView
             case TempleVisitEvent:
                 VisitRequested = ShopTempleKind.Temple;
                 player.Hold();
+                break;
+            case TrainingHallEvent hall:
+                TrainingRequested = hall.Classes;
+                player.Hold();
+                break;
+            // The script has ended; the host makes camp as for the Encamp command.
+            // PORT DEFECT: OVL03.PAS:2111-2116 camps at once; the port camps when the rest of the player's command (its
+            // other script entries) is over.
+            case CampVisitEvent:
+                CampRequested = true;
                 break;
             case PictureEvent { Id: 255 }:
                 closeUp = 255;

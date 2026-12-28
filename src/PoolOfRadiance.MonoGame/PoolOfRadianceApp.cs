@@ -74,7 +74,7 @@ public static class PoolOfRadianceApp
             // A typed line takes characters; menus take keys.
             Window.TextInput += (_, e) =>
             {
-                if (title is null && screen is null && front.TakesText && !char.IsControl(e.Character))
+                if (title is null && (screen is null || front.InHall) && front.TakesText && !char.IsControl(e.Character))
                 {
                     typed.Enqueue(e.Character);
                 }
@@ -111,7 +111,7 @@ public static class PoolOfRadianceApp
                     front.Start(canvas);
                 }
             }
-            else if (screen is null || front.Camping || front.Visiting)
+            else if (screen is null || front.Camping || front.Visiting || front.InHall)
             {
                 if (front.TakesText)
                 {
@@ -140,14 +140,16 @@ public static class PoolOfRadianceApp
                 {
                     Exit();
                 }
-                else if (front.Begun && !front.Camping && !front.Visiting)
+                else if (front.Begun && !front.Camping && !front.Visiting && !front.InHall)
                 {
-                    if (screen is null)
+                    if (screen is null || front.AreaReplaced)
                     {
+                        front.AreaRebuilt();
+                        canvas.Clear();
                         screen = explore();
                         screen.Start(canvas);
                     }
-                    else if (screen.VisitRequested is not null)
+                    else if (screen.VisitRequested is not null || screen.TrainingRequested is not null)
                     {
                         screen.EndVisit(canvas);
                     }
@@ -165,17 +167,24 @@ public static class PoolOfRadianceApp
                     {
                         screen.PressKey(canvas, input.Character, input.Extended);
                     }
-                    if (screen.CampRequested)
+                    if (screen.CampRequested || screen.VisitRequested is not null || screen.TrainingRequested is not null)
                     {
-                        screen.CampRequested = false;
-                        front.Encamp(canvas, screen);
                         break;
                     }
                 }
                 screen.Advance(canvas, elapsed);
-                if (screen.VisitRequested is { } visit)
+                if (screen.CampRequested && !screen.ScriptRunning)
+                {
+                    screen.CampRequested = false;
+                    front.Encamp(canvas, screen);
+                }
+                else if (screen.VisitRequested is { } visit)
                 {
                     front.Visit(canvas, screen, visit);
+                }
+                else if (screen.TrainingRequested is { } classes)
+                {
+                    front.VisitHall(canvas, classes);
                 }
             }
             base.Update(gameTime);

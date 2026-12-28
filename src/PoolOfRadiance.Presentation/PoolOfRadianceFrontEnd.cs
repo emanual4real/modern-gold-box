@@ -74,8 +74,34 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
     /// The classes the hall the party is in trains (the game's word 680), 0 outside a hall. Train Character is offered
     /// only in one.
     /// </summary>
-    // Unimplemented: the training halls, which the town's scripts open (phase 3); until then this stays 0.
     public byte TrainingHall { get; set; }
+
+    // The party menu a script opened, from the area screen.
+    private bool inHall;
+
+    /// <summary>The party menu is open in a training hall a script opened.</summary>
+    public bool InHall => inHall;
+
+    /// <summary>A saved game was loaded in a training hall, so the area screen the host has no longer matches.</summary>
+    public bool AreaReplaced { get; private set; }
+
+    /// <summary>The host has made a new area screen.</summary>
+    public void AreaRebuilt() => AreaReplaced = false;
+
+    /// <summary>
+    /// A script opens the party menu (OVL03.PAS:2106-2110), which trains <paramref name="classes"/>. Begin Adventuring
+    /// leaves it.
+    /// </summary>
+    public void VisitHall(IndexedCanvas canvas, byte classes)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        TrainingHall = classes;
+        inHall = true;
+        AreaReplaced = false;
+        canvas.Clear();
+        menu.Open(canvas);
+        Pump(canvas);
+    }
 
     /// <summary>Begin Adventuring was chosen.</summary>
     public bool Begun { get; private set; }
@@ -185,7 +211,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
     // Runs what the menu asks for, and gives it back when that is over.
     private void Pump(IndexedCanvas canvas)
     {
-        while (!Exited && (!Begun || Camping || Visiting))
+        while (!Exited && (!Begun || Camping || Visiting || InHall))
         {
             if (creation is { IsOpen: false })
             {
@@ -446,8 +472,8 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         // OVL17.PAS:593-690, LoadGame: the party of the slot, each joining as AddPartyMember works them out, the first
         // one selected.
-        // PORT DEFECT: OVL16.PAS:276-279 leaves the menu straight for the game after loading a game saved in play; the port
-        // stays in the party menu until Begin Adventuring is chosen.
+        // DECIDED (user, 2026-12-28): OVL16.PAS:276-279 leaves the menu straight for the game after loading a game saved in
+        // play; the port stays in the party menu until Begin Adventuring is chosen, as the Krynn games do.
         public string? Load(char? slot)
         {
             try
@@ -463,6 +489,12 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                     end.scripts?.Restart();
                 }
                 end.resumed = save.Script is not null;
+                // DECIDED (user, 2026-12-28): as above, in a training hall too.
+                if (end.inHall)
+                {
+                    end.AreaReplaced = true;
+                    end.TrainingHall = 0;
+                }
                 end.party.Clear();
                 foreach (var member in save.Party)
                 {
@@ -491,7 +523,12 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             end.party.Add(character);
         }
 
-        public void Begin() => end.Begun = true;
+        public void Begin()
+        {
+            end.Begun = true;
+            end.inHall = false;
+            end.TrainingHall = 0;
+        }
 
         public void Exit() => end.Exited = true;
 

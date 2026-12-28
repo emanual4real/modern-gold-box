@@ -251,6 +251,8 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
 
     protected override IEnumerable<bool> Run(IndexedCanvas canvas)
     {
+        // A game can open the menu again later, as Pool of Radiance's training halls do.
+        begun = false;
         var index = 0;
         while (!begun)
         {

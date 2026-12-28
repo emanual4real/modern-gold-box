@@ -24,6 +24,12 @@ public sealed record ShopVisitEvent : ScriptEvent;
 /// <summary>A script opens a temple.</summary>
 public sealed record TempleVisitEvent : ScriptEvent;
 
+/// <summary>A script opens the party menu, which trains the classes of <paramref name="Classes"/> (the game's word 680).</summary>
+public sealed record TrainingHallEvent(byte Classes) : ScriptEvent;
+
+/// <summary>A script makes the party camp, and ends.</summary>
+public sealed record CampVisitEvent : ScriptEvent;
+
 /// <summary>Runs Pool of Radiance's scripts (OVL03.PAS). A command not handled yet stops with an error.</summary>
 // Unimplemented: every command but those of ScriptInterpreter and the text, menu, input and picture commands
 // (OVL03.PAS:DispatchCommand, 2166).
@@ -36,6 +42,9 @@ public sealed class PoolScriptMachine : ScriptInterpreter
 
     /// <summary>GameVars2 words 714, 738 and 876: searching, and the temple and shop a script asks for.</summary>
     private const ushort SearchingAddress = 0x6DCA, TempleRequestAddress = 0x6DE2, ShopRequestAddress = 0x6E6C;
+
+    // OVL16.PAS:45, TrainableClassesWord: word 680 of the second block.
+    private const ushort TrainableClassesAddress = 0x6DA8;
 
     private const byte RandomTreasure = 0x80, NoItems = 0xFF;
 
@@ -225,6 +234,8 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                 return null;
             case 36:
                 return VisitTown();
+            case 56:
+                return SpecialScreen((byte)Value(operands[0]));
             case 39:
                 LayOutTreasure(operands);
                 return null;
@@ -549,6 +560,34 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     {
         ArgumentNullException.ThrowIfNull(operands);
         return Value(operands[0]) == Value(operands[1]) && Value(operands[2]) == Value(operands[3]);
+    }
+
+    // OVL03.PAS:ShowSpecialScreenCommand (2091-2118): 0 the party menu, which is how a script opens a training hall, 9
+    // the camp, after which the script ends; any other number does nothing.
+    // Unimplemented: 8, the ending narrative.
+    private ScriptEvent? SpecialScreen(byte screen)
+    {
+        if (reselectPending && Memory.Party is { } party && reselect is not null)
+        {
+            var index = party.Members.ToList().IndexOf(reselect);
+            if (index >= 0)
+            {
+                party.Selected = index;
+            }
+            reselectPending = false;
+        }
+        switch (screen)
+        {
+            case 0:
+                return new TrainingHallEvent((byte)Memory[TrainableClassesAddress]);
+            case 8:
+                throw new NotSupportedException("The ending is not ported.");
+            case 9:
+                Exit();
+                return new CampVisitEvent();
+            default:
+                return null;
+        }
     }
 
     // OVL03.PAS:RunAreaEventCommand (1189-1232): the shop or the temple the script asks for.

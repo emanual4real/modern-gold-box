@@ -127,7 +127,32 @@ public sealed class PoolScriptMachineTests
 
     [Fact]
     public void ACommandThatIsNotImplementedStopsTheScript() =>
-        Assert.Throws<NotSupportedException>(() => Run([0x38, .. Byte(0), 0x00]));
+        // Command 56 with screen 8, the ending.
+        Assert.Throws<NotSupportedException>(() => Run([0x38, .. Byte(8), 0x00]));
+
+    // OVL03.PAS:ShowSpecialScreenCommand (2091-2118) and OVL16.PAS:45: screen 0 is the party menu, which trains the
+    // classes of word $6DA8.
+    [Fact]
+    public void ScreenZeroOpensATrainingHall()
+    {
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Load(Block([.. Save(0x4A, 0x6DA8), 0x38, .. Byte(0), 0x00]));
+
+        var hall = Assert.IsType<TrainingHallEvent>(Assert.Single(machine.Run(PoolScriptEntry.Step)));
+
+        Assert.Equal(0x4A, hall.Classes);
+    }
+
+    // The camp ends the script (EndCommand), so what follows does not run.
+    [Fact]
+    public void ScreenNineMakesCampAndEndsTheScript()
+    {
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Load(Block([0x38, .. Byte(9), .. Save(1, Out), 0x00]));
+
+        Assert.IsType<CampVisitEvent>(Assert.Single(machine.Run(PoolScriptEntry.Step)));
+        Assert.Equal(0, machine.Memory[Out]);
+    }
 
     // OVL03.PAS:AddLootCommand (1300-1425) lays out the coins and an item block, each item before the last;
     // RunAreaEventCommand (1189-1232) then opens the shop asked for in word $6E6C, or the temple in $6DE2, and leaves

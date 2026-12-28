@@ -124,6 +124,56 @@ public sealed class CreationTests
         Assert.Equal(0, member.Coins[(int)CoinKind.Gold]);
     }
 
+    // OVL16.PAS:162-290, RunCharacterMenu, opened by a script: Train Character is offered, and Begin Adventuring goes
+    // back to the area.
+    [Fact]
+    public void ATrainingHallIsThePartyMenuUntilBeginAdventuring()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        var front = new PoolOfRadianceFrontEnd(
+            new HighDice(), ExplorationScreenTests.Graphics(),
+            new CanvasText(new byte[CanvasText.GlyphCount * 8]), Files(), new BaseItemTable([]), Saves(), Exploration());
+        front.Start(canvas);
+        void Type(string keys)
+        {
+            foreach (var key in keys)
+            {
+                front.PressKey(canvas, key, extended: false);
+                front.Advance(canvas, 60_000);
+            }
+        }
+        void Down(int rows)
+        {
+            for (var row = 0; row < rows; row++)
+            {
+                front.PressKey(canvas, (char)80, extended: true);
+            }
+        }
+        Type("\r\r\r\r\rNBORIN\rKEYY");
+        Down(1);
+        Type("\rAE");
+        // Begin Adventuring, the eighth row outside a hall; the cursor is on the second.
+        Down(6);
+        Type("\r");
+        Assert.True(front.Begun);
+        var member = (PoolCharacter)front.Party[0];
+        member.Experience = 2001;
+        member.Coins[(int)CoinKind.Gold] = 1000;
+
+        front.VisitHall(canvas, 8);
+        Assert.True(front.InHall);
+        Down(3);
+        Type("\r\rY");
+        Assert.Equal(2, member.Level(CharacterClass.Fighter));
+
+        // Begin Adventuring, the ninth row in a hall; the cursor is on Train, the fourth.
+        Down(5);
+        Type("\r");
+
+        Assert.False(front.InHall);
+        Assert.Equal(0, front.TrainingHall);
+    }
+
     // OVL16.PAS:154-160 and OVL17.PAS:593-790: the party is saved to a lettered slot and read back into an empty party.
     [Fact]
     public void ASavedGameBringsThePartyBack()

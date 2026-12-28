@@ -142,7 +142,8 @@ machine in phase 3.
 - [ ] The treasure menu after a fight or a find (with command 36's other half).
 - [x] Training (`PoolTraining`, on the shared `LevelTrainingRules` and `TrainingScreen`): fees, race limits, hit
       points and a magic-user's new spell. Paladins and rangers stop at level 8 (user, 2026-12-27).
-- [ ] Training halls: the scripts set `PoolOfRadianceFrontEnd.TrainingHall`, so no one can train until phase 3.
+- [x] Training halls (command 56, screen 0): a script opens the party menu with Train Character, and Begin
+      Adventuring goes back. New Phlan's thieves' hall (block 11) was opened from its script; not tried in a window.
 - [ ] Training's conscious check, drained levels and the STING cheat (with states, combat and cheats).
 - [x] Camp (`PoolOfRadianceCamp`, on the shared `CampScreens`): view, rest, the day's healing, Alter (order, drop, speed,
       level) and save. Timed effects run out with rest and walking (`PoolRest`).
@@ -190,10 +191,12 @@ machine in phase 3.
       its scripts and checked on rendered screens; not tried in a window.
 - [ ] Command 36 without a shop or temple (fights and the treasure menu), and command 39's random treasure.
 - [ ] Raise Dead and Stone to Flesh, which wait for character states. No vault (Deposit) yet.
-- [ ] Commands New Phlan still stops at: add monsters (11), add a computer member (54) and special screens (56).
+- [x] Special screens (56): the party menu and the camp (the inn's).
+- [ ] Commands New Phlan still stops at: add monsters (11) and add a computer member (54).
+- [ ] The ending narrative (command 56, screen 8).
 - [ ] Typed answers from the keyboard.
 - [ ] The remaining game commands: monsters, encounters and the rest.
-- [ ] Journal references and training halls.
+- [ ] Journal references.
 - [ ] CoK's `EclVirtualMachine` moves after PoR runs (decision D3, open).
 
 ## Later phases

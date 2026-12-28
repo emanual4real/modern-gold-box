@@ -217,6 +217,33 @@ public sealed class ExplorationScreenTests
         Assert.Equal((null, false, 5), (screen.VisitRequested, screen.ScriptRunning, screen.Party.Column));
     }
 
+    // OVL03.PAS:2106-2110: the script waits while the party is in the party menu.
+    [Fact]
+    public void AScriptOpensATrainingHallAndGoesOnWhenItIsLeft()
+    {
+        byte[] setUp = [56, 0, 0, 0x09, 0, 5, 1, 0x4B, 0xC0, 0x00];
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = Screen(Scripts(step: [0x00], search: [0x00], setUp: setUp));
+
+        screen.Start(canvas);
+        Assert.Equal(((byte?)0, true), (screen.TrainingRequested, screen.ScriptRunning));
+
+        screen.EndVisit(canvas);
+
+        Assert.Equal((null, false, 5), (screen.TrainingRequested, screen.ScriptRunning, screen.Party.Column));
+    }
+
+    [Fact]
+    public void AScriptMakesThePartyCamp()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = Screen(Scripts(step: [0x00], search: [0x00], setUp: [56, 0, 9, 0x00]));
+
+        screen.Start(canvas);
+
+        Assert.Equal((true, false), (screen.CampRequested, screen.ScriptRunning));
+    }
+
     private static byte[] SaveColumn(int address) => [0x09, 1, 0x4B, 0xC0, 1, (byte)address, (byte)(address >> 8)];
 
     // A two-byte prefix, the five header addresses, then the code of the step, search and setup entries.
