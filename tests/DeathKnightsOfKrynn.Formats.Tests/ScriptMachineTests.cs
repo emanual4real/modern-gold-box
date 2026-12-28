@@ -112,25 +112,6 @@ public sealed class ScriptMachineTests
         Assert.Equal(1, machine.Memory.Y);
     }
 
-    // eclvm.pas:1002-1027, 255-259 and 577-587.
-    [Fact]
-    public void OnGosubPicksByIndexAndReturns()
-    {
-        // ON GOSUB $8014's choice 1: the offsets count from the code start.
-        byte[] code =
-        [
-            0x26, .. Byte(1), .. Byte(2), .. Word(0x8028), .. Word(0x802C),
-            .. Print("BACK"), 0x00,
-        ];
-        var padded = new byte[0x2C - 0x14];
-        code.CopyTo(padded, 0);
-        var machine = Machine((16, Main([.. padded, .. Print("SECOND"), 0x13])));
-
-        var texts = machine.StartNewGame().Cast<TextEvent>().Select(item => item.Text);
-
-        Assert.Equal(["SECOND", "BACK"], texts);
-    }
-
     // eclvm.pas:801-844: the chosen option's index goes to the first operand.
     [Fact]
     public void AMenuStoresTheChoice()

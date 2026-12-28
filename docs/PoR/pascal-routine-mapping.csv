@@ -9,9 +9,9 @@ ovl02,ovl02:00FD,CheckCodeWheel,Not started,,,origin source/poolrad-decomp/src/O
 ovl02,ovl02:0359,ovl02_init,Not applicable,,,origin source/poolrad-decomp/src/OVL02.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl03,ovl03:0001,EndCommand,Partial,ScriptMachine.Exit; EclVirtualMachine.Exit,,origin source/poolrad-decomp/src/OVL03.PAS:238,PoR behaviour not compared.
 ovl03,ovl03:00F4,GotoCommand,Partial,ScriptMachine.Command; EclVirtualMachine.Jump,,origin source/poolrad-decomp/src/OVL03.PAS:269,PoR behaviour not compared.
-ovl03,ovl03:0111,GosubCommand,Partial,ScriptMachine.Gosub; EclVirtualMachine.Gosub,,origin source/poolrad-decomp/src/OVL03.PAS:277,PoR behaviour not compared.
-ovl03,ovl03:0126,CompareCommand,Partial,ScriptMachine.Compare; ScriptComparison,,origin source/poolrad-decomp/src/OVL03.PAS:286,PoR behaviour not compared.
-ovl03,ovl03:01A3,ArithmeticCommand,Partial,ScriptMachine.Arithmetic; EclVirtualMachine.Arithmetic,,origin source/poolrad-decomp/src/OVL03.PAS:312,PoR behaviour not compared.
+ovl03,ovl03:0111,GosubCommand,Partial,ScriptInterpreter.Gosub; EclVirtualMachine.Gosub,,origin source/poolrad-decomp/src/OVL03.PAS:277,PoR behaviour not compared.
+ovl03,ovl03:0126,CompareCommand,Partial,ScriptInterpreter.Compare; ScriptComparison,,origin source/poolrad-decomp/src/OVL03.PAS:286,PoR behaviour not compared.
+ovl03,ovl03:01A3,ArithmeticCommand,Partial,ScriptInterpreter.Arithmetic; EclVirtualMachine.Arithmetic,,origin source/poolrad-decomp/src/OVL03.PAS:312,PoR behaviour not compared.
 ovl03,ovl03:0234,RandomCommand,Partial,ScriptMachine.Command; EclVirtualMachine.Random,,origin source/poolrad-decomp/src/OVL03.PAS:338,PoR behaviour not compared.
 ovl03,ovl03:0292,StoreCommand,Partial,ScriptMachine.Store; EclVirtualMachine.Save,,origin source/poolrad-decomp/src/OVL03.PAS:355,PoR behaviour not compared.
 ovl03,ovl03:02E0,SelectCharacterCommand,Partial,ScriptMachine.LoadCharacter; EclVirtualMachine.SelectCharacter,,origin source/poolrad-decomp/src/OVL03.PAS:379,PoR behaviour not compared.
@@ -23,7 +23,7 @@ ovl03,ovl03:0951,ReadNumberCommand,Partial,ScriptPlayer; NumberPrompt; EclVirtua
 ovl03,ovl03:0994,ReadStringCommand,Partial,ScriptPlayer; StringPrompt; EclVirtualMachine.Input,,origin source/poolrad-decomp/src/OVL03.PAS:614,PoR behaviour not compared.
 ovl03,ovl03:0A09,ShowTextCommand,Partial,ScriptMachine.Command; ScriptPlayer; EclVirtualMachine.Print,,origin source/poolrad-decomp/src/OVL03.PAS:635,PoR behaviour not compared.
 ovl03,ovl03:0A9F,ReturnCommand,Partial,ScriptMachine.Command; EclVirtualMachine.Return,,origin source/poolrad-decomp/src/OVL03.PAS:657,PoR behaviour not compared.
-ovl03,ovl03:0AED,CompareBothPairsCommand,Partial,ScriptMachine.CompareAnd; EclVirtualMachine.CompareAnd,,origin source/poolrad-decomp/src/OVL03.PAS:673,PoR behaviour not compared.
+ovl03,ovl03:0AED,CompareBothPairsCommand,Partial,ScriptInterpreter.CompareAnd; EclVirtualMachine.CompareAnd,,origin source/poolrad-decomp/src/OVL03.PAS:673,PoR behaviour not compared.
 ovl03,ovl03:0B52,RunIfCompared,Partial,ScriptMachine.Command; EclVirtualMachine.Conditional,,origin source/poolrad-decomp/src/OVL03.PAS:693,PoR behaviour not compared.
 ovl03,ovl03:0BD1,StartEclBlock,Partial,ScriptMachine.Command; EclVirtualMachine.NewScript,,origin source/poolrad-decomp/src/OVL03.PAS:710,PoR behaviour not compared.
 ovl03,ovl03:0C74,LoadAreaGraphics,Partial,ScriptMachine.LoadFiles; EclVirtualMachine.LoadFiles,,origin source/poolrad-decomp/src/OVL03.PAS:738,PoR behaviour not compared.
@@ -110,18 +110,18 @@ ovl07,ovl07:0C77,WriteVmWord,Partial,ScriptMachine.Store; ScriptMemory,,origin s
 ovl07,ovl07:0E0C,ReadVmWord,Partial,ScriptMachine.Value; ScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:597,PoR behaviour not compared.
 ovl07,ovl07:0F53,WriteVmString,Partial,ScriptMachine.Store; ScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:641,PoR behaviour not compared.
 ovl07,ovl07:1153,DecodeString,Partial,EclScriptCodec; DaxEclScriptCodec,,origin source/poolrad-decomp/src/OVL07.PAS:682,PoR behaviour not compared.
-ovl07,ovl07:12FB,ReadVmString,Partial,ScriptMachine.LoadStrings; ScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:741,PoR behaviour not compared.
+ovl07,ovl07:12FB,ReadVmString,Partial,ScriptInterpreter.LoadStrings; ScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:741,PoR behaviour not compared.
 ovl07,ovl07:156D,ParseHotkeys,Partial,HorizontalMenu.AppendChoice; ScriptMenuText,,origin source/poolrad-decomp/src/OVL07.PAS:783,PoR '~' hotkey markup needs comparison.
 ovl07,ovl07:1684,AskMenu,Partial,HorizontalMenu; HorizontalMenuView,,origin source/poolrad-decomp/src/OVL07.PAS:806,PoR behaviour not compared.
 ovl07,ovl07:1788,AskListMenu,Partial,VerticalMenuList; VerticalMenuView,,origin source/poolrad-decomp/src/OVL07.PAS:839,PoR behaviour not compared.
-ovl07,ovl07:1815,CompareStrings,Partial,ScriptMachine.CompareStrings; ScriptComparison,,origin source/poolrad-decomp/src/OVL07.PAS:851,PoR behaviour not compared.
-ovl07,ovl07:18EB,CompareWords,Partial,ScriptMachine.SetFlags; ScriptComparison,,origin source/poolrad-decomp/src/OVL07.PAS:863,PoR behaviour not compared.
-ovl07,ovl07:1951,ScriptGosub,Partial,ScriptMachine.Gosub; EclVirtualMachine.Gosub,,origin source/poolrad-decomp/src/OVL07.PAS:875,PoR behaviour not compared.
+ovl07,ovl07:1815,CompareStrings,Partial,ScriptInterpreter.TryExecuteShared; ScriptComparison,,origin source/poolrad-decomp/src/OVL07.PAS:851,PoR behaviour not compared.
+ovl07,ovl07:18EB,CompareWords,Partial,ScriptInterpreter.SetFlags; ScriptComparison,,origin source/poolrad-decomp/src/OVL07.PAS:863,PoR behaviour not compared.
+ovl07,ovl07:1951,ScriptGosub,Partial,ScriptInterpreter.Gosub; EclVirtualMachine.Gosub,,origin source/poolrad-decomp/src/OVL07.PAS:875,PoR behaviour not compared.
 ovl07,ovl07:19DB,StepPartyForward,Partial,PartyMovement; ScriptMachine.MoveForward,,origin source/poolrad-decomp/src/OVL07.PAS:894,PoR behaviour not compared.
 ovl07,ovl07:1A6F,SetupDuel,Partial,PostCombatExperienceCalculator.CalculateDuelShare,,origin source/poolrad-decomp/src/OVL07.PAS:926,Only the duel reward exists (CoK); duel setup is not ported.
 ovl07,ovl07:1CC3,ScaleMoney,Partial,ScriptRobberyRules.RobMoney,,origin source/poolrad-decomp/src/OVL07.PAS:986,PoR behaviour not compared.
 ovl07,ovl07:1DF0,LoseItems,Partial,ScriptRobberyRules.RobItems; RobberyRules,,origin source/poolrad-decomp/src/OVL07.PAS:1000,PoR behaviour not compared.
-ovl07,ovl07:1EA6,SkipCommand,Partial,ScriptMachine.Skip,,origin source/poolrad-decomp/src/OVL07.PAS:1033,PoR behaviour not compared.
+ovl07,ovl07:1EA6,SkipCommand,Partial,ScriptInterpreter.Skip,,origin source/poolrad-decomp/src/OVL07.PAS:1033,PoR behaviour not compared.
 ovl07,ovl07:1FB1,MovementRange,Partial,CombatMovementRules.WithEffects; FightAiServices.HighestEnemyMovement; CharacterMovement,,origin source/poolrad-decomp/src/OVL07.PAS:1051,Party-wide high/low movement for scripts has no direct routine. Haste and slow are shared.
 ovl07,ovl07:20CC,DamageWithMessage,Partial,ScriptMachine.Hurt; EclDamageService,,origin source/poolrad-decomp/src/OVL07.PAS:1079,PoR behaviour not compared.
 ovl07,ovl07:2215,ovl07_init,Not applicable,,,origin source/poolrad-decomp/src/OVL07.PAS,Unit initialisation part; C# has no unit initialisation.

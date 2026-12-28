@@ -159,6 +159,16 @@ machine in phase 3.
 - [ ] Saved games: the script state (variables, code, wall sets, settings), with the scripts (phase 3).
 - [x] Saving from camp, with the game speed and difficulty.
 
+## Phase 3: scripts and town
+
+- [x] E1, first step: `ModernGoldBox.Scripting.ScriptInterpreter` holds the control flow and data commands, and DKK's
+      `ScriptMachine` derives from it (user, 2026-12-28: D2). DKK behaves as before.
+- [ ] PoR's script machine on it: script addresses, operand strings, and its differences (RETURN with no caller goes on
+      with the next command, `OVL03.PAS:ReturnCommand`; a division keeps no remainder; CompareBothPairs compares words only).
+- [ ] Text, menus, pictures, map loading and the other game commands, then the events and their screens.
+- [ ] Journal references, shops, temple, training halls.
+- [ ] CoK's `EclVirtualMachine` moves after PoR runs (decision D3, open).
+
 ## Later phases
 
-See [PLAN.md](./PLAN.md), section 5. Decisions D1 to D6 are still open.
+See [PLAN.md](./PLAN.md), section 5. Decisions D1 and D3 to D6 are still open.

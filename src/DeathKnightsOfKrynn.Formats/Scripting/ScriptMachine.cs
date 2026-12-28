@@ -10,6 +10,7 @@ using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
 using ModernGoldBox.Core;
 using ModernGoldBox.Formats;
+using ModernGoldBox.Scripting;
 
 namespace DeathKnightsOfKrynn.Formats.Scripting;
 
@@ -17,7 +18,7 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// Runs Death Knights of Krynn's scripts (eclvm.pas). Its command numbers are
 /// its own; a command not handled here stops with an error.
 /// </summary>
-public sealed class ScriptMachine
+public sealed class ScriptMachine : ScriptInterpreter
 {
     private readonly List<DeathKnightsCharacter> party = [];
     private readonly CharacterWindow window;
@@ -42,29 +43,25 @@ public sealed class ScriptMachine
     private const ushort RestPeriodAddress = 0x7ED2;
     private const ushort InterruptChanceAddress = 0x7ED3;
     private const ushort LeaveMapAddress = 0x7ED5;
-    private const ushort DivisionRemainderAddress = 0x7F3F;
+    private const ushort RemainderAddress = 0x7F3F;
 
     private readonly Func<byte, byte[]> loadScript;
     private readonly Func<byte, GeoMap> loadMap;
-    private readonly IRandom random;
-    private readonly EclScriptCodec codec = new(DeathKnightsEclOpcodes.Layout);
-    private readonly EclScriptCodec skipCodec = new(DeathKnightsEclOpcodes.SkipLayout);
-    private readonly bool[] comparison = new bool[6];
-    private readonly Stack<ushort> calls = new();
-    // gdvars.pas:680 declares 10; a longer menu would write past them.
-    private readonly string[] strings = Enumerable.Repeat(string.Empty, 256).ToArray();
-    private EclScript script = null!;
-    private ushort next;
-    private bool stopped;
     private bool changedScript;
 
     /// <param name="loadScript">A script block of the disk's ECL archive, its two-byte prefix included.</param>
     /// <param name="loadMap">A map block of the disk's GEO archive.</param>
     public ScriptMachine(Func<byte, byte[]> loadScript, Func<byte, GeoMap> loadMap, IRandom random)
+        : this(loadScript, loadMap, random, new ScriptMemory())
     {
+    }
+
+    private ScriptMachine(Func<byte, byte[]> loadScript, Func<byte, GeoMap> loadMap, IRandom random, ScriptMemory memory)
+        : base(memory, DeathKnightsEclOpcodes.Layout, DeathKnightsEclOpcodes.SkipLayout, random)
+    {
+        Memory = memory;
         this.loadScript = loadScript ?? throw new ArgumentNullException(nameof(loadScript));
         this.loadMap = loadMap ?? throw new ArgumentNullException(nameof(loadMap));
-        this.random = random ?? throw new ArgumentNullException(nameof(random));
         window = new CharacterWindow(this);
         rolls = new CombatRolls(random);
         Memory.Character = window;
@@ -75,7 +72,7 @@ public sealed class ScriptMachine
         }
     }
 
-    public ScriptMemory Memory { get; } = new();
+    public ScriptMemory Memory { get; }
 
     /// <summary>GDVars.diskNumber: the disk whose archives the scripts and pictures come from.</summary>
     public int Disk { get; private set; } = 1;
@@ -119,7 +116,7 @@ public sealed class ScriptMachine
     public int CurrentIndex { get; private set; } = -1;
 
     /// <summary>The rest and Fix of the camp (gametime.pas, camp.pas): the party, an effect engine and the clock over the zone.</summary>
-    public CampWork BeginCampWork() => new(this, BaseItems, random);
+    public CampWork BeginCampWork() => new(this, BaseItems, Random);
 
     /// <summary>Replaces a member the clock aged (gametime.pas:ValidateClock 154-162).</summary>
     public void ReplaceMember(int index, DeathKnightsCharacter character) => party[index] = character;
@@ -587,10 +584,10 @@ public sealed class ScriptMachine
             })
             .ToList();
         var services = new FightAiServices(fighters, start, BaseItems, UndeadCount, Memory[MoraleBaseAddress],
-            Memory[ModPartyMoveAddress], random, unchecked((sbyte)Memory[ModPartyThac0Address]),
+            Memory[ModPartyMoveAddress], Random, unchecked((sbyte)Memory[ModPartyThac0Address]),
             unchecked((sbyte)Memory[ModMonsterThac0Address]), (int)Memory.Facing,
             robe => Memory[(ushort)(0x4B00 + 0x1F8 + robe)]);
-        var ai = new CombatAi(services, random);
+        var ai = new CombatAi(services, Random);
         services.Ai = ai;
         services.InDungeon = Memory[InDungeonAddress] != 0;
         services.ColumnOffset = Memory[ColumnOffsetAddress];
@@ -599,7 +596,7 @@ public sealed class ScriptMachine
         var hook = new ManualHook();
         var fightServices = new FightServices(fighters, services, start, ai, new ZoneClock(Memory), hook);
         fightServices.PrepareFight();
-        var loop = new CombatLoop(fighters, start, fightServices, random, DemoMode)
+        var loop = new CombatLoop(fighters, start, fightServices, Random, DemoMode)
         {
             SurpriseMask = Memory[SurpriseAddress],
         };
@@ -715,11 +712,11 @@ public sealed class ScriptMachine
         CombatArena arena;
         if (overland)
         {
-            arena = CombatArena.ForWilderness(Memory[CombatDecorAddress], random);
+            arena = CombatArena.ForWilderness(Memory[CombatDecorAddress], Random);
         }
         else if (Map is { } map)
         {
-            arena = CombatArena.ForDungeon(new GeoDungeonArenaSource(map), OntoMap(Memory.X), OntoMap(Memory.Y), random);
+            arena = CombatArena.ForDungeon(new GeoDungeonArenaSource(map), OntoMap(Memory.X), OntoMap(Memory.Y), Random);
         }
         else
         {
@@ -1003,7 +1000,7 @@ public sealed class ScriptMachine
         ScriptId = 0;
         Map = null;
         loadedSave = false;
-        calls.Clear();
+        ForgetCalls();
         ClearMonsters();
         wasReset = true;
     }
@@ -1282,12 +1279,10 @@ public sealed class ScriptMachine
     private void Load(byte id)
     {
         var block = loadScript(id);
-        var parsed = codec.Read(block);
+        var parsed = new EclScriptCodec(DeathKnightsEclOpcodes.Layout).Read(block);
         ScriptId = id;
         Memory.LoadScript(block.AsSpan(2));
-        script = new(parsed.EntryPoints, Memory.Script, parsed.HeaderLength);
-        Array.Clear(comparison);
-        calls.Clear();
+        Begin(new(parsed.EntryPoints, Memory.Script, parsed.HeaderLength));
         Memory[RestPeriodAddress] = 0;
         Memory[InterruptChanceAddress] = 0;
         if (loadedSave)
@@ -1320,14 +1315,13 @@ public sealed class ScriptMachine
         {
             yield break;
         }
-        next = script.EntryPoints[(int)entry];
-        stopped = false;
+        Next = EntryPoint((int)entry);
+        Stopped = false;
         // Scripts loop on their menus, so only a run with no event is bounded.
         var silent = 0;
-        while (!stopped && !PartyDefeated)
+        while (!Stopped && !PartyDefeated)
         {
-            var instruction = codec.Decode(script, next, Value);
-            next = (ushort)(next + instruction.Length);
+            var instruction = Fetch();
             var raised = Execute(instruction);
             while (pending.Count > 0 || activeFight is not null)
             {
@@ -1357,14 +1351,14 @@ public sealed class ScriptMachine
                 // eclvm.pas:EclProgram 1437-1441: program 9 enters the camp (EnterCamp: the before-camp entry, then the camp menu) and
                 // the script goes on where it was (eclIp is saved and restored); on the overland map it ends instead (EclExit).
                 // Unimplemented: eclvm.pas:1398-1401, the camp-interrupted entry after an interrupted rest, for a camp entered this way.
-                var savedNext = next;
+                var savedNext = Next;
                 foreach (var item in Run(Entry.BeforeCamp))
                 {
                     yield return item;
                 }
                 yield return new CampEvent();
-                next = savedNext;
-                stopped = Memory[PartyMovement.WildOnAddress] == 1;
+                Next = savedNext;
+                Stopped = Memory[PartyMovement.WildOnAddress] == 1;
             }
         }
     }
@@ -1372,88 +1366,29 @@ public sealed class ScriptMachine
     private ScriptEvent? Execute(EclInstruction instruction)
     {
         var operands = instruction.Operands;
-        var layout = DeathKnightsEclOpcodes.Layout[instruction.Opcode];
-        // LoadEclVars fills the string slots from 1 on each of its two calls
-        // (eclmenu.pas:166-199).
-        LoadStrings(operands.Take(layout.Fixed));
-        var prompt = strings[0];
-        if (layout.HasList)
+        var prompt = LoadOperandStrings(instruction);
+        var fixedOperands = FixedOperands(instruction.Opcode);
+        if (TryExecuteShared(instruction))
         {
-            LoadStrings(operands.Skip(layout.Fixed));
+            return null;
         }
 
         switch (instruction.Opcode)
         {
-            case 0x00:
-                Exit();
-                return null;
-            case 0x01:
-                next = operands[0].Value;
-                return null;
-            case 0x02:
-                Gosub(operands[0].Value);
-                return null;
-            case 0x03:
-                if (IsString(operands[0]) || IsString(operands[1]))
-                {
-                    CompareStrings(strings[0], strings[1]);
-                }
-                else
-                {
-                    Compare(Value(operands[0]), Value(operands[1]));
-                }
-                return null;
-            case >= 0x04 and <= 0x07:
-                Arithmetic(instruction.Opcode, operands);
-                return null;
-            case 0x08:
-                var range = (byte)Value(operands[0]);
-                var limit = range < byte.MaxValue ? range + 1 : range;
-                Store(operands[1], (ushort)random.Next(0, limit - 1));
-                return null;
-            case 0x09:
-                if (IsString(operands[0]))
-                {
-                    Memory.WriteString(operands[1].Value, strings[0]);
-                }
-                else
-                {
-                    Store(operands[1], Value(operands[0]));
-                }
-                return null;
             case 0x0E:
                 return new PictureEvent((byte)Value(operands[0]));
             case 0x11 or 0x12:
-                var text = IsString(operands[0]) ? strings[0] : Value(operands[0]).ToString();
+                var text = IsString(operands[0]) ? Strings[0] : Value(operands[0]).ToString();
                 return new TextEvent(text, instruction.Opcode == 0x12);
-            case 0x13:
-                if (calls.TryPop(out var address))
-                {
-                    next = address;
-                }
-                else
-                {
-                    Exit();
-                }
-                return null;
-            case 0x14:
-                CompareAnd(operands);
-                return null;
             case 0x15:
-                return new MenuEvent(Vertical: true, prompt, OptionStrings(operands.Count - layout.Fixed));
-            case >= 0x16 and <= 0x1B:
-                if (!comparison[instruction.Opcode - 0x16])
-                {
-                    Skip();
-                }
-                return null;
+                return new MenuEvent(Vertical: true, prompt, OptionStrings(operands.Count - fixedOperands));
             case 0x1D:
                 return new ContinueEvent();
             case 0x20:
                 Memory[ScriptIdAddress] = ScriptId;
                 Load((byte)Value(operands[0]));
                 changedScript = true;
-                stopped = true;
+                Stopped = true;
                 return null;
             case 0x21 or 0x37:
                 return LoadFiles(instruction.Opcode, operands);
@@ -1466,52 +1401,20 @@ public sealed class ScriptMachine
             case 0x24:
                 Combat();
                 return null;
-            case 0x25 or 0x26:
-                var choice = (byte)Value(operands[0]);
-                if (choice < operands.Count - layout.Fixed)
-                {
-                    var target = operands[layout.Fixed + choice].Value;
-                    if (instruction.Opcode == 0x25)
-                    {
-                        next = target;
-                    }
-                    else
-                    {
-                        Gosub(target);
-                    }
-                }
-                return null;
             case 0x29:
-                return null;
-            case 0x2A:
-                var entryAddress = (ushort)(operands[0].Value + (byte)Value(operands[1]));
-                Store(operands[2], Memory.Read(entryAddress, operands[2].Kind));
                 return null;
             case 0x2B or 0x31:
                 return new MenuEvent(
                     Vertical: false,
                     // gdconsts.pas:whatDoYouDoText (1029).
                     instruction.Opcode == 0x31 ? "what do you do" : string.Empty,
-                    OptionStrings(operands.Count - layout.Fixed));
+                    OptionStrings(operands.Count - fixedOperands));
             case 0x2C:
                 return new SoundEvent((byte)Value(operands[0]));
             case 0x2D:
                 return Call(operands[0].Value);
-            case 0x2F or 0x30:
-                var first = Value(operands[0]);
-                var second = Value(operands[1]);
-                var result = (byte)(instruction.Opcode == 0x2F ? first & second : first | second);
-                Compare(0, result);
-                Store(operands[2], result);
-                return null;
             case 0x33:
                 return new NewLineEvent();
-            case 0x35:
-                Memory.Write(
-                    (ushort)(operands[1].Value + Value(operands[2])),
-                    Value(operands[0]),
-                    operands[0].Kind);
-                return null;
             case 0x0A:
                 LoadCharacter((byte)Value(operands[0]));
                 return null;
@@ -1538,7 +1441,7 @@ public sealed class ScriptMachine
             case 0x39:
                 // eclvm.pas:1292: characterNotFound is cleared; the prompt is the first string.
                 CharacterNotFound = false;
-                return new WhoEvent(IsString(operands[0]) ? strings[0] : Value(operands[0]).ToString());
+                return new WhoEvent(IsString(operands[0]) ? Strings[0] : Value(operands[0]).ToString());
             case 0x3E:
                 RemoveCurrent();
                 return null;
@@ -1595,7 +1498,7 @@ public sealed class ScriptMachine
         switch (raised)
         {
             case YesNoEvent answer:
-                ScriptComparison.SetMatch(comparison, answer.Yes);
+                ScriptComparison.SetMatch(Comparison, answer.Yes);
                 break;
             case InputNumberEvent number:
                 Store(instruction.Operands[1], number.Value);
@@ -1758,14 +1661,14 @@ public sealed class ScriptMachine
     /// </summary>
     private void FindItem(byte itemType)
     {
-        ScriptComparison.SetMatch(comparison, Party.Any(member => member.Items.Any(item => item.Type == itemType)));
+        ScriptComparison.SetMatch(Comparison, Party.Any(member => member.Items.Any(item => item.Type == itemType)));
     }
 
     /// <summary>FIND SPECIAL ($3F, eclvm.pas:EclFindSpecial 1453-1464): whether the current character has the effect.</summary>
     private void FindSpecial(byte effectId)
     {
         var has = CurrentCharacter is { } current && CharacterRules.HasEffect(current, effectId) is not null;
-        ScriptComparison.SetMatch(comparison, has);
+        ScriptComparison.SetMatch(Comparison, has);
     }
 
     /// <summary>
@@ -1821,7 +1724,7 @@ public sealed class ScriptMachine
         foreach (var victim in victims)
         {
             ScriptRobberyRules.RobMoney(victim, keep);
-            ScriptRobberyRules.RobItems(victim, itemChance, () => random.Next(1, 100), (member, item) => UnreadyItem(work, member, item));
+            ScriptRobberyRules.RobItems(victim, itemChance, () => Random.Next(1, 100), (member, item) => UnreadyItem(work, member, item));
         }
         work.Commit();
     }
@@ -1992,7 +1895,7 @@ public sealed class ScriptMachine
     private static int OntoMap(int coordinate) =>
         coordinate > 15 ? 0 : coordinate < 0 ? 15 : coordinate;
 
-    private void Exit()
+    protected override void Exit()
     {
         // eclvm.pas:230-233: the character the script was started with is current again.
         if (restoreCharacter)
@@ -2000,110 +1903,16 @@ public sealed class ScriptMachine
             CurrentIndex = Math.Min(savedIndex, party.Count - 1);
             restoreCharacter = false;
         }
-        stopped = true;
-        calls.Clear();
+        base.Exit();
     }
 
-    private void Gosub(ushort target)
-    {
-        calls.Push(next);
-        next = target;
-    }
+    protected override ushort? DivisionRemainderAddress => RemainderAddress;
 
-    // eclvm.pas:EclIf and eclmenu.pas:SkipEclCmd, lines 884-898.
-    private void Skip()
-    {
-        var skipped = skipCodec.Decode(script, next, Value);
-        LoadStrings(skipped.Operands);
-        next = (ushort)(next + skipped.Length);
-    }
+    // eclmenu.pas:DerefGbString (722-723): the string at $7C00, the start of the character window, is the current character's name.
+    protected override string ReadOperandString(ushort address) =>
+        address == 0x7C00 ? CurrentCharacter?.Identity.Name ?? string.Empty : base.ReadOperandString(address);
 
-    private static bool IsString(EclOperand operand) =>
-        operand.Kind is EclOperandKind.InlineString or EclOperandKind.StringAddress;
-
-    private void LoadStrings(IEnumerable<EclOperand> operands)
-    {
-        var slot = 0;
-        foreach (var operand in operands.Where(IsString))
-        {
-            // eclmenu.pas:DerefGbString (722-723): the string at $7C00, the start of the character window, is the current character's name.
-            strings[slot++] = operand.Kind == EclOperandKind.InlineString
-                ? operand.Text!
-                : operand.Value == 0x7C00
-                    ? CurrentCharacter?.Identity.Name ?? string.Empty
-                    : Memory.ReadString(operand.Value);
-        }
-    }
-
-    private string[] OptionStrings(int count) => strings[..count];
-
-    // eclmenu.pas:GetEclVar, lines 201-219.
-    private ushort Value(EclOperand operand) => operand.Kind switch
-    {
-        EclOperandKind.WordAddress or EclOperandKind.ByteAddress => Memory.Read(operand.Value, operand.Kind),
-        // PORT DEFECT: eclmenu.pas:217 reads an inline string used as a
-        // number from an address made with an earlier command's high byte;
-        // the port gives 0.
-        EclOperandKind.InlineString => 0,
-        _ => operand.Value,
-    };
-
-    private void Store(EclOperand destination, ushort value) =>
-        Memory.Write(destination.Value, value, destination.Kind);
+    private string[] OptionStrings(int count) => Strings[..count];
 
     private CommandEvent Command(byte opcode, IEnumerable<ushort> values) => new(opcode, values.ToArray());
-
-    // eclvm.pas:EclArithmetic, lines 280-300.
-    private void Arithmetic(byte opcode, IReadOnlyList<EclOperand> operands)
-    {
-        var first = Value(operands[0]);
-        var second = Value(operands[1]);
-        int answer;
-        switch (opcode)
-        {
-            case 0x04:
-                answer = first + second;
-                break;
-            case 0x05:
-                answer = second - first;
-                break;
-            case 0x06:
-                // Dividing by zero ends the original with a run-time error.
-                answer = first / second;
-                Memory[DivisionRemainderAddress] = (byte)(first % second);
-                break;
-            default:
-                answer = first * second;
-                break;
-        }
-        Store(operands[2], (ushort)answer);
-    }
-
-    // eclvm.pas:EclCompareAnd, lines 589-613.
-    private void CompareAnd(IReadOnlyList<EclOperand> operands)
-    {
-        bool first;
-        bool second;
-        if (IsString(operands[0]))
-        {
-            first = strings[0] == strings[1];
-            second = IsString(operands[2])
-                ? strings[2] == strings[3]
-                : Value(operands[2]) == Value(operands[3]);
-        }
-        else
-        {
-            first = Value(operands[0]) == Value(operands[1]);
-            second = IsString(operands[2])
-                ? strings[0] == strings[1]
-                : Value(operands[2]) == Value(operands[3]);
-        }
-        ScriptComparison.SetMatch(comparison, first && second);
-    }
-
-    private void Compare(int left, int right) => SetFlags(left.CompareTo(right));
-
-    private void CompareStrings(string left, string right) => SetFlags(string.CompareOrdinal(left, right));
-
-    private void SetFlags(int order) => ScriptComparison.Set(comparison, order);
 }

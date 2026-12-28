@@ -183,12 +183,12 @@ smoke checklist; PoR's overrides and data get a full check.
 
 ## 7. Decisions needed
 
-Each has a proposed default. None is decided.
+Each has a proposed default. D2 is decided; the others are not.
 
 | # | Question | Proposed default | Needed by |
 |---|---|---|---|
 | D1 | Modern features from CoK and DKK (mouse, message pacing, area map showing explored squares, Fix, cast spells stay chosen) | Yes to all, asked one by one where PoR behaves differently | Phases 1 to 3 |
-| D2 | A new `ModernGoldBox.Scripting` project for the shared script machine | Yes | Phase 3 |
+| D2 | A new `ModernGoldBox.Scripting` project for the shared script machine | **Yes** (user, 2026-12-28) | Phase 3 |
 | D3 | Move CoK to the shared script machine | After PoR runs | Phase 3 |
 | D4 | Code wheel | Leave it out | Phase 6 |
 | D5 | Where PoR differs from a shared rule that looks like an improvement (for example AI target choice or area spells) | Ask case by case, newer behavior proposed | Phases 4 and 5 |

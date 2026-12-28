@@ -5,6 +5,7 @@
     <InternalsVisibleTo Include="ModernGoldBox.Import" />
     <ProjectReference Include="..\ModernGoldBox.Core\ModernGoldBox.Core.csproj" />
     <ProjectReference Include="..\ModernGoldBox.Formats\ModernGoldBox.Formats.csproj" />
+    <ProjectReference Include="..\ModernGoldBox.Scripting\ModernGoldBox.Scripting.csproj" />
     <ProjectReference Include="..\DeathKnightsOfKrynn.Core\DeathKnightsOfKrynn.Core.csproj" />
   </ItemGroup>  <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

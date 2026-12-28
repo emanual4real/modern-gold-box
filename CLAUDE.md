@@ -151,6 +151,9 @@ Keep the projects independent:
   petition, the creation lists, and the exploration and script menus).
 - `src/ModernGoldBox.Formats/`: reusable bounded archive and format
   primitives.
+- `src/ModernGoldBox.Scripting/`: the script machine the games share
+  (`ScriptInterpreter`): control flow and data commands. A game derives from it
+  and runs the other commands. DKK uses it; PoR next, CoK after PoR runs.
 - `src/ModernGoldBox.Emulation/`: optional DOS-compatible I/O and behavior,
   including all sound emulation: the 8086 host for the original drivers, the
   sound-chip devices, and the sound-effect script player.

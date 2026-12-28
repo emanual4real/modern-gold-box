@@ -84,9 +84,9 @@ Routines: 824. Verified: 0, Implemented: 48, Partial: 639, Not started: 52, Not 
 |---|---|---|---|---|---|
 | EndCommand | Partial | ScriptMachine.Exit; EclVirtualMachine.Exit | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | GotoCommand | Partial | ScriptMachine.Command; EclVirtualMachine.Jump | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| GosubCommand | Partial | ScriptMachine.Gosub; EclVirtualMachine.Gosub | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| CompareCommand | Partial | ScriptMachine.Compare; ScriptComparison | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| ArithmeticCommand | Partial | ScriptMachine.Arithmetic; EclVirtualMachine.Arithmetic | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| GosubCommand | Partial | ScriptInterpreter.Gosub; EclVirtualMachine.Gosub | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
+| CompareCommand | Partial | ScriptInterpreter.Compare; ScriptComparison | ModernGoldBox |  | PoR behaviour not compared. |
+| ArithmeticCommand | Partial | ScriptInterpreter.Arithmetic; EclVirtualMachine.Arithmetic | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
 | RandomCommand | Partial | ScriptMachine.Command; EclVirtualMachine.Random | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | StoreCommand | Partial | ScriptMachine.Store; EclVirtualMachine.Save | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | SelectCharacterCommand | Partial | ScriptMachine.LoadCharacter; EclVirtualMachine.SelectCharacter | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
@@ -98,7 +98,7 @@ Routines: 824. Verified: 0, Implemented: 48, Partial: 639, Not started: 52, Not 
 | ReadStringCommand | Partial | ScriptPlayer; StringPrompt; EclVirtualMachine.Input | ModernGoldBox; ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ShowTextCommand | Partial | ScriptMachine.Command; ScriptPlayer; EclVirtualMachine.Print | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ReturnCommand | Partial | ScriptMachine.Command; EclVirtualMachine.Return | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| CompareBothPairsCommand | Partial | ScriptMachine.CompareAnd; EclVirtualMachine.CompareAnd | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| CompareBothPairsCommand | Partial | ScriptInterpreter.CompareAnd; EclVirtualMachine.CompareAnd | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
 | RunIfCompared | Partial | ScriptMachine.Command; EclVirtualMachine.Conditional | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | StartEclBlock | Partial | ScriptMachine.Command; EclVirtualMachine.NewScript | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | LoadAreaGraphics | Partial | ScriptMachine.LoadFiles; EclVirtualMachine.LoadFiles | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
@@ -205,18 +205,18 @@ Routines: 824. Verified: 0, Implemented: 48, Partial: 639, Not started: 52, Not 
 | ReadVmWord | Partial | ScriptMachine.Value; ScriptMemory | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | WriteVmString | Partial | ScriptMachine.Store; ScriptMemory | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | DecodeString | Partial | EclScriptCodec; DaxEclScriptCodec | ModernGoldBox |  | PoR behaviour not compared. |
-| ReadVmString | Partial | ScriptMachine.LoadStrings; ScriptMemory | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| ReadVmString | Partial | ScriptInterpreter.LoadStrings; ScriptMemory | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ParseHotkeys | Partial | HorizontalMenu.AppendChoice; ScriptMenuText | ModernGoldBox; DeathKnightsOfKrynn |  | PoR '~' hotkey markup needs comparison. |
 | AskMenu | Partial | HorizontalMenu; HorizontalMenuView | ModernGoldBox |  | PoR behaviour not compared. |
 | AskListMenu | Partial | VerticalMenuList; VerticalMenuView | ModernGoldBox |  | PoR behaviour not compared. |
-| CompareStrings | Partial | ScriptMachine.CompareStrings; ScriptComparison | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| CompareWords | Partial | ScriptMachine.SetFlags; ScriptComparison | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| ScriptGosub | Partial | ScriptMachine.Gosub; EclVirtualMachine.Gosub | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| CompareStrings | Partial | ScriptInterpreter.TryExecuteShared; ScriptComparison | ModernGoldBox |  | PoR behaviour not compared. |
+| CompareWords | Partial | ScriptInterpreter.SetFlags; ScriptComparison | ModernGoldBox |  | PoR behaviour not compared. |
+| ScriptGosub | Partial | ScriptInterpreter.Gosub; EclVirtualMachine.Gosub | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
 | StepPartyForward | Partial | PartyMovement; ScriptMachine.MoveForward | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | SetupDuel | Partial | PostCombatExperienceCalculator.CalculateDuelShare | ChampionsOfKrynn |  | Only the duel reward exists (CoK); duel setup is not ported. |
 | ScaleMoney | Partial | ScriptRobberyRules.RobMoney | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | LoseItems | Partial | ScriptRobberyRules.RobItems; RobberyRules | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| SkipCommand | Partial | ScriptMachine.Skip | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| SkipCommand | Partial | ScriptInterpreter.Skip | ModernGoldBox |  | PoR behaviour not compared. |
 | MovementRange | Partial | CombatMovementRules.WithEffects; FightAiServices.HighestEnemyMovement; CharacterMovement | ModernGoldBox; ChampionsOfKrynn; DeathKnightsOfKrynn |  | Party-wide high/low movement for scripts has no direct routine. Haste and slow are shared. |
 | DamageWithMessage | Partial | ScriptMachine.Hurt; EclDamageService | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ovl07_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |

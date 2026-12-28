@@ -16,6 +16,7 @@
     <Project Path="src/ModernGoldBox.Import/ModernGoldBox.Import.csproj" />
     <Project Path="src/ModernGoldBox.MonoGame/ModernGoldBox.MonoGame.csproj" />
     <Project Path="src/ModernGoldBox.Presentation/ModernGoldBox.Presentation.csproj" />
+    <Project Path="src/ModernGoldBox.Scripting/ModernGoldBox.Scripting.csproj" />
     <Project Path="src/DeathKnightsOfKrynn.Core/DeathKnightsOfKrynn.Core.csproj" />
     <Project Path="src/DeathKnightsOfKrynn.Formats/DeathKnightsOfKrynn.Formats.csproj" />
     <Project Path="src/DeathKnightsOfKrynn.MonoGame/DeathKnightsOfKrynn.MonoGame.csproj" />
@@ -37,6 +38,7 @@
     <Project Path="tests/Krynn.Core.Tests/Krynn.Core.Tests.csproj" />
     <Project Path="tests/ModernGoldBox.Formats.Tests/ModernGoldBox.Formats.Tests.csproj" />
     <Project Path="tests/ModernGoldBox.Presentation.Tests/ModernGoldBox.Presentation.Tests.csproj" />
+    <Project Path="tests/ModernGoldBox.Scripting.Tests/ModernGoldBox.Scripting.Tests.csproj" />
     <Project Path="tests/DeathKnightsOfKrynn.Core.Tests/DeathKnightsOfKrynn.Core.Tests.csproj" />
     <Project Path="tests/DeathKnightsOfKrynn.Formats.Tests/DeathKnightsOfKrynn.Formats.Tests.csproj" />
     <Project Path="tests/DeathKnightsOfKrynn.Presentation.Tests/DeathKnightsOfKrynn.Presentation.Tests.csproj" />
