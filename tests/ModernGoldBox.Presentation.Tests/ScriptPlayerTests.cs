@@ -76,6 +76,24 @@ public sealed class ScriptPlayerTests
         Assert.False(player.Active);
     }
 
+    // textrend.pas:389-422, ReadString: the line takes characters, Backspace takes one back, and the reply is upper case.
+    [Fact]
+    public void ATypedAnswerTakesTextUntilEnter()
+    {
+        var player = new ScriptPlayer(Text());
+        var canvas = new IndexedCanvas(320, 200);
+        var input = new InputStringEvent();
+        player.Start(canvas, Run(_ => { }, input));
+        Assert.True(player.TakesText);
+
+        foreach (var key in "ab-c\b\r")
+        {
+            player.PressKey(canvas, key, false);
+        }
+
+        Assert.Equal((false, "AB-"), (player.TakesText, input.Reply));
+    }
+
     [Fact]
     public void ContinueWaitsForAKey()
     {

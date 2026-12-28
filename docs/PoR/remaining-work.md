@@ -194,7 +194,7 @@ machine in phase 3.
 - [x] Special screens (56): the party menu and the camp (the inn's).
 - [ ] Commands New Phlan still stops at: add monsters (11) and add a computer member (54).
 - [ ] The ending narrative (command 56, screen 8).
-- [ ] Typed answers from the keyboard.
+- [x] Typed answers from the keyboard, with Backspace and punctuation (`ScriptPlayer.TakesText`). Not tried in a window.
 - [ ] The remaining game commands: monsters, encounters and the rest.
 - [ ] Journal references.
 - [ ] CoK's `EclVirtualMachine` moves after PoR runs (decision D3, open).

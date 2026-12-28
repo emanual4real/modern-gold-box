@@ -90,6 +90,9 @@ public sealed class ScriptPlayer
     /// <summary>True while a script is running or waiting.</summary>
     public bool Active => events is not null;
 
+    /// <summary>A typed string or number is being read, so the host passes characters rather than menu keys.</summary>
+    public bool TakesText => wait is Wait.InputString or Wait.InputNumber;
+
     /// <summary>The message window's cursor (GDVars.currentColumn and currentRow).</summary>
     public MessageWindow Window => window;
 

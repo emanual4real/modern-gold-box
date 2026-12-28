@@ -69,12 +69,42 @@ public static class PoolOfRadianceApp
         private TitleSequence? title = title;
         private bool started;
 
+        // The party menu has the keyboard before play, and in camp, a shop, a temple or a training hall.
+        private bool InFront => screen is null || front.Camping || front.Visiting || front.InHall;
+
+        private bool TakesText => title is null && (InFront ? front.TakesText : screen!.TakesText);
+
+        // The keys of this frame: a typed line reads the window's text and its editing keys, anything else the menu keys.
+        private IEnumerable<(char Character, bool Extended)> Keystrokes(bool takesText, Keys[] pressed)
+        {
+            if (!takesText)
+            {
+                typed.Clear();
+                foreach (var key in pressed)
+                {
+                    if (MenuKeys.Of(key) is { } input)
+                    {
+                        yield return input;
+                    }
+                }
+                yield break;
+            }
+            while (typed.TryDequeue(out var character))
+            {
+                yield return (character, false);
+            }
+            if (MenuKeys.OfTypedLine(pressed.Contains) is { } edit)
+            {
+                yield return edit;
+            }
+        }
+
         protected override void Initialize()
         {
             // A typed line takes characters; menus take keys.
             Window.TextInput += (_, e) =>
             {
-                if (title is null && (screen is null || front.InHall) && front.TakesText && !char.IsControl(e.Character))
+                if (TakesText && !char.IsControl(e.Character))
                 {
                     typed.Enqueue(e.Character);
                 }
@@ -111,29 +141,11 @@ public static class PoolOfRadianceApp
                     front.Start(canvas);
                 }
             }
-            else if (screen is null || front.Camping || front.Visiting || front.InHall)
+            else if (InFront)
             {
-                if (front.TakesText)
+                foreach (var (character, extended) in Keystrokes(front.TakesText, pressed))
                 {
-                    while (typed.TryDequeue(out var character))
-                    {
-                        front.PressKey(canvas, character, extended: false);
-                    }
-                    if (MenuKeys.OfTypedLine(pressed.Contains) is var (edit, extendedKey))
-                    {
-                        front.PressKey(canvas, edit, extendedKey);
-                    }
-                }
-                else
-                {
-                    typed.Clear();
-                    foreach (var key in pressed)
-                    {
-                        if (MenuKeys.Of(key) is { } input)
-                        {
-                            front.PressKey(canvas, input.Character, input.Extended);
-                        }
-                    }
+                    front.PressKey(canvas, character, extended);
                 }
                 front.Advance(canvas, elapsed);
                 if (front.Exited)
@@ -161,12 +173,9 @@ public static class PoolOfRadianceApp
             }
             else
             {
-                foreach (var key in pressed)
+                foreach (var (character, extended) in Keystrokes(screen!.TakesText, pressed))
                 {
-                    if (MenuKeys.Of(key) is { } input)
-                    {
-                        screen.PressKey(canvas, input.Character, input.Extended);
-                    }
+                    screen.PressKey(canvas, character, extended);
                     if (screen.CampRequested || screen.VisitRequested is not null || screen.TrainingRequested is not null)
                     {
                         break;

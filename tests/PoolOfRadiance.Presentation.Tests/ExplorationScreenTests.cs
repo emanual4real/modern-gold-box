@@ -244,6 +244,21 @@ public sealed class ExplorationScreenTests
         Assert.Equal((true, false), (screen.CampRequested, screen.ScriptRunning));
     }
 
+    // OVL03.PAS:614, ReadStringCommand: the host passes typed characters while the script waits for them.
+    [Fact]
+    public void AScriptAskingForAWordTakesText()
+    {
+        byte[] setUp = [16, 0, 6, 1, 0x00, 0x4A, 0x00];
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = Screen(Scripts(step: [0x00], search: [0x00], setUp: setUp));
+
+        screen.Start(canvas);
+        Assert.True(screen.TakesText);
+        screen.PressKey(canvas, '\r', extended: false);
+
+        Assert.False(screen.TakesText);
+    }
+
     private static byte[] SaveColumn(int address) => [0x09, 1, 0x4B, 0xC0, 1, (byte)address, (byte)(address >> 8)];
 
     // A two-byte prefix, the five header addresses, then the code of the step, search and setup entries.

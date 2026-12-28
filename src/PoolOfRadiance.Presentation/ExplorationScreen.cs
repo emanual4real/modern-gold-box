@@ -86,6 +86,9 @@ public sealed class ExplorationScreen : IPoolCampView
     /// <summary>A script is running or waiting for an answer; keys go to it.</summary>
     public bool ScriptRunning => player.Active;
 
+    /// <summary>A script waits for a typed answer, so the host passes characters rather than menu keys.</summary>
+    public bool TakesText => player.TakesText;
+
     /// <summary>Encamp was chosen; the host makes camp and clears this.</summary>
     public bool CampRequested { get; set; }
 
