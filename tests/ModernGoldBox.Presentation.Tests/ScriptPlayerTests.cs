@@ -1,8 +1,6 @@
-using DeathKnightsOfKrynn.Formats.Scripting;
-using DeathKnightsOfKrynn.Presentation;
-using ModernGoldBox.Presentation;
+using ModernGoldBox.Scripting;
 
-namespace DeathKnightsOfKrynn.Presentation.Tests;
+namespace ModernGoldBox.Presentation.Tests;
 
 public sealed class ScriptPlayerTests
 {

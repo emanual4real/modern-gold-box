@@ -1,8 +1,7 @@
-using Krynn.Core.Scripting;
-using ModernGoldBox.Presentation;
+using ModernGoldBox.Core.Scripting;
 using ModernGoldBox.Presentation.Menus;
 
-namespace Krynn.Presentation;
+namespace ModernGoldBox.Presentation;
 
 /// <summary>What one key or click did to a script menu.</summary>
 /// <param name="Choice">The number of the chosen word, which ends the menu; null while the menu stays up.</param>

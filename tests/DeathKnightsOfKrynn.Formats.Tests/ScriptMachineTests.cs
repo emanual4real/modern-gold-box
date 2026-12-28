@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;

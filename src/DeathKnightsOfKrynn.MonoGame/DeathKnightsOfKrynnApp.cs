@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using DeathKnightsOfKrynn.Formats.Characters;
 using DeathKnightsOfKrynn.Formats.Import;
 using DeathKnightsOfKrynn.Formats.Items;

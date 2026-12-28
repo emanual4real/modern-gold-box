@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Camp;
 using DeathKnightsOfKrynn.Core.Developer;

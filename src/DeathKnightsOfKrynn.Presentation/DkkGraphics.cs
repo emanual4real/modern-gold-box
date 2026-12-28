@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using DeathKnightsOfKrynn.Formats.Graphics;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Formats;

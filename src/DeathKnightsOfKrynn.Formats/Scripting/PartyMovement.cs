@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Combat;
 using ModernGoldBox.Formats;

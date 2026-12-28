@@ -78,7 +78,7 @@ public sealed partial class CampMenu
         var (coins, items) = Treasure();
         text.DisplayString(canvas, 1, 10, LightGreen, 0, coins || items ? MsgPartyTreasure : MsgNoTreasure);
         // eclmenu.pas:762-785: the words of the menu text, one choice; Enter answers it.
-        var (words, _, shortcuts) = ScriptMenuText.MenuToOptions(ScriptMenuText.PressToContinue);
+        var (words, _, shortcuts) = ScriptMenuText.MenuToOptions(ScriptPlayer.PressToContinue);
         menu.Menu.EnableChoices((byte)Math.Max(0, shortcuts - 1));
         menu.Menu.SelectedChoice = 1;
         mode = Mode.Choice;

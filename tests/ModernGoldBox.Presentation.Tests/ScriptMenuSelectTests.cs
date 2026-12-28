@@ -1,8 +1,7 @@
-using Krynn.Presentation;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 
-namespace DeathKnightsOfKrynn.Presentation.Tests;
+namespace ModernGoldBox.Presentation.Tests;
 
 // eclmenu.pas:MenuHorizontalCharacterSelect (DKK 762-785, CoK 938-966), with the user decisions of 2026-12-27.
 public sealed class ScriptMenuSelectTests

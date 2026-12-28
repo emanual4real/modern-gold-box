@@ -1,13 +1,10 @@
-using Krynn.Presentation;
 using ModernGoldBox.Presentation.Menus;
-using DeathKnightsOfKrynn.Core.Input;
-using DeathKnightsOfKrynn.Formats.Scripting;
-using ModernGoldBox.Presentation;
+using ModernGoldBox.Scripting;
 
-namespace DeathKnightsOfKrynn.Presentation;
+namespace ModernGoldBox.Presentation;
 
 /// <summary>
-/// Plays what a script asks for on the screen, a step at a time (eclvm.pas, DKK): the text in the message window (EclPrint and
+/// Plays what a script asks for on the screen, a step at a time (DKK eclvm.pas): the text in the message window (EclPrint and
 /// EclPrintReturn), the "press any key" at the bottom of a full window, the continue prompt, yes and no, the horizontal and vertical
 /// menus, a typed string or number, the journal entry and the delay. The machine's events are pulled one at a time; the player stops at
 /// each one that waits for the player and goes on when the key, click or time it waits for comes.
@@ -17,6 +14,9 @@ namespace DeathKnightsOfKrynn.Presentation;
 // portraits (A5) and the character screens (D2). Events that are not text or prompts go to the host's handler.
 public sealed class ScriptPlayer
 {
+    /// <summary>The continue prompt's menu (DKK gdconsts.pas:pressToContinueMenu, 406).</summary>
+    public const string PressToContinue = "~Press button or enter to continue";
+
     private const byte Black = 0;
     private const byte LightGreen = 10;
     private const byte LightMagenta = 13;
@@ -32,6 +32,8 @@ public sealed class ScriptPlayer
     // gdconsts.pas:partyDestroyed and partyKilledText.
     private const string PartyDestroyed = "the monsters rejoice for the party has been destroyed";
     private const string PartyKilled = "The entire party is killed!";
+    // DKK gdconsts.pas:selectMenuText (1187).
+    private const string SelectHeading = "Select";
     private const string PressButtonOrEnter = "Press button or enter to continue";
 
     private enum Wait
@@ -481,7 +483,7 @@ public sealed class ScriptPlayer
     // eclvm.pas:EclContinuePrompt (1091-1100): MenuHorizontalCharacterSelect('', pressToContinueMenu, ..., enterOk True, ...).
     private void StartContinue(IndexedCanvas canvas)
     {
-        OpenSelect(canvas, ScriptMenuText.PressToContinue, enterAllowed: true);
+        OpenSelect(canvas, PressToContinue, enterAllowed: true);
         wait = Wait.Continue;
     }
 
@@ -522,7 +524,7 @@ public sealed class ScriptPlayer
         var done = vertical.Open(
             canvas,
             string.Empty,
-            ScriptMenuText.Select,
+            SelectHeading,
             rows,
             WindowLeft,
             firstRow,

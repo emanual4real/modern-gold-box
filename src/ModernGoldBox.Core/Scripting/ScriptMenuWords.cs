@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Krynn.Core.Scripting;
+namespace ModernGoldBox.Core.Scripting;
 
 /// <summary>The words of a script menu (eclmenu.pas:MenuToOptions, CoK 922-936, DKK 744-760), the same in both games.</summary>
 public static class ScriptMenuWords

@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ModernGoldBox.Core\ModernGoldBox.Core.csproj" />
     <ProjectReference Include="..\ModernGoldBox.Formats\ModernGoldBox.Formats.csproj" />
+    <ProjectReference Include="..\ModernGoldBox.Scripting\ModernGoldBox.Scripting.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
