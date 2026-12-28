@@ -99,6 +99,12 @@ public interface IItemsHost
     /// <summary>Takes the identification fee; false when there is not enough money.</summary>
     bool PayIdentify();
 
+    /// <summary>Between the price a shop offers and the item's name.</summary>
+    string SaleCurrencyText => ItemsScreen.SteelPiecesFor;
+
+    /// <summary>The offer to identify, before the item's name.</summary>
+    string IdentifyOffer => ItemsScreen.IdentifyOfferText;
+
     bool HasHiddenName(int item);
 
     void Identify(int item);
@@ -614,7 +620,7 @@ public sealed class ItemsScreen(CanvasText text, PartyRosterPanel panel, IItemsH
     // viewchar.pas:832-867: half the item's value (times the quantity), for a yes to "is it a deal?".
     private IEnumerable<bool> SellFlow(IndexedCanvas canvas, int item)
     {
-        Say(canvas, SellOfferPrefix + host.SalePrice(item) + SteelPiecesFor + host.Name(item));
+        Say(canvas, SellOfferPrefix + host.SalePrice(item) + host.SaleCurrencyText + host.Name(item));
         Ask(canvas, DealQuery, Yes);
         yield return true;
         if (yes)
@@ -634,7 +640,7 @@ public sealed class ItemsScreen(CanvasText text, PartyRosterPanel panel, IItemsH
     private IEnumerable<bool> IdentifyFlow(IndexedCanvas canvas, int item)
     {
         var paid = false;
-        Say(canvas, IdentifyOfferText + host.Name(item));
+        Say(canvas, host.IdentifyOffer + host.Name(item));
         Ask(canvas, DealQuery, Yes);
         yield return true;
         if (yes)

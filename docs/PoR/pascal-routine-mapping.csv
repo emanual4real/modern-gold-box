@@ -32,15 +32,15 @@ ovl03,ovl03:0E5E,CopyIndexedWordCommand,Implemented,ScriptInterpreter,ScriptInte
 ovl03,ovl03:0EBC,StoreIndexedWordCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:832,
 ovl03,ovl03:0F08,ChooseFromListCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:855,On the shared list menu; not compared.
 ovl03,ovl03:10D1,AskMenuCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:908,On the shared menu: a word is highlighted and Enter chooses it.
-ovl03,ovl03:125D,ClearEncounterCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:955,Does nothing: the commands that gather monsters and loot are not ported.
+ovl03,ovl03:125D,ClearEncounterCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:955,Clears the treasure; there are no encounter members yet.
 ovl03,ovl03:12C6,ComputePartyValueCommand,Implemented,PoolScriptMachine; ScriptPartyRules,PoolScriptMachineTests.ThePartysStrengthAndRangerAreAsked,origin source/poolrad-decomp/src/OVL03.PAS:980,Command 29.
 ovl03,ovl03:13D7,WriteScanResults,Partial,ScriptMachine.CheckParty; EclVirtualMachine.CheckParty,,origin source/poolrad-decomp/src/OVL03.PAS:1050,Nested helper of ScanPartyCommand.
 ovl03,ovl03:1435,ScanPartyCommand,Implemented,PoolScriptMachine.ScanParty; ScriptPartyRules,PoolScriptMachineTests.ThePartyIsScanned,origin source/poolrad-decomp/src/OVL03.PAS:1026,Command 30.
 ovl03,ovl03:1629,CheckPartyHasRangerCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.ThePartysStrengthAndRangerAreAsked,origin source/poolrad-decomp/src/OVL03.PAS:1124,Command 34.
 ovl03,ovl03:16C9,RollSurpriseCommand,Implemented,PoolScriptMachine; ScriptPartyRules,ScriptPartyRulesTests.TwoDiceSayWhoIsSurprised,origin source/poolrad-decomp/src/OVL03.PAS:1161,Command 35.
-ovl03,ovl03:179B,RunAreaEventCommand,Partial,ScriptMachine.Combat; ScriptMachine.Shop; EclCombatRouter,,origin source/poolrad-decomp/src/OVL03.PAS:1204,PoR behaviour not compared.
+ovl03,ovl03:179B,RunAreaEventCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:1204,Shop and temple; no fight or treasure menu.
 ovl03,ovl03:18F8,SelectCaseCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:1256,
-ovl03,ovl03:19B0,AddLootCommand,Partial,ScriptMachine.Treasure; EclTreasureService,,origin source/poolrad-decomp/src/OVL03.PAS:1302,PoR behaviour not compared.
+ovl03,ovl03:19B0,AddLootCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:1302,No random treasure.
 ovl03,ovl03:1DB1,LoseMoneyAndItemsCommand,Implemented,PoolScriptMachine.LoseMoneyAndItems,PoolScriptMachineTests.MoneyAndItemsAreLost,origin source/poolrad-decomp/src/OVL03.PAS:1432,Command 40.
 ovl03,ovl03:1EF8,EncounterActionCommand,Partial,ScriptMachine.Command; EclEncounterMenu,,origin source/poolrad-decomp/src/OVL03.PAS:1483,PoR behaviour not compared.
 ovl03,ovl03:25CB,ChooseAttitudeCommand,Partial,EclVirtualMachine.Parlay; ScriptMenuText,,origin source/poolrad-decomp/src/OVL03.PAS:1689,PoR behaviour not compared.
@@ -63,17 +63,17 @@ ovl03,ovl03:3171,RunScriptFrom,Partial,PoolScriptMachine,,origin source/poolrad-
 ovl03,ovl03:31B4,RunAreaStep,Partial,ExplorationScreen.AreaStep,,origin source/poolrad-decomp/src/OVL03.PAS:2247,"Missing: the map pages of the land, the area doors and word 713."
 ovl03,ovl03:32F8,RunWilderness,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:2308,"Step and search entries around a command, and the setup entry, which may not move the party. Missing: travel and block changes."
 ovl03,ovl03:3508,ovl03_init,Not applicable,,,origin source/poolrad-decomp/src/OVL03.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl04,ovl04:0013,AskCastAnyway,Partial,ITempleHost.ConfirmCureAnyway; ShopTempleScreen,,origin source/poolrad-decomp/src/OVL04.PAS:80,PoR behaviour not compared.
-ovl04,ovl04:00BF,ChargeForCure,Partial,TempleServices.Choose; ShopTempleScreen,,origin source/poolrad-decomp/src/OVL04.PAS:98,PoR charges gold pieces.
-ovl04,ovl04:0249,CureBlindness,Partial,TempleServices.CureBlindness; TempleService,,origin source/poolrad-decomp/src/OVL04.PAS:142,PoR behaviour not compared.
-ovl04,ovl04:02ED,CureDisease,Partial,TempleServices.CureDisease; TempleCureRules,,origin source/poolrad-decomp/src/OVL04.PAS:162,PoR behaviour not compared.
-ovl04,ovl04:0401,CureWounds,Partial,TempleServices.CureWounds,,origin source/poolrad-decomp/src/OVL04.PAS:190,PoR behaviour not compared.
-ovl04,ovl04:0510,RaiseDead,Partial,TempleServices.RaiseDead,,origin source/poolrad-decomp/src/OVL04.PAS:236,PoR behaviour not compared.
-ovl04,ovl04:0751,NeutralizePoison,Partial,TempleServices.NeutralizePoison,,origin source/poolrad-decomp/src/OVL04.PAS:292,PoR behaviour not compared.
-ovl04,ovl04:083A,RemoveCurse,Partial,TempleServices.RemoveCurse; RemoveCurseService,,origin source/poolrad-decomp/src/OVL04.PAS:321,PoR behaviour not compared.
-ovl04,ovl04:0928,StoneToFlesh,Partial,TempleServices.StoneToFlesh,,origin source/poolrad-decomp/src/OVL04.PAS:355,PoR behaviour not compared.
-ovl04,ovl04:09D7,HealMenu,Partial,TempleServices.Choose; ShopTempleScreen,,origin source/poolrad-decomp/src/OVL04.PAS:382,PoR behaviour not compared.
-ovl04,ovl04:0D09,VisitTemple,Partial,ShopTempleScreen; TempleSession,,origin source/poolrad-decomp/src/OVL04.PAS:451,PoR behaviour not compared.
+ovl04,ovl04:0013,AskCastAnyway,Implemented,PoolTempleRules.NotNeeded; ShopTempleScreen,PoolTownTests,origin source/poolrad-decomp/src/OVL04.PAS:80,
+ovl04,ovl04:00BF,ChargeForCure,Implemented,PoolShopRules.Pay; PoolOfRadianceFrontEnd,PoolTownTests; CreationTests,origin source/poolrad-decomp/src/OVL04.PAS:98,"Krynn payment (user, 2026-12-28)."
+ovl04,ovl04:0249,CureBlindness,Implemented,PoolTempleRules,PoolTownTests,origin source/poolrad-decomp/src/OVL04.PAS:142,
+ovl04,ovl04:02ED,CureDisease,Partial,PoolTempleRules,,origin source/poolrad-decomp/src/OVL04.PAS:162,
+ovl04,ovl04:0401,CureWounds,Implemented,PoolTempleRules,PoolTownTests; CreationTests,origin source/poolrad-decomp/src/OVL04.PAS:190,
+ovl04,ovl04:0510,RaiseDead,Partial,PoolTempleRules,,origin source/poolrad-decomp/src/OVL04.PAS:236,Charges; there are no dead characters yet.
+ovl04,ovl04:0751,NeutralizePoison,Partial,PoolTempleRules,,origin source/poolrad-decomp/src/OVL04.PAS:292,
+ovl04,ovl04:083A,RemoveCurse,Implemented,PoolTempleRules,PoolTownTests,origin source/poolrad-decomp/src/OVL04.PAS:321,
+ovl04,ovl04:0928,StoneToFlesh,Partial,PoolTempleRules,,origin source/poolrad-decomp/src/OVL04.PAS:355,Charges; there are no petrified characters yet.
+ovl04,ovl04:09D7,HealMenu,Implemented,PoolOfRadianceFrontEnd; ShopTempleScreen,CreationTests,origin source/poolrad-decomp/src/OVL04.PAS:382,Shared screen with DKK words.
+ovl04,ovl04:0D09,VisitTemple,Implemented,PoolOfRadianceFrontEnd; ShopTempleScreen,CreationTests,origin source/poolrad-decomp/src/OVL04.PAS:451,Shared screen with DKK words.
 ovl04,ovl04:0F32,ovl04_init,Not applicable,,,origin source/poolrad-decomp/src/OVL04.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl05,ovl05:0000,ComputeBattleExperience,Partial,PostCombat.DetermineLootExp; PostCombatExperienceCalculator; PostCombatLootCollector,,origin source/poolrad-decomp/src/OVL05.PAS:75,Duel experience exists in CoK only.
 ovl05,ovl05:0355,AwardExperience,Partial,AfterCombatRules.MemberExperience; PostCombat.AwardExperience; PostCombatExperienceCalculator,,origin source/poolrad-decomp/src/OVL05.PAS:152,PoR prime-requisite 10% bonus and level caps need comparison. The Krynn share rule is shared.
@@ -87,10 +87,10 @@ ovl05,ovl05:11AC,RemoveBattleCombatants,Partial,ScriptMachine.CleanUpMonsters; A
 ovl05,ovl05:12E8,TakeHirelingShares,Partial,NpcTreasureShareService,,origin source/poolrad-decomp/src/OVL05.PAS:596,PoR shares count hireling weight 7; compare.
 ovl05,ovl05:1527,EndBattle,Partial,ScriptMachine.PostCombat; ScriptMachine.SettleFight,,origin source/poolrad-decomp/src/OVL05.PAS:656,PoR behaviour not compared.
 ovl05,ovl05:1671,ovl05_init,Not applicable,,,origin source/poolrad-decomp/src/OVL05.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl06,ovl06:0030,ChooseShopItem,Partial,ShopTempleScreen; ShopPriceLevels,,origin source/poolrad-decomp/src/OVL06.PAS:28,PoR behaviour not compared.
-ovl06,ovl06:0239,AddInventoryItem,Partial,ShopRules.GiveItemCopy; ShopPurchaseService,,origin source/poolrad-decomp/src/OVL06.PAS:74,PoR behaviour not compared.
-ovl06,ovl06:0361,BuyItems,Partial,ShopRules.Buy; ShopPaymentRules; ShopPurchaseService,,origin source/poolrad-decomp/src/OVL06.PAS:121,PoR behaviour not compared.
-ovl06,ovl06:053E,ShopMain,Partial,ShopTempleScreen; ShopSession; ShopRules.MenuChoices,,origin source/poolrad-decomp/src/OVL06.PAS:184,PoR behaviour not compared.
+ovl06,ovl06:0030,ChooseShopItem,Implemented,PoolShopRules.Price; ShopTempleScreen,PoolTownTests; CreationTests,origin source/poolrad-decomp/src/OVL06.PAS:28,Shared screen with DKK words.
+ovl06,ovl06:0239,AddInventoryItem,Implemented,PoolShopRules.Buy,PoolTownTests; CreationTests,origin source/poolrad-decomp/src/OVL06.PAS:74,"Bought stacks join (user, 2026-12-28)."
+ovl06,ovl06:0361,BuyItems,Implemented,PoolShopRules.Buy; ShopTempleScreen,PoolTownTests; CreationTests,origin source/poolrad-decomp/src/OVL06.PAS:121,"Krynn payment (user, 2026-12-28)."
+ovl06,ovl06:053E,ShopMain,Implemented,PoolOfRadianceFrontEnd; ShopTempleScreen,CreationTests,origin source/poolrad-decomp/src/OVL06.PAS:184,Shared screen with DKK words.
 ovl06,ovl06:0798,ovl06_init,Not applicable,,,origin source/poolrad-decomp/src/OVL06.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl07,ovl07:0000,DecodeOperands,Partial,EclScriptCodec; DaxEclScriptCodec,,origin source/poolrad-decomp/src/OVL07.PAS:71,PoR behaviour not compared.
 ovl07,ovl07:0136,OperandValue,Implemented,ScriptInterpreter,ScriptInterpreterTests; PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:114,
@@ -431,8 +431,8 @@ ovl19,ovl19:1734,TradeItem,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad
 ovl19,ovl19:17ED,HalveItem,Implemented,PoolInventory.Halve,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:657,
 ovl19,ovl19:189D,JoinItem,Implemented,PoolInventory.Join,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:687,
 ovl19,ovl19:1A8A,UseItem,Partial,ItemUseRules; ItemUseService,,origin source/poolrad-decomp/src/OVL19.PAS:738,PoR behaviour not compared.
-ovl19,ovl19:1CEE,SellItem,Partial,ItemsScreen; ItemSaleService,,origin source/poolrad-decomp/src/OVL19.PAS:818,PoR behaviour not compared.
-ovl19,ovl19:1F52,IdentifyItem,Partial,ItemsScreen; ItemIdentificationService,,origin source/poolrad-decomp/src/OVL19.PAS:882,PoR price is 200 gold.
+ovl19,ovl19:1CEE,SellItem,Partial,PoolShopRules.Sell; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:818,No test drives it from the screen.
+ovl19,ovl19:1F52,IdentifyItem,Partial,PoolShopRules.Pay; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:882,No test drives it from the screen.
 ovl19,ovl19:2156,TradeMoney,Partial,CharacterViewScreen; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL19.PAS:954,"Shared screen with DKK words; no PoR test drives it."
 ovl19,ovl19:24A7,ChooseAndDropMoney,Partial,CharacterViewScreen; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL19.PAS:1063,"Shared screen with DKK words; no PoR test drives it."
 ovl19,ovl19:275B,WouldOverloadInventory,Implemented,PoolInventory.CannotCarry,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:1149,
@@ -459,23 +459,23 @@ ovl21,ovl21:0000,CarryLimit,Implemented,PoolInventory.Capacity,PoolInventoryTest
 ovl21,ovl21:0020,RemoveCarriedWeight,Implemented,PoolInventory.CarriedWeight,PoolInventoryTests,origin source/poolrad-decomp/src/OVL21.PAS:67,The weight is worked out from the coins.
 ovl21,ovl21:003A,AddCarriedWeight,Implemented,PoolInventory.CarriedWeight,PoolInventoryTests,origin source/poolrad-decomp/src/OVL21.PAS:72,The weight is worked out from the coins.
 ovl21,ovl21:0054,WouldOverload,Implemented,PartyMoneyRules.CheckOverload; PoolMoneyHolder,PoolMoneyTests; PartyMoneyRulesTests,origin source/poolrad-decomp/src/OVL21.PAS:79,
-ovl21,ovl21:00A8,MoneyValueInGold,Partial,PartyMoneyRules; MoneyRules,,origin source/poolrad-decomp/src/OVL21.PAS:96,PoR coin values.
-ovl21,ovl21:0130,SetCharacterGold,Partial,ShopPaymentRules,,origin source/poolrad-decomp/src/OVL21.PAS:109,PoR gold/platinum change; Krynn pays in steel.
-ovl21,ovl21:0185,SetPooledGold,Partial,ShopPaymentRules,,origin source/poolrad-decomp/src/OVL21.PAS:120,PoR behaviour not compared.
-ovl21,ovl21:0203,GivePlatinum,Partial,PartyMoneyRules.Give; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:132,No screen calls it yet (treasure and shops, phase 3).
+ovl21,ovl21:00A8,MoneyValueInGold,Implemented,PoolCoins.GoldValue,PoolTownTests,origin source/poolrad-decomp/src/OVL21.PAS:96,
+ovl21,ovl21:0130,SetCharacterGold,Implemented,PoolCoins.Fewest; PoolShopRules.Pay,PoolTownTests,origin source/poolrad-decomp/src/OVL21.PAS:109,
+ovl21,ovl21:0185,SetPooledGold,Implemented,PoolCoins.Fewest; PoolShopRules.Pay,PoolTownTests,origin source/poolrad-decomp/src/OVL21.PAS:120,
+ovl21,ovl21:0203,GivePlatinum,Partial,PartyMoneyRules.Give; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:132,No PoR test overloads it., phase 3).
 ovl21,ovl21:0294,ReadAmount,Partial,BoundedNumberInput; NumberPrompt,,origin source/poolrad-decomp/src/OVL21.PAS:152,PoR behaviour not compared.
 ovl21,ovl21:044C,TransferMoney,Implemented,PartyMoneyRules.Trade; PoolMoneyHolder,PoolMoneyTests; PartyMoneyRulesTests,origin source/poolrad-decomp/src/OVL21.PAS:204,
-ovl21,ovl21:0508,PoolMoney,Partial,PartyMoneyRules.Pool; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:220,No screen calls it yet (treasure and shops, phase 3).
-ovl21,ovl21:05E0,CountSharers,Partial,PartyMoneyRules.CountPoolers; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:244,No screen calls it yet (treasure and shops, phase 3). No member is computer-run or animated yet.
-ovl21,ovl21:063A,ShareMoney,Partial,PartyMoneyRules.Share; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:265,No screen calls it yet (treasure and shops, phase 3).
-ovl21,ovl21:0A01,DropMoney,Partial,PartyMoneyRules.Drop; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:349,Dropped coins are lost; there is no pool yet.
-ovl21,ovl21:0A88,TakeFromPool,Partial,PartyMoneyRules.Take; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:359,No screen calls it yet (treasure and shops, phase 3).
+ovl21,ovl21:0508,PoolMoney,Partial,PartyMoneyRules.Pool; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL21.PAS:220,No PoR test drives it., phase 3).
+ovl21,ovl21:05E0,CountSharers,Partial,PartyMoneyRules.CountPoolers; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:244,No member is computer-run or animated yet., phase 3). No member is computer-run or animated yet.
+ovl21,ovl21:063A,ShareMoney,Partial,PartyMoneyRules.Share; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL21.PAS:265,No PoR test drives it., phase 3).
+ovl21,ovl21:0A01,DropMoney,Partial,PartyMoneyRules.Drop; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:349,No PoR test drives it.
+ovl21,ovl21:0A88,TakeFromPool,Partial,PartyMoneyRules.Take; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:359,No PoR test drives it., phase 3).
 ovl21,ovl21:0B93,MoneyKindOfLine,Partial,MoneyRules.ParseMoneyType; MoneyTypeParser,,origin source/poolrad-decomp/src/OVL21.PAS:378,PoR behaviour not compared.
-ovl21,ovl21:0CEB,TakeMoney,Partial,TreasureScreen; MoneyRules.TakeMoney,,origin source/poolrad-decomp/src/OVL21.PAS:430,PoR behaviour not compared.
-ovl21,ovl21:0F7E,TreasureLeft,Partial,TreasureState; TreasurePile,,origin source/poolrad-decomp/src/OVL21.PAS:499,PoR behaviour not compared.
+ovl21,ovl21:0CEB,TakeMoney,Partial,TreasureScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL21.PAS:430,No PoR test drives it.
+ovl21,ovl21:0F7E,TreasureLeft,Partial,PoolTreasure,,origin source/poolrad-decomp/src/OVL21.PAS:499,Money only; the treasure menu is not ported.
 ovl21,ovl21:0FD2,RollItemBonus,Partial,RandomItemGenerator.Plus,,origin source/poolrad-decomp/src/OVL21.PAS:512,PoR behaviour not compared.
 ovl21,ovl21:1010,BuildTreasureItem,Partial,RandomItemGenerator.Generate,,origin source/poolrad-decomp/src/OVL21.PAS:531,PoR item tables differ.
-ovl21,ovl21:19B2,AppraiseGems,Partial,AppraisalValues; MoneyRules.ResolveAppraised; ItemAppraisalService,,origin source/poolrad-decomp/src/OVL21.PAS:762,PoR behaviour not compared.
+ovl21,ovl21:19B2,AppraiseGems,Partial,PoolShopRules; AppraisalValues; ShopTempleScreen,,origin source/poolrad-decomp/src/OVL21.PAS:762,No test drives the jewelry.
 ovl21,ovl21:2256,ovl21_init,Not applicable,,,origin source/poolrad-decomp/src/OVL21.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl22,ovl22:008A,PickSpellFromMenu,Partial,SpellListMenu; ChampionsFightSpellList; SpellList,,origin source/poolrad-decomp/src/OVL22.PAS:106,PoR behaviour not compared. CoK screens and the DKK list model; no shared screen.
 ovl22,ovl22:028D,AddSpellMenuLine,Partial,PoolOfRadianceFrontEnd; SpellListLines,,origin source/poolrad-decomp/src/OVL22.PAS:192,Copies are counted on one line.
@@ -524,7 +524,7 @@ ovl22,ovl22:232F,CastCureDisease,Partial,SpellCaster.SpellCureDisease; Champions
 ovl22,ovl22:234C,CastCauseDisease,Partial,ChampionsSpellCaster.SpellCauseDisease,,origin source/poolrad-decomp/src/OVL22.PAS:1372,CoK only.
 ovl22,ovl22:2385,CastDispelMagic,Partial,SpellCaster.SpellDispelMagic; DispelMagicRules,,origin source/poolrad-decomp/src/OVL22.PAS:1388,PoR behaviour not compared.
 ovl22,ovl22:24D6,CastPrayer,Partial,SpellCaster.SpellPrayer,,origin source/poolrad-decomp/src/OVL22.PAS:1442,PoR behaviour not compared.
-ovl22,ovl22:2540,CastRemoveCurse,Partial,SpellCaster.SpellRemoveCurse,,origin source/poolrad-decomp/src/OVL22.PAS:1461,PoR behaviour not compared.
+ovl22,ovl22:2540,CastRemoveCurse,Partial,PoolTempleRules,,origin source/poolrad-decomp/src/OVL22.PAS:1461,Temple only.
 ovl22,ovl22:2604,CastBestowCurse,Partial,SpellCaster.SpellBestowCurse,,origin source/poolrad-decomp/src/OVL22.PAS:1492,PoR behaviour not compared.
 ovl22,ovl22:263D,CastBlink,Partial,SpellCaster.SpellBlink,,origin source/poolrad-decomp/src/OVL22.PAS:1500,PoR behaviour not compared.
 ovl22,ovl22:266B,CastFireball,Partial,SpellCaster.SpellFireball,,origin source/poolrad-decomp/src/OVL22.PAS:1512,PoR behaviour not compared.
@@ -577,7 +577,7 @@ ovl24,ovl24:110D,DecodeStrength,Partial,StrengthRules.FromEffectStrength,,origin
 ovl24,ovl24:115C,RaiseStrength,Partial,StrengthEffects.AdjustForNewStrength; StrengthRules.Improves,,origin source/poolrad-decomp/src/OVL24.PAS:598,PoR behaviour not compared.
 ovl24,ovl24:1344,DealDamage,Partial,EffectEngine.InflictNonWeaponDamage,,origin source/poolrad-decomp/src/OVL24.PAS:644,PoR behaviour not compared.
 ovl24,ovl24:1656,ApplyAffect,Partial,EffectEngine.AddEffectWithMessage,,origin source/poolrad-decomp/src/OVL24.PAS:710,PoR behaviour not compared.
-ovl24,ovl24:175D,HealCharacter,Partial,EffectEngine.RestoreHitPoints; HitPointRestoration,,origin source/poolrad-decomp/src/OVL24.PAS:739,PoR behaviour not compared.
+ovl24,ovl24:175D,HealCharacter,Partial,PoolTempleRules,,origin source/poolrad-decomp/src/OVL24.PAS:739,Temple cures only.
 ovl24,ovl24:1869,ReviveCombatant,Partial,SpellCaster.PutBackInPlay; CombatPlacement,,origin source/poolrad-decomp/src/OVL24.PAS:765,PoR behaviour not compared.
 ovl24,ovl24:1932,ovl24_init,Not applicable,,,origin source/poolrad-decomp/src/OVL24.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl25,ovl25:0000,GetMenuLine,Partial,VerticalMenuList,,origin source/poolrad-decomp/src/OVL25.PAS:63,PoR behaviour not compared.
@@ -813,7 +813,7 @@ res12,00BA:2637,EndCombatTurn,Partial,CombatAi.EndActions; StatusEffects.EndActi
 res12,00BA:2686,GuardTurn,Partial,CombatAi.Guard,,origin source/poolrad-decomp/src/RES12.PAS:1534,PoR behaviour not compared.
 res12,00BA:26C2,SpellCasterLevel,Partial,CasterLevelRules; CharacterRules.GetCasterLevel,,origin source/poolrad-decomp/src/RES12.PAS:1550,PoR behaviour not compared.
 res12,00BA:272A,DrawViewWindows,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES12.PAS:1565,Phase 1 walkabout. Not compared on screen.
-res12,00BA:27D9,RedrawView,Partial,NoncombatInterface; CombatView,,origin source/poolrad-decomp/src/RES12.PAS:1583,PoR behaviour not compared.
+res12,00BA:27D9,RedrawView,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES12.PAS:1583,"The 3D, map and shop views."
 res12,00BA:290B,DrawLocationLine,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES12.PAS:1632,Phase 1 walkabout. Not compared on screen.
 res12,00BA:2B5E,DrawWildernessScreen,Partial,NoncombatInterface; ExplorationSession.ShowOverlandMapPicture,,origin source/poolrad-decomp/src/RES12.PAS:1672,PoR behaviour not compared.
 res12,00BA:2B88,DrawCombatScreen,Partial,CombatView; DkkFrames.DrawCombatFrame,,origin source/poolrad-decomp/src/RES12.PAS:1686,PoR behaviour not compared.

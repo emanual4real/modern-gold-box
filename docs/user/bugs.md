@@ -144,8 +144,11 @@ Pool of Radiance is at an early stage. You can create characters, form a party a
 walk around New Phlan, where the town's descriptions and questions now appear.
 Little of it has been compared with the original on screen.
 
-- No casting, shops or fights.
-- Many of New Phlan's events are not finished: shops, temples, inns and the like
+- No casting or fights, so no treasure to find.
+- Shops and temples are new and have not been tried against the original. Raise
+  Dead and Stone to Flesh take the money and do nothing, as characters cannot yet
+  die or be turned to stone.
+- Many of New Phlan's events are not finished: inns, training halls and the like
   stop partway, some with "Not ported yet".
 - The continue and yes or no prompts highlight a word that Enter chooses, as in
   the Krynn games.

@@ -127,7 +127,54 @@ public sealed class PoolScriptMachineTests
 
     [Fact]
     public void ACommandThatIsNotImplementedStopsTheScript() =>
-        Assert.Throws<NotSupportedException>(() => Run([0x24, 0x00]));
+        Assert.Throws<NotSupportedException>(() => Run([0x38, .. Byte(0), 0x00]));
+
+    // OVL03.PAS:AddLootCommand (1300-1425) lays out the coins and an item block, each item before the last;
+    // RunAreaEventCommand (1189-1232) then opens the shop asked for in word $6E6C, or the temple in $6DE2, and leaves
+    // only the searching bit of word $6DCA.
+    [Theory]
+    [InlineData(0x6E6C, typeof(ShopVisitEvent))]
+    [InlineData(0x6DE2, typeof(TempleVisitEvent))]
+    public void AShopOrTempleIsOpenedOverTheTreasure(int request, Type visit)
+    {
+        var machine = new PoolScriptMachine(new Highest());
+        machine.ItemBlocks = (tileSet, number) => tileSet == 3 && number == 5
+            ? [Thing("first"), Thing("second")]
+            : null;
+        machine.Load(Block(
+        [
+            .. Save(1, request), .. Save(3, 0x6DCA),
+            39, .. Byte(0), .. Byte(0), .. Byte(0), .. Byte(9), .. Byte(0), .. Byte(0), .. Byte(0), .. Byte(5),
+            36, 0x00,
+        ]));
+
+        var events = machine.Run(PoolScriptEntry.Step).ToArray();
+
+        Assert.IsType(visit, Assert.Single(events));
+        Assert.Equal(["second", "first"], machine.Treasure.Items.Select(item => item.Name));
+        Assert.Equal((9L, 0, 1), (machine.Treasure.Money[3], (int)machine.Memory[(ushort)request], (int)machine.Memory[0x6DCA]));
+    }
+
+    // OVL03.PAS:ClearEncounterCommand (command 28) frees the treasure.
+    [Fact]
+    public void ClearingTheEncounterClearsTheTreasure()
+    {
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Treasure.Items.Add(Thing("old"));
+        machine.Treasure.Money[3] = 4;
+        machine.Load(Block([28, 0x00]));
+
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
+
+        Assert.Equal((0, false), (machine.Treasure.Items.Count, machine.Treasure.HasMoney));
+    }
+
+    // Without a shop or temple the command ends a fight or shares the treasure, neither of which is ported.
+    [Fact]
+    public void AnAreaEventWithoutAShopOrTempleStopsTheScript() =>
+        Assert.Throws<NotSupportedException>(() => Run([36, 0x00]));
+
+    private static Item Thing(string name) => new(name, 1, [0, 0, 0], 0, 0, false, 0, false, 1, 0, 1, 0, 0, 0, null);
 
     // OVL03.PAS:ShowTextCommand (635-655), NewLineCommand and PauseCommand: a number is shown as its text.
     [Fact]

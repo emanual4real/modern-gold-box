@@ -1,3 +1,4 @@
+using PoolOfRadiance.Core.Items;
 using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core;
@@ -244,6 +245,55 @@ public sealed class CreationTests
         Assert.Equal((strength, (byte)(percentile - 1)), (member.Abilities[(int)Ability.Strength], member.ExceptionalStrength));
     }
 
+    // OVL06.PAS:BuyItems and OVL04.PAS:ChargeForCure, on the shared shop and temple screen.
+    [Fact]
+    public void APartyBuysInAShopAndIsHealedInATemple()
+    {
+        var files = Files();
+        var canvas = new IndexedCanvas(320, 200);
+        var scripts = new PoolScriptMachine(new HighDice());
+        var front = new PoolOfRadianceFrontEnd(
+            new HighDice(), ExplorationScreenTests.Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]), files,
+            new BaseItemTable([new BaseItem(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0, 0)]), Saves(), Exploration(),
+            scripts);
+        front.Start(canvas);
+        void Type(string keys)
+        {
+            foreach (var key in keys)
+            {
+                front.PressKey(canvas, key, extended: false);
+                front.Advance(canvas, 60_000);
+            }
+        }
+        Type("\r\r\r\r\rNBORIN\rKEYY");
+        front.PressKey(canvas, (char)80, extended: true);
+        Type("\rAE");
+        var member = (PoolCharacter)front.Party[0];
+        Array.Clear(member.Coins);
+        member.Coins[(int)CoinKind.Gold] = 200;
+        member.MaximumHitPoints = 20;
+        member.CurrentHitPoints = 1;
+        member.Items.Clear();
+        scripts.Treasure.Items.Add(new Item("", 0, [36, 0, 0], 0, 0, false, 0, false, 1, 0, 15, 0, 0, 0, null));
+
+        // Buy, the first item, leave the list, Exit.
+        front.Visit(canvas, new NoView(), ShopTempleKind.Shop);
+        Type("BBEE");
+        Assert.False(front.Visiting);
+        Assert.Single(member.Items);
+        Assert.Equal(185, PoolCoins.GoldValue(member));
+
+        // Heal, the third service (Cure Light Wounds, 100 gp), yes, leave the list, Exit.
+        front.Visit(canvas, new NoView(), ShopTempleKind.Temple);
+        Type("H");
+        front.PressKey(canvas, (char)80, extended: true);
+        front.PressKey(canvas, (char)80, extended: true);
+        Type("HYEE");
+        Assert.False(front.Visiting);
+        Assert.Equal(85, PoolCoins.GoldValue(member));
+        Assert.Equal(9, member.CurrentHitPoints);
+    }
+
     private sealed class NoView : IPoolCampView
     {
         public void DrawCamp(IndexedCanvas canvas, int current)
@@ -251,6 +301,10 @@ public sealed class CreationTests
         }
 
         public void DrawLocation(IndexedCanvas canvas)
+        {
+        }
+
+        public void DrawVisit(IndexedCanvas canvas, int current)
         {
         }
     }

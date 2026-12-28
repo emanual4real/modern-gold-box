@@ -9,6 +9,7 @@ using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Core.Items;
+using PoolOfRadiance.Core.Town;
 using PoolOfRadiance.Formats.Characters;
 using PoolOfRadiance.Formats.Saves;
 using PoolOfRadiance.Formats.Scripting;
@@ -49,6 +50,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         BaseItemTable baseItems, PoolGameSaves saves, PartyExploration exploration, PoolScriptMachine? scripts = null)
     {
         this.scripts = scripts;
+        treasure = scripts?.Treasure ?? new PoolTreasure();
         if (scripts is not null)
         {
             scripts.Memory.Party = this;
@@ -108,6 +110,14 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         {
             view.PressKey(canvas, key, extended);
         }
+        else if (take is not null)
+        {
+            take.PressKey(canvas, key, extended);
+        }
+        else if (town is not null)
+        {
+            town.PressKey(canvas, key, extended);
+        }
         else if (training is not null)
         {
             training.PressKey(canvas, key, extended);
@@ -145,6 +155,14 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         {
             view.Advance(canvas, elapsedMilliseconds);
         }
+        else if (take is not null)
+        {
+            take.Advance(canvas, elapsedMilliseconds);
+        }
+        else if (town is not null)
+        {
+            town.Advance(canvas, elapsedMilliseconds);
+        }
         else if (training is not null)
         {
             training.Advance(canvas, elapsedMilliseconds);
@@ -167,7 +185,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
     // Runs what the menu asks for, and gives it back when that is over.
     private void Pump(IndexedCanvas canvas)
     {
-        while (!Exited && (!Begun || Camping))
+        while (!Exited && (!Begun || Camping || Visiting))
         {
             if (creation is { IsOpen: false })
             {
@@ -214,7 +232,12 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             else if (view is { Request: CharacterViewRequest.Closed })
             {
                 view = null;
-                if (camp is null)
+                if (town is not null)
+                {
+                    DrawTown(canvas);
+                    town.Continue(canvas);
+                }
+                else if (camp is null)
                 {
                     menu.Continue();
                 }
@@ -227,6 +250,13 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             else if (view is { Request: not CharacterViewRequest.None })
             {
                 view.Continue(canvas);
+            }
+            else if (town is not null)
+            {
+                if (PumpTown(canvas))
+                {
+                    return;
+                }
             }
             else if (icons is not null)
             {
@@ -484,7 +514,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public int CurrentIndex => end.current;
 
-        public InterfaceState Interface => InterfaceState.MainMenu;
+        public InterfaceState Interface => end.ViewingState;
 
         public byte TextDelay => end.TextDelay;
 
@@ -546,14 +576,27 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public void Drop(int item) => Member.Items.RemoveAt(item);
 
-        // The vault, the shop and the temple are reached from the town (phase 3), so these are not offered here.
+        // Unimplemented: the vault, so Deposit is not offered.
         public void Deposit(int item) => throw new NotSupportedException("There is no vault yet.");
 
-        public int SalePrice(int item) => ItemServiceRules.SalePrice(Member.Items[item].Value, Member.Items[item].Quantity);
+        // OVL19.PAS:818-880, SellItem: a stack's offer is for twenty to the value.
+        // SOURCE DEFECT: OVL19.PAS:842-846 means to leave arrows and quarrels undivided but asks for a type that is both,
+        // so every stack is divided.
+        public int SalePrice(int item) =>
+            ItemServiceRules.SalePrice(Member.Items[item].Value, Member.Items[item].Quantity, 20);
 
-        public bool Sell(int item) => throw new NotSupportedException("There are no shops yet.");
+        public bool Sell(int item)
+        {
+            var price = SalePrice(item);
+            Member.Items.RemoveAt(item);
+            return PoolShopRules.Sell(Member, end.treasure, (ushort)price);
+        }
 
-        public bool PayIdentify() => false;
+        public string SaleCurrencyText => " gold pieces for your ";
+
+        public string IdentifyOffer => $"for {PoolShopRules.IdentificationFee} gold pieces i'll identify your ";
+
+        public bool PayIdentify() => PoolShopRules.Pay(Member, end.treasure, PoolShopRules.IdentificationFee);
 
         public bool HasHiddenName(int item) => ItemServiceRules.HasHiddenName(Member.Items[item].UnidentifiedMask);
 
@@ -626,7 +669,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public int CurrentIndex => end.current;
 
-        public InterfaceState Interface => InterfaceState.MainMenu;
+        public InterfaceState Interface => end.ViewingState;
 
         public byte TextDelay => end.TextDelay;
 
@@ -648,13 +691,13 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         public IReadOnlyList<SheetMoney> Coins =>
             [.. PoolOfRadianceSheet.Contents(Member, end.baseItems).Money.Where(coin => coin.Amount > 0)];
 
-        // Unimplemented: the pool, so dropped coins are lost, which is right until there is a shop or treasure.
+        // OVL19.PAS: coins dropped in a shop or temple go to the pool; elsewhere they are lost.
         public void DropCoins(int coin, ushort amount)
         {
             var kind = Kind(coin);
             PartyMoneyRules.Drop(
-                new PoolMoneyHolder(Member), new long[PoolMoneyHolder.Kinds], kind,
-                Math.Min(amount, Member.Coins[kind]), intoPool: false);
+                new PoolMoneyHolder(Member), end.treasure.Money, kind,
+                Math.Min(amount, Member.Coins[kind]), intoPool: end.Visiting);
         }
 
         public bool TradeCoins(int coin, int member, ushort amount)

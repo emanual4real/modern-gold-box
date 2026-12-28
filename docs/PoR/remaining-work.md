@@ -130,7 +130,7 @@ machine in phase 3.
 - [x] Items, reading: the `ITEMS` reader, the item class and the 63-byte item record moved to
       ModernGoldBox (they match DKK's); `PoolItemBlock` reads `ITEM1` to `ITEM8`.
 - [x] Items on characters: inventory, saving, and Items under View (Ready, Trade, Drop, Halve, Join) on the
-      shared screen. Nothing gives a character an item yet; shops and treasure come in phase 3.
+      shared screen. Shops give characters items (phase 3); treasure is still to come.
 - [x] Values readied items change: armor class, to hit, damage, movement (`RecalcCombatValues`), and the sheet's
       weapon, armor and encumbrance lines.
 - [ ] The second attack and the sweep attacks (combat).
@@ -138,7 +138,8 @@ machine in phase 3.
 - [x] Money rules (E3): the Krynn games' rules moved to ModernGoldBox and PoR's characters use them (user,
       2026-12-27). Trade and Drop under View are on them.
 - [x] Coin values in gold and payment (training).
-- [ ] Pool, share, take and appraisal, with treasure and shops.
+- [x] Pool, share, take and appraisal, in shops and temples.
+- [ ] The treasure menu after a fight or a find (with command 36's other half).
 - [x] Training (`PoolTraining`, on the shared `LevelTrainingRules` and `TrainingScreen`): fees, race limits, hit
       points and a magic-user's new spell. Paladins and rangers stop at level 8 (user, 2026-12-27).
 - [ ] Training halls: the scripts set `PoolOfRadianceFrontEnd.TrainingHall`, so no one can train until phase 3.
@@ -183,11 +184,16 @@ machine in phase 3.
 - [ ] The maps of the land (script blocks 25 to 27), which command 32 refuses, and the area doors.
 - [x] The party commands: strength (29), scan (30), ranger (34), surprise (35), find item (50), pass time (52) and find
       memorized spell (59, which has no effect in the original) (user, 2026-12-28). Synthetic tests only.
-- [ ] Commands New Phlan still stops at: add monsters (11), shop and temple (36), loot (39), add a computer member (54)
-      and special screens (56).
+- [x] Shops and temples (command 36) on the shared `ShopTempleScreen`, with their stock from command 39: buy, sell,
+      identify, appraise, pool, share, take and the nine cures (`PoolShopRules`, `PoolTempleRules`). Payment and bought
+      stacks follow the Krynn games ([decisions](../decisions.md)). New Phlan's temple and weapon shop were opened from
+      its scripts and checked on rendered screens; not tried in a window.
+- [ ] Command 36 without a shop or temple (fights and the treasure menu), and command 39's random treasure.
+- [ ] Raise Dead and Stone to Flesh, which wait for character states. No vault (Deposit) yet.
+- [ ] Commands New Phlan still stops at: add monsters (11), add a computer member (54) and special screens (56).
 - [ ] Typed answers from the keyboard.
-- [ ] The remaining game commands: monsters, encounters, loot and the rest.
-- [ ] Journal references, shops, temple, training halls.
+- [ ] The remaining game commands: monsters, encounters and the rest.
+- [ ] Journal references and training halls.
 - [ ] CoK's `EclVirtualMachine` moves after PoR runs (decision D3, open).
 
 ## Later phases

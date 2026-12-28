@@ -4,6 +4,7 @@ using ModernGoldBox.Core.Scripting;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Scripting;
 using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Core.Items;
 
 namespace PoolOfRadiance.Formats.Scripting;
 
@@ -17,6 +18,12 @@ public enum PoolScriptEntry
     Initial,
 }
 
+/// <summary>A script opens a shop, which sells the machine's treasure.</summary>
+public sealed record ShopVisitEvent : ScriptEvent;
+
+/// <summary>A script opens a temple.</summary>
+public sealed record TempleVisitEvent : ScriptEvent;
+
 /// <summary>Runs Pool of Radiance's scripts (OVL03.PAS). A command not handled yet stops with an error.</summary>
 // Unimplemented: every command but those of ScriptInterpreter and the text, menu, input and picture commands
 // (OVL03.PAS:DispatchCommand, 2166).
@@ -26,6 +33,11 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     private const ushort ScanThiefSkill = 0x6BA7, ScanMovement = 0x6C1B;
 
     private const ushort SurpriseAddress = 0x6DCB;
+
+    /// <summary>GameVars2 words 714, 738 and 876: searching, and the temple and shop a script asks for.</summary>
+    private const ushort SearchingAddress = 0x6DCA, TempleRequestAddress = 0x6DE2, ShopRequestAddress = 0x6E6C;
+
+    private const byte RandomTreasure = 0x80, NoItems = 0xFF;
 
     /// <summary>Game variable 197: the GEO block of the loaded map.</summary>
     private const ushort MapBlockAddress = 0x49C5;
@@ -80,6 +92,12 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     /// <summary>A block of an ECL archive by tile set and number, or null when there is none.</summary>
     public Func<int, byte, byte[]?> Blocks { get; set; } = (_, _) => null;
 
+    /// <summary>The treasure lying before the party, which a shop sells.</summary>
+    public PoolTreasure Treasure { get; } = new();
+
+    /// <summary>The items of a block of an ITEM archive by tile set and number, or null when there is none.</summary>
+    public Func<int, byte, IReadOnlyList<Item>?> ItemBlocks { get; set; } = (_, _) => null;
+
     /// <summary>A command of the player starts (OVL03.PAS:RunWilderness keeps the running block in its word).</summary>
     public void BeginCommand()
     {
@@ -121,6 +139,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     public void Restart()
     {
         Memory.Clear();
+        Treasure.Clear();
         var (block, number) = start ?? throw new InvalidOperationException("No script is loaded.");
         Load(block, number);
     }
@@ -132,6 +151,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     public void Resume(PoolScriptState state)
     {
         Memory.Restore(state);
+        Treasure.Clear();
         Block = (byte)Memory[ScriptBlockAddress];
         blockTileSet = Memory.TileSet;
         BlockStarted = false;
@@ -203,6 +223,11 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             case 10:
                 SelectCharacter((byte)Value(operands[0]));
                 return null;
+            case 36:
+                return VisitTown();
+            case 39:
+                LayOutTreasure(operands);
+                return null;
             // OVL03.PAS:ComputePartyValueCommand: the party's strength, in a byte.
             case 29:
                 Memory[operands[0].Value] = PartyStrength();
@@ -272,7 +297,9 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                 return encounter;
             // OVL03.PAS:ClearEncounterCommand (955-978) drops the encounter's monsters and loot.
             // Unimplemented: the commands that gather them (11 and 39) are not ported, so there is nothing to drop.
+            // OVL03.PAS:ClearEncounterCommand: the treasure goes too.
             case 28:
+                Treasure.Clear();
                 return null;
             // OVL03.PAS:ShowCloseUpCommand (560-595): a picture, or 255 for none.
             case 14:
@@ -522,5 +549,56 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     {
         ArgumentNullException.ThrowIfNull(operands);
         return Value(operands[0]) == Value(operands[1]) && Value(operands[2]) == Value(operands[3]);
+    }
+
+    // OVL03.PAS:RunAreaEventCommand (1189-1232): the shop or the temple the script asks for.
+    // Unimplemented: the fight with monsters a script added, and the treasure menu, which EndBattle shows without a
+    // shop or temple (OVL05.PAS:666).
+    private ScriptEvent VisitTown()
+    {
+        ScriptEvent visit;
+        if (Memory[ShopRequestAddress] == 1)
+        {
+            Memory[ShopRequestAddress] = 0;
+            visit = new ShopVisitEvent();
+        }
+        else if (Memory[TempleRequestAddress] == 1)
+        {
+            Memory[TempleRequestAddress] = 0;
+            visit = new TempleVisitEvent();
+        }
+        else
+        {
+            throw new NotSupportedException("Script command 36 starts a fight or shares treasure.");
+        }
+        // Searching stays; the rest of word 714 goes.
+        Memory[SearchingAddress] &= 1;
+        return visit;
+    }
+
+    // OVL03.PAS:AddLootCommand (1300-1425): seven kinds of coin, then a block of the tile set's ITEM archive whose items
+    // join the treasure, each before the others.
+    // Unimplemented: the random treasure of block numbers $80 to $FE (BuildTreasureItem).
+    private void LayOutTreasure(IReadOnlyList<EclOperand> operands)
+    {
+        var block = (byte)Value(operands[7]);
+        if (block is >= RandomTreasure and not NoItems)
+        {
+            throw new NotSupportedException("Random treasure is not ported.");
+        }
+        for (var kind = 0; kind < 7; kind++)
+        {
+            Treasure.Money[kind] = Value(operands[kind]);
+        }
+        if (block == NoItems)
+        {
+            return;
+        }
+        var items = ItemBlocks(Memory.TileSet, block)
+            ?? throw new InvalidDataException($"Item block {block} is missing.");
+        foreach (var item in items)
+        {
+            Treasure.Items.Insert(0, item);
+        }
     }
 }

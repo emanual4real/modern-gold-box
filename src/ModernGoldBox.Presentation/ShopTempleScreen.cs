@@ -93,6 +93,9 @@ public interface IShopTempleHost
 
     ShopSale Buy(int index);
 
+    /// <summary>What follows an appraised value: the coin it is told in.</summary>
+    string ValueSuffix => ShopTempleScreen.GoldValueSuffix;
+
     int Gems { get; }
 
     int Jewelry { get; }
@@ -741,7 +744,7 @@ public sealed class ShopTempleScreen(CanvasText text, InterfaceState interfaceSt
     private IEnumerable<bool> AppraiseOne(IndexedCanvas canvas, bool gem)
     {
         var value = host.Appraise(gem);
-        text.DisplayString(canvas, 1, 12, White, 0, (gem ? GemValuePrefix : JewelValuePrefix) + value + GoldValueSuffix);
+        text.DisplayString(canvas, 1, 12, White, 0, (gem ? GemValuePrefix : JewelValuePrefix) + value + host.ValueSuffix);
         // The stone may be kept only while the member can carry it and has fewer than sixteen items.
         var mustSell = !host.MayKeep;
         Array.Fill(menu.Menu.Ordinals, (byte)255);

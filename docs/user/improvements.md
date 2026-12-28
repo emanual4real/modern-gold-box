@@ -142,6 +142,10 @@ How this version differs, for the better, from the original games.
 - Camp has the Fix command and a difficulty Level, from the *Krynn* games. Fix
   heals the party with its clerics' spells and slots. The switches for monster pictures and portraits are gone.
 - Join puts otherwise identical stacks together even when their weights differ.
+- In shops and temples, a character short of the price pays what they have and
+  the pooled money pays the rest, as in the *Krynn* games. In the original one of
+  the two has to cover it alone.
+- Bought arrows and other stacks join a matching stack you already carry.
 - Traded coins weigh on the receiver at once. In the original, repeated trades
   could load a character past what they can carry.
 - A thief with low Dexterity no longer gets an enormous skill where the penalty is

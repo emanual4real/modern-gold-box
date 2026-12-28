@@ -200,6 +200,23 @@ public sealed class ExplorationScreenTests
         Assert.Equal((14, "Not ported yet."), (screen.Party.Column, screen.Message));
     }
 
+    // OVL03.PAS:RunAreaEventCommand: the script waits while the party is in the shop, then goes on.
+    [Fact]
+    public void AScriptOpensAShopAndGoesOnWhenItIsLeft()
+    {
+        // The shop is asked for in word $6E6C; after it the script puts the party in column 5.
+        byte[] setUp = [0x09, 0, 1, 1, 0x6C, 0x6E, 36, 0x09, 0, 5, 1, 0x4B, 0xC0, 0x00];
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = Screen(Scripts(step: [0x00], search: [0x00], setUp: setUp));
+
+        screen.Start(canvas);
+        Assert.Equal((ShopTempleKind.Shop, true), (screen.VisitRequested, screen.ScriptRunning));
+
+        screen.EndVisit(canvas);
+
+        Assert.Equal((null, false, 5), (screen.VisitRequested, screen.ScriptRunning, screen.Party.Column));
+    }
+
     private static byte[] SaveColumn(int address) => [0x09, 1, 0x4B, 0xC0, 1, (byte)address, (byte)(address >> 8)];
 
     // A two-byte prefix, the five header addresses, then the code of the step, search and setup entries.

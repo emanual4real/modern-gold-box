@@ -15,6 +15,9 @@ public interface IPoolCampView
     void DrawCamp(IndexedCanvas canvas, int current);
 
     void DrawLocation(IndexedCanvas canvas);
+
+    /// <summary>The windows, the script's picture of the shop or temple, and the party list.</summary>
+    void DrawVisit(IndexedCanvas canvas, int current);
 }
 
 /// <summary>

@@ -18,6 +18,23 @@ public static class PoolCoins
         return (CopperValues.Select((value, kind) => value * character.Coins[kind]).Sum() + (Gold / 2)) / Gold;
     }
 
+    /// <summary>OVL21.PAS:96-108, MoneyValueInGold: the value of coins lying in the pool.</summary>
+    public static long GoldValue(IReadOnlyList<long> coins)
+    {
+        ArgumentNullException.ThrowIfNull(coins);
+        return (CopperValues.Select((value, kind) => value * coins[kind]).Sum() + (Gold / 2)) / Gold;
+    }
+
+    /// <summary>
+    /// OVL21.PAS:109-131, SetCharacterGold and SetPooledGold: the coins become the amount in the fewest platinum and
+    /// gold pieces; gems and jewelry are kept.
+    /// </summary>
+    public static (long Platinum, long Gold) Fewest(long gold)
+    {
+        var perPlatinum = CopperValues[(int)CoinKind.Platinum] / Gold;
+        return (gold / perPlatinum, gold % perPlatinum);
+    }
+
     /// <summary>
     /// OVL16.PAS:2130-2162, PayGold: hands over coins from copper up, one more of each than needed, and takes the
     /// change back from platinum down.

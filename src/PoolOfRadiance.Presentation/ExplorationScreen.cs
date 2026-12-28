@@ -89,6 +89,45 @@ public sealed class ExplorationScreen : IPoolCampView
     /// <summary>Encamp was chosen; the host makes camp and clears this.</summary>
     public bool CampRequested { get; set; }
 
+    /// <summary>
+    /// A script opened a shop or temple; the host runs it and calls <see cref="EndVisit"/>.
+    /// </summary>
+    public ShopTempleKind? VisitRequested { get; private set; }
+
+    // The close-up last shown, which a shop or temple keeps on screen (RES12.PAS:RedrawView).
+    private byte closeUp = 255;
+
+    /// <summary>The shop or temple is left: the area again, and the script goes on.</summary>
+    public void EndVisit(IndexedCanvas canvas)
+    {
+        VisitRequested = null;
+        Draw(canvas);
+        CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+        closeUp = 255;
+        Attach(canvas);
+        player.Release(canvas);
+        FinishScript(canvas);
+    }
+
+    public void DrawVisit(IndexedCanvas canvas, int current)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        canvas.Clear();
+        PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
+        PoolOfRadianceFrame.Window(canvas, graphics, 1, 17, 38, 22);
+        PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 15, 15);
+        PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
+        if (closeUp == 255)
+        {
+            DrawView(canvas);
+        }
+        else
+        {
+            ShowCloseUp(canvas, closeUp);
+        }
+        roster.DisplayParty(canvas, party, current, InterfaceState.ShopTemple, false);
+    }
+
     public void DrawCamp(IndexedCanvas canvas, int current)
     {
         Draw(canvas);
@@ -401,7 +440,16 @@ public sealed class ExplorationScreen : IPoolCampView
             case WallSetsEvent walls:
                 LoadWallSets(walls.Loads);
                 break;
+            case ShopVisitEvent:
+                VisitRequested = ShopTempleKind.Shop;
+                player.Hold();
+                break;
+            case TempleVisitEvent:
+                VisitRequested = ShopTempleKind.Temple;
+                player.Hold();
+                break;
             case PictureEvent { Id: 255 }:
+                closeUp = 255;
                 DrawViewWindow(canvas);
                 DrawLocation(canvas);
                 break;
@@ -459,6 +507,7 @@ public sealed class ExplorationScreen : IPoolCampView
         {
             return;
         }
+        closeUp = picture;
         var head = scripts!.Memory[0x6DE1];
         if (head != 0xFF)
         {

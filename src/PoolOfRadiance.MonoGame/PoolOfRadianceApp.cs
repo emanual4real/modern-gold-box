@@ -7,6 +7,7 @@ using ModernGoldBox.MonoGame;
 using ModernGoldBox.Presentation;
 using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Formats.Characters;
+using PoolOfRadiance.Formats.Items;
 using PoolOfRadiance.Formats.Saves;
 using PoolOfRadiance.Formats.Scripting;
 using PoolOfRadiance.Presentation;
@@ -39,10 +40,15 @@ public static class PoolOfRadianceApp
         var archives = new DaxArchiveCodec();
         scripts.Blocks = (tileSet, number) =>
             archives.TryGetEntry(archives.Read(Read($"ECL{tileSet}.DAX")), number)?.Data.ToArray();
+        var baseItems = new BaseItemFileReader().Read(Read("ITEMS"));
+        scripts.ItemBlocks = (tileSet, number) =>
+            archives.TryGetEntry(archives.Read(Read($"ITEM{tileSet}.DAX")), number) is { } entry
+                ? PoolItemBlock.Read(entry.Data.ToArray(), baseItems)
+                : null;
         scripts.Load(scripts.Blocks(NewGameTileSet, 0) ?? throw new InvalidDataException("New Phlan's script is missing."));
         var front = new PoolOfRadianceFrontEnd(
             new SystemRandom(), graphics, text, new PoolCharacterFiles(saveDirectory),
-            new BaseItemFileReader().Read(Read("ITEMS")), new PoolGameSaves(saveDirectory), exploration, scripts);
+            baseItems, new PoolGameSaves(saveDirectory), exploration, scripts);
         using var game = new PoolOfRadianceGame(
             font,
             skipIntro ? null : PoolOfRadianceTitle.Create(graphics, text),
@@ -105,7 +111,7 @@ public static class PoolOfRadianceApp
                     front.Start(canvas);
                 }
             }
-            else if (screen is null || front.Camping)
+            else if (screen is null || front.Camping || front.Visiting)
             {
                 if (front.TakesText)
                 {
@@ -134,12 +140,16 @@ public static class PoolOfRadianceApp
                 {
                     Exit();
                 }
-                else if (front.Begun && !front.Camping)
+                else if (front.Begun && !front.Camping && !front.Visiting)
                 {
                     if (screen is null)
                     {
                         screen = explore();
                         screen.Start(canvas);
+                    }
+                    else if (screen.VisitRequested is not null)
+                    {
+                        screen.EndVisit(canvas);
                     }
                     else
                     {
@@ -163,6 +173,10 @@ public static class PoolOfRadianceApp
                     }
                 }
                 screen.Advance(canvas, elapsed);
+                if (screen.VisitRequested is { } visit)
+                {
+                    front.Visit(canvas, screen, visit);
+                }
             }
             base.Update(gameTime);
         }
