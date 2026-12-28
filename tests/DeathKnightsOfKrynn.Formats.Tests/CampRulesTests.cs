@@ -9,6 +9,7 @@ using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Magic;
 using Xunit;
+using ModernGoldBox.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Formats.Tests;
 

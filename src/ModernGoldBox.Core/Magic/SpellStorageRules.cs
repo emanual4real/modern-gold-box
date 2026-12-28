@@ -1,6 +1,4 @@
-using ModernGoldBox.Core.Magic;
-
-namespace Krynn.Core.Magic;
+namespace ModernGoldBox.Core.Magic;
 
 /// <summary>A memorized slot or a scroll's spell: the spell's number (0 when empty) and the pending bit ($80).</summary>
 public readonly record struct StoredSpell(byte Spell, bool Pending);
@@ -35,7 +33,7 @@ public interface ISpellPreparer
 }
 
 /// <summary>
-/// The spells waiting for a rest, which camp.pas of both games keeps the same way: ResetMemorize (CoK 174-184, DKK 168-176), ResetScribe
+/// The spells waiting for a rest, which every game keeps the same way (PoR OVL15.PAS:106-200 and 336-500): ResetMemorize (CoK 174-184, DKK 168-176), ResetScribe
 /// (CoK 186-199, DKK 180-190), CampSpellPrepTime (CoK 52-96, DKK 54-96), and the marking in CampMemorizeMenu and CampScribeMenu.
 /// </summary>
 public static class SpellStorageRules
@@ -132,7 +130,7 @@ public static class SpellStorageRules
             slots[slot] = preparer.Memorized(slot);
         }
 
-        CampSpellRules.SortMemorized(slots, stored => stored.Spell);
+        SpellStudyRules.SortMemorized(slots, stored => stored.Spell);
         for (var slot = 0; slot < slots.Length; slot++)
         {
             preparer.SetMemorized(slot, slots[slot]);

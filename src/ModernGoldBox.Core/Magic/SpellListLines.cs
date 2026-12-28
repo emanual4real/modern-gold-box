@@ -13,6 +13,10 @@ public static class SpellListLines
     public static IReadOnlyList<string> LevelLabels { get; } =
         ["Special", "1st Level", "2nd Level", "3rd Level", "4th Level", "5th Level", "6th Level", "7th Level", "8th Level", "9th Level"];
 
+    /// <summary>A spell's line: a star when it waits on a rest, its name, and how many copies the line stands for.</summary>
+    public static string SpellText(bool waiting, string name, byte count = 1) =>
+        (waiting ? " *" : "  ") + name + (count > 1 ? " (" + count + ")" : "");
+
     /// <summary>
     /// The memorized, known and learnable lists: sorted by level, the spells of one level in the order first offered, one line for all
     /// copies of a spell, and a heading in front of each level. A line holds the copy offered last (it decides the star).

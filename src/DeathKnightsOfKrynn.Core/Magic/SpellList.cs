@@ -14,8 +14,6 @@ public sealed record SpellListRow(string Name, bool Heading);
 /// </summary>
 public sealed class SpellList
 {
-    private const string Star = " *";
-    private const string Blank = "  ";
     private const int EntryCount = 74;
 
     private readonly List<byte> offered = [];
@@ -83,8 +81,7 @@ public sealed class SpellList
             }
 
             var spell = (byte)(line.Entry & 0x7F);
-            var name = (line.Entry > 0x7F ? Star : Blank) + SpellNames.Get(spell);
-            Rows.Add(new SpellListRow(line.Count > 1 ? name + " (" + line.Count + ")" : name, false));
+            Rows.Add(new SpellListRow(SpellListLines.SpellText(line.Entry > 0x7F, SpellNames.Get(spell), line.Count), false));
             EntrySpellIds[entry] = spell;
             if (!scrollOrder)
             {

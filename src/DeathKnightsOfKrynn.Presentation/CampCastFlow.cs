@@ -9,6 +9,7 @@ using Krynn.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
+using ModernGoldBox.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Presentation;
 

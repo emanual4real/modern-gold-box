@@ -123,7 +123,7 @@ public static class CampRules
     /// <returns>The message to print for the character when it cannot, else null.</returns>
     public static string? CanDoSpellActivity(DeathKnightsCharacter character, SpellActivity activity, bool antiMagic)
     {
-        return CampSpellRules.ActivityRefusal(
+        return SpellStudyRules.ActivityRefusal(
             activity, antiMagic, character.Status == CreatureStatus.Animated, character.Enabled);
     }
 
@@ -252,7 +252,7 @@ public static class CampRules
         }
 
         var row = SpellTable.Get(spellId) ?? default;
-        var refusal = CampSpellRules.ScribeRefusal(
+        var refusal = SpellStudyRules.ScribeRefusal(
             spellId >= 1 && spellId <= block.Known.Count && block.Known[spellId - 1] != 0,
             () => SpellStorageRules.IsScribing(character, spellId),
             () => Slots(block, row.CastClass, row.Level) > 0);

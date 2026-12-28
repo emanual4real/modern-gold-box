@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using Krynn.Core.Magic;
+using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Magic;
 
@@ -29,7 +30,7 @@ public sealed class CampScribeCommand
             return CampScribeResult.Failure($"Unknown spell ID {spellId.ChampionsNumber}.");
         }
 
-        var refusal = CampSpellRules.ScribeRefusal(
+        var refusal = SpellStudyRules.ScribeRefusal(
             spellId.ChampionsNumber > 0 && character.Spells.Known[spellId.ChampionsNumber - 1],
             () => SpellStorageRules.IsScribing(character, checked((byte)spellId.ChampionsNumber)),
             // The special list and the levels past the fifth have no slot row, so nothing of theirs is scribed.
@@ -39,9 +40,9 @@ public sealed class CampScribeCommand
         {
             return CampScribeResult.Failure(why switch
             {
-                ScribeResult.AlreadyKnown => CampSpellRules.AlreadyKnows,
-                ScribeResult.AlreadyScribing => CampSpellRules.AlreadyScribing,
-                _ => CampSpellRules.CannotScribe,
+                ScribeResult.AlreadyKnown => SpellStudyRules.AlreadyKnows,
+                ScribeResult.AlreadyScribing => SpellStudyRules.AlreadyScribing,
+                _ => SpellStudyRules.CannotScribe,
             });
         }
 

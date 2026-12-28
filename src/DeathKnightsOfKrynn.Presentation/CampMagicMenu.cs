@@ -6,6 +6,7 @@ using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Core.Magic;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Presentation;
 
@@ -405,9 +406,9 @@ public sealed partial class CampMenu
 
         public string? Scribe(int entry) => CampRules.TryMarkScribe(Current, list!.EntrySpellIds[entry]) switch
         {
-            ScribeResult.AlreadyKnown => CampSpellRules.AlreadyKnows,
-            ScribeResult.AlreadyScribing => CampSpellRules.AlreadyScribing,
-            ScribeResult.CannotScribe => CampSpellRules.CannotScribe,
+            ScribeResult.AlreadyKnown => SpellStudyRules.AlreadyKnows,
+            ScribeResult.AlreadyScribing => SpellStudyRules.AlreadyScribing,
+            ScribeResult.CannotScribe => SpellStudyRules.CannotScribe,
             _ => null,
         };
 

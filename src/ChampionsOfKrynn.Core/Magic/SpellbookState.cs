@@ -1,4 +1,5 @@
 using Krynn.Core.Magic;
+using ModernGoldBox.Core.Magic;
 namespace ChampionsOfKrynn.Core.Magic;
 
 public sealed class SpellbookState
@@ -85,5 +86,5 @@ public sealed class SpellbookState
     }
 
     public void SortMemorized() =>
-        CampSpellRules.SortMemorized(memorized, slot => slot?.Spell.ChampionsNumber ?? 0);
+        SpellStudyRules.SortMemorized(memorized, slot => slot?.Spell.ChampionsNumber ?? 0);
 }

@@ -1,8 +1,8 @@
-using Krynn.Core.Magic;
+using ModernGoldBox.Core.Magic;
 
-namespace Krynn.Core.Tests;
+namespace ModernGoldBox.Core.Tests;
 
-// camp.pas: ResetMemorize, ResetScribe, CampSpellPrepTime and the marking in the Memorize and Scribe menus (both games).
+// camp.pas: ResetMemorize, ResetScribe, CampSpellPrepTime and the marking in the Memorize and Scribe menus (every game).
 public sealed class SpellStorageRulesTests
 {
     private sealed class Scroll(params byte[] spells) : IStoredScroll
