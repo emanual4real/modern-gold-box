@@ -143,7 +143,8 @@ machine in phase 3.
 - [x] Camp: Memorize and Scribe with PoR's spell memory, on the shared `SpellPreparationScreen`; rest takes the study time
       and finishes the spells (`PoolSpells`, `PoolRestingParty`). Not yet seen in a window.
 - [ ] Camp: the Magic menu's Display (needs the spells' effect ids) and Cast (spell effects, phase 5).
-- [ ] Camp: Fix (user, 2026-12-27), after memorizing.
+- [x] Camp: Fix (user, 2026-12-27), on the shared `CampFixRules` (`PoolFixMember`). Not yet seen in a window.
+- [ ] Fix's cures of states (death, petrifying, poison, blindness, curses), which characters cannot be in yet.
 - [ ] Camp: Alter's Icon, the camp picture, and the random interruption of rest (scripts, phase 3).
 - [ ] Difficulty's effect on fights (phase 4).
 - [x] Saved games in the port's own format (`PoolGameSaves`), slots A to J from the party menu, on the shared

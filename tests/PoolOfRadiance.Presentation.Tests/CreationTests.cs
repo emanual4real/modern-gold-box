@@ -236,6 +236,17 @@ public sealed class CreationTests
         Assert.Equal(2, member.CurrentHitPoints);
         Assert.Equal(1, exploration.Clock[GameClockUnit.Day]);
 
+        // Fix, on the camp menu: the cleric's slot heals without the player resting.
+        member.MaximumHitPoints = 20;
+        member.CurrentHitPoints = 1;
+        Type("F");
+        for (var update = 0; update < 1000; update++)
+        {
+            front.Advance(canvas, 1000);
+        }
+        Assert.InRange(member.CurrentHitPoints, 2, 9);
+        member.CurrentHitPoints = 2;
+
         // Alter, Level, Champion; then Exit Alter.
         Type("ALCE");
         Assert.Equal(5, front.Difficulty);

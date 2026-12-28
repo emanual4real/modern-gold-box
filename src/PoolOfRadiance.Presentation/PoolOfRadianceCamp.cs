@@ -1,3 +1,4 @@
+using ModernGoldBox.Core;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Magic;
@@ -21,7 +22,7 @@ public interface IPoolCampView
 /// </summary>
 // DECIDED (user, 2026-12-27): the Krynn games' camp menu. OVL15.PAS:857-900 has no Fix, its Alter menu has Pics
 // (lines 809-855, the monster pictures and portraits switches) and no difficulty Level.
-// Unimplemented: the camp picture, the Magic menu's Cast and Display, Fix, and Alter's Icon.
+// Unimplemented: the camp picture, the Magic menu's Cast and Display, and Alter's Icon.
 public sealed partial class PoolOfRadianceFrontEnd
 {
     private const string NotPorted = "Not ported yet.";
@@ -147,6 +148,7 @@ public sealed partial class PoolOfRadianceFrontEnd
     private sealed class CampHost(PoolOfRadianceFrontEnd end) : ICampScreensHost, IRestScreenHost, ICastScreenHost
     {
         private CastScreen? cast;
+        private CampFixRules? fix;
 
         public IRestScreenHost RestHost => this;
 
@@ -174,31 +176,52 @@ public sealed partial class PoolOfRadianceFrontEnd
         // OVL15.PAS:314-325, RestParty: the longest study in the party.
         public void BeginPreparationRest()
         {
+            end.resting!.FixRest = false;
             end.restTime.Clear();
             end.restTime.SetHoursAndMinutes(end.party.Max(
                 member => SpellStorageRules.PreparationMinutes(member, spell => PoolSpells.Level(spell))));
             end.restProgress.Begin();
         }
 
-        public bool BeginFix() => false;
+        // Unimplemented: the areas where no magic works (OVL15.PAS:214, the no-casting variable), with the scripts.
+        public bool BeginFix()
+        {
+            if (end.party.Count == 0)
+            {
+                return false;
+            }
+            var dice = new DiceRoller(end.random);
+            fix = new CampFixRules([.. end.party.Select(member => new PoolFixMember(member))], end.restTime,
+                (count, sides) => dice.Roll((byte)count, (byte)sides));
+            return fix.Begin(antiMagic: false);
+        }
 
         public void BeginFixRest()
         {
+            end.resting!.FixRest = true;
+            end.restProgress.Begin();
         }
 
         public IReadOnlyList<RestNotice> Step(out bool interrupted)
         {
             end.resting!.Notices.Clear();
-            interrupted = end.restProgress.Step(end.resting, interactive: true);
+            interrupted = end.restProgress.Step(end.resting, interactive: !end.resting.FixRest);
             return [.. end.resting.Notices];
         }
 
-        public IReadOnlyList<RestNotice> FinishHealingRest() => [];
+        public IReadOnlyList<RestNotice> FinishHealingRest() => fix!.FinishHealingRest();
 
-        public IReadOnlyList<RestNotice> FinishCureRest() => [];
+        public IReadOnlyList<RestNotice> FinishCureRest() => fix!.FinishCureRest();
 
-        // OVL15.PAS:314-330, RestParty: the rest time is cleared.
-        public void End(bool fix, bool interrupted) => end.restTime.Clear();
+        // OVL15.PAS:314-330, RestParty: the rest time is cleared. Fix puts back the one it found.
+        public void End(bool wasFix, bool interrupted)
+        {
+            end.resting!.FixRest = false;
+            if (!wasFix)
+            {
+                end.restTime.Clear();
+            }
+        }
 
         public void DrawParty(IndexedCanvas canvas) =>
             end.roster.DisplayParty(canvas, end.party, end.current, InterfaceState.Camping, false);

@@ -77,6 +77,9 @@ public sealed class PoolRestingParty(IReadOnlyList<PoolCharacter> party, RestTim
 {
     private int healingSteps;
 
+    /// <summary>The rest is Fix's, which finishes no spell.</summary>
+    public bool FixRest { get; set; }
+
     /// <summary>What the step in hand has to show.</summary>
     public List<RestNotice> Notices { get; } = [];
 
@@ -123,10 +126,9 @@ public sealed class PoolRestingParty(IReadOnlyList<PoolCharacter> party, RestTim
 
     public void SetPreparationWait(int member, int wait) => party[member].RestHours = (byte)wait;
 
-    // Unimplemented: Fix's rest finishes no spell, with Fix.
     public byte CheckScribeDone(int member, ref bool done) =>
-        SpellFinishing.Scribe(new PoolPreparingCaster(party[member], Notices), fixRest: false, ref done);
+        SpellFinishing.Scribe(new PoolPreparingCaster(party[member], Notices), FixRest, ref done);
 
     public byte CheckMemorizeDone(int member, ref bool done) =>
-        SpellFinishing.Memorize(new PoolPreparingCaster(party[member], Notices), fixRest: false, enabled: true, ref done);
+        SpellFinishing.Memorize(new PoolPreparingCaster(party[member], Notices), FixRest, enabled: true, ref done);
 }

@@ -135,8 +135,8 @@ How this version differs, for the better, from the original games.
   Krynn*. The original used Home and End.
 - Memorize and Scribe use the *Krynn* games' screens. Copies of a spell are
   counted on one line, and only a scroll's spell can be marked for scribing.
-- Camp has the Fix command (not working yet) and a difficulty Level, from the
-  *Krynn* games. The switches for monster pictures and portraits are gone.
+- Camp has the Fix command and a difficulty Level, from the *Krynn* games. Fix
+  heals the party with its clerics' spells and slots. The switches for monster pictures and portraits are gone.
 - Join puts otherwise identical stacks together even when their weights differ.
 - Traded coins weigh on the receiver at once. In the original, repeated trades
   could load a character past what they can carry.
