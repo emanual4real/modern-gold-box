@@ -22,12 +22,15 @@ public abstract class ScriptInterpreter
     /// <param name="memory">The game's script addresses.</param>
     /// <param name="layout">The operands each command reads.</param>
     /// <param name="skipLayout">The operands a command skipped by a condition is taken to have.</param>
-    protected ScriptInterpreter(IScriptMemory memory, EclOpcodeLayout layout, EclOpcodeLayout skipLayout, IRandom random)
+    /// <param name="codeBase">The script address of a script's first code byte.</param>
+    protected ScriptInterpreter(
+        IScriptMemory memory, EclOpcodeLayout layout, EclOpcodeLayout skipLayout, IRandom random,
+        ushort codeBase = EclScriptCodec.ZoneBase)
     {
         this.memory = memory ?? throw new ArgumentNullException(nameof(memory));
         this.layout = layout ?? throw new ArgumentNullException(nameof(layout));
-        codec = new(layout);
-        skipCodec = new(skipLayout ?? throw new ArgumentNullException(nameof(skipLayout)));
+        codec = new(layout, codeBase);
+        skipCodec = new(skipLayout ?? throw new ArgumentNullException(nameof(skipLayout)), codeBase);
         Random = random ?? throw new ArgumentNullException(nameof(random));
     }
 
@@ -143,11 +146,11 @@ public abstract class ScriptInterpreter
                 }
                 else
                 {
-                    Exit();
+                    ReturnWithoutCall();
                 }
                 return true;
             case 0x14:
-                CompareAnd(operands);
+                ScriptComparison.SetMatch(Comparison, BothPairsMatch(operands));
                 return true;
             case >= 0x16 and <= 0x1B:
                 if (!Comparison[instruction.Opcode - 0x16])
@@ -197,6 +200,29 @@ public abstract class ScriptInterpreter
         calls.Clear();
     }
 
+    /// <summary>A RETURN with no call to go back to: the run ends, unless a game goes on with the next command.</summary>
+    protected virtual void ReturnWithoutCall() => Exit();
+
+    /// <summary>Whether operands 1 and 2 are equal, and 3 and 4; either pair can be strings.</summary>
+    // DKK eclvm.pas:EclCompareAnd (589-613).
+    protected virtual bool BothPairsMatch(IReadOnlyList<EclOperand> operands)
+    {
+        ArgumentNullException.ThrowIfNull(operands);
+        bool first;
+        bool second;
+        if (IsString(operands[0]))
+        {
+            first = Strings[0] == Strings[1];
+            second = IsString(operands[2]) ? Strings[2] == Strings[3] : Value(operands[2]) == Value(operands[3]);
+        }
+        else
+        {
+            first = Value(operands[0]) == Value(operands[1]);
+            second = IsString(operands[2]) ? Strings[0] == Strings[1] : Value(operands[2]) == Value(operands[3]);
+        }
+        return first && second;
+    }
+
     /// <summary>The string at a script address, as an operand gives it.</summary>
     protected virtual string ReadOperandString(ushort address) => memory.ReadString(address);
 
@@ -214,7 +240,7 @@ public abstract class ScriptInterpreter
         {
             EclOperandKind.WordAddress or EclOperandKind.ByteAddress => memory.Read(operand.Value, operand.Kind),
             // PORT DEFECT: DKK eclmenu.pas:217 reads an inline string used as a number from an address made with an earlier
-            // command's high byte; the port gives 0.
+            // command's high byte, as PoR OVL07.PAS:170 does; the port gives 0.
             EclOperandKind.InlineString => 0,
             _ => operand.Value,
         };
@@ -276,24 +302,6 @@ public abstract class ScriptInterpreter
                 break;
         }
         Store(operands[2], (ushort)answer);
-    }
-
-    // DKK eclvm.pas:EclCompareAnd (589-613).
-    private void CompareAnd(IReadOnlyList<EclOperand> operands)
-    {
-        bool first;
-        bool second;
-        if (IsString(operands[0]))
-        {
-            first = Strings[0] == Strings[1];
-            second = IsString(operands[2]) ? Strings[2] == Strings[3] : Value(operands[2]) == Value(operands[3]);
-        }
-        else
-        {
-            first = Value(operands[0]) == Value(operands[1]);
-            second = IsString(operands[2]) ? Strings[0] == Strings[1] : Value(operands[2]) == Value(operands[3]);
-        }
-        ScriptComparison.SetMatch(Comparison, first && second);
     }
 
     /// <summary>Sets the comparison flags from two numbers.</summary>

@@ -65,9 +65,9 @@ list (`OVL03.PAS:1256`). Those bytes are data or an invalid address. Whether a
 selector can be that large is not checked.
 
 - [ ] Phase 3: check the selector ranges of those jumps.
-- [ ] Phase 3: decide what the port does with `SkipCommand`'s two wrong operand
-      counts (`OVL07.PAS:1037-1038`, commands 12 and 54; see
-      `PoolOfRadianceEcl`).
+- [x] `SkipCommand`'s wrong operand counts (`OVL07.PAS:1037-1038`) are reproduced
+      (`PoolOfRadianceEcl.SkipLayout`, a `SOURCE DEFECT`). No production script puts a
+      condition before an affected command on a path from its entry points (checked 2026-12-28).
 
 The probe's codec and script results come from the local game files, so no test
 covers them. The tests cover the operand layout and the `$9900` base with
@@ -163,8 +163,10 @@ machine in phase 3.
 
 - [x] E1, first step: `ModernGoldBox.Scripting.ScriptInterpreter` holds the control flow and data commands, and DKK's
       `ScriptMachine` derives from it (user, 2026-12-28: D2). DKK behaves as before.
-- [ ] PoR's script machine on it: script addresses, operand strings, and its differences (RETURN with no caller goes on
-      with the next command, `OVL03.PAS:ReturnCommand`; a division keeps no remainder; CompareBothPairs compares words only).
+- [x] PoR's script machine on it (`PoolScriptMachine`, `PoolScriptMemory`): loading a script, its five entries, the
+      address blocks and the party's place. It keeps the original's differences: RETURN with no caller goes on, a
+      division keeps no remainder, CompareBothPairs compares numbers only. Nothing in the game runs it yet.
+- [ ] The selected character behind $6B00 to $6EFF, with the select-character command.
 - [ ] Text, menus, pictures, map loading and the other game commands, then the events and their screens.
 - [ ] Journal references, shops, temple, training halls.
 - [ ] CoK's `EclVirtualMachine` moves after PoR runs (decision D3, open).
