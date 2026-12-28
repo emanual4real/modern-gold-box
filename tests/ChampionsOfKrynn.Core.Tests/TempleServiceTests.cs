@@ -60,7 +60,7 @@ public sealed class TempleServiceTests
     }
 
     [Fact]
-    public void UsesPoolOnlyWhenCharacterCannotCoverFullPrice()
+    public void ThePoolPaysWhatTheCharacterIsShort()
     {
         var character = CreateCharacter();
         character.Money = MoneyRules.CoinsInSteel(499);
@@ -74,15 +74,15 @@ public sealed class TempleServiceTests
 
         Assert.Equal(TempleServiceOutcome.NoEffect, result.Outcome);
         Assert.True(result.PaidFromPool);
-        Assert.Equal(499, MoneyRules.CoinValueInSteel(character.Money));
-        Assert.Equal(0, MoneyRules.CoinValueInSteel(result.Pool));
+        Assert.Equal(0, MoneyRules.CoinValueInSteel(character.Money));
+        Assert.Equal(499, MoneyRules.CoinValueInSteel(result.Pool));
     }
 
     [Fact]
-    public void DoesNotCombineCharacterAndPoolFunds()
+    public void NothingIsTakenWhenCharacterAndPoolTogetherAreShort()
     {
         var character = CreateCharacter();
-        character.Money = MoneyRules.CoinsInSteel(499);
+        character.Money = MoneyRules.CoinsInSteel(498);
         var pool = MoneyRules.CoinsInSteel(1);
 
         var result = new TempleService(new FixedRandom(1)).Execute(
@@ -93,7 +93,7 @@ public sealed class TempleServiceTests
             acceptCureWithoutCondition: true);
 
         Assert.Equal(TempleServiceOutcome.InsufficientFunds, result.Outcome);
-        Assert.Equal(499, MoneyRules.CoinValueInSteel(character.Money));
+        Assert.Equal(498, MoneyRules.CoinValueInSteel(character.Money));
         Assert.Equal(1, MoneyRules.CoinValueInSteel(result.Pool));
     }
 

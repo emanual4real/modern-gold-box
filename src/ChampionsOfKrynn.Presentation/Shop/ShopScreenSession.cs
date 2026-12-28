@@ -272,58 +272,23 @@ public sealed class ShopScreenSession
 
     private PartyPanelBounds RosterArea => new(PanelLeft, PanelRight, PanelTop, PanelTop + Party.Members.Count - 1);
 
-    // charhlp.pas:PrintCreatureMessage (lines 985-990): the name on row 18 and the text from row 19.
-    private void DrawCreatureMessage(IndexedCanvas target, Character character, string message)
-    {
-        CanvasText.ClearRect(target, 1, 17, 38, 22);
-        panel!.DisplayCreatureName(target, new PartyMemberView(character), 1, 18, false, InterfaceState.ShopTemple);
-        new MessageWindow(text!).Print(target, 1, 19, 38, 22, 10, 0, true, message);
-    }
-
-    // temple.pas:HealMenu (355-409) with ConfirmCureAnyway and ConfirmCureCost (36-79): the price is asked, the character's coins or
-    // else the pool pay it, and "is cured." follows any paid cure.
+    // temple.pas:HealMenu (355-409): the character's coins and the pool pay, and "is cured." follows any paid cure.
     private IEnumerable<TempleStep> Serve(int index)
     {
         var character = CurrentCharacter!;
         var kind = (TempleServiceKind)index;
-        var cureAnyway = false;
-        if (!TempleService.HasTreatableCondition(character, kind))
-        {
-            var yes = false;
-            yield return new TempleQuestion(
-                target => DrawCreatureMessage(target, character, NotNeededMessage(character, kind)),
-                ShopTempleScreen.CastAnywayPrompt, answer => yes = answer);
-            if (!yes)
+        var notNeeded = TempleService.HasTreatableCondition(character, kind) ? null : NotNeededMessage(character, kind);
+        return TempleCharge.Steps(
+            text!, panel!, new PartyMemberView(character), notNeeded, ServiceNames[index],
+            TempleService.CostInSteel(kind), "steel",
+            () =>
             {
-                yield break;
-            }
-            cureAnyway = true;
-        }
-
-        var pay = false;
-        var price = $"{ServiceNames[index]} will only cost {TempleService.CostInSteel(kind)} steel pieces.";
-        // A declined or unaffordable price stays in the window: ConfirmCureCost clears it only after a payment (lines 74-77).
-        yield return new TempleQuestion(
-            target =>
-            {
-                CanvasText.ClearRect(target, 1, 17, 38, 22);
-                new MessageWindow(text!).Print(target, 1, 17, 38, 22, 10, 0, true, price);
-            },
-            "pay for cure ", answer => pay = answer, ClearsAfter: false);
-        if (!pay)
-        {
-            yield break;
-        }
-
-        var result = temple!.Execute(character, kind, shop.Pool, acceptPayment: true, acceptCureWithoutCondition: cureAnyway);
-        shop.ReplacePool(result.Pool);
-        LastCure = result;
-        if (result.Outcome == TempleServiceOutcome.InsufficientFunds)
-        {
-            yield return new TempleRefusal(ShopTempleScreen.NotEnoughMoneyText);
-            yield break;
-        }
-        yield return new TempleNotice(target => DrawCreatureMessage(target, character, "is cured."));
+                var result = temple!.Execute(
+                    character, kind, shop.Pool, acceptPayment: true, acceptCureWithoutCondition: notNeeded is not null);
+                shop.ReplacePool(result.Pool);
+                LastCure = result;
+                return result.Outcome == TempleServiceOutcome.InsufficientFunds ? null : ["is cured."];
+            });
     }
 
     private static string NotNeededMessage(Character character, TempleServiceKind kind) =>

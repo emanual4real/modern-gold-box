@@ -175,7 +175,7 @@ public static class MoneyRules
 
     /// <summary>Whether the Keep choice is offered: the character can carry one more and has fewer than 16 items.</summary>
     public static bool MayKeepAppraised(DeathKnightsCharacter character) =>
-        !CheckOverload(character, 1, out _) && character.ItemCount < 16;
+        AppraisalValues.MayKeep(character.Encumbrance, CarryingCapacity(character), character.ItemCount);
 
     /// <summary>
     /// money.pas:AppraiseMenu (438-): the appraised stone is kept as an item (type 47, weight 1, name 122 for a gem, 123 for a jewel) when
@@ -190,7 +190,7 @@ public static class MoneyRules
     {
         if (keep && MayKeepAppraised(character))
         {
-            var stone = new Item("", 47, [0, 0, (byte)(gem ? 122 : 123)], 0, 0, false, 0, false, 1, 0, value, 0, 0, 0, null);
+            var stone = AppraisalValues.Stone(47, (byte)(gem ? 122 : 123), value);
             character.Items = [.. character.Items, stone];
 
             return false;

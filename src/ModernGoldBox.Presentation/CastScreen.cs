@@ -328,9 +328,7 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
     // charhlp.pas:PrintCreatureMessage(member, message, 10, True): the name and the message, a pause, and the window cleared.
     private void Message(IndexedCanvas canvas, IPartyMember who, string message)
     {
-        CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-        panel.DisplayCreatureName(canvas, who, 1, 18, false, host.Interface);
-        new MessageWindow(text).Print(canvas, 1, 19, 38, 22, LightGreen, 0, true, message);
+        panel.PrintCreatureMessage(canvas, who, message, host.Interface);
         Pause();
     }
 

@@ -12,7 +12,7 @@ public readonly record struct PartyPanelBounds(int Left, int Right, int Top, int
 /// </summary>
 // DECIDED (user, 2026-12-24): DKK's layout (charhlp.pas:538-554) for both games. CoK's port put every armor class ending in column 34;
 // DKK shifts a class of -100 or below one column left, as the source does (CoK charhlp.pas:552-557).
-// Unimplemented: PrintCreatureMessage and CombatPrintCreatureInfo, which belong to the message and combat screens.
+// Unimplemented: CombatPrintCreatureInfo, which belongs to the combat screen.
 public class PartyRosterPanel(CanvasText text)
 {
     // The colors of the original's palette (C_Color): black, light green, light cyan, light red, light magenta, yellow, white.
@@ -170,6 +170,18 @@ public class PartyRosterPanel(CanvasText text)
         {
             text.DisplayString(canvas, column + member.Name.Length, row, color, Black, "'s");
         }
+    }
+
+    /// <summary>
+    /// charhlp.pas:PrintCreatureMessage (1009-1027), not in combat: the message window from row <paramref name="top"/> is
+    /// cleared, then the name and the message under it.
+    /// </summary>
+    public void PrintCreatureMessage(
+        IndexedCanvas canvas, IPartyMember member, string message, InterfaceState state, int top = 17)
+    {
+        CanvasText.ClearRect(canvas, 1, top, 38, 22);
+        DisplayCreatureName(canvas, member, 1, top + 1, false, state);
+        new MessageWindow(text).Print(canvas, 1, top + 2, 38, 22, LightGreen, Black, true, message);
     }
 
     /// <summary>charhlp.pas:ClearMessageWindow (1031-1037): the message window of the screen.</summary>

@@ -18,7 +18,6 @@ public static class PoolShopRules
 {
     // OVL21.PAS:830-1000: a kept stone's type and the word that names it.
     private const byte StoneType = 0x46, GemName = 0x65, JewelName = 0xD6;
-    private const int MaximumItems = 16;
 
     /// <summary>OVL19.PAS:882-945, IdentifyItem, in gold pieces.</summary>
     public const int IdentificationFee = 200;
@@ -121,8 +120,8 @@ public static class PoolShopRules
     public static bool MayKeep(PoolCharacter character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return !PartyMoneyRules.CheckOverload(new PoolMoneyHolder(character), 1, out _)
-            && character.Items.Count < MaximumItems;
+        return AppraisalValues.MayKeep(
+            PoolInventory.CarriedWeight(character), PoolInventory.Capacity(character), character.Items.Count);
     }
 
     /// <summary>
@@ -135,8 +134,7 @@ public static class PoolShopRules
         ArgumentNullException.ThrowIfNull(pool);
         if (keep && MayKeep(character))
         {
-            character.Items.Add(new Item(
-                "", StoneType, [0, 0, gem ? GemName : JewelName], 0, 0, false, 0, false, 1, 0, value, 0, 0, 0, null));
+            character.Items.Add(AppraisalValues.Stone(StoneType, gem ? GemName : JewelName, value));
             return false;
         }
         return PartyMoneyRules.Give(

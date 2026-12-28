@@ -80,6 +80,9 @@ How this version differs, for the better, from the original games.
   cure conditions and raise the dead, not only to restore hit points.
 - **Better shop screen.** It shows the buyer's steel and the pool, and bought
   items join a matching stack.
+- **Temples take pooled money for the rest.** In *Champions of Krynn* a
+  character short of a cure's price pays what they have and the pool pays the
+  rest, as in the shop. In the original one of the two had to cover it alone.
 - **Escape leaves shops and temples.**
 - **The intro waits for you.** A key skips the pictures to the credits, which
   stay until you press a key.

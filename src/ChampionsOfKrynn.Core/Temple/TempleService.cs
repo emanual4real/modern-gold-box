@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Temple;
@@ -64,22 +65,18 @@ public sealed class TempleService
         }
 
         var characterValue = MoneyRules.CoinValueInSteel(character.Money);
-        long poolValue = 0;
-        var paidFromPool = false;
-        if (characterValue < cost)
+        // DECIDED (user, 2026-12-28): a character who is short pays all they have and the pool pays the rest, as in the
+        // shop. In the source the character or the pool pays the whole price (temple.pas:ConfirmCureCost, 52-79).
+        var paidFromPool = characterValue < cost;
+        var poolValue = paidFromPool ? MoneyRules.CoinValueInSteel(pool) : 0;
+        if (!ShopPaymentRules.TryPay(checked((int)cost), characterValue, poolValue, out var left, out var poolLeft))
         {
-            poolValue = MoneyRules.CoinValueInSteel(pool);
-            if (poolValue < cost)
-            {
-                return new(
-                    TempleServiceOutcome.InsufficientFunds,
-                    pool,
-                    cost,
-                    false,
-                    0);
-            }
-
-            paidFromPool = true;
+            return new(
+                TempleServiceOutcome.InsufficientFunds,
+                pool,
+                cost,
+                false,
+                0);
         }
 
         if (service == TempleServiceKind.CureDisease)
@@ -89,15 +86,17 @@ public sealed class TempleService
         }
 
         if (paidFromPool)
-            pool = MoneyRules.CoinsInSteel(
-                pool,
-                unchecked((ushort)(poolValue - cost)));
-        else
+        {
+            pool = MoneyRules.CoinsInSteel(pool, unchecked((ushort)poolLeft));
+        }
+
+        // A character with less than a steel piece keeps their small coins.
+        if (left != characterValue)
+        {
             MoneyRules.SetCharacterMoney(
                 character,
-                MoneyRules.CoinsInSteel(
-                    character.Money,
-                    unchecked((ushort)(characterValue - cost))));
+                MoneyRules.CoinsInSteel(character.Money, unchecked((ushort)left)));
+        }
 
         var outcome = Apply(character, service, out var healingAmount);
         return new(outcome, pool, cost, paidFromPool, healingAmount);
@@ -129,15 +128,15 @@ public sealed class TempleService
                 return TempleServiceOutcome.PartiallyApplied;
 
             case TempleServiceKind.CureLightWounds:
-                healingAmount = TempleCureRules.WoundCure(1, RollDice);
+                healingAmount = WoundCureRules.Amount(1, RollDice);
                 break;
 
             case TempleServiceKind.CureSeriousWounds:
-                healingAmount = TempleCureRules.WoundCure(2, RollDice);
+                healingAmount = WoundCureRules.Amount(2, RollDice);
                 break;
 
             case TempleServiceKind.CureCriticalWounds:
-                healingAmount = TempleCureRules.WoundCure(3, RollDice);
+                healingAmount = WoundCureRules.Amount(3, RollDice);
                 break;
 
             case TempleServiceKind.Heal:

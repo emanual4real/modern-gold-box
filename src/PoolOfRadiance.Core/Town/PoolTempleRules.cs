@@ -1,4 +1,5 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Characters;
 using PoolOfRadiance.Core.Characters;
 
 namespace PoolOfRadiance.Core.Town;
@@ -67,6 +68,8 @@ public static class PoolTempleRules
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(random);
         void Remove(params byte[] effects) => character.Effects.RemoveAll(effect => effects.Contains(effect.Id));
+        var dice = new DiceRoller(random);
+        int roll(byte count, byte sides) => dice.Roll(count, sides);
         switch (cure)
         {
             case PoolCure.Blindness:
@@ -76,13 +79,13 @@ public static class PoolTempleRules
                 Remove(Diseases);
                 break;
             case PoolCure.LightWounds:
-                Heal(character, random.Next(1, 8));
+                Heal(character, WoundCureRules.Amount(1, roll));
                 break;
             case PoolCure.SeriousWounds:
-                Heal(character, random.Next(1, 8) + random.Next(1, 8) + 1);
+                Heal(character, WoundCureRules.Amount(2, roll));
                 break;
             case PoolCure.CriticalWounds:
-                Heal(character, random.Next(1, 8) + random.Next(1, 8) + random.Next(1, 8) + 3);
+                Heal(character, WoundCureRules.Amount(3, roll));
                 break;
             case PoolCure.Poison:
                 Remove(Poisoned, SlowPoison, SlowPoisonDamage);

@@ -23,6 +23,18 @@ public sealed class PartyRosterPanelTests
 
     private static int At(IndexedCanvas canvas, int column, int row) => canvas[column * 8, row * 8];
 
+    // charhlp.pas:PrintCreatureMessage (1009-1027): the window is cleared, the name is under its top row, the message under that.
+    [Fact]
+    public void ACreaturesMessageIsItsNameThenTheTextInTheClearedWindow()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        canvas.Fill(8, 17 * 8, 8, 8, 4);
+
+        new PartyRosterPanel(Text()).PrintCreatureMessage(canvas, new Member("Tas"), "is cured.", InterfaceState.ShopTemple);
+
+        Assert.Equal((0, 11, 10), (At(canvas, 1, 17), At(canvas, 1, 18), At(canvas, 1, 19)));
+    }
+
     [Fact]
     public void TheMainMenuListStartsInColumnOneAndKeepsItsBounds()
     {

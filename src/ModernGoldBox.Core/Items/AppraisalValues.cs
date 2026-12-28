@@ -6,6 +6,16 @@ namespace ModernGoldBox.Core.Items;
 /// </summary>
 public static class AppraisalValues
 {
+    /// <summary>
+    /// A gem or jewel may be kept by one who can carry one coin's weight more and has fewer than sixteen items.
+    /// </summary>
+    public static bool MayKeep(long encumbrance, long capacity, int itemCount) =>
+        encumbrance + 1 <= capacity && itemCount < 16;
+
+    /// <summary>A kept gem or jewel as an item of its value: the game's item type and the word that names it.</summary>
+    public static Item Stone(byte type, byte nameId, ushort value) =>
+        new("", type, [0, 0, nameId], 0, 0, false, 0, false, 1, 0, value, 0, 0, 0, null);
+
     /// <summary>A gem's value from a d100.</summary>
     public static ushort Gem(int roll, int scale = 1) => (ushort)(scale * roll switch
     {

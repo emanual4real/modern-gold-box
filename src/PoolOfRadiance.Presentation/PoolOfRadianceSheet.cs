@@ -26,7 +26,8 @@ public static class PoolOfRadianceSheet
     ];
 
     private static readonly string[] AbilityNames = ["STR", "INT", "WIS", "DEX", "CON", "CHA"];
-    private static readonly string[] CoinNames = ["Copper", "Silver", "Electrum", "Gold", "Platinum", "Gems", "Jewelry"];
+    // POOLVARS.PAS:MoneyKindNames, in the order of CoinKind.
+    internal static readonly string[] CoinNames = ["Copper", "Silver", "Electrum", "Gold", "Platinum", "Gems", "Jewelry"];
 
     /// <summary>Works the combat values out, as the game does before it draws them (OVL19.PAS:235), and makes the
     /// sheet's contents.</summary>

@@ -13,10 +13,6 @@ namespace PoolOfRadiance.Presentation;
 // DECIDED (user, 2026-12-27): the shared screens with DKK's words; prices are in gold.
 public sealed partial class PoolOfRadianceFrontEnd
 {
-    // OVL15.PAS and OVL21.PAS: the coins of the Take list, in POOLVARS.PAS:MoneyKindNames' order.
-    private static readonly string[] CoinWords =
-        ["Copper", "Silver", "Electrum", "Gold", "Platinum", "Gems", "Jewelry"];
-
     private readonly PoolTreasure treasure;
     private ShopTempleScreen? town;
     private TreasureScreen? take;
@@ -152,50 +148,22 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         public TemplePatientLine Patient => new(Member.Name, Member.CurrentHitPoints, Member.MaximumHitPoints);
 
-        // OVL04.PAS:96-135, AskCastAnyway and ChargeForCure, then the service.
         public IEnumerable<TempleStep> Serve(int service)
         {
             var member = Member;
             var (cure, name, price) = PoolTempleRules.Services[service];
-            var yes = true;
-            if (PoolTempleRules.NotNeeded(member, cure) is { } reason)
-            {
-                yield return new TempleQuestion(
-                    canvas => Message(canvas, member, reason), ShopTempleScreen.CastAnywayPrompt, answer => yes = answer);
-                if (!yes)
+            return TempleCharge.Steps(
+                end.text, end.roster, member, PoolTempleRules.NotNeeded(member, cure), name, price, "gold",
+                () =>
                 {
-                    yield break;
-                }
-            }
-            yield return new TempleQuestion(
-                canvas => Message(canvas, null, $"{name} will only cost {price} gold pieces."), "pay for cure ",
-                answer => yes = answer);
-            if (!yes)
-            {
-                yield break;
-            }
-            if (!PoolShopRules.Pay(member, end.treasure, price))
-            {
-                yield return new TempleRefusal("Not enough money.");
-                yield break;
-            }
-            var more = PoolTempleRules.Apply(member, cure, end.random);
-            PoolCombatValues.Recalculate(member, end.baseItems);
-            yield return new TempleNotice(canvas => Message(canvas, member, "is cured."));
-            if (more is not null)
-            {
-                yield return new TempleNotice(canvas => Message(canvas, member, more));
-            }
-        }
-
-        private void Message(IndexedCanvas canvas, PoolCharacter? who, string message)
-        {
-            CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-            if (who is not null)
-            {
-                end.roster.DisplayCreatureName(canvas, who, 1, 18, false, InterfaceState.ShopTemple);
-            }
-            new MessageWindow(end.text).Print(canvas, 1, who is null ? 18 : 19, 38, 22, 10, 0, true, message);
+                    if (!PoolShopRules.Pay(member, end.treasure, price))
+                    {
+                        return null;
+                    }
+                    var more = PoolTempleRules.Apply(member, cure, end.random);
+                    PoolCombatValues.Recalculate(member, end.baseItems);
+                    return more is null ? ["is cured."] : ["is cured.", more];
+                });
         }
 
         public int PartyCount => end.party.Count;
@@ -246,9 +214,9 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         public IReadOnlyList<TreasureCoin> Coins =>
             [.. Kinds.Select(kind => new TreasureCoin(
-                kind, $"{CoinWords[kind]} {end.treasure.Money[kind]}",
+                kind, $"{PoolOfRadianceSheet.CoinNames[kind]} {end.treasure.Money[kind]}",
                 (ushort)Math.Min(end.treasure.Money[kind], ushort.MaxValue),
-                $"How much {CoinWords[kind]} will you take? "))];
+                $"How much {PoolOfRadianceSheet.CoinNames[kind]} will you take? "))];
 
         public IReadOnlyList<string> ItemRows => [];
 

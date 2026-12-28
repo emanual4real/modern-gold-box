@@ -66,9 +66,8 @@ public sealed class ItemAppraisalService
             ? AppraisalValues.Gem(Roll(1, 100))
             : AppraisalValues.Jewel(Roll(1, 100), random);
         var capacity = MoneyRules.CarryingCapacity(character);
-        var mustSell =
-            character.Runtime.Encumbrance + 1 > capacity ||
-            character.Inventory.Count >= 16;
+        var mustSell = !AppraisalValues.MayKeep(
+            character.Runtime.Encumbrance, capacity, character.Inventory.Count);
         return new(kind, value, mustSell);
     }
 

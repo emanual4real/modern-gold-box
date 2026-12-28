@@ -84,22 +84,6 @@ public static class TempleCureRules
         return true;
     }
 
-    /// <summary>
-    /// temple.pas:CureWounds (CoK 135-185, DKK 47-80): the hit points of cure 1 (light, 1d8), 2 (serious, 2d8 + 1) or
-    /// 3 (critical, 3d8 + 3). <paramref name="roll"/> takes the number of dice and their sides.
-    /// </summary>
-    public static int WoundCure(int kind, Func<byte, byte, int> roll)
-    {
-        ArgumentNullException.ThrowIfNull(roll);
-        return kind switch
-        {
-            1 => roll(1, 8),
-            2 => roll(2, 8) + 1,
-            3 => roll(3, 8) + 3,
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown wound cure."),
-        };
-    }
-
     /// <summary>temple.pas:CureWounds, Heal: all but 1d4 of the maximum, and nothing when that would pass it.</summary>
     public static int HealAmount(int current, int maximum, Func<byte, byte, int> roll)
     {
