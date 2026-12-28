@@ -121,7 +121,9 @@ machine in phase 3.
       `CharacterFiles`, which DKK uses too. CoK still has its own file services.
 - [x] Paladin and Ranger classes (user, 2026-12-27; [decisions](../decisions.md)).
 - [ ] Paladin and Ranger later: Cure Disease, protection from evil and the ranger's damage bonus (combat), spells.
-- [ ] Modify characters.
+- [x] Modify characters (`PoolModification` on the shared `CharacterModifyScreen`). Strength steps are
+      `ModernGoldBox.Core.Characters.AbilityStepRules`, shared with CoK and DKK. Clicking a field does nothing yet,
+      as in the other games.
 - [x] Items, reading: the `ITEMS` reader, the item class and the 63-byte item record moved to
       ModernGoldBox (they match DKK's); `PoolItemBlock` reads `ITEM1` to `ITEM8`.
 - [x] Items on characters: inventory, saving, and Items under View (Ready, Trade, Drop, Halve, Join) on the

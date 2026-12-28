@@ -7,9 +7,11 @@ namespace PoolOfRadiance.Core.Characters;
 public static class HitPoints
 {
     /// <summary>
-    /// OVL16.PAS:1985-2005, ConstitutionHitPointAdjustment: the bonus once per class with a level, as the floor and
-    /// ceiling of Modify Character count it.
+    /// OVL16.PAS:1985-2005, ConstitutionHitPointAdjustment: the bonus as the floor and ceiling of Modify Character count
+    /// it, for a character at level 1.
     /// </summary>
+    // DECIDED (user, 2026-12-27): once per hit die, as the Krynn games' roll counts it, so a ranger's two dice take it
+    // twice; the source counts it once per class.
     public static int ConstitutionAdjustment(PoolCharacter character)
     {
         var total = 0;
@@ -17,10 +19,42 @@ public static class HitPoints
         {
             if (character.ClassLevels[index] > 0)
             {
-                total += ConstitutionBonus(character, (CharacterClass)index);
+                total += ClassTables.HitDiceCount[index] * ConstitutionBonus(character, (CharacterClass)index);
             }
         }
         return total;
+    }
+
+    public static bool IsFighting(PoolCharacter character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return character.Level(CharacterClass.Fighter) > 0 || character.Level(CharacterClass.Paladin) > 0 ||
+            character.Level(CharacterClass.Ranger) > 0;
+    }
+
+    /// <summary>OVL16.PAS, MinHitPoints: the levels and the adjustment, shared over the classes, at least 1.</summary>
+    public static int Minimum(PoolCharacter character) => Shared(character, _ => 1);
+
+    /// <summary>OVL16.PAS, MaxHitPoints: the whole dice and the adjustment, shared over the classes, at least 1.</summary>
+    public static int Maximum(PoolCharacter character) => Shared(character, index => ClassTables.HitDieSides[index]);
+
+    // A ranger and a monk count one die more.
+    private static int Shared(PoolCharacter character, Func<int, int> perDie)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var total = 0;
+        var classes = 0;
+        for (var index = 0; index < PoolCharacter.ClassCount; index++)
+        {
+            var level = character.ClassLevels[index];
+            if (level > 0)
+            {
+                var extra = (CharacterClass)index is CharacterClass.Ranger or CharacterClass.Monk ? 1 : 0;
+                total += (level + extra) * perDie(index);
+                classes++;
+            }
+        }
+        return classes == 0 ? 1 : Math.Clamp((total + ConstitutionAdjustment(character)) / classes, 1, byte.MaxValue);
     }
 
     // DECIDED (user, 2026-12-27): every fighting class gets the higher bonus, as in the Krynn games. OVL16.PAS:1996-2001

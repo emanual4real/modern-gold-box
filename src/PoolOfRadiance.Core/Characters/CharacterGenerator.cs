@@ -223,7 +223,7 @@ public sealed class CharacterGenerator
     }
 
     // DECIDED (user, 2026-12-27): DKK's paladin and ranger minimums; the game's unused rows differ (POOLVARS.PAS:2091).
-    private static byte ClassMinimum(ClassCombination classes, Ability ability) => classes switch
+    internal static byte ClassMinimum(ClassCombination classes, Ability ability) => classes switch
     {
         ClassCombination.Paladin => PaladinRangerRules.PaladinMinimums[(int)ability],
         ClassCombination.Ranger => PaladinRangerRules.RangerMinimums[(int)ability],

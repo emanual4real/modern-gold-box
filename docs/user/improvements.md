@@ -148,6 +148,8 @@ How this version differs, for the better, from the original games.
   ranger.
 - The character sheet and creation use the same screens as *Death Knights of
   Krynn*.
+- Modify Character also changes the name. Lowering a score stops at the class's
+  minimum; in the original it could drop below it, to the race's.
 - Fighters, paladins and rangers, multi-class ones too, get the higher
   Constitution hit point bonus. The original gave it only to single-class fighters.
 - Hit dice are rolled twice and the better roll is kept, as in the Krynn games.

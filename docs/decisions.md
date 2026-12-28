@@ -42,6 +42,7 @@ original wording, so some describe the code as it was on that date.
 | 2026-12-27 | Pool of Radiance uses the Krynn games' money rules, now `ModernGoldBox.Core.Treasure.PartyMoneyRules`, with the 2026-12-23 fixes. Replaces `OVL21.PAS`: a traded coin's weight going back to the giver (204-219, so repeated trades can overload the taker), the odd coin of a share given only when the whole remainder fits (298-303), animated members counted but not paid and the room of an overloaded member wrapping (244-336), and a take refused for the amount asked when the pool holds less (359-375) |
 | 2026-12-27 | Pool of Radiance's paladins and rangers train to level 8, the fighter's limit, on Death Knights of Krynn's experience values. Replaces the empty rows of PoR's experience table (DS:409B) |
 | 2026-12-24 | Shared screens, tested once: the menus, the main (party) menu, camp and combat become shared code that each game configures, so a feature is written, unit-tested and accepted once. Built from DKK's screens (the newer game); CoK moves onto them as well, system by system. Order: menu widgets, main menu, camp, combat. Acceptance and structure: see CLAUDE.md, "Shared screens" and "Status values" |
+| 2026-12-28 | Pool of Radiance: Subtract in Modify Character stops at the class minimum, as in CoK and DKK. Replaces the drop to the race minimum (`OVL16.PAS:1043-1100`), which could leave a score below what the class needs |
 
 ## Further decisions and completed work
 

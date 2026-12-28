@@ -174,6 +174,37 @@ public sealed class CreationTests
         Assert.Equal((15, 1, 6), (exploration.Column, exploration.Row, exploration.Facing));
     }
 
+    // OVL16.PAS:949: a new character's strength is changed and kept from the main menu.
+    [Fact]
+    public void ANewCharacterIsModified()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        var front = new PoolOfRadianceFrontEnd(
+            new HighDice(), ExplorationScreenTests.Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]),
+            Files(), new BaseItemTable([]), Saves(), Exploration());
+        front.Start(canvas);
+        void Type(string keys)
+        {
+            foreach (var key in keys)
+            {
+                front.PressKey(canvas, key, extended: false);
+                front.Advance(canvas, 60_000);
+            }
+        }
+        Type("\r\r\r\r\rNBORIN\rEYY");
+        front.PressKey(canvas, (char)80, extended: true);
+        Type("\rAE");
+        var member = (PoolCharacter)front.Party[0];
+        var (strength, percentile) = (member.Abilities[(int)Ability.Strength], member.ExceptionalStrength);
+        Assert.True(percentile > 0);
+
+        // Modify Character is the third row and the cursor is on the second; pick the member, Subtract, Keep.
+        front.PressKey(canvas, (char)80, extended: true);
+        Type("\r\rSK");
+
+        Assert.Equal((strength, (byte)(percentile - 1)), (member.Abilities[(int)Ability.Strength], member.ExceptionalStrength));
+    }
+
     private sealed class NoView : IPoolCampView
     {
         public void DrawCamp(IndexedCanvas canvas, int current)

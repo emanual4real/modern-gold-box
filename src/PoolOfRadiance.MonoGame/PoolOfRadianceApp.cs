@@ -103,6 +103,18 @@ public static class PoolOfRadianceApp
                     {
                         front.PressKey(canvas, character, extended: false);
                     }
+                    // The arrows and Delete type nothing, and a name field reads them.
+                    foreach (var key in pressed)
+                    {
+                        if (key == Keys.Delete)
+                        {
+                            front.PressKey(canvas, (char)83, extended: true);
+                        }
+                        else if (MenuKeys.Of(key) is (var arrow, true))
+                        {
+                            front.PressKey(canvas, arrow, extended: true);
+                        }
+                    }
                 }
                 else
                 {

@@ -148,8 +148,7 @@ walk around New Phlan. Nothing has been compared with the original on screen yet
   and the icon editor does nothing. Memorized spells can't be used yet. There is no camp picture, and nothing
   interrupts a rest.
 - The difficulty chosen in camp changes nothing yet, because there are no fights.
-- Modify Character does nothing yet, and a viewed character has no items or
-  spells to show.
+- A viewed character has no items or spells to show.
 - There are no training halls yet, so no one can train.
 - Paladins cannot cure disease yet, and once one has laid on hands they cannot do
   so again until enough time has passed by walking or resting.

@@ -19,7 +19,7 @@ namespace PoolOfRadiance.Presentation;
 /// Character, all on the shared screens.
 /// </summary>
 // DECIDED (user, 2026-12-27): the shared screens with DKK's words.
-// Unimplemented: Modify, the Spells of View and Use of an item; the menu goes on without them.
+// Unimplemented: the Spells of View and Use of an item; the menu goes on without them.
 public sealed partial class PoolOfRadianceFrontEnd
 {
     private const int MaximumPlayers = 6;
@@ -73,7 +73,7 @@ public sealed partial class PoolOfRadianceFrontEnd
     public bool Exited { get; private set; }
 
     /// <summary>A typed line is being read, so the host passes characters rather than menu keys.</summary>
-    public bool TakesText => creation?.TakesText ?? menu.TakesText;
+    public bool TakesText => creation?.TakesText ?? modify?.TakesText ?? menu.TakesText;
 
     public void Start(IndexedCanvas canvas)
     {
@@ -86,6 +86,10 @@ public sealed partial class PoolOfRadianceFrontEnd
         if (creation is not null)
         {
             creation.PressKey(canvas, key, extended);
+        }
+        else if (modify is not null)
+        {
+            modify.PressKey(canvas, key, extended);
         }
         else if (items is not null)
         {
@@ -115,6 +119,10 @@ public sealed partial class PoolOfRadianceFrontEnd
         if (creation is not null)
         {
             creation.Advance(canvas, elapsedMilliseconds);
+        }
+        else if (modify is not null)
+        {
+            modify.Advance(canvas, elapsedMilliseconds);
         }
         else if (items is not null)
         {
@@ -160,6 +168,15 @@ public sealed partial class PoolOfRadianceFrontEnd
                 items.Continue(canvas);
             }
             else if (items is not null)
+            {
+                return;
+            }
+            else if (modify is { IsOpen: false })
+            {
+                modify = null;
+                menu.Continue();
+            }
+            else if (modify is not null)
             {
                 return;
             }
@@ -213,6 +230,11 @@ public sealed partial class PoolOfRadianceFrontEnd
             {
                 view = new CharacterViewScreen(text, new ViewHost(this));
                 view.Open(canvas);
+            }
+            else if (creation is null && view is null && menu.Task == PartyMenuTask.Modify)
+            {
+                modify = new CharacterModifyScreen(text, InterfaceState.MainMenu, new ModifyHost(this));
+                modify.Open(canvas);
             }
             else if (creation is null && view is null && menu.Task == PartyMenuTask.Train)
             {
