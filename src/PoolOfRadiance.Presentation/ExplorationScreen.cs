@@ -19,6 +19,8 @@ public sealed class ExplorationScreen : IPoolCampView
     private const string Commands = "Area Cast View Encamp Search Look";
     private const byte White = 15, LightGreen = 10, LightCyan = 11, LightGray = 7, Brown = 6;
     private const int ViewPixels = 24, ViewSize = 88;
+    // Unimplemented: other areas; New Phlan's pictures are in tile set 3.
+    private const int TileSet = 3;
     private const double MessageMilliseconds = 1000;
 
     // ECL3 block 0 stores these for New Phlan (script addresses $991A-$9934): the wall view ids of a cell outside
@@ -57,23 +59,12 @@ public sealed class ExplorationScreen : IPoolCampView
         roster = new PartyRosterPanel(text);
         menu = new(text, new HorizontalMenu());
         Party = exploration;
-        SetUpArea();
-    }
-
-    // OVL03.PAS:RunWilderness (2341-2343): a loaded script's setup entry runs once; the other entries read what it sets.
-    // Unimplemented: what it shows. It stops at the encounter display (command 12), after setting its variables.
-    // PORT DEFECT: where it moves the party is ignored. A saved game does not yet keep the script's variables, so the
-    // script would take a loaded party for a new one and put it back at the start.
-    private void SetUpArea()
-    {
         if (scripts is not null)
         {
-            foreach (var _ in Entry(scripts, PoolScriptEntry.Initial, keepPlace: true))
-            {
-            }
-            scriptFailed = false;
+            scripts.WallAt = map.WallType;
         }
     }
+
 
     public PartyExploration Party { get; }
 
@@ -107,6 +98,33 @@ public sealed class ExplorationScreen : IPoolCampView
         roster.DisplayParty(canvas, party, 0, InterfaceState.View3D, false);
         DrawLocation(canvas);
         OpenMenu(canvas);
+    }
+
+    /// <summary>Draws the screen and runs the loaded script's setup entry (OVL03.PAS:RunWilderness, 2341-2343).</summary>
+    /// <param name="newGame">The party is new: the setup plays. For a loaded game it only sets the script's variables.</param>
+    // PORT DEFECT: a saved game does not yet keep the script's variables, so the setup cannot tell a loaded party from a new
+    // one, as it does in the original: for a loaded game nothing is shown and where it moves the party is ignored.
+    public void Start(IndexedCanvas canvas, bool newGame)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        Draw(canvas);
+        if (scripts is null)
+        {
+            return;
+        }
+        if (!newGame)
+        {
+            foreach (var _ in Entry(scripts, PoolScriptEntry.Initial, keepPlace: true))
+            {
+            }
+            scriptFailed = false;
+            return;
+        }
+        // No command menu shows while the setup plays.
+        CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+        player.Other = item => Show(canvas, item);
+        player.Start(canvas, Entry(scripts, PoolScriptEntry.Initial));
+        FinishScript(canvas);
     }
 
     /// <summary>
@@ -242,12 +260,19 @@ public sealed class ExplorationScreen : IPoolCampView
                 scriptFailed = true;
                 break;
             }
+            // A script can walk the party while it talks, so the view follows it at each event.
+            Follow(machine.Memory, keepPlace);
             yield return run.Current;
         }
-        if (machine.Memory.PartyMoved && !keepPlace)
+        Follow(machine.Memory, keepPlace);
+    }
+
+    private void Follow(PoolScriptMemory memory, bool keepPlace)
+    {
+        if (memory.PartyMoved && !keepPlace)
         {
-            Party.Place(machine.Memory.Column, machine.Memory.Row, (int)machine.Memory.Facing);
-            machine.Memory.PartyMoved = false;
+            Party.Place(memory.Column, memory.Row, (int)memory.Facing);
+            memory.PartyMoved = false;
         }
     }
 
@@ -273,17 +298,54 @@ public sealed class ExplorationScreen : IPoolCampView
             case TextEvent or MenuEvent:
                 break;
             case PictureEvent { Id: 255 }:
-                PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
-                DrawView(canvas);
+                DrawViewWindow(canvas);
+                DrawLocation(canvas);
                 break;
-            // Unimplemented: the head and body close-up (word $6DE1 not 255) and pictures of other tile sets.
-            case PictureEvent picture when scripts!.Memory[0x6DE1] == 0xFF && graphics.CloseUp(3, picture.Id) is { } image:
-                canvas.Draw(image.Frames[0], image.PixelWidth, image.Height, ViewPixels, ViewPixels);
+            case PictureEvent picture:
+                ShowCloseUp(canvas, picture.Id);
+                break;
+            // OVL07.PAS:ShowEncounterPicture: the sprite at its distance in the view, and next to the party its close-up.
+            case MonsterEvent monster:
+                DrawViewWindow(canvas);
+                if (graphics.Sprite(TileSet, monster.SpriteId) is var frames && monster.Distance < frames.Count)
+                {
+                    DungeonViewRenderer.DrawSprite(canvas, frames[monster.Distance]);
+                }
+                if (monster.Distance == 0)
+                {
+                    ShowCloseUp(canvas, monster.PictureId);
+                }
                 break;
             // RES06.PAS:550, DelayByGameSpeed: 225 milliseconds for each step of speed.
             case PauseEvent:
+                CanvasText.ClearRect(canvas, 0, 24, 39, 24);
                 player.Pause(gameSpeed() * 225);
                 break;
+        }
+    }
+
+    private void DrawViewWindow(IndexedCanvas canvas)
+    {
+        PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
+        DrawView(canvas);
+    }
+
+    // OVL03.PAS:ShowCloseUpCommand and OVL07.PAS:ShowEncounterPicture: a PIC picture, or with a head in word $6DE1 that
+    // head on the picture's body.
+    private void ShowCloseUp(IndexedCanvas canvas, byte picture)
+    {
+        if (picture == 255)
+        {
+            return;
+        }
+        var head = scripts!.Memory[0x6DE1];
+        if (head != 0xFF)
+        {
+            graphics.DrawHeadAndBody(canvas, TileSet, (byte)head, picture, 3, 3);
+        }
+        else if (graphics.CloseUp(TileSet, picture) is { } image)
+        {
+            canvas.Draw(image.Frames[0], image.PixelWidth, image.Height, ViewPixels, ViewPixels);
         }
     }
 

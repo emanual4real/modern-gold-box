@@ -509,33 +509,7 @@ public sealed class DkkGame : GoldBoxHost
         }
         if (sprite is { } frames && monster.Distance < frames.Count)
         {
-            var frame = frames[monster.Distance];
-            DrawClipped(frame.Frames[0], frame.PixelWidth, frame.Height, (frame.OriginX + 3) * 8, (frame.OriginY + 3) * 8);
-        }
-    }
-
-    // blit.pas:BlitTileClipped into the 11 by 11 cell view. The composite buffer's cell 2 is screen cell 3 (blit.pas:FlushView shows it one column and
-    // one row in), so the origin's cell is originX + 3 and the view's top left is pixel 24. portrait.pas:LoadAnimation (113-114) masks colour 0 (ExpandPicFrames
-    // transpColor 0) and then remaps colour 13 to black (gdconsts.pas:animationRemapTo), so black is clear and light magenta draws as black.
-    private void DrawClipped(byte[] pixels, int width, int height, int x, int y)
-    {
-        const int Left = 24, Top = 24, Size = 88, Transparent = 0, Remapped = 13;
-        for (var row = 0; row < height; row++)
-        {
-            var py = y + row;
-            if (py < Top || py >= Top + Size)
-            {
-                continue;
-            }
-            for (var column = 0; column < width; column++)
-            {
-                var px = x + column;
-                var color = pixels[row * width + column];
-                if (px >= Left && px < Left + Size && color != Transparent)
-                {
-                    canvas.Draw([color == Remapped ? (byte)0 : color], 1, 1, px, py);
-                }
-            }
+            DungeonViewRenderer.DrawSprite(canvas, frames[monster.Distance]);
         }
     }
 

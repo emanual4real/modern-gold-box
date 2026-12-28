@@ -71,10 +71,3 @@ public sealed record CampEvent : ScriptEvent;
 /// host draws the view and the position line for the new cell.
 /// </summary>
 public sealed record PartyMovedEvent : ScriptEvent;
-
-/// <summary>
-/// SETUP MONSTER and APPROACH (eclmenu.pas:DisplayMonster, lines 322-370): show
-/// the monster's sprite in the 3D view, or its picture up close, at a distance
-/// of 0 to 2 cells.
-/// </summary>
-public sealed record MonsterEvent(byte SpriteId, byte PictureId, byte Distance) : ScriptEvent;

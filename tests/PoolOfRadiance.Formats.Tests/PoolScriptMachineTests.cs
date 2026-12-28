@@ -161,6 +161,30 @@ public sealed class PoolScriptMachineTests
         Assert.Equal((40_000, ' '), ((int)machine.Memory[Out], (char)machine.Memory[Out + 1]));
     }
 
+    // OVL03.PAS:ShowEncounterCommand and ApproachEncounterCommand (418-558) with OVL07.PAS:OpenStepsAhead: the distance is the
+    // open cells ahead, at most 2 and at most the command's limit, and each approach takes one off until the party is next to it.
+    [Theory]
+    [InlineData(5, new[] { 2, 1, 0 })]
+    [InlineData(1, new[] { 1, 0 })]
+    public void AnEncounterIsShownAndComesNearer(byte limit, int[] distances)
+    {
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Load(Block([12, .. Byte(8), .. Byte(limit), .. Byte(9), 13, 13, 13, 0x00]));
+
+        var shown = machine.Run(PoolScriptEntry.Step).Cast<MonsterEvent>().ToArray();
+
+        Assert.Equal(distances.Select(d => new MonsterEvent(8, 9, (byte)d)), shown);
+    }
+
+    [Fact]
+    public void AWallAheadPutsAnEncounterNextToTheParty()
+    {
+        var machine = new PoolScriptMachine(new Highest()) { WallAt = (_, _, _) => 1 };
+        machine.Load(Block([12, .. Byte(8), .. Byte(5), .. Byte(9), 0x00]));
+
+        Assert.Equal([new MonsterEvent(8, 9, 0)], machine.Run(PoolScriptEntry.Step).ToArray());
+    }
+
     private static ScriptEvent[] Events(byte[] code)
     {
         var machine = new PoolScriptMachine(new Highest());

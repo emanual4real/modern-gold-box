@@ -146,8 +146,7 @@ Little of it has been compared with the original on screen.
 
 - No casting, shops or fights.
 - Many of New Phlan's events are not finished: shops, temples, inns and the like
-  stop partway, some with "Not ported yet". The opening arrival scene does not
-  play.
+  stop partway, some with "Not ported yet".
 - The continue and yes or no prompts highlight a word that Enter chooses, as in
   the Krynn games.
 - In camp, the Magic menu cannot yet cast, so Display never has an effect to

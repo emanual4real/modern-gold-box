@@ -25,6 +25,10 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     /// <summary>Game variable 230: the 3D wall view is shown.</summary>
     private const ushort WallViewAddress = 0x49E6;
 
+    /// <summary>GameVars2 words 704 and 705: the encounter's farthest and present distance.</summary>
+    private const ushort EncounterLimitAddress = 0x6DC0, StepsAheadAddress = 0x6DC1;
+
+    private MonsterEvent? encounter;
     private readonly EclScriptCodec header = new(PoolOfRadianceEcl.Layout, PoolOfRadianceEcl.CodeBase);
 
     public PoolScriptMachine(IRandom random)
@@ -37,6 +41,9 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         Memory = memory;
 
     public PoolScriptMemory Memory { get; }
+
+    /// <summary>The wall of a cell facing a way, 0 for none, which the host reads from its map (OVL29.PAS:WallIdAt).</summary>
+    public Func<int, int, MapFacing, byte> WallAt { get; set; } = (_, _, _) => 0;
 
     /// <summary>Loads a script block and resets the machine (OVL07.PAS:LoadEcl and InitScript, 134-200).</summary>
     /// <param name="block">A block of an ECL archive, its two-byte prefix included.</param>
@@ -99,6 +106,29 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         var operands = instruction.Operands;
         switch (instruction.Opcode)
         {
+            // OVL03.PAS:ShowEncounterCommand (418-438): a sprite, how far away it may start, and its close-up.
+            case 12:
+                var sprite = (byte)Value(operands[0]);
+                var limit = Value(operands[1]);
+                var close = (byte)Value(operands[2]);
+                var steps = (ushort)Math.Min(StepsAhead(), limit);
+                Memory[EncounterLimitAddress] = limit;
+                Memory[StepsAheadAddress] = steps;
+                encounter = new(sprite, close, (byte)steps);
+                return encounter;
+            // OVL03.PAS:ApproachEncounterCommand (543-558): one step nearer.
+            case 13:
+                if (Memory[StepsAheadAddress] == 0 || encounter is null)
+                {
+                    return null;
+                }
+                Memory[StepsAheadAddress]--;
+                encounter = encounter with { Distance = (byte)Memory[StepsAheadAddress] };
+                return encounter;
+            // OVL03.PAS:ClearEncounterCommand (955-978) drops the encounter's monsters and loot.
+            // Unimplemented: the commands that gather them (11 and 39) are not ported, so there is nothing to drop.
+            case 28:
+                return null;
             // OVL03.PAS:ShowCloseUpCommand (560-595): a picture, or 255 for none.
             case 14:
                 return new PictureEvent((byte)Value(operands[0]));
@@ -169,6 +199,24 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         return new[] { first, second, third }
             .Select((block, index) => new WallSetLoad(index + 1, block == 0xFF ? null : block))
             .ToList();
+    }
+
+    // OVL07.PAS:OpenStepsAhead: how many cells ahead of the party have no wall, up to 2; 2 outside the wall view.
+    private int StepsAhead()
+    {
+        if (Memory[WallViewAddress] == 0)
+        {
+            return 2;
+        }
+        var (column, row) = (Memory.Column, Memory.Row);
+        var steps = 0;
+        while (steps < 2 && WallAt(column, row, Memory.Facing) == 0)
+        {
+            steps++;
+            column += Memory.Facing == MapFacing.East ? 1 : Memory.Facing == MapFacing.West ? -1 : 0;
+            row += Memory.Facing == MapFacing.South ? 1 : Memory.Facing == MapFacing.North ? -1 : 0;
+        }
+        return steps;
     }
 
     private void Answer(EclInstruction instruction, ScriptEvent raised)

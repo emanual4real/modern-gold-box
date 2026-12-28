@@ -60,6 +60,35 @@ public static class DungeonViewRenderer
     /// the sixteen wall-combination symbols (plus 1 for a north wall, 2 east, 4 south, 8 west), and the party's arrow
     /// (plus the facing over 2). Drawn opaque.
     /// </summary>
+    /// <summary>
+    /// A monster's sprite over the 3D view, for one distance: placed by its origin and clipped to the 11 by 11 cell view.
+    /// Color 0 is transparent and color 13 black (DKK portrait.pas:LoadAnimation 113-114 and Show3DSprite 136-147; PoR
+    /// OVL28.PAS:Show3DSprite and SpriteRemapTo).
+    /// </summary>
+    public static void DrawSprite(IndexedCanvas canvas, DaxPicture frame)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(frame);
+        const int left = 24, top = 24, size = 88, transparent = 0, remapped = 13;
+        var pixels = frame.Frames[0];
+        // The view's top left cell is 3; an origin counts from it.
+        var x = (frame.OriginX + 3) * 8;
+        var y = (frame.OriginY + 3) * 8;
+        for (var row = 0; row < frame.Height; row++)
+        {
+            for (var column = 0; column < frame.PixelWidth; column++)
+            {
+                var px = x + column;
+                var py = y + row;
+                var color = pixels[row * frame.PixelWidth + column];
+                if (color != transparent && px >= left && px < left + size && py >= top && py < top + size)
+                {
+                    canvas.Pixels[py * canvas.Width + px] = color == remapped ? (byte)0 : color;
+                }
+            }
+        }
+    }
+
     public static void DrawAreaMap(
         IndexedCanvas canvas,
         IDungeonViewArt art,

@@ -50,6 +50,27 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
             : null;
     }
 
+    /// <summary>The frames of a SPRIT block, one for each distance, or none when the archive has no such block.</summary>
+    public IReadOnlyList<DaxPicture> Sprite(int tileSet, byte block)
+    {
+        var archive = readArchive($"SPRIT{tileSet}.DAX");
+        var codec = new DaxArchiveCodec();
+        return codec.TryGetEntry(codec.Read(archive), block) is { } entry ? SpriteAnimationCodec.Read(entry.Data) : [];
+    }
+
+    /// <summary>A head five rows high on a body, from a column and row (OVL28.PAS:ShowHeadBodySprites).</summary>
+    public void DrawHeadAndBody(IndexedCanvas canvas, int tileSet, byte head, byte body, int column, int row)
+    {
+        Put($"HEAD{tileSet}.DAX", head, row);
+        Put($"BODY{tileSet}.DAX", body, row + 5);
+
+        void Put(string archive, byte block, int top)
+        {
+            var picture = Picture(archive, block);
+            canvas.Draw(picture.Frames[0], picture.PixelWidth, picture.Height, column * 8, top * 8);
+        }
+    }
+
     /// <summary>Loads a WALLDEF block into the wall slots from <paramref name="first"/> (1-3), with its symbols.</summary>
     public void LoadWallSet(int tileSet, byte block, int first)
     {

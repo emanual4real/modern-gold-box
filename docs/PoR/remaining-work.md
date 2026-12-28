@@ -170,11 +170,13 @@ machine in phase 3.
 - [x] Text, menus, typed answers, pictures, pauses, and the map and wall set commands (user, 2026-12-28). The
       events and the script player moved to `ModernGoldBox.Scripting` and `ModernGoldBox.Presentation`, which DKK uses too.
 - [x] New Phlan's step and search entries run around each command in the window (`ExplorationScreen`), and the setup
-      entry once, as far as command 12. Checked on rendered screens with the game data; not tried in a window.
-- [ ] Command 12, the encounter display, which stops the setup entry; then the setup entry's moving of the party.
+      entry once. Checked on rendered screens with the game data; not tried in a window.
+- [x] The encounter display (commands 12, 13 and 28), with the head and body close-up. The setup entry now plays for a
+      new party: Rolf's tour runs to its end. The sprite drawing is shared with DKK (`DungeonViewRenderer.DrawSprite`).
+- [ ] Keep the script's variables in saved games, so a loaded game's setup entry can run as the original's does.
 - [ ] Commands New Phlan still stops at: select character (10), clear encounter (28), new script block (32), lose money
       and items (40), choose party member (57).
-- [ ] The head and body close-up, map and wall set loading on the screen, and typed answers from the keyboard.
+- [ ] Map and wall set loading on the screen, and typed answers from the keyboard.
 - [ ] The remaining game commands: monsters, encounters, loot and the rest.
 - [ ] Journal references, shops, temple, training halls.
 - [ ] CoK's `EclVirtualMachine` moves after PoR runs (decision D3, open).

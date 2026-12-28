@@ -70,4 +70,22 @@ public sealed class DungeonViewRendererTests
         Assert.Equal(32 + 2 + 8, CellColor(canvas, 1, 0));
         Assert.Equal(32, CellColor(canvas, 2, 0));
     }
+
+    // DKK portrait.pas:LoadAnimation (113-114) and Show3DSprite (136-147): the origin counts from view cell 3, color 0 is clear,
+    // color 13 is black, and nothing is drawn outside the 11 cell view.
+    [Fact]
+    public void ASpriteIsPlacedByItsOriginAndClippedToTheView()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        canvas.Clear(7);
+        var pixels = new byte[8 * 8];
+        pixels[0] = 4;
+        pixels[1] = 13;
+
+        ModernGoldBox.Presentation.DungeonViewRenderer.DrawSprite(canvas, new(8, 1, 1, 2, [pixels]));
+        ModernGoldBox.Presentation.DungeonViewRenderer.DrawSprite(canvas, new(8, 1, 11, 0, [pixels]));
+
+        Assert.Equal((4, 0, 7), (canvas.Pixels[40 * 320 + 32], canvas.Pixels[40 * 320 + 33], canvas.Pixels[40 * 320 + 34]));
+        Assert.Equal(7, canvas.Pixels[24 * 320 + 112]);
+    }
 }

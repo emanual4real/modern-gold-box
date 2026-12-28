@@ -70,6 +70,9 @@ public sealed partial class PoolOfRadianceFrontEnd
     /// <summary>Begin Adventuring was chosen.</summary>
     public bool Begun { get; private set; }
 
+    /// <summary>The party came from a saved game.</summary>
+    public bool Loaded { get; private set; }
+
     /// <summary>Exit was chosen.</summary>
     public bool Exited { get; private set; }
 
@@ -404,6 +407,7 @@ public sealed partial class PoolOfRadianceFrontEnd
                 end.exploration.Restore(save.Column, save.Row, save.Facing, save.Searching, save.Clock);
                 end.Difficulty = (byte)save.Difficulty;
                 end.GameSpeed = (byte)save.GameSpeed;
+                end.Loaded = true;
                 RecentlySaved = false;
                 return null;
             }

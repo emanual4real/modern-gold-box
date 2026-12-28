@@ -78,3 +78,10 @@ public sealed record MapLoadedEvent(byte Id) : ScriptEvent;
 public sealed record WallSetLoad(int Slot, byte? Block);
 
 public sealed record WallSetsEvent(IReadOnlyList<WallSetLoad> Loads) : ScriptEvent;
+
+/// <summary>
+/// SETUP MONSTER and APPROACH (eclmenu.pas:DisplayMonster, lines 322-370): show
+/// the monster's sprite in the 3D view, or its picture up close, at a distance
+/// of 0 to 2 cells.
+/// </summary>
+public sealed record MonsterEvent(byte SpriteId, byte PictureId, byte Distance) : ScriptEvent;

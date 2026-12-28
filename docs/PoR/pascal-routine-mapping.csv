@@ -15,10 +15,10 @@ ovl03,ovl03:01A3,ArithmeticCommand,Implemented,ScriptInterpreter,ScriptInterpret
 ovl03,ovl03:0234,RandomCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:338,
 ovl03,ovl03:0292,StoreCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests; PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:355,
 ovl03,ovl03:02E0,SelectCharacterCommand,Partial,ScriptMachine.LoadCharacter; EclVirtualMachine.SelectCharacter,,origin source/poolrad-decomp/src/OVL03.PAS:379,PoR behaviour not compared.
-ovl03,ovl03:03B4,ShowEncounterCommand,Partial,ScriptMachine.SetupMonster; EclVirtualMachine.SetupMonster,,origin source/poolrad-decomp/src/OVL03.PAS:418,PoR behaviour not compared.
+ovl03,ovl03:03B4,ShowEncounterCommand,Implemented,PoolScriptMachine; ExplorationScreen,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:418,
 ovl03,ovl03:0450,AddEncounterGroupCommand,Partial,ScriptMachine.LoadMonster; EclVirtualMachine.LoadMonster,,origin source/poolrad-decomp/src/OVL03.PAS:440,PoR behaviour not compared.
-ovl03,ovl03:0817,ApproachEncounterCommand,Partial,ScriptMachine.Approach,,origin source/poolrad-decomp/src/OVL03.PAS:543,PoR behaviour not compared.
-ovl03,ovl03:0856,ShowCloseUpCommand,Partial,PoolScriptMachine; ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:560,Shows a PIC picture of tile set 3. The head and body close-up is missing.
+ovl03,ovl03:0817,ApproachEncounterCommand,Implemented,PoolScriptMachine; ExplorationScreen,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:543,
+ovl03,ovl03:0856,ShowCloseUpCommand,Partial,PoolScriptMachine; ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:560,Tile set 3 only; the picture animation is not played.
 ovl03,ovl03:0951,ReadNumberCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:597,"On the shared prompt; not compared, and no script reached it in New Phlan."
 ovl03,ovl03:0994,ReadStringCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:614,"On the shared prompt; not compared, and typed characters are not yet passed to the screen."
 ovl03,ovl03:0A09,ShowTextCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:635,On the shared message window; paging and glyph delay not compared.
@@ -32,7 +32,7 @@ ovl03,ovl03:0E5E,CopyIndexedWordCommand,Implemented,ScriptInterpreter,ScriptInte
 ovl03,ovl03:0EBC,StoreIndexedWordCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:832,
 ovl03,ovl03:0F08,ChooseFromListCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:855,On the shared list menu; not compared.
 ovl03,ovl03:10D1,AskMenuCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:908,On the shared menu: a word is highlighted and Enter chooses it.
-ovl03,ovl03:125D,ClearEncounterCommand,Partial,ScriptMachine.ClearMonsters,,origin source/poolrad-decomp/src/OVL03.PAS:955,PoR behaviour not compared.
+ovl03,ovl03:125D,ClearEncounterCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:955,Does nothing: the commands that gather monsters and loot are not ported.
 ovl03,ovl03:12C6,ComputePartyValueCommand,Not started,,,origin source/poolrad-decomp/src/OVL03.PAS:980,PoR command 29 (a byte summed over the party); no counterpart in the Krynn opcode sets found.
 ovl03,ovl03:13D7,WriteScanResults,Partial,ScriptMachine.CheckParty; EclVirtualMachine.CheckParty,,origin source/poolrad-decomp/src/OVL03.PAS:1050,Nested helper of ScanPartyCommand.
 ovl03,ovl03:1435,ScanPartyCommand,Partial,ScriptMachine.CheckParty; EclVirtualMachine.CheckParty,,origin source/poolrad-decomp/src/OVL03.PAS:1026,PoR scan codes need comparison.
@@ -97,9 +97,9 @@ ovl07,ovl07:0136,OperandValue,Implemented,ScriptInterpreter,ScriptInterpreterTes
 ovl07,ovl07:01B6,InitScript,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL07.PAS:134,"Missing: the picture, encounter and pick-up state of the commands not yet ported."
 ovl07,ovl07:0341,LoadEcl,Partial,PoolScriptMachine; PoolScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:182,"Loads a block; the host does not yet call it, and there is no Loading message."
 ovl07,ovl07:0411,LoadCharacter,Partial,MonsterLibrary.Load; DaxEclCreatureCatalog,,origin source/poolrad-decomp/src/OVL07.PAS:203,PoR monster record format is not decoded.
-ovl07,ovl07:0482,OpenStepsAhead,Partial,ScriptMachine.MaxMonsterDistance,,origin source/poolrad-decomp/src/OVL07.PAS:217,PoR behaviour not compared.
-ovl07,ovl07:0511,ShowHeadBody,Partial,PoolOfRadiancePortrait; EclPortraitSlots.Load; ExplorationSession.ShowPortrait,,origin source/poolrad-decomp/src/OVL07.PAS:249,PoR shows no script close-ups yet (phase 3).
-ovl07,ovl07:054E,ShowEncounterPicture,Partial,SpriteAnimationCodec; ExplorationSession.ShowEncounterWindow,,origin source/poolrad-decomp/src/OVL07.PAS:264,PoR behaviour not compared.
+ovl07,ovl07:0482,OpenStepsAhead,Implemented,PoolScriptMachine,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:217,
+ovl07,ovl07:0511,ShowHeadBody,Partial,PoolOfRadianceGraphics.DrawHeadAndBody,,origin source/poolrad-decomp/src/OVL07.PAS:249,Tile set 3 only.
+ovl07,ovl07:054E,ShowEncounterPicture,Partial,ExplorationScreen; DungeonViewRenderer.DrawSprite,,origin source/poolrad-decomp/src/OVL07.PAS:264,Tile set 3 only; the picture animation is not played.
 ovl07,ovl07:06AF,MakeWord,Not applicable,,,origin source/poolrad-decomp/src/OVL07.PAS:315,Byte pairing; EclOperand holds the word.
 ovl07,ovl07:06D3,SixBitChar,Partial,EclScriptCodec,,origin source/poolrad-decomp/src/OVL07.PAS:321,Packed-string decoding.
 ovl07,ovl07:06FB,MemRegion,Implemented,PoolScriptMemory,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:333,
@@ -617,7 +617,7 @@ ovl28,ovl28:048F,FreeSpriteList,Not applicable,,,origin source/poolrad-decomp/sr
 ovl28,ovl28:04F9,ShowHeadBodyWindow,Partial,PoolOfRadiancePortrait,,origin source/poolrad-decomp/src/OVL28.PAS:220,Shown in every area; the port has only tile set 3.
 ovl28,ovl28:05D9,LoadHeadBodySprites,Partial,PoolOfRadiancePortrait; DaxPictureCodec,,origin source/poolrad-decomp/src/OVL28.PAS:240,Tile set 3 only.
 ovl28,ovl28:0697,ShowHeadBodySprites,Partial,PoolOfRadiancePortrait; ExplorationSession.ShowPortrait,,origin source/poolrad-decomp/src/OVL28.PAS:264,The script close-ups wait for phase 3.
-ovl28,ovl28:0708,Show3DSprite,Partial,SpriteAnimationCodec; ExplorationViewportService,,origin source/poolrad-decomp/src/OVL28.PAS:280,PoR behaviour not compared.
+ovl28,ovl28:0708,Show3DSprite,Partial,DungeonViewRenderer.DrawSprite,,origin source/poolrad-decomp/src/OVL28.PAS:280,Not compared with the original on screen.
 ovl28,ovl28:07C0,ovl28_init,Not applicable,,,origin source/poolrad-decomp/src/OVL28.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl29,ovl29:0000,DrawWallMap,Partial,DungeonViewRenderer.DrawAreaMap; AutomapWindow,,origin source/poolrad-decomp/src/OVL29.PAS:77,PoR behaviour not compared.
 ovl29,ovl29:0155,SetWallDescriptors,Not started,,,origin source/poolrad-decomp/src/OVL29.PAS:117,PoR wall view descriptors.
