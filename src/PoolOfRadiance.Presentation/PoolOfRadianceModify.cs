@@ -41,7 +41,7 @@ public sealed partial class PoolOfRadianceFrontEnd
             end.sheet.PrintStat(canvas, Contents, stat, active);
 
         public void PrintHitPoints(IndexedCanvas canvas, bool active) =>
-            end.roster.PrintHitPoints(canvas, Member, 31, 3, active, false);
+            end.sheet.PrintHitPoints(canvas, Member, active);
 
         public void PrintCombatStats(IndexedCanvas canvas) => end.sheet.PrintCombatStats(canvas, Contents);
 

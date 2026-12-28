@@ -111,7 +111,9 @@ machine in phase 3.
       creation reaches the screen.
 - [x] Creation flow and sheet on the shared screens, with DKK's layout and words (user,
       2026-12-27): `PoolOfRadianceCreationHost`, `PoolOfRadianceSheet`. Reached from the party menu.
-- [ ] Head and body portraits (`ChooseHeadAndBody`), an optional step of the shared screen.
+- [x] Head and body portraits (`ChooseHeadAndBody`), an optional step of the shared screen
+      (`IPortraitChooser`), on the sheet through `CharacterSheetLayout.PortraitRight`.
+- [ ] Portraits outside tile set 3: the original hides them there (OVL19.PAS:172); the port has no other area yet.
 - [ ] Combat icon art (`CHEAD`, `CBODY`) for the icon editor.
 - [x] Sheet: weapon, armor, encumbrance and the values items change (`RecalcCombatValues`).
 - [ ] Sheet: the NPC tag, statuses, and Haste and Slow on the movement shown.

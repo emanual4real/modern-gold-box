@@ -1,5 +1,6 @@
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
+using PoolOfRadiance.Core.Characters;
 
 namespace PoolOfRadiance.Presentation.Tests;
 
@@ -83,6 +84,9 @@ public sealed class ExplorationScreenTests
             ["8X8D1.DAX"] = Archive((0xCA, Symbols(31)), (0xCB, Symbols(45))),
             ["8X8D3.DAX"] = Archive((0, Symbols(70)), (1, Symbols(70))),
             ["WALLDEF3.DAX"] = Archive((0, wall), (1, wall)),
+            // Portraits of one cell, every block the tables name.
+            ["HEAD3.DAX"] = Portraits(Enumerable.Range(1, PortraitRules.HeadCount).Select(PortraitHead)),
+            ["BODY3.DAX"] = Portraits(Enumerable.Range(1, PortraitRules.BodyCount).Select(PortraitBody)),
         };
         var graphics = new PoolOfRadianceGraphics(name => files[name]);
         // Slots 2 and 3 full too, so that every bank is there to read.
@@ -92,6 +96,13 @@ public sealed class ExplorationScreenTests
     }
 
     // A picture one cell wide and high whose frame n is filled with color n modulo 16.
+    private static byte PortraitHead(int head) => PortraitRules.HeadBlock((byte)head);
+
+    private static byte PortraitBody(int body) => PortraitRules.BodyBlock((byte)body);
+
+    private static byte[] Portraits(IEnumerable<byte> blocks) =>
+        Archive([.. blocks.Select(block => ((int)block, Symbols(1)))]);
+
     private static byte[] Symbols(int count)
     {
         var data = new List<byte> { 8, 0, 1, 0, 0, 0, 0, 0, (byte)count };

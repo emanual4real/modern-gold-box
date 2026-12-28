@@ -80,6 +80,12 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
     /// <summary>1 for the small combat figure, 2 for the large one.</summary>
     public byte IconSize { get; set; }
 
+    /// <summary>+$BB: the head of the sheet's portrait, from 1; 0 for none.</summary>
+    public byte Head { get; set; }
+
+    /// <summary>+$BC: the body of the portrait, from 1; 0 for none.</summary>
+    public byte Body { get; set; }
+
     /// <summary>+$6D: paralysis and poison, petrification, rod, breath, spell.</summary>
     public byte[] SavingThrows { get; private set; } = new byte[SavingThrowCount];
 

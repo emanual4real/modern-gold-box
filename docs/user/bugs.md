@@ -154,8 +154,7 @@ walk around New Phlan. Nothing has been compared with the original on screen yet
   so again until enough time has passed by walking or resting.
 - Items cannot be used, and the magic effects of readied items do nothing yet. No
   shop or treasure hands out items yet.
-- Creating a character does not ask for a portrait, and the combat icon editor
-  shows no pictures.
+- The combat icon editor shows no pictures.
 - Locked doors cannot be bashed, picked or knocked open.
 - You cannot leave New Phlan.
 - There is no sound, no mouse, and no code wheel check.

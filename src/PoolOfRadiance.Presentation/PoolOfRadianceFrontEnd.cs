@@ -53,7 +53,7 @@ public sealed partial class PoolOfRadianceFrontEnd
         this.exploration = exploration;
         exploration.MinutesPassed = minutes => PoolRest.PassMinutes(party, minutes);
         roster = new PartyRosterPanel(text);
-        sheet = new CharacterSheetPanel(text, roster);
+        sheet = new CharacterSheetPanel(text, roster, CharacterSheetLayout.PortraitRight);
         menu = new PartyMenuScreen(text, InterfaceState.MainMenu, roster, new MenuHost(this));
     }
 
@@ -256,6 +256,7 @@ public sealed partial class PoolOfRadianceFrontEnd
     {
         PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
         sheet.Draw(canvas, PoolOfRadianceSheet.Contents(party[current], baseItems), InterfaceState.MainMenu);
+        PoolOfRadiancePortrait.Draw(canvas, graphics, party[current]);
     }
 
     private void RemoveMember()
@@ -587,6 +588,8 @@ public sealed partial class PoolOfRadianceFrontEnd
             CanCure: false);
 
         public void DrawSheet(IndexedCanvas canvas) => end.DrawSheet(canvas);
+
+        public (int Left, int Right) MoneyBox => (end.sheet.Layout.MoneyLeft, end.sheet.Layout.MoneyRight);
 
         public void DrawMoney(IndexedCanvas canvas) =>
             end.sheet.PrintMoney(canvas, PoolOfRadianceSheet.Contents(Member, end.baseItems));

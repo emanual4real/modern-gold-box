@@ -88,6 +88,8 @@ public sealed class CharacterGenerator
             ToHit = StartingToHit,
             CombatSize = 1,
             HighestLevel = 1,
+            Head = 1,
+            Body = 1,
             IconSize = (byte)(race is Race.Dwarf or Race.Gnome or Race.Halfling ? 1 : 2)
         };
         foreach (var effect in EffectsOf(race))

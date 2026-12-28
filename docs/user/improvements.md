@@ -148,6 +148,8 @@ How this version differs, for the better, from the original games.
   ranger.
 - The character sheet and creation use the same screens as *Death Knights of
   Krynn*.
+- The head and body portrait has its own corner of the sheet, and the rest of
+  the sheet is arranged around it.
 - Modify Character also changes the name. Lowering a score stops at the class's
   minimum; in the original it could drop below it, to the race's.
 - Fighters, paladins and rangers, multi-class ones too, get the higher

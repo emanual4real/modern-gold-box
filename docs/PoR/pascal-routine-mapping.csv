@@ -98,7 +98,7 @@ ovl07,ovl07:01B6,InitScript,Partial,ScriptMachine.Load; ScriptMachine.ResetGameS
 ovl07,ovl07:0341,LoadEcl,Partial,ScriptMachine.Load; DaxArchiveCodec,,origin source/poolrad-decomp/src/OVL07.PAS:182,PoR behaviour not compared.
 ovl07,ovl07:0411,LoadCharacter,Partial,MonsterLibrary.Load; DaxEclCreatureCatalog,,origin source/poolrad-decomp/src/OVL07.PAS:203,PoR monster record format is not decoded.
 ovl07,ovl07:0482,OpenStepsAhead,Partial,ScriptMachine.MaxMonsterDistance,,origin source/poolrad-decomp/src/OVL07.PAS:217,PoR behaviour not compared.
-ovl07,ovl07:0511,ShowHeadBody,Partial,EclPortraitSlots.Load; ExplorationSession.ShowPortrait,,origin source/poolrad-decomp/src/OVL07.PAS:249,PoR behaviour not compared. No DKK counterpart was identified.
+ovl07,ovl07:0511,ShowHeadBody,Partial,PoolOfRadiancePortrait; EclPortraitSlots.Load; ExplorationSession.ShowPortrait,,origin source/poolrad-decomp/src/OVL07.PAS:249,PoR shows no script close-ups yet (phase 3).
 ovl07,ovl07:054E,ShowEncounterPicture,Partial,SpriteAnimationCodec; ExplorationSession.ShowEncounterWindow,,origin source/poolrad-decomp/src/OVL07.PAS:264,PoR behaviour not compared.
 ovl07,ovl07:06AF,MakeWord,Not applicable,,,origin source/poolrad-decomp/src/OVL07.PAS:315,Byte pairing; EclOperand holds the word.
 ovl07,ovl07:06D3,SixBitChar,Partial,EclScriptCodec,,origin source/poolrad-decomp/src/OVL07.PAS:321,Packed-string decoding.
@@ -391,7 +391,7 @@ ovl16,ovl16:209F,ModifyCharacter,Implemented,PoolModification; CharacterModifySc
 ovl16,ovl16:29AE,TrainCharacter,Partial,PoolTraining; TrainingScreen; LevelTrainingRules,,origin source/poolrad-decomp/src/OVL16.PAS:1198,"No conscious check, drained levels or STING cheat; no script opens a hall yet."
 ovl16,ovl16:306D,AddSavedCharacters,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1393,No NPCs or combat icons yet.
 ovl16,ovl16:3291,RemoveSelectedCharacter,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1469,Shared screen; icons not ported.
-ovl16,ovl16:33E7,ChooseHeadAndBody,Partial,CharacterCreationScreen; CharacterIconRules,,origin source/poolrad-decomp/src/OVL16.PAS:1510,PoR head/body portraits need their own step.
+ovl16,ovl16:33E7,ChooseHeadAndBody,Implemented,CharacterCreationScreen; PortraitRules,PortraitRulesTests; CharacterCreationScreenTests; CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:1510,Shared creation screen.
 ovl16,ovl16:34DF,DrawIconCell,Partial,IconEditor,,origin source/poolrad-decomp/src/OVL16.PAS:1675,PoR behaviour not compared.
 ovl16,ovl16:35BE,CopyPictureSlot,Partial,IconEditor,,origin source/poolrad-decomp/src/OVL16.PAS:1710,PoR behaviour not compared.
 ovl16,ovl16:382D,EditCharacterIcon,Partial,IconEditor; IconEditorScreen,,origin source/poolrad-decomp/src/OVL16.PAS:1580,PoR behaviour not compared.
@@ -419,7 +419,7 @@ ovl18,ovl18:0006,AnimateFinalPicture,Partial,PicAnimationCodec; AnimationPlaybac
 ovl18,ovl18:02A4,ShowEndingNarrative,Not started,,,origin source/poolrad-decomp/src/OVL18.PAS:57,PoR ending text.
 ovl18,ovl18:06B3,AnimateAreaDoors,Not started,,,origin source/poolrad-decomp/src/OVL18.PAS:113,PoR ending door animation.
 ovl18,ovl18:08F6,ovl18_init,Not applicable,,,origin source/poolrad-decomp/src/OVL18.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl19,ovl19:004A,ShowCharacterSheet,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:83,"DKK's layout (user). The NPC tag, the statuses but Okay and the head and body pictures are missing."
+ovl19,ovl19:004A,ShowCharacterSheet,Partial,PoolOfRadianceSheet; CharacterSheetPanel; PoolOfRadiancePortrait,,origin source/poolrad-decomp/src/OVL19.PAS:83,"DKK's layout around the portrait (user). The NPC tag and the statuses but Okay are missing."
 ovl19,ovl19:050D,ShowCharacterMoney,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:179,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
 ovl19,ovl19:0608,ShowCombatStats,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:212,"DKK's layout (user). Haste and Slow do not change the movement shown."
 ovl19,ovl19:0901,ShowAbilityScore,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:267,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
@@ -610,13 +610,13 @@ ovl27,ovl27:0000,DrawAreaView,Not started,,,origin source/poolrad-decomp/src/OVL
 ovl27,ovl27:0207,DrawAdventureScreen,Partial,DkkFrames.DrawViewFrame; ChampionsFrames,,origin source/poolrad-decomp/src/OVL27.PAS:96,PoR frame tiles differ.
 ovl27,ovl27:0283,ovl27_init,Not applicable,,,origin source/poolrad-decomp/src/OVL27.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl28,ovl28:0000,DrawSprite,Partial,IndexedCanvas,,origin source/poolrad-decomp/src/OVL28.PAS:64,PoR behaviour not compared.
-ovl28,ovl28:0050,DrawHeadSprite,Partial,IndexedCanvas,,origin source/poolrad-decomp/src/OVL28.PAS:80,PoR behaviour not compared.
-ovl28,ovl28:0070,DrawBodySprite,Partial,IndexedCanvas,,origin source/poolrad-decomp/src/OVL28.PAS:87,PoR behaviour not compared.
+ovl28,ovl28:0050,DrawHeadSprite,Implemented,PoolOfRadiancePortrait; IndexedCanvas,CreationTests,origin source/poolrad-decomp/src/OVL28.PAS:80,
+ovl28,ovl28:0070,DrawBodySprite,Implemented,PoolOfRadiancePortrait; IndexedCanvas,CreationTests,origin source/poolrad-decomp/src/OVL28.PAS:87,
 ovl28,ovl28:00A2,LoadSpriteList,Partial,SpriteAnimationCodec; DaxSpriteAnimationCodec,,origin source/poolrad-decomp/src/OVL28.PAS:118,PoR behaviour not compared.
 ovl28,ovl28:048F,FreeSpriteList,Not applicable,,,origin source/poolrad-decomp/src/OVL28.PAS:206,Managed memory.
-ovl28,ovl28:04F9,ShowHeadBodyWindow,Partial,CharacterSheetPanel; ExplorationSession.ShowPortrait,,origin source/poolrad-decomp/src/OVL28.PAS:220,PoR behaviour not compared.
-ovl28,ovl28:05D9,LoadHeadBodySprites,Partial,SpriteAnimationCodec; DaxPictureCodec,,origin source/poolrad-decomp/src/OVL28.PAS:240,PoR behaviour not compared.
-ovl28,ovl28:0697,ShowHeadBodySprites,Partial,IndexedCanvas; ExplorationSession.ShowPortrait,,origin source/poolrad-decomp/src/OVL28.PAS:264,PoR behaviour not compared.
+ovl28,ovl28:04F9,ShowHeadBodyWindow,Partial,PoolOfRadiancePortrait,,origin source/poolrad-decomp/src/OVL28.PAS:220,Shown in every area; the port has only tile set 3.
+ovl28,ovl28:05D9,LoadHeadBodySprites,Partial,PoolOfRadiancePortrait; DaxPictureCodec,,origin source/poolrad-decomp/src/OVL28.PAS:240,Tile set 3 only.
+ovl28,ovl28:0697,ShowHeadBodySprites,Partial,PoolOfRadiancePortrait; ExplorationSession.ShowPortrait,,origin source/poolrad-decomp/src/OVL28.PAS:264,The script close-ups wait for phase 3.
 ovl28,ovl28:0708,Show3DSprite,Partial,SpriteAnimationCodec; ExplorationViewportService,,origin source/poolrad-decomp/src/OVL28.PAS:280,PoR behaviour not compared.
 ovl28,ovl28:07C0,ovl28_init,Not applicable,,,origin source/poolrad-decomp/src/OVL28.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl29,ovl29:0000,DrawWallMap,Partial,DungeonViewRenderer.DrawAreaMap; AutomapWindow,,origin source/poolrad-decomp/src/OVL29.PAS:77,PoR behaviour not compared.

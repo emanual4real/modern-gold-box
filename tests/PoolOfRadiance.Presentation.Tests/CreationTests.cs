@@ -63,9 +63,10 @@ public sealed class CreationTests
         }
 
         // Create New Character: the first row of each list, keep the roll, the name, the icon editor, save.
-        Type("\r\r\r\r\rNBORIN\rEYY");
+        Type("\r\r\r\r\rNBORIN\rHHBKEYY");
         var saved = Assert.Single(files.List());
         Assert.Equal(("BORIN", "BORIN"), (saved.Stem, saved.Character.Name));
+        Assert.Equal((3, 2), (saved.Character.Head, saved.Character.Body));
 
         // Add Character to Party is the second row with no party, then the first character, then Exit.
         front.PressKey(canvas, (char)80, extended: true);
@@ -104,7 +105,7 @@ public sealed class CreationTests
                 front.Advance(canvas, 60_000);
             }
         }
-        Type("\r\r\r\r\rNBORIN\rEYY");
+        Type("\r\r\r\r\rNBORIN\rKEYY");
         front.PressKey(canvas, (char)80, extended: true);
         Type("\rAE");
         var member = (PoolCharacter)front.Party[0];
@@ -154,7 +155,7 @@ public sealed class CreationTests
         }
 
         var first = Start(Exploration());
-        Type(first, "\r\r\r\r\rNBORIN\rEYY");
+        Type(first, "\r\r\r\r\rNBORIN\rKEYY");
         first.PressKey(canvas, (char)80, extended: true);
         Type(first, "\rAE");
         // Save Current Game is the seventh row with a party and the cursor is on the second.
@@ -191,7 +192,7 @@ public sealed class CreationTests
                 front.Advance(canvas, 60_000);
             }
         }
-        Type("\r\r\r\r\rNBORIN\rEYY");
+        Type("\r\r\r\r\rNBORIN\rKEYY");
         front.PressKey(canvas, (char)80, extended: true);
         Type("\rAE");
         var member = (PoolCharacter)front.Party[0];
@@ -236,7 +237,7 @@ public sealed class CreationTests
                 front.Advance(canvas, 60_000);
             }
         }
-        Type("\r\r\r\r\rNBORIN\rEYY");
+        Type("\r\r\r\r\rNBORIN\rKEYY");
         front.PressKey(canvas, (char)80, extended: true);
         Type("\rAE");
         var member = (PoolCharacter)front.Party[0];

@@ -12,12 +12,11 @@ namespace PoolOfRadiance.Presentation;
 /// <summary>OVL16.PAS:363-916, CreateCharacter, on the shared <see cref="CharacterCreationScreen"/>.</summary>
 // DECIDED (user, 2026-12-27): the shared flow and DKK's words. PoR asks "Keep this character? " where this asks
 // "reroll stats? ".
-// Unimplemented: the head and body portraits (ChooseHeadAndBody, OVL16.PAS:1510-1578) and the combat icon's pictures, so
-// the icon editor shows none.
+// Unimplemented: the combat icon's pictures, so the icon editor shows none.
 public sealed class PoolOfRadianceCreationHost(
     IRandom random, PoolOfRadianceGraphics graphics, CharacterSheetPanel panel, PoolCharacterFiles files,
     BaseItemTable baseItems)
-    : ICharacterCreationHost
+    : ICharacterCreationHost, IPortraitChooser
 {
     private static readonly Race[] Races =
         [Race.Dwarf, Race.Elf, Race.Gnome, Race.HalfElf, Race.Halfling, Race.Human];
@@ -33,6 +32,14 @@ public sealed class PoolOfRadianceCreationHost(
         character ?? throw new InvalidOperationException("The picks are not finished.");
 
     public string Name => Character.Name;
+
+    public IPortraitChooser Portraits => this;
+
+    void IPortraitChooser.Draw(IndexedCanvas canvas) => PoolOfRadiancePortrait.Draw(canvas, graphics, Character);
+
+    public void NextHead() => PortraitRules.NextHead(Character);
+
+    public void NextBody() => PortraitRules.NextBody(Character);
 
     public IIconEditorArt IconArt { get; } = new NoIconArt();
 
@@ -77,6 +84,7 @@ public sealed class PoolOfRadianceCreationHost(
     {
         PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
         panel.Draw(canvas, PoolOfRadianceSheet.Contents(Character, baseItems), InterfaceState.MainMenu);
+        PoolOfRadiancePortrait.Draw(canvas, graphics, Character);
     }
 
     public bool Rename(string name)
