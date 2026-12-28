@@ -27,6 +27,8 @@ public sealed class PoolScriptMemory : IScriptMemory
     private const ushort GameVariables = 0x4900;
     private const ushort SecondVariables = 0x6B00;
     private const ushort ThirdVariables = 0x9700;
+    // OVL20.PAS:85, GameClockWord: the seven parts of the clock.
+    private const ushort ClockAddress = 0x49C6;
     // OVL07.PAS:440 and 500: the second block's word $312 is the tile set, the number of the archives an area is in.
     private const ushort TileSetAddress = 0x6E12;
     // OVL16.PAS:187: a new game is in tile set 3, New Phlan's.
@@ -76,6 +78,16 @@ public sealed class PoolScriptMemory : IScriptMemory
         ArgumentOutOfRangeException.ThrowIfGreaterThan(script.Length, CodeLength, nameof(script));
         Array.Clear(code);
         script.CopyTo(code);
+    }
+
+    /// <summary>Puts the game clock in its words.</summary>
+    public void SetClock(IReadOnlyList<long> parts)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        for (var part = 0; part < parts.Count; part++)
+        {
+            this[(ushort)(ClockAddress + part)] = (ushort)parts[part];
+        }
     }
 
     /// <summary>A copy of what a saved game keeps.</summary>
@@ -232,7 +244,7 @@ public sealed class PoolScriptMemory : IScriptMemory
             // Every member of the port's party is in play, on the party's side and fought by the player.
             0x100 => 1,
             0x10C => 0,
-            0x11B => character.Movement,
+            0x11B => character.Combat.Movement,
             0x2B1 or 0x2B4 => (ushort)Party!.Selected,
             0x2CF => CharismaRules.Reaction(character.Score(Ability.Charisma)),
             _ => null,

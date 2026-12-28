@@ -127,7 +127,7 @@ public sealed class PoolScriptMachineTests
 
     [Fact]
     public void ACommandThatIsNotImplementedStopsTheScript() =>
-        Assert.Throws<NotSupportedException>(() => Run([0x1D, 0x00]));
+        Assert.Throws<NotSupportedException>(() => Run([0x24, 0x00]));
 
     // OVL03.PAS:ShowTextCommand (635-655), NewLineCommand and PauseCommand: a number is shown as its text.
     [Fact]
@@ -317,6 +317,65 @@ public sealed class PoolScriptMachineTests
         Assert.Equal((0, 3), (machine.Block, machine.Memory.TileSet));
     }
 
+    // OVL03.PAS:ComputePartyValueCommand and CheckPartyHasRangerCommand.
+    [Fact]
+    public void ThePartysStrengthAndRangerAreAsked()
+    {
+        var party = new Party("ONE", "TWO");
+        party.Members[0].CurrentHitPoints = 30;
+        party.Members[1].CurrentHitPoints = 25;
+        party.Members[1].Classes = ClassCombination.ClericRanger;
+
+        var machine = Run([29, .. At(Out), 34, .. At(Out + 1), .. At(Out + 2), 0x00], party);
+
+        Assert.Equal((5, 1, 0), ((int)machine.Memory[Out], (int)machine.Memory[Out + 1], (int)machine.Memory[Out + 2]));
+    }
+
+    // OVL03.PAS:ScanPartyCommand: an effect is looked for, or the movement's range is stored.
+    [Fact]
+    public void ThePartyIsScanned()
+    {
+        var party = new Party("ONE", "TWO");
+        party.Members[0].Combat.Movement = 6;
+        party.Members[1].Combat.Movement = 12;
+        party.Members[1].Effects.Add(new(9, 0, 0, 0));
+        byte[] addresses = [.. At(Out), .. At(Out + 1), .. At(Out + 2), .. At(Out + 3)];
+
+        var movement = Run([30, .. At(0x6C1B), .. Byte(0), .. addresses, 0x00], party);
+        Assert.Equal((6, 12, 9, 0), Four(movement));
+
+        var effect = Run([30, .. Byte(0), .. Byte(9), .. addresses, 0x00], party);
+        Assert.Equal((0, 0, 0, 1), Four(effect));
+
+        static (int, int, int, int) Four(PoolScriptMachine machine) =>
+            (machine.Memory[Out], machine.Memory[Out + 1], machine.Memory[Out + 2], machine.Memory[Out + 3]);
+    }
+
+    // OVL03.PAS:ComparePartyItemCommand, then the run-if-equal command (22).
+    [Theory]
+    [InlineData(4, 1)]
+    [InlineData(5, 0)]
+    public void AnItemIsLookedFor(byte kind, int result)
+    {
+        var party = new Party("ONE");
+        party.Members[0].Items.Add(Carried(4, 1));
+
+        var machine = Run([50, .. Byte(kind), 22, .. Save(1, Out), 0x00], party);
+
+        Assert.Equal(result, machine.Memory[Out]);
+    }
+
+    // OVL03.PAS:PassTimeCommand.
+    [Fact]
+    public void TimePassesAndTheClocksWordsFollow()
+    {
+        var party = new Party("ONE");
+
+        var machine = Run([52, .. Byte(7), 0x00], party);
+
+        Assert.Equal((7, 7), (party.Passed, (int)machine.Memory[0x49C7]));
+    }
+
     private static Item Carried(int type, int weight) => new("", (byte)type, [0, 0, 0], 0, 0, false, 0, false, (ushort)weight, 1, 0, 0, 0, 0, null);
 
     private static PoolScriptMachine Run(byte[] code, IPoolScriptParty party)
@@ -342,6 +401,14 @@ public sealed class PoolScriptMachineTests
         {
             members.RemoveAt(Selected);
             Selected = Math.Max(0, Selected - 1);
+        }
+
+        public int Passed { get; private set; }
+
+        public IReadOnlyList<long> PassMinutes(int minutes)
+        {
+            Passed += minutes;
+            return [0, minutes, 0, 0, 0, 0, 0];
         }
 
         public void ItemsChanged(PoolCharacter member) => Changed++;

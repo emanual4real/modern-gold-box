@@ -20,9 +20,8 @@ public sealed class ExplorationScreen : IPoolCampView
     private const string Commands = "Area Cast View Encamp Search Look";
     private const byte White = 15, LightGreen = 10, LightCyan = 11, LightGray = 7, Brown = 6;
     private const int ViewPixels = 24, ViewSize = 88;
-    // OVL03.PAS:GameClockWord (OVL20.PAS:85), the seven parts of the clock; game variables 253 and 254, the view colors
-    // outside and inside; and 4AF9 and 4AFC plus the slot, the wall set of each slot (OVL17.PAS:728-733).
-    private const ushort ClockAddress = 0x49C6, OutsideViewAddress = 0x49FD, InsideViewAddress = 0x49FE,
+    // Game variables 253 and 254, the view colors outside and inside; and 4AF9 and 4AFC plus the slot, the wall set of each slot (OVL17.PAS:728-733).
+    private const ushort OutsideViewAddress = 0x49FD, InsideViewAddress = 0x49FE,
         WallBlockAddress = 0x4AF9, WallSlotAddress = 0x4AFC, MapBlockAddress = 0x49C5;
     // POOLVARS.PAS:1076, WallViewIdTable: two equal groups of eight.
     private static readonly byte[] ViewColors = [0, 15, 12, 11, 13, 10, 9, 14];
@@ -384,11 +383,7 @@ public sealed class ExplorationScreen : IPoolCampView
         memory.WallAhead = map.WallType(Party.Column, Party.Row, (MapFacing)Party.Facing);
         memory.Event = map.EventAt(Party.Column, Party.Row);
         memory.PartyMoved = false;
-        var clock = Party.Clock.Snapshot();
-        for (var part = 0; part < clock.Count; part++)
-        {
-            memory[(ushort)(ClockAddress + part)] = (ushort)clock[part];
-        }
+        memory.SetClock(Party.Clock.Snapshot());
         // Game variable 714, bit 0: the party is searching.
         memory[0x6DCA] = (ushort)(Party.Searching ? 1 : 0);
     }

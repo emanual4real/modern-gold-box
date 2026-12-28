@@ -290,6 +290,12 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
     void IPoolScriptParty.RemoveSelected() => RemoveMember();
 
+    IReadOnlyList<long> IPoolScriptParty.PassMinutes(int minutes)
+    {
+        exploration.Pass(minutes);
+        return exploration.Clock.Snapshot();
+    }
+
     void IPoolScriptParty.ItemsChanged(PoolCharacter member) => PoolCombatValues.Recalculate(member, baseItems);
 
     private void RemoveMember()

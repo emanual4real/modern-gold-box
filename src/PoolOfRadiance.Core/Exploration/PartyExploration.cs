@@ -71,6 +71,13 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
         MinutesPassed?.Invoke(10);
     }
 
+    /// <summary>Minutes pass where the party stands.</summary>
+    public void Pass(int minutes)
+    {
+        Clock.Advance(GameClockUnit.Minute, minutes);
+        MinutesPassed?.Invoke(minutes);
+    }
+
     public StepResult Forward()
     {
         var kind = doorKind(Column, Row, Facing);

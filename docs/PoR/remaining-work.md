@@ -181,8 +181,10 @@ machine in phase 3.
 - [x] Changing script (32), with the map and wall sets loaded on the screen and kept in saved games (user, 2026-12-28).
       The boat to Sokal Keep checked on rendered screens with the game data.
 - [ ] The maps of the land (script blocks 25 to 27), which command 32 refuses, and the area doors.
-- [ ] Commands New Phlan still stops at: add monsters (11), party value (29), shop and temple
-      (36), loot (39), add a computer member (54) and special screens (56).
+- [x] The party commands: strength (29), scan (30), ranger (34), surprise (35), find item (50), pass time (52) and find
+      memorized spell (59, which has no effect in the original) (user, 2026-12-28). Synthetic tests only.
+- [ ] Commands New Phlan still stops at: add monsters (11), shop and temple (36), loot (39), add a computer member (54)
+      and special screens (56).
 - [ ] Typed answers from the keyboard.
 - [ ] The remaining game commands: monsters, encounters, loot and the rest.
 - [ ] Journal references, shops, temple, training halls.

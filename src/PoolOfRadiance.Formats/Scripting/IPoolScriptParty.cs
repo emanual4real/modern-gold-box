@@ -16,6 +16,10 @@ public interface IPoolScriptParty
     /// </summary>
     void RemoveSelected();
 
+    /// <summary>A script lets time pass (OVL20.PAS:AdvanceGameClock).</summary>
+    /// <returns>The seven parts of the clock afterwards.</returns>
+    IReadOnlyList<long> PassMinutes(int minutes);
+
     /// <summary>A script took items from the member.</summary>
     void ItemsChanged(PoolCharacter member);
 }

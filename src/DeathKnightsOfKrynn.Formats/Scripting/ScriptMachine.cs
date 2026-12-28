@@ -1606,24 +1606,19 @@ public sealed class ScriptMachine : ScriptInterpreter
     /// code: 0 = whether any member has the effect, 0x19 = Charisma, 0xA5 to 0xAC = a thief skill, 0x9F = movement); the lowest,
     /// highest and average value across the party and whether the effect was found go to the four addresses after the effect id.
     /// </summary>
-    // SOURCE DEFECT (C# requirement): eclvm.pas:925-928 and the other averages divide by the number of members, which is 0 for an empty
-    // party (a run-time error 200). Here an empty party stores the starting minimum 255, maximum 0 and average 0.
+    // The lowest, highest and average, and what an empty party gives, are ScriptPartyRules.Spread's.
     // SOURCE DEFECT: eclvm.pas:914 (FillChar(minValue, 3, 0)) zeroes three bytes from minValue; the port zeroes the lowest, highest and
     // average, which is what the next lines store. A code that is none of the four reads nothing and stores nothing.
     private void CheckParty(IReadOnlyList<EclOperand> operands)
     {
         var attribute = Value(operands[0]) - 0x7C00;
         var effectId = (byte)Value(operands[1]);
-        byte min = 255;
-        byte max = 0;
-        var sum = 0;
         var found = 0;
         IEnumerable<byte>? values = null;
         switch (attribute)
         {
             case -0x7C00:
                 found = Party.Any(member => CharacterRules.HasEffect(member, effectId) is not null) ? 1 : 0;
-                min = 0;
                 break;
             case 0x19:
                 values = Party.Select(member => member.Abilities[(int)Ability.Charisma].Current);
@@ -1638,17 +1633,8 @@ public sealed class ScriptMachine : ScriptInterpreter
                 return;
         }
 
-        byte average = 0;
-        if (values is not null)
-        {
-            foreach (var value in values)
-            {
-                min = Math.Min(min, value);
-                max = Math.Max(max, value);
-                sum += value;
-            }
-            average = Party.Count == 0 ? (byte)0 : (byte)(sum / Party.Count);
-        }
+        // With no quantity to read, all three are 0.
+        var (min, max, average) = values is null ? default : ScriptPartyRules.Spread(values);
 
         Store(operands[2], min);
         Store(operands[3], max);

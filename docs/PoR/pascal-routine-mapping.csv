@@ -33,27 +33,27 @@ ovl03,ovl03:0EBC,StoreIndexedWordCommand,Implemented,ScriptInterpreter,ScriptInt
 ovl03,ovl03:0F08,ChooseFromListCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:855,On the shared list menu; not compared.
 ovl03,ovl03:10D1,AskMenuCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:908,On the shared menu: a word is highlighted and Enter chooses it.
 ovl03,ovl03:125D,ClearEncounterCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:955,Does nothing: the commands that gather monsters and loot are not ported.
-ovl03,ovl03:12C6,ComputePartyValueCommand,Not started,,,origin source/poolrad-decomp/src/OVL03.PAS:980,PoR command 29 (a byte summed over the party); no counterpart in the Krynn opcode sets found.
+ovl03,ovl03:12C6,ComputePartyValueCommand,Implemented,PoolScriptMachine; ScriptPartyRules,PoolScriptMachineTests.ThePartysStrengthAndRangerAreAsked,origin source/poolrad-decomp/src/OVL03.PAS:980,Command 29.
 ovl03,ovl03:13D7,WriteScanResults,Partial,ScriptMachine.CheckParty; EclVirtualMachine.CheckParty,,origin source/poolrad-decomp/src/OVL03.PAS:1050,Nested helper of ScanPartyCommand.
-ovl03,ovl03:1435,ScanPartyCommand,Partial,ScriptMachine.CheckParty; EclVirtualMachine.CheckParty,,origin source/poolrad-decomp/src/OVL03.PAS:1026,PoR scan codes need comparison.
-ovl03,ovl03:1629,CheckPartyHasRangerCommand,Partial,ScriptMachine.Command; EclVirtualMachine.Execute,,origin source/poolrad-decomp/src/OVL03.PAS:1124,PoR command 34; class-mask test not confirmed in C#.
-ovl03,ovl03:16C9,RollSurpriseCommand,Partial,EclVirtualMachine.Event,,origin source/poolrad-decomp/src/OVL03.PAS:1161,PoR command 35; outcome codes need comparison.
+ovl03,ovl03:1435,ScanPartyCommand,Implemented,PoolScriptMachine.ScanParty; ScriptPartyRules,PoolScriptMachineTests.ThePartyIsScanned,origin source/poolrad-decomp/src/OVL03.PAS:1026,Command 30.
+ovl03,ovl03:1629,CheckPartyHasRangerCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.ThePartysStrengthAndRangerAreAsked,origin source/poolrad-decomp/src/OVL03.PAS:1124,Command 34.
+ovl03,ovl03:16C9,RollSurpriseCommand,Implemented,PoolScriptMachine; ScriptPartyRules,ScriptPartyRulesTests.TwoDiceSayWhoIsSurprised,origin source/poolrad-decomp/src/OVL03.PAS:1161,Command 35.
 ovl03,ovl03:179B,RunAreaEventCommand,Partial,ScriptMachine.Combat; ScriptMachine.Shop; EclCombatRouter,,origin source/poolrad-decomp/src/OVL03.PAS:1204,PoR behaviour not compared.
 ovl03,ovl03:18F8,SelectCaseCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:1256,
 ovl03,ovl03:19B0,AddLootCommand,Partial,ScriptMachine.Treasure; EclTreasureService,,origin source/poolrad-decomp/src/OVL03.PAS:1302,PoR behaviour not compared.
 ovl03,ovl03:1DB1,LoseMoneyAndItemsCommand,Implemented,PoolScriptMachine.LoseMoneyAndItems,PoolScriptMachineTests.MoneyAndItemsAreLost,origin source/poolrad-decomp/src/OVL03.PAS:1432,Command 40.
 ovl03,ovl03:1EF8,EncounterActionCommand,Partial,ScriptMachine.Command; EclEncounterMenu,,origin source/poolrad-decomp/src/OVL03.PAS:1483,PoR behaviour not compared.
 ovl03,ovl03:25CB,ChooseAttitudeCommand,Partial,EclVirtualMachine.Parlay; ScriptMenuText,,origin source/poolrad-decomp/src/OVL03.PAS:1689,PoR behaviour not compared.
-ovl03,ovl03:266A,ComparePartyItemCommand,Partial,ScriptMachine.FindItem,,origin source/poolrad-decomp/src/OVL03.PAS:1713,PoR behaviour not compared.
+ovl03,ovl03:266A,ComparePartyItemCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.AnItemIsLookedFor,origin source/poolrad-decomp/src/OVL03.PAS:1713,Command 50.
 ovl03,ovl03:271F,PauseCommand,Partial,PoolScriptMachine; ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:1746,Waits 225 ms a speed step; not compared.
 ovl03,ovl03:2775,DamagePartyCommand,Partial,ScriptMachine.Damage; EclDamageService,,origin source/poolrad-decomp/src/OVL03.PAS:1768,PoR behaviour not compared.
 ovl03,ovl03:2AA2,RedrawAreaViewCommand,Partial,PoolScriptMachine; ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:1874,Draws the view again.
-ovl03,ovl03:2AC1,PassTimeCommand,Partial,ScriptMachine.Clock; GameTime.AdvanceClock,,origin source/poolrad-decomp/src/OVL03.PAS:1889,PoR behaviour not compared.
+ovl03,ovl03:2AC1,PassTimeCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.TimePassesAndTheClocksWordsFollow,origin source/poolrad-decomp/src/OVL03.PAS:1889,Command 52.
 ovl03,ovl03:2AEB,NewLineCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:1903,Not compared.
 ovl03,ovl03:2B14,ClearPictureWindowCommand,Partial,ScriptMachine.Command; EclClearBoxState,,origin source/poolrad-decomp/src/OVL03.PAS:1923,PoR behaviour not compared.
 ovl03,ovl03:2B33,ChoosePartyMemberCommand,Implemented,PoolScriptMachine; ScriptPlayer,PoolScriptMachineTests.APartyMemberIsAskedFor; ExplorationScreenTests.AScriptAsksForAPartyMember,origin source/poolrad-decomp/src/OVL03.PAS:1935,"Up and Down choose, not Home and End."
 ovl03,ovl03:2B7E,AddComputerMemberCommand,Partial,ScriptMachine.AddNpc,,origin source/poolrad-decomp/src/OVL03.PAS:1950,PoR behaviour not compared.
-ovl03,ovl03:2C03,FindMemorizedSpellCommand,Partial,ScriptMachine.FindSpell; EclVirtualMachine.FindMemorizedSpell,,origin source/poolrad-decomp/src/OVL03.PAS:1980,PoR behaviour not compared.
+ovl03,ovl03:2C03,FindMemorizedSpellCommand,Not applicable,,,origin source/poolrad-decomp/src/OVL03.PAS:1980,"The source writes to truncated addresses, so it has no effect."
 ovl03,ovl03:2CCF,EngineActionCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:2027,"Redraws the view. The sound, step forward, wall probe and duels are missing."
 ovl03,ovl03:2DD3,RunCamp,Partial,ScriptMachine.CampScript; CampMenu,,origin source/poolrad-decomp/src/OVL03.PAS:2070,PoR behaviour not compared.
 ovl03,ovl03:2E10,ShowSpecialScreenCommand,Not started,,,origin source/poolrad-decomp/src/OVL03.PAS:2091,PoR command 56: training hall or ending screens picked by operand.

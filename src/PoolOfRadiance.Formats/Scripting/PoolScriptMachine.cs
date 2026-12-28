@@ -1,5 +1,6 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Items;
+using ModernGoldBox.Core.Scripting;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Scripting;
 using PoolOfRadiance.Core.Characters;
@@ -21,6 +22,11 @@ public enum PoolScriptEntry
 // (OVL03.PAS:DispatchCommand, 2166).
 public sealed class PoolScriptMachine : ScriptInterpreter
 {
+    // The addresses ScanPartyCommand knows (OVL03.PAS:ScanPartyCommand): a member's third thief skill and movement.
+    private const ushort ScanThiefSkill = 0x6BA7, ScanMovement = 0x6C1B;
+
+    private const ushort SurpriseAddress = 0x6DCB;
+
     /// <summary>Game variable 197: the GEO block of the loaded map.</summary>
     private const ushort MapBlockAddress = 0x49C5;
 
@@ -197,6 +203,42 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             case 10:
                 SelectCharacter((byte)Value(operands[0]));
                 return null;
+            // OVL03.PAS:ComputePartyValueCommand: the party's strength, in a byte.
+            case 29:
+                Memory[operands[0].Value] = PartyStrength();
+                return null;
+            case 30:
+                ScanParty(operands);
+                return null;
+            // OVL03.PAS:CheckPartyHasRangerCommand: the second word is always 0.
+            case 34:
+                var ranger = Members.Any(member => member.Classes is ClassCombination.Ranger or ClassCombination.ClericRanger);
+                Memory[operands[0].Value] = (ushort)(ranger ? 1 : 0);
+                Memory[operands[1].Value] = 0;
+                return null;
+            case 35:
+                Memory[SurpriseAddress] = ScriptPartyRules.Surprise(
+                    (byte)Value(operands[0]), (byte)Value(operands[1]), (byte)Value(operands[2]), (byte)Value(operands[3]),
+                    () => random.Next(1, 6));
+                return null;
+            // OVL03.PAS:ComparePartyItemCommand: equal when a member carries an item of the kind.
+            case 50:
+                var kind = (byte)Value(operands[0]);
+                ScriptComparison.SetMatch(Comparison, Members.Any(member => member.Items.Any(item => item.Type == kind)));
+                return null;
+            // OVL03.PAS:PassTimeCommand: minutes pass.
+            // SOURCE DEFECT (C# requirement): the source takes the operand whose number is in a variable it has not set
+            // (OperandValue(Amount)); the port takes the command's one operand.
+            case 52:
+                if (Memory.Party is { } travellers)
+                {
+                    Memory.SetClock(travellers.PassMinutes((byte)Value(operands[0])));
+                }
+                return null;
+            // SOURCE DEFECT: OVL03.PAS:FindMemorizedSpellCommand keeps only the low byte of the two addresses it writes to,
+            // where nothing is stored, so the command has no effect.
+            case 59:
+                return null;
             case 32:
                 StartBlock((byte)Value(operands[0]));
                 return null;
@@ -339,6 +381,40 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                 Memory.WriteString(operands[1].Value, line.Reply.Length == 0 ? " " : line.Reply);
                 break;
         }
+    }
+
+    private IReadOnlyList<PoolCharacter> Members => Memory.Party?.Members ?? [];
+
+    private byte PartyStrength() => unchecked((byte)Members.Sum(member => ScriptPartyRules.Strength(
+        member.Level(CharacterClass.Cleric), member.Level(CharacterClass.MagicUser), member.CurrentHitPoints,
+        member.Combat.ArmorClass, member.Combat.ToHit)));
+
+    // OVL03.PAS:ScanPartyCommand: whether a member has an effect, or the lowest, highest and average of a value; another
+    // address writes nothing.
+    private void ScanParty(IReadOnlyList<EclOperand> operands)
+    {
+        var address = operands[0].Kind == EclOperandKind.WordAddress ? operands[0].Value : Value(operands[0]);
+        var effect = (byte)Value(operands[1]);
+        var found = false;
+        (byte Lowest, byte Highest, byte Average) spread = default;
+        switch (address)
+        {
+            case 0:
+                found = Members.Any(member => member.Effects.Any(held => held.Id == effect));
+                break;
+            case ScanThiefSkill:
+                spread = ScriptPartyRules.Spread(Members.Select(member => member.ThiefSkills[2]));
+                break;
+            case ScanMovement:
+                spread = ScriptPartyRules.Spread(Members.Select(member => member.Combat.Movement));
+                break;
+            default:
+                return;
+        }
+        Memory[operands[2].Value] = spread.Lowest;
+        Memory[operands[3].Value] = spread.Highest;
+        Memory[operands[4].Value] = spread.Average;
+        Memory[operands[5].Value] = (ushort)(found ? 1 : 0);
     }
 
     // OVL03.PAS:StartEclBlock (709-730): another block of the tile set's scripts takes over, and this run ends. The new

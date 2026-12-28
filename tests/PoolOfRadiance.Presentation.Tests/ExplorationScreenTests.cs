@@ -137,6 +137,14 @@ public sealed class ExplorationScreenTests
         {
         }
 
+        public int Passed { get; private set; }
+
+        public IReadOnlyList<long> PassMinutes(int minutes)
+        {
+            Passed += minutes;
+            return [0, minutes, 0, 0, 0, 0, 0];
+        }
+
         public void ItemsChanged(PoolOfRadiance.Core.Characters.PoolCharacter member)
         {
         }
@@ -185,7 +193,7 @@ public sealed class ExplorationScreenTests
     public void AScriptCommandNotPortedSaysSoAndThePartyStillMoves()
     {
         var canvas = new IndexedCanvas(320, 200);
-        var screen = Screen(Scripts(step: [0x1D, 0x00], search: [0x00], setUp: [0x00]));
+        var screen = Screen(Scripts(step: [0x24, 0x00], search: [0x00], setUp: [0x00]));
 
         screen.PressKey(canvas, (char)72, extended: true);
 
