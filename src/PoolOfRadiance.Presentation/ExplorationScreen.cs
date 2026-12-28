@@ -438,12 +438,14 @@ public sealed class ExplorationScreen : IPoolCampView
     {
         foreach (var load in loads)
         {
-            var count = load.Block is { } block ? graphics.LoadWallSet(TileSet, block, load.Slot) : 1;
-            for (var slot = load.Slot; slot < load.Slot + count; slot++)
+            // An emptied slot keeps -1 and -1.
+            var records = load.Block is { } block
+                ? WallSetRules.SlotRecords(load.Slot, graphics.LoadWallSet(TileSet, block, load.Slot), block)
+                : [(load.Slot, -1, -1)];
+            foreach (var (slot, kept, first) in records)
             {
-                var kept = slot == load.Slot && load.Block is not null;
-                scripts!.Memory[(ushort)(WallBlockAddress + slot)] = kept ? load.Block!.Value : ushort.MaxValue;
-                scripts.Memory[(ushort)(WallSlotAddress + slot)] = kept ? (ushort)slot : ushort.MaxValue;
+                scripts!.Memory[(ushort)(WallBlockAddress + slot)] = unchecked((ushort)kept);
+                scripts.Memory[(ushort)(WallSlotAddress + slot)] = unchecked((ushort)first);
             }
         }
     }

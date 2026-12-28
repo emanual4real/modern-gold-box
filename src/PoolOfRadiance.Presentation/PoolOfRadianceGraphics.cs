@@ -10,9 +10,8 @@ namespace PoolOfRadiance.Presentation;
 /// </summary>
 public sealed class PoolOfRadianceGraphics : IDungeonViewArt
 {
-    // POOLVARS.PAS:1599, SymbolBase, and 1600-1603, WallSymbolFloor.
+    // POOLVARS.PAS:1599, SymbolBase.
     private static readonly int[] SymbolBase = [1, 46, 116, 186, 256];
-    private const byte WallSymbolFloor = 45;
     private const int BankEnd = 287;
     private const int WallSlots = 3;
 
@@ -81,17 +80,17 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
             throw new InvalidDataException($"WALLDEF{tileSet} block {block} does not fit slot {first}.");
         }
         // Every set of the block moves by the first slot's offset.
-        var delta = (byte)(SymbolBase[first] - SymbolBase[1]);
+        var delta = (byte)WallSetRules.SymbolShift(first);
         for (var set = 0; set < sets.Count; set++)
         {
             for (var wall = 0; wall < WallDefCodec.RowsPerEntry; wall++)
             {
                 wallRows[(first - 1 + set) * WallDefCodec.RowsPerEntry + wall] = sets[set][wall]
-                    .Select(symbol => symbol >= WallSymbolFloor ? (byte)(symbol + delta) : symbol)
+                    .Select(symbol => symbol >= WallSetRules.FirstShiftedSymbol ? (byte)(symbol + delta) : symbol)
                     .ToArray();
             }
             // A block of several sets keeps their symbols in blocks of their own (block 0 counts as 10).
-            var symbolBlock = sets.Count > 1 ? (byte)((block == 0 ? 10 : block) * 10 + set + 1) : block;
+            var symbolBlock = (byte)WallSetRules.SymbolBlock(block == 0 && sets.Count > 1 ? 10 : block, set, sets.Count);
             banks[first + set] = symbols.Read(readArchive($"8X8D{tileSet}.DAX"), symbolBlock);
         }
         return sets.Count;
