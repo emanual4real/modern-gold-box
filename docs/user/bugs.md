@@ -160,5 +160,6 @@ Little of it has been compared with the original on screen.
 - Items cannot be used, and the magic effects of readied items do nothing yet. No
   shop or treasure hands out items yet.
 - Locked doors cannot be bashed, picked or knocked open.
-- You cannot leave New Phlan.
+- A few places outside New Phlan can be reached, such as Sokal Keep, but most of
+  their events stop with "Not ported yet", and you cannot travel across the land.
 - There is no sound, no mouse, and no code wheel check.

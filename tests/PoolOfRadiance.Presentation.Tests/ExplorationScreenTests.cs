@@ -142,6 +142,23 @@ public sealed class ExplorationScreenTests
         }
     }
 
+    // OVL03.PAS:RunWilderness (2362-2368): a step entry that starts a block gives way to its area step, and the party does
+    // not move.
+    [Fact]
+    public void ANewScriptBlockTakesTheCommandsPlace()
+    {
+        var scripts = Scripts(step: [32, 0, 5, 0x00], search: [0x00], setUp: [0x00]);
+        // The new block's setup saves the column of a party that has not moved.
+        byte[] entry = [0, 2, 0x14, 0x99];
+        byte[] end = [0, 2, 0x1C, 0x99];
+        scripts.Blocks = (_, _) => [0, 0, .. end, .. end, .. end, .. end, .. entry, .. SaveColumn(0x4C43), 0x00, 0x00];
+        var screen = Screen(scripts);
+
+        screen.PressKey(new IndexedCanvas(320, 200), (char)72, extended: true);
+
+        Assert.Equal((15, 5, 15), (screen.Party.Column, (int)scripts.Block, (int)scripts.Memory[0x4C43]));
+    }
+
     // A script that walks the party while it talks: the screen follows at each thing it shows.
     [Fact]
     public void TheViewFollowsAScriptThatMovesThePartyAsItSpeaks()

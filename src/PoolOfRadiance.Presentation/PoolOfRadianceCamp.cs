@@ -142,7 +142,7 @@ public sealed partial class PoolOfRadianceFrontEnd
             saves.Save(slot, new(
                 exploration.Column, exploration.Row, exploration.Facing, exploration.Searching,
                 exploration.Clock.Snapshot(), party, Difficulty, GameSpeed,
-                Begun || resumed ? scripts?.Memory.Snapshot() : null));
+                Begun || resumed ? scripts?.Snapshot() : null));
             return null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)

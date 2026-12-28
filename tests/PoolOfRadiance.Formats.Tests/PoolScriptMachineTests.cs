@@ -275,6 +275,48 @@ public sealed class PoolScriptMachineTests
     public void APartyMemberIsAskedFor() =>
         Assert.Equal([new WhoEvent("7")], Events([57, .. Byte(7), 0x00]));
 
+    // OVL03.PAS:StartEclBlock (709-730): the block of the tile set the script chose takes over with its own variables
+    // cleared, seeing the block it came from, and a saved game comes back to it.
+    [Fact]
+    public void AScriptStartsAnotherBlock()
+    {
+        var asked = new List<(int, byte)>();
+        var machine = new PoolScriptMachine(new Highest())
+        {
+            Blocks = (tileSet, number) =>
+            {
+                asked.Add((tileSet, number));
+                return Block([0x09, 1, 0xF2, 0x49, .. At(Out), 0x00]);
+            },
+        };
+        machine.Load(Block([0x09, .. Byte(4), .. At(0x6E12), 32, .. Byte(21), .. Save(9, Out), 0x00]));
+        machine.Memory[0x4A00] = 7;
+
+        machine.BeginCommand();
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
+        Assert.Equal((true, 21, 0), (machine.BlockStarted, machine.Block, machine.Memory[0x4A00]));
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
+
+        Assert.Equal([(4, (byte)21)], asked);
+        Assert.Equal(0, machine.Memory[Out]);
+        var resumed = new PoolScriptMachine(new Highest());
+        resumed.Resume(machine.Snapshot());
+        Assert.Equal((21, 4), (resumed.Block, resumed.Memory.TileSet));
+    }
+
+    // The maps of the land, and a block the archive does not have, leave the party where it is.
+    [Theory]
+    [InlineData(26)]
+    [InlineData(99)]
+    public void ABlockThatCannotStartStopsTheScript(byte number)
+    {
+        var machine = new PoolScriptMachine(new Highest()) { Blocks = (_, block) => block == 26 ? Block([0x00]) : null };
+        machine.Load(Block([0x09, .. Byte(7), .. At(0x6E12), 32, .. Byte(number), 0x00]));
+
+        Assert.Throws<NotSupportedException>(() => machine.Run(PoolScriptEntry.Step).ToArray());
+        Assert.Equal((0, 3), (machine.Block, machine.Memory.TileSet));
+    }
+
     private static Item Carried(int type, int weight) => new("", (byte)type, [0, 0, 0], 0, 0, false, 0, false, (ushort)weight, 1, 0, 0, 0, 0, null);
 
     private static PoolScriptMachine Run(byte[] code, IPoolScriptParty party)

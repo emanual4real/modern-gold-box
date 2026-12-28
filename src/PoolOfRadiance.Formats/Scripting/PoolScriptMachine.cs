@@ -31,7 +31,16 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     private const ushort EncounterLimitAddress = 0x6DC0, StepsAheadAddress = 0x6DC1;
 
     private MonsterEvent? encounter;
-    private byte[]? loaded;
+    private (byte[] Block, byte Number)? start;
+
+    /// <summary>Game variable 242: the block of the script that is running.</summary>
+    private const ushort ScriptBlockAddress = 0x49F2;
+
+    // OVL03.PAS:2255-2272: the blocks that show the map of the land in place of the 3D view.
+    private const byte FirstLandBlock = 0x19, LastLandBlock = 0x1B;
+
+    // The tile set the running block came from.
+    private byte blockTileSet;
     private readonly IRandom random;
     // OVL03.PAS:RunWilderness keeps the member selected at the last key, which the end of a script selects again after the
     // select-character command.
@@ -56,13 +65,49 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     /// <summary>The wall of a cell facing a way, 0 for none, which the host reads from its map (OVL29.PAS:WallIdAt).</summary>
     public Func<int, int, MapFacing, byte> WallAt { get; set; } = (_, _, _) => 0;
 
+    /// <summary>The number of the running block in its ECL archive.</summary>
+    public byte Block { get; private set; }
+
+    /// <summary>A script has started another block (ScriptBlockStarted); the host steps the area and clears this.</summary>
+    public bool BlockStarted { get; set; }
+
+    /// <summary>A block of an ECL archive by tile set and number, or null when there is none.</summary>
+    public Func<int, byte, byte[]?> Blocks { get; set; } = (_, _) => null;
+
+    /// <summary>A command of the player starts (OVL03.PAS:RunWilderness keeps the running block in its word).</summary>
+    public void BeginCommand()
+    {
+        Memory[ScriptBlockAddress] = Block;
+        BlockStarted = false;
+    }
+
+    /// <summary>
+    /// What a saved game keeps. The running block is in its word by the time the camp can be reached (OVL03.PAS:2348).
+    /// </summary>
+    public PoolScriptState Snapshot()
+    {
+        Memory[ScriptBlockAddress] = Block;
+        return Memory.Snapshot();
+    }
+
     /// <summary>Loads a script block and resets the machine and the script's own variables (OVL07.PAS:LoadEcl and InitScript, 134-200).</summary>
     /// <param name="block">A block of an ECL archive, its two-byte prefix included.</param>
-    public void Load(byte[] block)
+    /// <param name="number">The block's number in its archive.</param>
+    public void Load(byte[] block, byte number = 0)
     {
         ArgumentNullException.ThrowIfNull(block);
-        loaded = [.. block];
+        start = ([.. block], number);
+        Enter(block, number);
+        Memory[ScriptBlockAddress] = number;
+        BlockStarted = false;
+        reselectPending = false;
+    }
+
+    private void Enter(byte[] block, byte number)
+    {
         Memory.LoadCode(block.AsSpan(2));
+        Block = number;
+        blockTileSet = Memory.TileSet;
         Initialize(keepVariables: false);
     }
 
@@ -70,7 +115,8 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     public void Restart()
     {
         Memory.Clear();
-        Load(loaded ?? throw new InvalidOperationException("No script is loaded."));
+        var (block, number) = start ?? throw new InvalidOperationException("No script is loaded.");
+        Load(block, number);
     }
 
     /// <summary>
@@ -80,6 +126,10 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     public void Resume(PoolScriptState state)
     {
         Memory.Restore(state);
+        Block = (byte)Memory[ScriptBlockAddress];
+        blockTileSet = Memory.TileSet;
+        BlockStarted = false;
+        reselectPending = false;
         Initialize(keepVariables: true);
     }
 
@@ -91,7 +141,6 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         Begin(new(parsed.EntryPoints, Memory.Code, parsed.HeaderLength));
         Memory.ActiveCleared = false;
         Memory.NameCleared = false;
-        reselectPending = false;
         // Spells are allowed again, the 3D view is shown, and the words the engine marks are reset.
         Memory[0x49E5] = 0;
         Memory[WallViewAddress] = 1;
@@ -147,6 +196,9 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         {
             case 10:
                 SelectCharacter((byte)Value(operands[0]));
+                return null;
+            case 32:
+                StartBlock((byte)Value(operands[0]));
                 return null;
             // OVL03.PAS:LoseMoneyAndItemsCommand (1432-1464): mode 0 is the selected member, another the whole party.
             case 40:
@@ -287,6 +339,24 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                 Memory.WriteString(operands[1].Value, line.Reply.Length == 0 ? " " : line.Reply);
                 break;
         }
+    }
+
+    // OVL03.PAS:StartEclBlock (709-730): another block of the tile set's scripts takes over, and this run ends. The new
+    // script sees the number of the block it was entered from.
+    // Unimplemented: the blocks that show the map of the land.
+    private void StartBlock(byte number)
+    {
+        var block = number is < FirstLandBlock or > LastLandBlock ? Blocks(Memory.TileSet, number) : null;
+        if (block is null)
+        {
+            // The script chose the tile set of the block it could not start.
+            Memory.TileSet = blockTileSet;
+            throw new NotSupportedException($"Script block {number} is not ported.");
+        }
+        Memory[ScriptBlockAddress] = Block;
+        Enter(block, number);
+        BlockStarted = true;
+        Stopped = true;
     }
 
     // OVL03.PAS:SelectCharacterCommand (379-415): a place past the end selects nobody new; bit 7 removes the member a script

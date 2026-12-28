@@ -72,7 +72,8 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
     }
 
     /// <summary>Loads a WALLDEF block into the wall slots from <paramref name="first"/> (1-3), with its symbols.</summary>
-    public void LoadWallSet(int tileSet, byte block, int first)
+    /// <returns>The slots filled.</returns>
+    public int LoadWallSet(int tileSet, byte block, int first)
     {
         var sets = wallDefs.Read(readArchive($"WALLDEF{tileSet}.DAX"), block);
         if (first < 1 || first + sets.Count > WallSlots + 1)
@@ -93,6 +94,7 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
             var symbolBlock = sets.Count > 1 ? (byte)((block == 0 ? 10 : block) * 10 + set + 1) : block;
             banks[first + set] = symbols.Read(readArchive($"8X8D{tileSet}.DAX"), symbolBlock);
         }
+        return sets.Count;
     }
 
     public byte[]? Symbol(int number)

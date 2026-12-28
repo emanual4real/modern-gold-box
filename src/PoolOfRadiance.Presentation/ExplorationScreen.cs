@@ -20,13 +20,15 @@ public sealed class ExplorationScreen : IPoolCampView
     private const string Commands = "Area Cast View Encamp Search Look";
     private const byte White = 15, LightGreen = 10, LightCyan = 11, LightGray = 7, Brown = 6;
     private const int ViewPixels = 24, ViewSize = 88;
-    // Unimplemented: other areas; New Phlan's pictures are in tile set 3.
-    private const int TileSet = 3;
+    // OVL03.PAS:GameClockWord (OVL20.PAS:85), the seven parts of the clock; game variables 253 and 254, the view colors
+    // outside and inside; and 4AF9 and 4AFC plus the slot, the wall set of each slot (OVL17.PAS:728-733).
+    private const ushort ClockAddress = 0x49C6, OutsideViewAddress = 0x49FD, InsideViewAddress = 0x49FE,
+        WallBlockAddress = 0x4AF9, WallSlotAddress = 0x4AFC, MapBlockAddress = 0x49C5;
+    // POOLVARS.PAS:1076, WallViewIdTable: two equal groups of eight.
+    private static readonly byte[] ViewColors = [0, 15, 12, 11, 13, 10, 9, 14];
     private const double MessageMilliseconds = 1000;
 
-    // ECL3 block 0 stores these for New Phlan (script addresses $991A-$9934): the wall view ids of a cell outside
-    // (11, or 8 from hour 14) and inside (10), which POOLVARS.PAS:1077, WallViewIdTable, turns into the colors.
-    // Unimplemented: the script itself and every other area (phase 3).
+    // Without scripts, New Phlan's colors: those its script stores for the sky by day and night and for a ceiling.
     private const byte DaySky = 11, NightSky = 0, InteriorCeiling = 12;
 
     // OVL29.PAS:DrawWallMap: the party arrow is $100, the wall combinations from $104.
@@ -35,7 +37,8 @@ public sealed class ExplorationScreen : IPoolCampView
     private readonly PoolOfRadianceGraphics graphics;
     private readonly CanvasText text;
     private readonly HorizontalMenuView menu;
-    private readonly GeoMap map;
+    private readonly Func<int, byte, GeoMap>? maps;
+    private GeoMap map;
     private readonly IReadOnlyList<IPartyMember> party;
     private readonly PartyRosterPanel roster;
     private readonly ExplorationViewportBuilder viewports = new();
@@ -48,9 +51,11 @@ public sealed class ExplorationScreen : IPoolCampView
     private bool scriptFailed;
 
     public ExplorationScreen(PoolOfRadianceGraphics graphics, CanvasText text, GeoMap map, IReadOnlyList<IPartyMember> party,
-        PartyExploration exploration, PoolScriptMachine? scripts = null, Func<byte>? gameSpeed = null)
+        PartyExploration exploration, PoolScriptMachine? scripts = null, Func<byte>? gameSpeed = null,
+        Func<int, byte, GeoMap>? maps = null)
     {
         this.scripts = scripts;
+        this.maps = maps;
         this.gameSpeed = gameSpeed ?? (() => 1);
         player = new ScriptPlayer(text) { Failed = _ => scriptFailed = true };
         this.graphics = graphics;
@@ -62,7 +67,7 @@ public sealed class ExplorationScreen : IPoolCampView
         Party = exploration;
         if (scripts is not null)
         {
-            scripts.WallAt = map.WallType;
+            scripts.WallAt = (column, row, facing) => this.map.WallType(column, row, facing);
         }
     }
 
@@ -71,6 +76,8 @@ public sealed class ExplorationScreen : IPoolCampView
 
     // SelectedCharacter, which the scripts keep.
     private int Selected => scripts?.Memory.Party?.Selected ?? 0;
+
+    private int TileSet => scripts?.Memory.TileSet ?? 3;
 
     public bool AreaMapShown { get; private set; }
 
@@ -111,15 +118,17 @@ public sealed class ExplorationScreen : IPoolCampView
     public void Start(IndexedCanvas canvas)
     {
         ArgumentNullException.ThrowIfNull(canvas);
-        Draw(canvas);
         if (scripts is null)
         {
+            Draw(canvas);
             return;
         }
+        RestoreArea(scripts.Memory);
+        Draw(canvas);
         // No command menu shows while the setup plays.
         CanvasText.ClearRect(canvas, 0, 24, 39, 24);
         Attach(canvas);
-        player.Start(canvas, Entry(scripts, PoolScriptEntry.Initial));
+        player.Start(canvas, Setup(scripts, canvas));
         FinishScript(canvas);
     }
 
@@ -237,18 +246,97 @@ public sealed class ExplorationScreen : IPoolCampView
         };
     }
 
-    // The step entry, the command itself, then the search entry.
+    // OVL17.PAS:681-699, LoadGame: the map and the wall sets the variables name; a new game's are all zero.
+    private void RestoreArea(PoolScriptMemory memory)
+    {
+        if (maps is not null)
+        {
+            map = maps(memory.TileSet, (byte)memory[MapBlockAddress]);
+        }
+        for (var slot = 1; slot <= 3; slot++)
+        {
+            var (block, first) = (memory[(ushort)(WallBlockAddress + slot)], memory[(ushort)(WallSlotAddress + slot)]);
+            if (first is >= 1 and <= 3 && block <= byte.MaxValue)
+            {
+                graphics.LoadWallSet(memory.TileSet, (byte)block, first);
+            }
+        }
+    }
+
+    // The setup entry, and the area step when it starts another block.
+    private IEnumerable<ScriptEvent> Setup(PoolScriptMachine machine, IndexedCanvas canvas)
+    {
+        machine.BlockStarted = false;
+        foreach (var item in Entry(machine, PoolScriptEntry.Initial))
+        {
+            yield return item;
+        }
+        if (machine.BlockStarted)
+        {
+            foreach (var item in AreaStep(machine, canvas))
+            {
+                yield return item;
+            }
+        }
+    }
+
+    // OVL03.PAS:RunWilderness (2362-2385): the step entry, the command itself, then the search entry. An entry that starts
+    // another block gives way to the area step, and the command is dropped.
     private IEnumerable<ScriptEvent> CommandScripts(PoolScriptMachine machine, IndexedCanvas canvas, Action command)
     {
+        machine.BeginCommand();
         foreach (var item in Entry(machine, PoolScriptEntry.Step))
         {
             yield return item;
         }
-        command();
-        foreach (var item in Entry(machine, PoolScriptEntry.Search))
+        if (!machine.BlockStarted)
         {
-            yield return item;
+            command();
+            foreach (var item in Entry(machine, PoolScriptEntry.Search))
+            {
+                yield return item;
+            }
         }
+        if (machine.BlockStarted)
+        {
+            foreach (var item in AreaStep(machine, canvas))
+            {
+                yield return item;
+            }
+        }
+    }
+
+    // OVL03.PAS:RunAreaStep (2247-2292): a new block's setup, step and search entries, again while one starts another.
+    // Unimplemented: the map pages of the land, and the area doors.
+    private IEnumerable<ScriptEvent> AreaStep(PoolScriptMachine machine, IndexedCanvas canvas)
+    {
+        do
+        {
+            var selected = Selected;
+            foreach (var item in Entry(machine, PoolScriptEntry.Initial))
+            {
+                yield return item;
+            }
+            DrawViewWindow(canvas);
+            DrawLocation(canvas);
+            machine.BlockStarted = false;
+            foreach (var item in Entry(machine, PoolScriptEntry.Step))
+            {
+                yield return item;
+            }
+            if (!machine.BlockStarted)
+            {
+                foreach (var item in Entry(machine, PoolScriptEntry.Search))
+                {
+                    yield return item;
+                }
+                if (machine.Memory.Party is { } members && selected < members.Members.Count)
+                {
+                    members.Selected = selected;
+                }
+            }
+        }
+        while (machine.BlockStarted);
     }
 
     // A command the machine does not have yet ends that entry; the party still moves.
@@ -287,7 +375,7 @@ public sealed class ExplorationScreen : IPoolCampView
     }
 
     // What the engine keeps in the script's words before it runs (OVL03.PAS:RunAreaStep).
-    // Unimplemented: the clock and the other words the engine writes.
+    // Unimplemented: some of the words the engine writes.
     private void Tell(PoolScriptMemory memory)
     {
         memory.Column = Party.Column;
@@ -296,6 +384,11 @@ public sealed class ExplorationScreen : IPoolCampView
         memory.WallAhead = map.WallType(Party.Column, Party.Row, (MapFacing)Party.Facing);
         memory.Event = map.EventAt(Party.Column, Party.Row);
         memory.PartyMoved = false;
+        var clock = Party.Clock.Snapshot();
+        for (var part = 0; part < clock.Count; part++)
+        {
+            memory[(ushort)(ClockAddress + part)] = (ushort)clock[part];
+        }
         // Game variable 714, bit 0: the party is searching.
         memory[0x6DCA] = (ushort)(Party.Searching ? 1 : 0);
     }
@@ -306,6 +399,12 @@ public sealed class ExplorationScreen : IPoolCampView
         switch (item)
         {
             case TextEvent or MenuEvent:
+                break;
+            case MapLoadedEvent loaded when maps is not null:
+                map = maps(TileSet, loaded.Id);
+                break;
+            case WallSetsEvent walls:
+                LoadWallSets(walls.Loads);
                 break;
             case PictureEvent { Id: 255 }:
                 DrawViewWindow(canvas);
@@ -331,6 +430,21 @@ public sealed class ExplorationScreen : IPoolCampView
                 CanvasText.ClearRect(canvas, 0, 24, 39, 24);
                 player.Pause(gameSpeed() * 225);
                 break;
+        }
+    }
+
+    // OVL29.PAS:LoadWallSet (486-545) records the block and first slot of a load, for the saved game.
+    private void LoadWallSets(IReadOnlyList<WallSetLoad> loads)
+    {
+        foreach (var load in loads)
+        {
+            var count = load.Block is { } block ? graphics.LoadWallSet(TileSet, block, load.Slot) : 1;
+            for (var slot = load.Slot; slot < load.Slot + count; slot++)
+            {
+                var kept = slot == load.Slot && load.Block is not null;
+                scripts!.Memory[(ushort)(WallBlockAddress + slot)] = kept ? load.Block!.Value : ushort.MaxValue;
+                scripts.Memory[(ushort)(WallSlotAddress + slot)] = kept ? (ushort)slot : ushort.MaxValue;
+            }
         }
     }
 
@@ -420,14 +534,17 @@ public sealed class ExplorationScreen : IPoolCampView
         }
         // OVL29.PAS:DrawWallDescriptors: the ceiling or sky, a black line, two gray lines and the floor.
         var interior = map.EventAt(Party.Column, Party.Row) > 0x7F;
-        var sky = interior ? InteriorCeiling : Party.Clock[GameClockUnit.Hour] >= 14 ? NightSky : DaySky;
+        // OVL26.PAS:139-143: the script names the color.
+        var sky = scripts is not null
+            ? ViewColors[scripts.Memory[interior ? InsideViewAddress : OutsideViewAddress] & 7]
+            : interior ? InteriorCeiling : Party.Clock[GameClockUnit.Hour] >= 14 ? NightSky : DaySky;
         canvas.Fill(ViewPixels, ViewPixels, ViewSize, 43, sky);
         canvas.Fill(ViewPixels, ViewPixels + 43, ViewSize, 1, 0);
         canvas.Fill(ViewPixels, ViewPixels + 44, ViewSize, 2, LightGray);
         canvas.Fill(ViewPixels, ViewPixels + 46, ViewSize, 42, Brown);
-        // OVL29.PAS:WallIdAt: New Phlan is script block 0, which has no walls off the map.
-        DungeonViewRenderer.DrawWalls(canvas, graphics,
-            viewports.Build(Party.Column, Party.Row, (MapFacing)Party.Facing, WallType, outsideIsEmpty: true));
+        // OVL29.PAS:WallIdAt: script blocks 0 and 10 have no walls off the map; others wrap round.
+        DungeonViewRenderer.DrawWalls(canvas, graphics, viewports.Build(Party.Column, Party.Row, (MapFacing)Party.Facing,
+            WallType, outsideIsEmpty: (scripts?.Block ?? 0) is 0 or 10));
     }
 
     // RES12.PAS:DrawPartyRoster.

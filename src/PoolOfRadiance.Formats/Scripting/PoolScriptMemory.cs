@@ -20,13 +20,17 @@ public sealed record PoolScriptState(ushort[] Game, ushort[] Second, ushort[] Th
 /// </summary>
 // Unimplemented: of the selected character's fields (OVL07.PAS:GetCharacterVar and SetCharacterVar, 373-515): the memorized
 // spells a write at $20 to $70 changes, the byte at $B8, the monster experience at $F7 and $F9, and the status, side and
-// quick fight a write at $100 and $10C sets; nor the tile set and wall sets a write at $312 to $326 changes. Those
-// addresses are plain words.
+// quick fight a write at $100 and $10C sets; nor the wall sets a write at $322 to $326 loads. Those addresses are plain
+// words.
 public sealed class PoolScriptMemory : IScriptMemory
 {
     private const ushort GameVariables = 0x4900;
     private const ushort SecondVariables = 0x6B00;
     private const ushort ThirdVariables = 0x9700;
+    // OVL07.PAS:440 and 500: the second block's word $312 is the tile set, the number of the archives an area is in.
+    private const ushort TileSetAddress = 0x6E12;
+    // OVL16.PAS:187: a new game is in tile set 3, New Phlan's.
+    private const byte FirstTileSet = 3;
     internal const int GameLength = 0x400, SecondLength = 0x400, ThirdLength = 0x200, CodeLength = 0x1E00;
 
     private readonly ushort[] game = new ushort[GameLength];
@@ -39,6 +43,8 @@ public sealed class PoolScriptMemory : IScriptMemory
     public MapFacing Facing { get; set; }
     public byte WallAhead { get; set; }
     public byte Event { get; set; }
+
+    public byte TileSet { get; set; } = FirstTileSet;
 
     /// <summary>The party, whose selected member is behind $6B00 to $6EFF; null leaves those plain words.</summary>
     public IPoolScriptParty? Party { get; set; }
@@ -73,7 +79,13 @@ public sealed class PoolScriptMemory : IScriptMemory
     }
 
     /// <summary>A copy of what a saved game keeps.</summary>
-    public PoolScriptState Snapshot() => new([.. game], [.. second], [.. third], [.. code]);
+    public PoolScriptState Snapshot()
+    {
+        // OVL17.PAS:737: the tile set is stored in its word before the blocks are written.
+        ushort[] words = [.. second];
+        words[TileSetAddress - SecondVariables] = TileSet;
+        return new([.. game], words, [.. third], [.. code]);
+    }
 
     /// <summary>Puts a saved game's blocks and script back (OVL17.PAS:622-625).</summary>
     /// <exception cref="InvalidDataException">A block is not of its size.</exception>
@@ -88,6 +100,9 @@ public sealed class PoolScriptMemory : IScriptMemory
         state.Second.CopyTo(second, 0);
         state.Third.CopyTo(third, 0);
         state.Code.CopyTo(code, 0);
+        // A save from before the tile set was kept holds 0.
+        var saved = (byte)second[TileSetAddress - SecondVariables];
+        TileSet = saved == 0 ? FirstTileSet : saved;
     }
 
     /// <summary>Zeroes the blocks and the script, as in a game not yet played.</summary>
@@ -97,6 +112,7 @@ public sealed class PoolScriptMemory : IScriptMemory
         Array.Clear(second);
         Array.Clear(third);
         Array.Clear(code);
+        TileSet = FirstTileSet;
     }
 
     // SOURCE DEFECT: OVL07.PAS:597-638 (ReadVmWord) leaves the result unassigned for an address it does not know; C# has to
@@ -104,6 +120,7 @@ public sealed class PoolScriptMemory : IScriptMemory
     // Unimplemented: the engine's words at $B1, $FB and $FC, which read 0.
     public ushort Read(ushort address, EclOperandKind kind) => address switch
     {
+        TileSetAddress => TileSet,
         >= SecondVariables and < SecondVariables + SecondLength when CharacterWord(address - SecondVariables) is { } word => word,
         _ when Words(address, out var block, out var index) => block[index],
         >= PoolOfRadianceEcl.CodeBase and < PoolOfRadianceEcl.CodeBase + CodeLength => code[address - PoolOfRadianceEcl.CodeBase],
@@ -125,6 +142,10 @@ public sealed class PoolScriptMemory : IScriptMemory
             block[index] = value;
             if (ReferenceEquals(block, second))
             {
+                if (address == TileSetAddress)
+                {
+                    TileSet = (byte)value;
+                }
                 SetCharacterWord(index, value);
             }
             return;

@@ -25,8 +25,8 @@ ovl03,ovl03:0A09,ShowTextCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin
 ovl03,ovl03:0A9F,ReturnCommand,Implemented,ScriptInterpreter; PoolScriptMachine,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:657,
 ovl03,ovl03:0AED,CompareBothPairsCommand,Implemented,PoolScriptMachine,ScriptInterpreterTests; PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:673,
 ovl03,ovl03:0B52,RunIfCompared,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:693,
-ovl03,ovl03:0BD1,StartEclBlock,Partial,ScriptMachine.Command; EclVirtualMachine.NewScript,,origin source/poolrad-decomp/src/OVL03.PAS:710,PoR behaviour not compared.
-ovl03,ovl03:0C74,LoadAreaGraphics,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:738,Reports the map and wall sets; the screen does not yet load them.
+ovl03,ovl03:0BD1,StartEclBlock,Implemented,PoolScriptMachine.StartBlock,PoolScriptMachineTests.AScriptStartsAnotherBlock,origin source/poolrad-decomp/src/OVL03.PAS:710,Command 32. The disk prompt (SaveAndExit) does not apply.
+ovl03,ovl03:0C74,LoadAreaGraphics,Partial,PoolScriptMachine; ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:738,Missing: the combat tile set of command 33.
 ovl03,ovl03:0DEF,BitwiseCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:790,
 ovl03,ovl03:0E5E,CopyIndexedWordCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:812,
 ovl03,ovl03:0EBC,StoreIndexedWordCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:832,
@@ -60,7 +60,7 @@ ovl03,ovl03:2E10,ShowSpecialScreenCommand,Not started,,,origin source/poolrad-de
 ovl03,ovl03:2E7D,DrawGlyphRunCommand,Partial,CanvasText.DisplayString,,origin source/poolrad-decomp/src/OVL03.PAS:2127,PoR command 60 (glyph run from script words); no opcode handler.
 ovl03,ovl03:2F2D,DispatchCommand,Partial,PoolScriptMachine; ScriptInterpreter; PoolOfRadianceEcl.Layout,,origin source/poolrad-decomp/src/OVL03.PAS:2166,Only the control and data commands.
 ovl03,ovl03:3171,RunScriptFrom,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:2225,Runs until the script ends; there are no events or party destroyed state yet.
-ovl03,ovl03:31B4,RunAreaStep,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:2247,"Missing: the repeat when a script block starts, and the map pages."
+ovl03,ovl03:31B4,RunAreaStep,Partial,ExplorationScreen.AreaStep,,origin source/poolrad-decomp/src/OVL03.PAS:2247,"Missing: the map pages of the land, the area doors and word 713."
 ovl03,ovl03:32F8,RunWilderness,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:2308,"Step and search entries around a command, and the setup entry, which may not move the party. Missing: travel and block changes."
 ovl03,ovl03:3508,ovl03_init,Not applicable,,,origin source/poolrad-decomp/src/OVL03.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl04,ovl04:0013,AskCastAnyway,Partial,ITempleHost.ConfirmCureAnyway; ShopTempleScreen,,origin source/poolrad-decomp/src/OVL04.PAS:80,PoR behaviour not compared.
@@ -629,8 +629,8 @@ ovl29,ovl29:047B,WallIdAt,Partial,GeoMap.WallType,,origin source/poolrad-decomp/
 ovl29,ovl29:057A,EventByteAt,Partial,GeoMap.EventAt,,origin source/poolrad-decomp/src/OVL29.PAS:224,PoR behaviour not compared.
 ovl29,ovl29:05F3,StepDisplay,Not applicable,,,origin source/poolrad-decomp/src/OVL29.PAS:238,The canvas is presented every frame.
 ovl29,ovl29:05FD,DrawWallView,Partial,ExplorationViewportBuilder; DungeonViewRenderer,,origin source/poolrad-decomp/src/OVL29.PAS:255,PoR behaviour not compared.
-ovl29,ovl29:0E08,LoadWallSet,Partial,PoolOfRadianceGraphics.LoadWallSet,,origin source/poolrad-decomp/src/OVL29.PAS:486,Phase 1 walkabout. Not compared on screen.
-ovl29,ovl29:10C7,Load3DMap,Partial,DaxGeoMapCodec; GeoMapCodec,,origin source/poolrad-decomp/src/OVL29.PAS:545,PoR behaviour not compared.
+ovl29,ovl29:0E08,LoadWallSet,Partial,PoolOfRadianceGraphics; ExplorationScreen.LoadWallSets,,origin source/poolrad-decomp/src/OVL29.PAS:486,Loads the symbols and records the slot.
+ovl29,ovl29:10C7,Load3DMap,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/OVL29.PAS:545,Loads the block; no loading message.
 ovl29,ovl29:1206,ovl29_init,Not applicable,,,origin source/poolrad-decomp/src/OVL29.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl30,ovl30:0000,SignOf,Partial,GridLineWalker.Walk,,origin source/poolrad-decomp/src/OVL30.PAS:22,PoR behaviour not compared.
 ovl30,ovl30:002E,SortTable,Partial,GridTargetListBuilder,,origin source/poolrad-decomp/src/OVL30.PAS:34,PoR behaviour not compared.

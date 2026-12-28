@@ -178,9 +178,12 @@ machine in phase 3.
       new party: Rolf's tour runs to its end. The sprite drawing is shared with DKK (`DungeonViewRenderer.DrawSprite`).
 - [x] Saved games keep the script's variables and bytes, and the setup entry runs for a loaded game too. New Phlan's
       only loads its map and wall sets then (checked with the game data).
-- [ ] Commands New Phlan still stops at: add monsters (11), party value (29), new script block (32), shop and temple
+- [x] Changing script (32), with the map and wall sets loaded on the screen and kept in saved games (user, 2026-12-28).
+      The boat to Sokal Keep checked on rendered screens with the game data.
+- [ ] The maps of the land (script blocks 25 to 27), which command 32 refuses, and the area doors.
+- [ ] Commands New Phlan still stops at: add monsters (11), party value (29), shop and temple
       (36), loot (39), add a computer member (54) and special screens (56).
-- [ ] Map and wall set loading on the screen, and typed answers from the keyboard.
+- [ ] Typed answers from the keyboard.
 - [ ] The remaining game commands: monsters, encounters, loot and the rest.
 - [ ] Journal references, shops, temple, training halls.
 - [ ] CoK's `EclVirtualMachine` moves after PoR runs (decision D3, open).
