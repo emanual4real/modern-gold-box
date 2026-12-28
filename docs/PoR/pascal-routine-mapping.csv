@@ -371,8 +371,8 @@ ovl15,ovl15:077A,RestParty,Partial,RestScreen; PoolOfRadianceFrontEnd,,origin so
 ovl15,ovl15:0824,SortMemorizedSpells,Implemented,SpellStorageRules.Sort,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:336,
 ovl15,ovl15:090A,MemorizeSpells,Partial,SpellPreparationScreen; PoolOfRadianceFrontEnd; PoolSpells.TryMemorize,,origin source/poolrad-decomp/src/OVL15.PAS:355,Shared screen with DKK's words; not seen in a window.
 ovl15,ovl15:0B5B,ScribeScrolls,Partial,SpellPreparationScreen; PoolOfRadianceFrontEnd; PoolSpells.TryScribe,,origin source/poolrad-decomp/src/OVL15.PAS:413,No scrolls can be had yet; not seen in a window.
-ovl15,ovl15:0E37,AddDisplayLine,Partial,EffectListRows,,origin source/poolrad-decomp/src/OVL15.PAS:532,PoR behaviour not compared.
-ovl15,ovl15:0FBC,DisplaySpellEffects,Partial,EffectListScreen; EffectListRows; CampRules.SpellEffectRows,,origin source/poolrad-decomp/src/OVL15.PAS:513,PoR behaviour not compared.
+ovl15,ovl15:0E37,AddDisplayLine,Implemented,EffectListRows,EffectListRowsTests; PoolEffectListTests,origin source/poolrad-decomp/src/OVL15.PAS:532,
+ovl15,ovl15:0FBC,DisplaySpellEffects,Implemented,PoolEffectList; EffectListScreen; EffectListRows,PoolEffectListTests; EffectListRowsTests,origin source/poolrad-decomp/src/OVL15.PAS:513,Shared list and screen.
 ovl15,ovl15:13F1,CampMagicMenu,Partial,CampMagicMenu; CampMagicScreens,,origin source/poolrad-decomp/src/OVL15.PAS:615,PoR behaviour not compared.
 ovl15,ovl15:14A9,MoveMemberUp,Partial,PartyOrder.MoveUp,,origin source/poolrad-decomp/src/OVL15.PAS:642,PoR behaviour not compared.
 ovl15,ovl15:1601,MoveMemberDown,Partial,PartyOrder.MoveDown,,origin source/poolrad-decomp/src/OVL15.PAS:677,PoR behaviour not compared.

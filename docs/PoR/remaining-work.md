@@ -146,7 +146,9 @@ machine in phase 3.
       level) and save. Timed effects run out with rest and walking (`PoolRest`).
 - [x] Camp: Memorize and Scribe with PoR's spell memory, on the shared `SpellPreparationScreen`; rest takes the study time
       and finishes the spells (`PoolSpells`, `PoolRestingParty`). Not yet seen in a window.
-- [ ] Camp: the Magic menu's Display (needs the spells' effect ids) and Cast (spell effects, phase 5).
+- [x] Camp: the Magic menu's Display (`PoolEffectList`, on the shared list). Effects are named by the rule all
+      three games share (`EffectListRows.NameOf`). No character can have a listed effect until Cast is ported.
+- [ ] Camp: the Magic menu's Cast (spell effects, phase 5).
 - [x] Camp: Fix (user, 2026-12-27), on the shared `CampFixRules` (`PoolFixMember`). Not yet seen in a window.
 - [ ] Fix's cures of states (death, petrifying, poison, blindness, curses), which characters cannot be in yet.
 - [ ] Camp: Alter's Icon, the camp picture, and the random interruption of rest (scripts, phase 3).

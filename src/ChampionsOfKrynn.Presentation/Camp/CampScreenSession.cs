@@ -320,40 +320,33 @@ public sealed partial class CampScreenSession
         36, 37, 38, 39, 41, 42, 45, 46, 49, 51, 52, 53,
     ];
 
-    private static string? DisplayEffectName(ActiveEffect effect)
+    private static readonly Dictionary<byte, string> EffectLabels = new()
     {
-        if (SpellEffectIds.Contains(effect.Id.ChampionsNumber))
-        {
-            return KnownSpellDefinitions.All
-                       .FirstOrDefault(definition =>
-                           definition.Id.ChampionsNumber <= 56 &&
-                           new EffectId(definition.Effect) == effect.Id)
-                       ?.Name
-                   ?? $"Funky--{effect.Id.ChampionsNumber}";
-        }
-        return effect.Id.ChampionsNumber switch
-        {
-            4 => "Dispel Evil",
-            27 => "Fumbling",
-            31 => "Helpless",
-            35 => "Confused",
-            44 => "Cause Disease",
-            50 => "Hot Fire Shield",
-            54 => "Cold Fire Shield",
-            55 => "Poisoned",
-            59 => "Regenerating",
-            61 => "Fire Resistance",
-            63 => "Minor Globe of Invulnerability",
-            68 => "enfeebled",
-            69 => "invisible to animals",
-            71 => "Invisible",
-            72 => "Camouflaged",
-            73 => "protected from dragon breath",
-            77 => "berserk",
-            89 => "Displaced",
-            _ => null,
-        };
-    }
+        [4] = "Dispel Evil",
+        [27] = "Fumbling",
+        [31] = "Helpless",
+        [35] = "Confused",
+        [44] = "Cause Disease",
+        [50] = "Hot Fire Shield",
+        [54] = "Cold Fire Shield",
+        [55] = "Poisoned",
+        [59] = "Regenerating",
+        [61] = "Fire Resistance",
+        [63] = "Minor Globe of Invulnerability",
+        [68] = "enfeebled",
+        [69] = "invisible to animals",
+        [71] = "Invisible",
+        [72] = "Camouflaged",
+        [73] = "protected from dragon breath",
+        [77] = "berserk",
+        [89] = "Displaced",
+    };
+
+    private static string? DisplayEffectName(ActiveEffect effect) => EffectListRows.NameOf(
+        effect.Id.ChampionsNumber, SpellEffectIds, EffectLabels, 56,
+        spell => KnownSpellDefinitions.All.FirstOrDefault(definition =>
+            definition.Id.ChampionsNumber == spell)?.Effect is { } left ? new EffectId(left).ChampionsNumber : 0,
+        spell => KnownSpellDefinitions.All.First(definition => definition.Id.ChampionsNumber == spell).Name);
     /// <summary>The camp.pas:98-170 RuleBookCheck question being asked.</summary>
     public RuleBookQuestion? CopyProtectionQuestion =>
         Mode == CampScreenMode.CopyProtection

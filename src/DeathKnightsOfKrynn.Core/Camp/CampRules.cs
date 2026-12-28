@@ -287,23 +287,9 @@ public static class CampRules
     public static List<(string Text, bool Heading)> SpellEffectRows(IEnumerable<DeathKnightsCharacter> party) =>
         EffectListRows.Build(party, member => member.Identity.Name, member => member.Effects.Select(effect => SpellEffectName(effect.Id)));
 
-    private static string? SpellEffectName(byte effect)
-    {
-        if (!SpellEffects.Contains(effect))
-        {
-            return EffectLabels.GetValueOrDefault(effect);
-        }
-
-        for (byte spell = 1; spell <= 63; spell++)
-        {
-            if (SpellTable.Get(spell)?.EffectId == effect)
-            {
-                return SpellNames.Get(spell);
-            }
-        }
-
-        return "Funky--" + effect;
-    }
+    private static string? SpellEffectName(byte effect) => EffectListRows.NameOf(
+        effect, SpellEffects, EffectLabels, 63,
+        spell => SpellTable.Get((byte)spell)?.EffectId ?? 0, spell => SpellNames.Get((byte)spell));
 
     /// <summary>camp.pas:CampMainMenu (954-): the save counter: true when this save needs the rule-book check (every tenth); the counter then restarts.</summary>
     public static bool CountSave(ref byte quitCounter)

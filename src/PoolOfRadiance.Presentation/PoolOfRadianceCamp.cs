@@ -22,7 +22,7 @@ public interface IPoolCampView
 /// </summary>
 // DECIDED (user, 2026-12-27): the Krynn games' camp menu. OVL15.PAS:857-900 has no Fix, its Alter menu has Pics
 // (lines 809-855, the monster pictures and portraits switches) and no difficulty Level.
-// Unimplemented: the camp picture, the Magic menu's Cast and Display, and Alter's Icon.
+// Unimplemented: the camp picture, the Magic menu's Cast, and Alter's Icon.
 public sealed partial class PoolOfRadianceFrontEnd
 {
     private const string NotPorted = "Not ported yet.";
@@ -165,7 +165,7 @@ public sealed partial class PoolOfRadianceFrontEnd
         public void DrawDisplayFrame(IndexedCanvas canvas) =>
             PoolOfRadianceFrame.Window(canvas, end.graphics, 1, 1, 38, 22);
 
-        public IReadOnlyList<(string Text, bool Heading)> EffectRows => [(NotPorted, false)];
+        public IReadOnlyList<(string Text, bool Heading)> EffectRows => PoolEffectList.Rows(end.party);
 
         public ICampRestTime Time => end.restTime;
 

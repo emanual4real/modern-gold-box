@@ -10,6 +10,35 @@ public static class EffectListRows
 {
     public const string NoEffects = " <No Spell Effects>";
 
+    /// <summary>
+    /// The name the list shows for an effect: for one a spell leaves, the first spell that leaves it, or "Funky--id" when
+    /// none does; else its fixed label, or null for an effect the list does not show.
+    /// </summary>
+    /// <param name="spellEffects">The effects named by their spell.</param>
+    /// <param name="spellCount">The spells are numbered from 1 to this.</param>
+    /// <param name="effectOf">The effect a spell leaves, 0 for none.</param>
+    public static string? NameOf(
+        byte effect, IReadOnlySet<byte> spellEffects, IReadOnlyDictionary<byte, string> labels, int spellCount,
+        Func<int, int> effectOf, Func<int, string> spellName)
+    {
+        ArgumentNullException.ThrowIfNull(spellEffects);
+        ArgumentNullException.ThrowIfNull(labels);
+        ArgumentNullException.ThrowIfNull(effectOf);
+        ArgumentNullException.ThrowIfNull(spellName);
+        if (!spellEffects.Contains(effect))
+        {
+            return labels.GetValueOrDefault(effect);
+        }
+        for (var spell = 1; spell <= spellCount; spell++)
+        {
+            if (effectOf(spell) == effect)
+            {
+                return spellName(spell);
+            }
+        }
+        return "Funky--" + effect;
+    }
+
     /// <param name="party">The members in list order.</param>
     /// <param name="name">A member's name.</param>
     /// <param name="effects">The names of a member's effects in order, null for one the list does not show.</param>
