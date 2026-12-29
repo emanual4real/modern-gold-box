@@ -64,6 +64,24 @@ public sealed class PoolCampMagicTests
         Assert.Equal(helped, camp.Saves(0, 0, 0));
     }
 
+    // OVL24.PAS:389-402, the target hooks ($10) change the roll; invisibility, affect $19, takes 4.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnEffectSpoilsAScriptsAttackRoll(bool invisible)
+    {
+        var member = Member("Ann");
+        member.Combat.ArmorClass = 12;
+        if (invisible)
+        {
+            member.Effects.Add(new Effect(PoolOfRadiance.Core.Combat.PoolEffectTables.Id(0x19), 10, 0, 0));
+        }
+
+        var camp = new PoolCampMagic([member], new([default!]), new Tens());
+
+        Assert.Equal(!invisible, camp.Hits(0, 3));
+    }
+
     // OVL22.PAS, spell 3: 1d8 to the chosen member, and the spell is spent (D1: it waits for the next rest).
     [Fact]
     public void CureLightWoundsHealsTheChosenMember()

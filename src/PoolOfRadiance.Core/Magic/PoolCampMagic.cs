@@ -160,6 +160,18 @@ public sealed class PoolCampMagic : IPoolEffectHost, IPoolSpellHost, ICombatMess
     public bool Saves(int memberIndex, int kind, sbyte modifier) =>
         RollSavingThrow(Creatures[memberIndex], unchecked((byte)kind), unchecked((byte)modifier));
 
+    /// <summary>A script's attack roll against a member (OVL24.PAS:389-402), with the effects on them.</summary>
+    public bool Hits(int memberIndex, byte level)
+    {
+        var creature = Creatures[memberIndex];
+        return PoolDamageRules.Hits(creature.Member, level, random, roll =>
+        {
+            effects.CurrentAttackRoll = roll;
+            effects.Trigger(EffectCondition.AttackRollDefender, creature);
+            return effects.CurrentAttackRoll;
+        });
+    }
+
     public bool RollSavingThrow(PoolCreature creature, byte saveType, byte modifier) =>
         PoolEffectRules.RollSavingThrow(effects, random, creature, saveType, modifier);
 

@@ -21,7 +21,6 @@ namespace PoolOfRadiance.Presentation;
 /// Character, all on the shared screens.
 /// </summary>
 // DECIDED (user, 2026-12-27): the shared screens with DKK's words.
-// Unimplemented: the Spells of View and Use of an item; the menu goes on without them.
 public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 {
     private const int MaximumPlayers = 6;
@@ -585,6 +584,8 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
     }
 
     bool IPoolScriptParty.Saves(int member, int kind, sbyte modifier, IRandom random) => Spells.Saves(member, kind, modifier);
+
+    bool IPoolScriptParty.Hits(int member, byte level, IRandom random) => Spells.Hits(member, level);
 
     void IPoolScriptParty.ItemsChanged(PoolCharacter member) => PoolCombatValues.Recalculate(member, baseItems);
 

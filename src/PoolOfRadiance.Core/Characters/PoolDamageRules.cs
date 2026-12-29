@@ -27,8 +27,8 @@ public static class PoolDamageRules
     }
 
     /// <summary>OVL24.PAS:389-402, RollBeatsResistance: the d20 and level pass the armor class; a 1 misses.</summary>
-    // Unimplemented: the target's effects (hook $10).
-    public static bool Hits(PoolCharacter member, byte level, IRandom random)
+    /// <param name="changed">The target's effects (hook $10) on the d20; a result below 0 misses.</param>
+    public static bool Hits(PoolCharacter member, byte level, IRandom random, Func<int, int>? changed = null)
     {
         ArgumentNullException.ThrowIfNull(member);
         ArgumentNullException.ThrowIfNull(random);
@@ -37,7 +37,9 @@ public static class PoolDamageRules
         {
             return false;
         }
-        return (roll == NaturalTwenty ? TwentyCounts : roll) + level > member.Combat.ArmorClass;
+        var attack = roll == NaturalTwenty ? TwentyCounts : roll;
+        attack = changed?.Invoke(attack) ?? attack;
+        return attack >= 0 && attack + level > member.Combat.ArmorClass;
     }
 
     /// <summary>RES12.PAS:1374-1420, ApplyDamage: the shared rule of the Krynn games.</summary>

@@ -713,7 +713,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         public bool Saves(int member, byte kind, byte modifier) =>
             party.Saves(member, kind, unchecked((sbyte)modifier), random);
 
-        public bool Hits(int member, byte level) => PoolDamageRules.Hits(party.Members[member], level, random);
+        public bool Hits(int member, byte level) => party.Hits(member, level, random);
 
         public void Hurt(int member, ushort amount)
         {

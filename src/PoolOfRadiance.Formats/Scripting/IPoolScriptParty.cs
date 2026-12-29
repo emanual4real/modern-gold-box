@@ -31,6 +31,12 @@ public interface IPoolScriptParty
     bool Saves(int member, int kind, sbyte modifier, IRandom random) =>
         PoolDamageRules.Saves(Members[member], kind, modifier, random);
 
+    /// <summary>
+    /// Whether an attack of a level hits the member (OVL24.PAS:389-402, RollBeatsResistance). A party that runs effects
+    /// overrides this with their part in it.
+    /// </summary>
+    bool Hits(int member, byte level, IRandom random) => PoolDamageRules.Hits(Members[member], level, random);
+
     /// <summary>A script took items from the member.</summary>
     void ItemsChanged(PoolCharacter member);
 }
