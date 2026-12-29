@@ -522,6 +522,8 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             // does nothing.
             // Unimplemented: the sound ($BA03, phase 6).
             case 45 when operands[0].Value == 0x2C90:
+                // OVL03.PAS:2036-2038: the redraw takes the event byte of the square, wherever the script put the party.
+                Memory.Event = EventAt(Math.Clamp(Memory.Column, 0, 15), Math.Clamp(Memory.Row, 0, 15));
                 return new PictureEvent(255);
             case 45 when operands[0].Value == 0xC01E:
                 StepParty();
@@ -1058,6 +1060,8 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     {
         if (monsters.Count > 0)
         {
+            // OVL10.PAS:978: the script's mark of an attack on an ally is for this fight.
+            Memory[AllyAttackedAddress] = 0;
             var battle = new BattleEvent(
                 duelist is null ? [.. Members] : [duelist], [.. monsters], Memory[StepsAheadAddress], Memory[MoraleAddress],
                 Memory.TileSet, (byte)Block)

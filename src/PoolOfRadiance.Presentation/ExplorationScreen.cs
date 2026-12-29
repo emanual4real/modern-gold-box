@@ -859,7 +859,8 @@ public sealed class ExplorationScreen : IPoolCampView
     }
 
     // What the engine keeps in the script's words before it runs (OVL03.PAS:RunAreaStep).
-    // Unimplemented: some of the words the engine writes.
+    // The other words the engine writes are set where their commands run (compared with all its writes, 2026-12-29).
+    // Unimplemented: the speed and picture settings at $49FC and $49FF, which the engine writes only as it saves.
     private void Tell(PoolScriptMemory memory)
     {
         memory.Column = Party.Column;

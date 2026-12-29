@@ -588,6 +588,33 @@ public sealed class PoolScriptMachineTests
         Assert.False(run.MoveNext());
     }
 
+    // OVL10.PAS:978: word 819 is cleared as a fight starts.
+    [Fact]
+    public void AFightStartsWithNoAllyAttacked()
+    {
+        var machine = WithMonsters();
+        machine.Memory.Party = new Party("ONE");
+        machine.Load(Block([.. Save(1, 0x6E33), 11, .. Byte(5), .. Byte(1), .. Byte(9), 36, 0x00]));
+        using var run = machine.Run(PoolScriptEntry.Step).GetEnumerator();
+
+        Assert.True(run.MoveNext());
+
+        Assert.IsType<BattleEvent>(run.Current);
+        Assert.Equal(0, machine.Memory[0x6E33]);
+    }
+
+    // OVL03.PAS:2036-2038: redrawing the area takes the event byte of the party's square.
+    [Fact]
+    public void RedrawingTheAreaTakesTheSquaresEventByte()
+    {
+        var machine = new PoolScriptMachine(new Highest()) { EventAt = (column, row) => (byte)(column + (row * 16)) };
+        machine.Load(Block([.. Save(3, 0xC04B), .. Save(2, 0xC04C), 45, .. Word(0x2C90), 0x00]));
+
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
+
+        Assert.Equal(35, machine.Memory[0xC04F]);
+    }
+
     // OVL07.PAS:926-990 and OVL05.PAS:DuelMode: word $8000 pits the selected member alone against a copy called ROLF;
     // winning is worth 100 for each of their highest level, to them only.
     [Fact]

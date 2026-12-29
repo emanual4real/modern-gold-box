@@ -295,6 +295,8 @@ machine in phase 3.
 - [x] Fights on the map of the land are set up on that arena and the script goes on. No script fight on the land has
       been played.
 - [x] Journal references: the original has no command for them; they are script text.
+- [x] The words the engine writes for scripts, compared with what the scripts use (2026-12-29): added the previous
+      square, the event byte on a redraw and clearing the ally-attack mark.
 - [ ] CoK's `EclVirtualMachine` moves after PoR runs (user, 2026-12-29, D3).
 
 ## Later phases
