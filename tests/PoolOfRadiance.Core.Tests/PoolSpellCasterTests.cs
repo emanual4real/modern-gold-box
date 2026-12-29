@@ -384,4 +384,201 @@ public sealed class PoolSpellCasterTests
 
         Assert.Equal((ushort)duration, Effect(target, PoolSpellTable.Row(spell).Effect)?.Duration ?? 0);
     }
+
+    // The same for the spells of the other rows, the monsters' among them ($3D and $39 roll 5d4, $3F 2d10 tens).
+    [Theory]
+    [InlineData(7, 0x09, 15, "is protected")]
+    [InlineData(11, 0x05, 10, "is affected")]
+    [InlineData(16, 0x08, 10, "is protected")]
+    [InlineData(17, 0x09, 10, "is protected")]
+    [InlineData(18, 0x10, 10, "is affected")]
+    [InlineData(22, 0x13, 30, "is affected")]
+    [InlineData(29, 0x18, 25, "is affected")]
+    [InlineData(30, 0x19, 0, "is invisible")]
+    [InlineData(32, 0x1C, 10, "is duplicated")]
+    [InlineData(42, 0x31, 5, "is praying")]
+    [InlineData(44, 0x24, 50, "has been cursed!")]
+    [InlineData(50, 0x19, 0, "is invisible")]
+    [InlineData(52, 0x2D, 10, "is protected")]
+    [InlineData(53, 0x2E, 10, "is protected")]
+    [InlineData(54, 0x29, 50, "is protected")]
+    [InlineData(57, 0x27, 5, "is Speedy")]
+    [InlineData(61, 0x34, 5, "is paralyzed")]
+    [InlineData(63, 0x47, 20, "is invisible")]
+    [InlineData(67, 0x04, 1440, "is Reading")]
+    public void TheOtherSpellsLeaveTheirEffects(byte spell, byte effect, int duration, string words)
+    {
+        var casting = new Casting();
+        var target = casting.Friend();
+
+        casting.Cast(spell, target);
+
+        Assert.Equal((ushort)duration, Effect(target, effect)?.Duration);
+        Assert.Contains(words, casting.Fight.Log);
+    }
+
+    // CastPrayer: the data is the caster's level, and 16 for the monsters' side.
+    [Fact]
+    public void PrayerKeepsTheCastersSide()
+    {
+        var casting = new Casting();
+        casting.Caster.Side = CombatSide.Enemy;
+        var target = casting.Friend();
+
+        casting.Cast(42, target);
+
+        Assert.Equal((byte)21, Effect(target, 0x31)?.Data);
+    }
+
+    // The spells of damage, the dice rolling ones: CastCauseLightWounds (1d8), CastBurningHands (the level),
+    // CastShockingGrasp (1d8 and the level), CastFireball (the level in d6; $40, a monster's, 1d3 * 2 + 1 of them) and
+    // CastMonsterMagicDamage (2d4 + 2).
+    [Theory]
+    [InlineData(4, 29)]
+    [InlineData(9, 25)]
+    [InlineData(20, 24)]
+    [InlineData(47, 25)]
+    [InlineData(64, 27)]
+    [InlineData(65, 26)]
+    public void SpellsOfDamage(byte spell, byte left)
+    {
+        var casting = new Casting();
+        var target = casting.Foe();
+
+        casting.Cast(spell, target);
+
+        Assert.Equal(left, target.Member.CurrentHitPoints);
+    }
+
+    // A touch spell needs a roll to hit.
+    [Theory]
+    [InlineData(4)]
+    [InlineData(20)]
+    public void AMissedTouchDoesNothing(byte spell)
+    {
+        var casting = new Casting();
+        casting.Fight.Hit = false;
+        var target = casting.Foe();
+
+        casting.Cast(spell, target);
+
+        Assert.Equal(30, target.Member.CurrentHitPoints);
+    }
+
+    // CastMonsterHealWounds (2d4 + 2) and CastMonsterHeal (1d4 + 8).
+    [Theory]
+    [InlineData(62, 14)]
+    [InlineData(58, 19)]
+    public void TheMonstersHeal(byte spell, byte after)
+    {
+        var casting = new Casting();
+        var target = casting.Friend();
+        target.Member.CurrentHitPoints = 10;
+
+        casting.Cast(spell, target);
+
+        Assert.Equal(after, target.Member.CurrentHitPoints);
+        Assert.Contains("is Healed", casting.Fight.Log);
+    }
+
+    // CastSlowPoison: the poisoned stand at 1 hit point, with $0F running for 10.
+    [Fact]
+    public void SlowPoisonStandsThePoisonedUp()
+    {
+        var casting = new Casting();
+        var target = casting.Friend();
+        target.Member.CurrentHitPoints = 0;
+        Give(target, 0x37);
+
+        casting.Cast(26, target);
+
+        Assert.Equal(1, target.Member.CurrentHitPoints);
+        Assert.Equal((ushort)10, Effect(target, 0x0F)?.Duration);
+    }
+
+    // CastSpiritualHammer: the effect, whose handler gives the hammer at once.
+    [Fact]
+    public void SpiritualHammerGivesAnItem()
+    {
+        var casting = new Casting();
+        var target = casting.Friend();
+
+        casting.Cast(28, target);
+
+        Assert.NotNull(Effect(target, 0x17));
+        Assert.Contains("Gains an item", casting.Fight.Log);
+    }
+
+    // CastCureBlindness.
+    [Fact]
+    public void CureBlindnessRestoresSight()
+    {
+        var casting = new Casting();
+        var target = casting.Friend();
+        Give(target, 0x21);
+
+        casting.Cast(37, target);
+
+        Assert.Null(Effect(target, 0x21));
+        Assert.Contains("can see", casting.Fight.Log);
+    }
+
+    // CastKnock and CastMonsterNoEffect: no effect in the row, so ApplySpellToTargets says nothing of them.
+    [Theory]
+    [InlineData(31)]
+    [InlineData(66)]
+    public void SomeSpellsLeaveNothing(byte spell)
+    {
+        var casting = new Casting();
+        var target = casting.Friend();
+
+        casting.Cast(spell, target);
+
+        Assert.DoesNotContain("Knock-Knock", casting.Fight.Log);
+        Assert.Empty(target.Member.Effects);
+    }
+
+    // CastSlow: the other side; a hasted creature only loses its haste.
+    [Fact]
+    public void SlowTakesTheOtherSideAndUndoesHaste()
+    {
+        var casting = new Casting();
+        var friend = casting.Friend();
+        var slowed = casting.Foe();
+        var hasted = casting.Foe();
+        Give(hasted, 0x27);
+
+        casting.Cast(55, friend, slowed, hasted);
+
+        Assert.NotNull(Effect(slowed, 0x2A));
+        Assert.Null(Effect(friend, 0x2A));
+        Assert.Null(Effect(hasted, 0x2A));
+        Assert.Null(Effect(hasted, 0x27));
+    }
+
+    // CastMonsterStrength: 21, with the old strength kept by $26.
+    [Fact]
+    public void TheMonstersStrengthIsTwentyOne()
+    {
+        var casting = new Casting();
+        var target = casting.Friend();
+
+        casting.Cast(59, target);
+
+        Assert.Equal(21, target.Member.Abilities[(int)Ability.Strength]);
+        Assert.NotNull(Effect(target, 0x26));
+    }
+
+    // SpellHandlers[46] is CastDispelMagic too: 50 percent at the caster's own level.
+    [Fact]
+    public void TheSecondDispelMagicEndsEffects()
+    {
+        var casting = new Casting(1);
+        var target = casting.Foe();
+        Give(target, 0x01, data: 5);
+
+        casting.Cast(46, target);
+
+        Assert.Null(Effect(target, 0x01));
+    }
 }

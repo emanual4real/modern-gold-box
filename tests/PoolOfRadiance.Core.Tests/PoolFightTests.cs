@@ -534,6 +534,18 @@ public sealed class PoolFightTests
         Assert.Contains((byte)19, flown);
     }
 
+    // OVL22.PAS:1880-1896, CastMonsterBeam: 1d6 + 20 on the aimed cell, and a beam of 20 going on; a save halves.
+    [Fact]
+    public void AMonstersBeamStrikesTheAimedCell()
+    {
+        var mage = Mage("Ann", 60);
+        var orc = Monster("orc", 60);
+
+        CastAtTheOrc(mage, orc);
+
+        Assert.True(orc.CurrentHitPoints <= 50);
+    }
+
     private static PoolFightSession Play(PoolCharacter[] party, PoolCharacter[] monsters, int seed)
     {
         var session = Session(party, monsters, seed, new(0, 0, 0, 0, 50, 0));
