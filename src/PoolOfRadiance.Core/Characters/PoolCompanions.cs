@@ -46,7 +46,8 @@ public static class PoolCompanions
     public static bool CanJoin(PoolCharacter monster)
     {
         ArgumentNullException.ThrowIfNull(monster);
-        return Enum.IsDefined(monster.Race) && monster.Race != Race.Monster && Enum.IsDefined(monster.Classes) &&
+        // OVL17.PAS:488-530, AddMonsterToParty, takes any record; New Phlan's acolyte has the monsters' race.
+        return Enum.IsDefined(monster.Race) && Enum.IsDefined(monster.Classes) &&
             Enum.IsDefined(monster.Sex) && Enum.IsDefined(monster.Alignment) && monster.IconHead <= 13 &&
             monster.IconBody <= 31;
     }

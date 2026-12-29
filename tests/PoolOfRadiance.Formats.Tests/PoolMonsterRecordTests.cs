@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Formats.Characters;
@@ -62,7 +63,11 @@ public sealed class PoolMonsterRecordTests
         Assert.Equal((Race.Monster, 4, 300, 5, 2, 1, false), (monster.Race, (int)monster.CreatureType,
             (int)monster.ExperienceValue, (int)monster.ExperiencePerHitPoint, (int)monster.IconSize, (int)monster.Side,
             monster.UsesStrength));
-        Assert.False(PoolCompanions.CanJoin(monster));
+        // OVL17.PAS:488-530: a creature of the monsters' race can join, and is then saved with the party.
+        Assert.True(PoolCompanions.CanJoin(monster));
+        monster.Name = "ACOLYTE";
+        monster.Npc = PartyAdditionRules.NonPlayer;
+        Assert.Equal(Race.Monster, PoolCharacterFiles.Decode(PoolCharacterFiles.Encode(monster)).Race);
     }
 
     [Fact]

@@ -73,7 +73,8 @@ public sealed class PoolCharacterFiles(string directory)
     internal static PoolCharacter FromRecord(Record r)
     {
         if (r is null || r.Name is null || !Enum.IsDefined(r.Race) ||
-            r.Race == Race.Monster || !Enum.IsDefined(r.Sex) ||
+            // Only a companion has the monsters' race.
+            (r.Race == Race.Monster && r.Npc < PartyAdditionRules.NonPlayer) || !Enum.IsDefined(r.Sex) ||
             r.Head > PortraitRules.HeadCount || r.Body > PortraitRules.BodyCount || r.IconHead > 13 || r.IconBody > 31 ||
             !Enum.IsDefined(r.Classes) || !Enum.IsDefined(r.Alignment) || r.Effects is null || r.KnownSpells is null ||
             r.KnownSpells.Any(spell => spell is < 1 or > PoolCharacter.SpellCount) || !Enum.IsDefined(r.Status))
