@@ -8,14 +8,14 @@ namespace PoolOfRadiance.Core.Combat;
 /// <see cref="CombatAi{TCreature}"/>'s but for who closes in and which way a creature flees.
 /// </summary>
 // Unimplemented: the sides the player can change mid-fight.
-internal sealed class PoolComputerTurn(ICombatAiServices<CombatCreature> services, ICombatPolicy policy, IRandom random)
-    : CombatAi<CombatCreature>(services, policy, random)
+internal sealed class PoolComputerTurn(ICombatAiServices<PoolCreature> services, ICombatPolicy policy, IRandom random)
+    : CombatAi<PoolCreature>(services, policy, random)
 {
     // OVL09.PAS:405-421: every creature with moves left closes in.
-    protected override bool MayClose(CombatCreature creature) => true;
+    protected override bool MayClose(PoolCreature creature) => true;
 
     // OVL09.PAS:427-432: without the shared routine's added step.
-    protected override int FleeDirection(CombatCreature creature, int mapFacing)
+    protected override int FleeDirection(PoolCreature creature, int mapFacing)
     {
         var direction = mapFacing - ((mapFacing + 2) % 4 / 2);
         if (creature.Side == CombatSide.Player)

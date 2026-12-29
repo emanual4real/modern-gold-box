@@ -15,14 +15,14 @@ public sealed class PoolTurnUndeadTests
         public int Next(int minimumInclusive, int maximumInclusive) => rolls[next++];
     }
 
-    private static CombatCreature Undead(sbyte rank) =>
+    private static PoolCreature Undead(sbyte rank) =>
         new(new PoolCharacter { Name = rank.ToString(), UndeadRank = rank });
 
     private static (List<int> Turned, List<int> Destroyed, bool Any) Turn(
-        int level, IReadOnlyList<CombatCreature> enemies, int count, int roll)
+        int level, IReadOnlyList<PoolCreature> enemies, int count, int roll)
     {
         List<int> turned = [], destroyed = [];
-        int Index(CombatCreature creature) => enemies.ToList().IndexOf(creature);
+        int Index(PoolCreature creature) => enemies.ToList().IndexOf(creature);
         var any = PoolTurnUndead.Resolve(
             level, () => enemies, new Rolls(count, roll), target => turned.Add(Index(target)),
             target =>

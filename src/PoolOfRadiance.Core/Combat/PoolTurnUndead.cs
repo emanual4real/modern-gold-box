@@ -26,10 +26,10 @@ public static class PoolTurnUndead
     /// The enemy to try next: the lowest rank of undead not already made to flee, the first of equals. Null when there is
     /// none.
     /// </summary>
-    public static CombatCreature? Select(IEnumerable<CombatCreature> enemies)
+    public static PoolCreature? Select(IEnumerable<PoolCreature> enemies)
     {
         ArgumentNullException.ThrowIfNull(enemies);
-        CombatCreature? selected = null;
+        PoolCreature? selected = null;
         var lowest = RankCeiling;
         foreach (var enemy in enemies)
         {
@@ -50,8 +50,8 @@ public static class PoolTurnUndead
     /// <param name="destroy">The target is gone.</param>
     /// <returns>Whether any undead was affected.</returns>
     public static bool Resolve(
-        int clericLevel, Func<IEnumerable<CombatCreature>> enemies, IRandom random,
-        Action<CombatCreature> turn, Action<CombatCreature> destroy)
+        int clericLevel, Func<IEnumerable<PoolCreature>> enemies, IRandom random,
+        Action<PoolCreature> turn, Action<PoolCreature> destroy)
     {
         ArgumentNullException.ThrowIfNull(enemies);
         ArgumentNullException.ThrowIfNull(random);
@@ -95,5 +95,5 @@ public static class PoolTurnUndead
     }
 
     // A rank past the table's thirteen rows is never selected.
-    private static int Rank(CombatCreature creature) => ((PoolCharacter)creature.Character).UndeadRank;
+    private static int Rank(PoolCreature creature) => ((PoolCharacter)creature.Character).UndeadRank;
 }

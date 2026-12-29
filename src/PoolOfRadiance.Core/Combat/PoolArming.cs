@@ -29,7 +29,7 @@ internal sealed class PoolArming : IEquipmentServices<Item>
     }
 
     public static void Arm(
-        CombatCreature creature, BaseItemTable table, Func<int> countAdjacentTargets, Action recalcAttacks)
+        PoolCreature creature, BaseItemTable table, Func<int> countAdjacentTargets, Action recalcAttacks)
     {
         var character = (PoolCharacter)creature.Character;
         var wielder = new ArmingWielder(

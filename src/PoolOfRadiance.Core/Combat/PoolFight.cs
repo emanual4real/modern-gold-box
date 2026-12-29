@@ -3,7 +3,7 @@ using ModernGoldBox.Core.Combat;
 namespace PoolOfRadiance.Core.Combat;
 
 /// <summary>A fight on the shared arena map: the state the map and movement rules keep besides the creatures.</summary>
-public sealed class PoolFight : ICombatField<CombatCreature>, ICombatScene<CombatCreature>
+public sealed class PoolFight : ICombatField<PoolCreature>, ICombatScene<PoolCreature>
 {
     public PoolFight(PoolBattle battle, IReadOnlyCollection<ICombatCharacter> party)
     {
@@ -12,17 +12,17 @@ public sealed class PoolFight : ICombatField<CombatCreature>, ICombatScene<Comba
         Arena = battle.Arena;
         Bodies = battle.Bodies;
         Creatures = battle.Creatures;
-        var movement = new CombatMovement<CombatCreature>(Arena, Creatures);
-        Map = new CombatMap<CombatCreature>(this, Creatures, movement, creature => !party.Contains(creature.Character));
+        var movement = new CombatMovement<PoolCreature>(Arena, Creatures);
+        Map = new CombatMap<PoolCreature>(this, Creatures, movement, creature => !party.Contains(creature.Character));
         // OVL10.PAS:987-988: the view starts on the first party member.
         Map.CenterOnPartyHead();
     }
 
     public CombatArenaGrid Arena { get; }
 
-    public IReadOnlyList<CombatCreature> Creatures { get; }
+    public IReadOnlyList<PoolCreature> Creatures { get; }
 
-    public CombatMap<CombatCreature> Map { get; }
+    public CombatMap<PoolCreature> Map { get; }
 
     public IReadOnlyList<PlacedBody> Bodies { get; }
 
@@ -35,9 +35,9 @@ public sealed class PoolFight : ICombatField<CombatCreature>, ICombatScene<Comba
     /// <summary>The thrown weapons lying where the treasure is gathered.</summary>
     public List<ModernGoldBox.Core.Items.Item> Dropped { get; } = [];
 
-    public List<SpellCloud<CombatCreature>> Clouds { get; } = [];
+    public List<SpellCloud<PoolCreature>> Clouds { get; } = [];
 
-    public List<DownedBody<CombatCreature>> Downed { get; } = [];
+    public List<DownedBody<PoolCreature>> Downed { get; } = [];
 
     public bool InCombat { get; set; } = true;
 

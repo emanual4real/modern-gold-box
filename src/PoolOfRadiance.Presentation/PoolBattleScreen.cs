@@ -27,7 +27,7 @@ public sealed class PoolBattleScreen
     private PoolFightSession? session;
     private PoolCombatView? view;
     private PoolCombatControl? control;
-    private CombatPlayback<CombatCreature>? playback;
+    private CombatPlayback<PoolCreature>? playback;
 
     /// <summary>Alt-X, the victory cheat, works only here.</summary>
     public bool DeveloperUnlocked { get; init; }
@@ -182,8 +182,8 @@ public sealed class PoolBattleScreen
         var shownView = view;
         var manual = control;
         // The turn's creature whose cursor is still to be drawn over the arena.
-        CombatCreature? begun = null;
-        playback = new(shownView, cues, manual, fight, new FightFeed<CombatCreature>
+        PoolCreature? begun = null;
+        playback = new(shownView, cues, manual, fight, new FightFeed<PoolCreature>
         {
             Step = played.Step,
             Showing = () => played.Showing,
@@ -276,18 +276,18 @@ public sealed record PoolBattleGround(GeoMap? Map, int Column = 0, int Row = 0, 
 /// <summary>The shared message player, for Pool of Radiance's characters.</summary>
 // Unimplemented: the combat sounds.
 public sealed class PoolCombatCuePlayer(CanvasText text, PartyRosterPanel panel, PoolCombatView view)
-    : CombatCuePlayer<CombatCreature>(text, panel, view)
+    : CombatCuePlayer<PoolCreature>(text, panel, view)
 {
     protected override ushort EffectSound => 0;
 
     protected override ushort DamageSound => 0;
 
-    protected override IPartyMember Member(CombatCreature creature) => (PoolCharacter)creature.Character;
+    protected override IPartyMember Member(PoolCreature creature) => (PoolCharacter)creature.Character;
 }
 
 /// <summary>Pool of Radiance's arena view: the shared one.</summary>
 /// <remarks>OVL31.PAS draws each cell's own picture: clouds and bodies are terrain, with nothing drawn over them.</remarks>
-public sealed class PoolCombatView(ICombatArt art) : CombatView<CombatCreature>(art)
+public sealed class PoolCombatView(ICombatArt art) : CombatView<PoolCreature>(art)
 {
     // The plain ground; a cell without terrain does not come up inside the arena.
     protected override byte OutsideTerrain => 23;
@@ -298,6 +298,6 @@ public sealed class PoolCombatView(ICombatArt art) : CombatView<CombatCreature>(
     protected override bool HasOverlay(byte terrain) => false;
 
     public void Show(
-        IndexedCanvas canvas, ICombatScene<CombatCreature> fight, IReadOnlyList<byte[]> tileSet, Func<int, IconImage[]> loadIcon,
+        IndexedCanvas canvas, ICombatScene<PoolCreature> fight, IReadOnlyList<byte[]> tileSet, Func<int, IconImage[]> loadIcon,
         Action drawFrame) => Open(canvas, fight, tileSet, loadIcon, drawFrame);
 }

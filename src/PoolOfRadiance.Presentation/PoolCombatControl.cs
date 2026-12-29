@@ -15,7 +15,7 @@ namespace PoolOfRadiance.Presentation;
 // Unimplemented: Use and Cast.
 public sealed class PoolCombatControl(
     CanvasText text, PartyRosterPanel panel, HorizontalMenuView menu, PoolCombatView view, PoolFight fight, byte textDelay)
-    : CombatControl<CombatCreature>(text, panel, menu, view, fight, textDelay), IPoolManualControl
+    : CombatControl<PoolCreature>(text, panel, menu, view, fight, textDelay), IPoolManualControl
 {
     // OVL08.PAS:398, 402, and OVL13.PAS:1095 and OVL08.PAS:339.
     protected override string FleeQuestion => "Flee:";
@@ -26,19 +26,19 @@ public sealed class PoolCombatControl(
 
     protected override string ContinueQuestion => "Continue Battle:";
 
-    public new IEnumerable<bool> Turn(CombatCreature creature, ICombatCommands<CombatCreature> actions) =>
+    public new IEnumerable<bool> Turn(PoolCreature creature, ICombatCommands<PoolCreature> actions) =>
         base.Turn(creature, actions);
 
-    protected override IPartyMember Member(CombatCreature creature) => (PoolCharacter)creature.Character;
+    protected override IPartyMember Member(PoolCreature creature) => (PoolCharacter)creature.Character;
 
-    protected override string? CreatureState(CombatCreature creature) =>
+    protected override string? CreatureState(PoolCreature creature) =>
         creature.Character.InPlay ? null : CharacterWords.Statuses[(int)creature.Character.Status];
 
     protected override string SpellName(byte spell) => string.Empty;
 
-    protected override IReadOnlyList<string> CarriedItemNames(CombatCreature creature) => [];
+    protected override IReadOnlyList<string> CarriedItemNames(PoolCreature creature) => [];
 
-    protected override bool ItemReadable(CombatCreature creature, int itemIndex) => false;
+    protected override bool ItemReadable(PoolCreature creature, int itemIndex) => false;
 
-    protected override string UsedItemName(CombatCreature creature, int itemIndex) => string.Empty;
+    protected override string UsedItemName(PoolCreature creature, int itemIndex) => string.Empty;
 }

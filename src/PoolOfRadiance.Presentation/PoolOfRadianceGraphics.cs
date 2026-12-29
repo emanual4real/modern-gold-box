@@ -1,3 +1,4 @@
+using PoolOfRadiance.Core.Combat;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
@@ -217,7 +218,7 @@ internal sealed class PoolCombatArt(Func<string, byte[]> readArchive) : ICombatA
     public IconImage? LoadCombatPose(byte cell, byte half)
     {
         // OVL32.PAS:120-127, LoadPictureSlot: a slot's second picture is block + 128.
-        int? entry = cell == CombatView<CombatCreature>.CursorSlot ? CursorEntry
+        int? entry = cell == CombatView<PoolCreature>.CursorSlot ? CursorEntry
             : cell is >= FirstSlot and <= LastSlot ? cell - FirstSlot
             : null;
         return entry is int block ? HeadAndBodyIconArt.ArchivePicture(readArchive, "COMSPR.DAX", (byte)(block + half * 128)) : null;

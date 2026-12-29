@@ -7,7 +7,7 @@ namespace PoolOfRadiance.Core.Combat;
 
 /// <summary>A fight ready to be played: the arena, everyone on it and the bodies of party members already down.</summary>
 public sealed record PoolBattle(
-    CombatArenaGrid Arena, IReadOnlyList<CombatCreature> Creatures, IReadOnlyList<PlacedBody> Bodies);
+    CombatArenaGrid Arena, IReadOnlyList<PoolCreature> Creatures, IReadOnlyList<PlacedBody> Bodies);
 
 /// <summary>
 /// Sets up a fight (OVL10.PAS, PrepareCombatants and PlaceAllCombatants) on the shared placement
@@ -55,7 +55,7 @@ public static class PoolBattleSetup
         }
         return new(arena, [.. placed.Creatures.Select(OnArena)], placed.Bodies);
 
-        CombatCreature OnArena(PlacedCreature spot) => new(characters[spot.Creature.Index])
+        PoolCreature OnArena(PlacedCreature spot) => new(characters[spot.Creature.Index])
         {
             Side = spot.Creature.Side,
             X = spot.X,

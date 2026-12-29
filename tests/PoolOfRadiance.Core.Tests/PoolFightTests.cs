@@ -81,11 +81,11 @@ public sealed class PoolFightTests
     }
 
     // Gives every turn of the player's one command.
-    private sealed class Player(Action<CombatCreature, ICombatCommands<CombatCreature>> command) : IPoolManualControl
+    private sealed class Player(Action<PoolCreature, ICombatCommands<PoolCreature>> command) : IPoolManualControl
     {
-        public List<CombatCreature> Turns { get; } = [];
+        public List<PoolCreature> Turns { get; } = [];
 
-        public IEnumerable<bool> Turn(CombatCreature creature, ICombatCommands<CombatCreature> actions)
+        public IEnumerable<bool> Turn(PoolCreature creature, ICombatCommands<PoolCreature> actions)
         {
             Turns.Add(creature);
             command(creature, actions);

@@ -8,7 +8,7 @@ namespace PoolOfRadiance.Core.Combat;
 /// <summary>The player's turns (OVL08.PAS:PlayerTurn), which the screen supplies; each yields while it waits for keys.</summary>
 public interface IPoolManualControl
 {
-    IEnumerable<bool> Turn(CombatCreature creature, ICombatCommands<CombatCreature> actions);
+    IEnumerable<bool> Turn(PoolCreature creature, ICombatCommands<PoolCreature> actions);
 
     IEnumerable<bool> ContinueBattle(Action<bool> answer);
 }
@@ -24,17 +24,17 @@ public enum PoolCombatWord
 /// <see cref="ManualActions{TCreature}"/>.
 /// </summary>
 // Unimplemented: Use and Cast, so they are not offered.
-public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCommands<CombatCreature>
+public sealed class PoolManualActions : ManualActions<PoolCreature>, ICombatCommands<PoolCreature>
 {
     private readonly PoolFightServices fight;
 
-    internal PoolManualActions(PoolFightServices fight, CombatLoop<CombatCreature> loop)
+    internal PoolManualActions(PoolFightServices fight, CombatLoop<PoolCreature> loop)
         : base(loop, fight.Fight.Creatures, fight.Fight.Arena.Policy, fight) => this.fight = fight;
 
     // OVL08.PAS:282-305, and EndTurnMenu's Guard and Bandage (449-482).
     // DECIDED (user, 2026-12-29): the Krynn games' one menu. OVL08.PAS:282-305 ends with Done, which asks a second menu
     // (449-482: Guard Delay Quit Bandage Speed Exit); its Quit is End here.
-    public IReadOnlyList<int> CommandChoices(CombatCreature creature)
+    public IReadOnlyList<int> CommandChoices(PoolCreature creature)
     {
         List<PoolCombatWord> choices = [];
         if (creature.Movement > 0)
@@ -65,7 +65,7 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
     }
 
     // RES12.PAS:DrawCharacterPanel, 574-600: the readied weapon's line.
-    public string? WeaponName(CombatCreature creature) => fight.WeaponName(creature);
+    public string? WeaponName(PoolCreature creature) => fight.WeaponName(creature);
 
     // OVL13.PAS:2095-2130, GodsIntervene: every monster is dead and off the map, a charmed member fighting for them too,
     // and every combatant's turn ends.
@@ -81,69 +81,69 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
                 creature.IconSize = 0;
             }
 
-            CombatAi<CombatCreature>.EndActions(creature);
+            CombatAi<PoolCreature>.EndActions(creature);
         }
     }
 
-    public IReadOnlyList<CombatCreature> Yell(CombatCreature creature) => [];
+    public IReadOnlyList<PoolCreature> Yell(PoolCreature creature) => [];
 
-    public void AfterView(CombatCreature creature) => fight.RecalcAttacksLeft(creature);
+    public void AfterView(PoolCreature creature) => fight.RecalcAttacksLeft(creature);
 
     // OVL08.PAS:282-305: a cleric who has not turned in this fight.
-    public bool CanTurnUndead(CombatCreature creature) => creature.TurnAttempts == 0 && fight.CanTurnUndead(creature);
+    public bool CanTurnUndead(PoolCreature creature) => creature.TurnAttempts == 0 && fight.CanTurnUndead(creature);
 
-    public IReadOnlyList<TurnedCreature> TurnUndead(CombatCreature creature)
+    public IReadOnlyList<TurnedCreature> TurnUndead(PoolCreature creature)
     {
         List<TurnedCreature> affected = [];
         fight.Turn(
             creature,
             target => affected.Add(new(target, false)),
             target => affected.Add(new(target, true)));
-        TurnOver = CombatAi<CombatCreature>.EndActions(creature);
+        TurnOver = CombatAi<PoolCreature>.EndActions(creature);
         return affected;
     }
 
-    public IReadOnlyList<byte> CastableSpells(CombatCreature creature) => [];
+    public IReadOnlyList<byte> CastableSpells(PoolCreature creature) => [];
 
     public bool CanCastInCombat(byte spell) => false;
 
-    public byte SpellRange(CombatCreature creature, byte spell) => 0;
+    public byte SpellRange(PoolCreature creature, byte spell) => 0;
 
-    public CastStep Cast(CombatCreature creature, byte spell, IReadOnlyList<CastAnswer> answers) =>
+    public CastStep Cast(PoolCreature creature, byte spell, IReadOnlyList<CastAnswer> answers) =>
         new(CastStatus.Done, false);
 
-    public bool MayUseItems(CombatCreature creature) => false;
+    public bool MayUseItems(PoolCreature creature) => false;
 
-    public IReadOnlyList<byte> ItemSpells(CombatCreature creature, int itemIndex) => [];
+    public IReadOnlyList<byte> ItemSpells(PoolCreature creature, int itemIndex) => [];
 
-    public bool MayCastFromItem(CombatCreature creature, int itemIndex) => false;
+    public bool MayCastFromItem(PoolCreature creature, int itemIndex) => false;
 
-    public CastStep UseItem(CombatCreature creature, int itemIndex, byte spell, IReadOnlyList<CastAnswer> answers) =>
+    public CastStep UseItem(PoolCreature creature, int itemIndex, byte spell, IReadOnlyList<CastAnswer> answers) =>
         new(CastStatus.Done, false);
 
-    protected override bool MakeManualAttack(CombatCreature attacker, CombatCreature foe) =>
+    protected override bool MakeManualAttack(PoolCreature attacker, PoolCreature foe) =>
         fight.MakePlayerAttack(attacker, foe);
 
-    protected override IEnumerable<CombatCreature> BuildTargetList(CombatCreature creature, byte range) =>
+    protected override IEnumerable<PoolCreature> BuildTargetList(PoolCreature creature, byte range) =>
         fight.Targets.BuildTargetList(creature, range).Select(entry => entry.Target);
 
-    protected override bool CanTargetAllowingAllies(CombatCreature creature, CombatCreature target) =>
+    protected override bool CanTargetAllowingAllies(PoolCreature creature, PoolCreature target) =>
         fight.Targets.CanTarget(creature, target, true);
 
-    protected override bool WalkLine(CombatCreature creature, int x, int y, ref ushort walked) =>
+    protected override bool WalkLine(PoolCreature creature, int x, int y, ref ushort walked) =>
         fight.Movement.WalkLine(creature, x, y, ref walked);
 
     protected override (byte Creature, byte Terrain) ArenaContents(int x, int y) => fight.Fight.Map.GetArenaContents(x, y);
 
-    protected override CombatCreature? LyingAt(int x, int y) =>
+    protected override PoolCreature? LyingAt(int x, int y) =>
         fight.Fight.Downed.FirstOrDefault(body => body.X == x && body.Y == y)?.Creature;
 
-    protected override bool IsQuickFighting(CombatCreature creature) => Character(creature).QuickFight;
+    protected override bool IsQuickFighting(PoolCreature creature) => Character(creature).QuickFight;
 
-    protected override void SetQuickFighting(CombatCreature creature, bool quick) => Character(creature).QuickFight = quick;
+    protected override void SetQuickFighting(PoolCreature creature, bool quick) => Character(creature).QuickFight = quick;
 
     // OVL08.PAS:242-249: the space bar takes back those below $80.
-    protected override bool IsPlayerCharacter(CombatCreature creature) => !Character(creature).IsNonPlayer;
+    protected override bool IsPlayerCharacter(PoolCreature creature) => !Character(creature).IsNonPlayer;
 
     // OVL13.PAS:1564-1592, ConfirmAttackTarget: a brawl, in which those the computer runs turn on the party.
     protected override void NoteAllyAttacked()
@@ -163,7 +163,7 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
 
     protected override bool BandageDying(bool bandage) => fight.Fight.Map.BandageDying(bandage);
 
-    protected override void PlayByComputer(CombatCreature creature) => fight.Computer.Control(creature);
+    protected override void PlayByComputer(PoolCreature creature) => fight.Computer.Control(creature);
 
-    private static PoolCharacter Character(CombatCreature creature) => (PoolCharacter)creature.Character;
+    private static PoolCharacter Character(PoolCreature creature) => (PoolCharacter)creature.Character;
 }

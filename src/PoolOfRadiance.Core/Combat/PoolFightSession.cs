@@ -38,7 +38,7 @@ public sealed class PoolFightSession : SteppedFight
         ArgumentNullException.ThrowIfNull(random);
         Fight = new PoolFight(battle, party);
         services = new PoolFightServices(Fight, settings, items, random);
-        Loop = new CombatLoop<CombatCreature>(Fight.Creatures, Fight, services, random)
+        Loop = new CombatLoop<PoolCreature>(Fight.Creatures, Fight, services, random)
         {
             SurpriseMask = settings.SurpriseSides,
         };
@@ -60,22 +60,22 @@ public sealed class PoolFightSession : SteppedFight
     public PoolFight Fight { get; }
 
     /// <summary>The readied weapon's name, for the panel.</summary>
-    public string? WeaponName(CombatCreature creature) => services.WeaponName(creature);
+    public string? WeaponName(PoolCreature creature) => services.WeaponName(creature);
 
     /// <summary>The creature whose turn began since this was last called, or null.</summary>
-    public CombatCreature? TakeTurnCursor()
+    public PoolCreature? TakeTurnCursor()
     {
         var creature = services.TurnBegun;
         services.TurnBegun = null;
         return creature;
     }
 
-    public CombatLoop<CombatCreature> Loop { get; }
+    public CombatLoop<PoolCreature> Loop { get; }
 
     /// <summary>The messages made since the last call, in order.</summary>
-    public IReadOnlyList<CombatCue<CombatCreature>> TakeCues()
+    public IReadOnlyList<CombatCue<PoolCreature>> TakeCues()
     {
-        CombatCue<CombatCreature>[] taken = [.. services.Cues.Cues];
+        CombatCue<PoolCreature>[] taken = [.. services.Cues.Cues];
         services.Cues.Cues.Clear();
         return taken;
     }
@@ -89,9 +89,9 @@ public sealed class PoolFightSession : SteppedFight
     }
 
     /// <summary>The steps made since the last call, in order.</summary>
-    public IReadOnlyList<MoveStep<CombatCreature>> TakeSteps()
+    public IReadOnlyList<MoveStep<PoolCreature>> TakeSteps()
     {
-        MoveStep<CombatCreature>[] taken = [.. services.Steps];
+        MoveStep<PoolCreature>[] taken = [.. services.Steps];
         services.Steps.Clear();
         return taken;
     }

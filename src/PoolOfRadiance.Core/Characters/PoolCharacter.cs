@@ -130,6 +130,8 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
 
     public List<Effect> Effects { get; private set; } = [];
 
+    internal void ReplaceEffects(IReadOnlyList<Effect> effects) => Effects = [.. effects];
+
     /// <summary>The carried items in the order of the game's list (+$C8).</summary>
     public List<Item> Items { get; private set; } = [];
 

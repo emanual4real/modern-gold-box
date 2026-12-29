@@ -11,7 +11,7 @@ public static class PoolMissile
     public const byte OwnShot = 0x2F;
 
     /// <summary>The flight between two creatures, or null when they are too close for one.</summary>
-    public static FlightPath? Plan(byte itemType, CombatCreature attacker, CombatCreature defender)
+    public static FlightPath? Plan(byte itemType, PoolCreature attacker, PoolCreature defender)
     {
         var shape = itemType switch
         {
