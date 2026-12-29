@@ -87,7 +87,7 @@ public static class PoolOfRadianceApp
         private bool started;
 
         // The party menu has the keyboard before play, and in camp, a shop, a temple or a training hall.
-        private bool InFront => screen is null || front.Camping || front.Visiting || front.InHall;
+        private bool InFront => screen is null || front.Camping || front.Visiting || front.InHall || front.Viewing;
 
         private bool TakesText => title is null && (InFront ? front.TakesText : screen!.TakesText);
 
@@ -184,7 +184,7 @@ public static class PoolOfRadianceApp
                 {
                     Exit();
                 }
-                else if (front.Begun && !front.Camping && !front.Visiting && !front.InHall)
+                else if (front.Begun && !front.Camping && !front.Visiting && !front.InHall && !front.Viewing)
                 {
                     if (screen is null || front.AreaReplaced)
                     {
@@ -223,7 +223,7 @@ public static class PoolOfRadianceApp
                 {
                     screen.PressKey(canvas, character, extended);
                     if (screen.CampRequested || screen.VisitRequested is not null || screen.TrainingRequested is not null ||
-                        screen.TreasureRequested)
+                        screen.TreasureRequested || screen.ViewRequested)
                     {
                         break;
                     }
@@ -238,6 +238,11 @@ public static class PoolOfRadianceApp
                 {
                     screen.CampRequested = false;
                     front.Encamp(canvas, screen);
+                }
+                else if (screen.ViewRequested)
+                {
+                    screen.ViewRequested = false;
+                    front.View(canvas);
                 }
                 else if (screen.VisitRequested is { } visit)
                 {

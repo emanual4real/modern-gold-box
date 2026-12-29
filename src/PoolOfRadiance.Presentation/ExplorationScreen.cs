@@ -132,6 +132,9 @@ public sealed class ExplorationScreen : IPoolCampView
     /// <summary>Encamp was chosen; the host makes camp and clears this.</summary>
     public bool CampRequested { get; set; }
 
+    /// <summary>View was chosen: the host shows the selected member's sheet, then draws this screen again.</summary>
+    public bool ViewRequested { get; set; }
+
     /// <summary>
     /// A script opened a shop or temple; the host runs it and calls <see cref="EndVisit"/>.
     /// </summary>
@@ -463,6 +466,13 @@ public sealed class ExplorationScreen : IPoolCampView
                 Party.TurnRight();
                 Redraw(canvas, null);
                 break;
+            // OVL14.PAS:412 and OVL19.PAS:1172-1204, UpdateSelectedCharacter: Home the member before, End the one after.
+            // DECIDED (user, 2026-12-27): as in camp, another key does nothing; the source chooses the first.
+            case 71 or 79 when scripts?.Memory.Party is { Members.Count: > 0 } members:
+                members.Selected = PartyOrder.Adjacent(members.Members.Count, members.Selected, (byte)(code == 71 ? 72 : 80));
+                roster.DisplayParty(canvas, party, Selected, InterfaceState.View3D, false);
+                Redraw(canvas, null);
+                break;
             default:
                 Redraw(canvas, null);
                 break;
@@ -511,6 +521,10 @@ public sealed class ExplorationScreen : IPoolCampView
                 AreaMapShown = !AreaMapShown;
                 Redraw(canvas, null);
                 break;
+            case 2:
+                ViewRequested = true;
+                Redraw(canvas, null);
+                break;
             case 3:
                 CampRequested = true;
                 Redraw(canvas, null);
@@ -524,7 +538,7 @@ public sealed class ExplorationScreen : IPoolCampView
                 Command(canvas, () => Turn(Party.Look), look: true);
                 break;
             default:
-                // Unimplemented: Cast and View (phase 2).
+                // Unimplemented: Cast (phase 5).
                 Redraw(canvas, "Not ported yet.");
                 break;
         }

@@ -93,6 +93,20 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
     /// <summary>A saved game was loaded in a training hall, so the area screen the host has no longer matches.</summary>
     public bool AreaReplaced { get; private set; }
 
+    /// <summary>A sheet opened from the area screen is up.</summary>
+    public bool Viewing { get; private set; }
+
+    /// <summary>The area screen's View: the selected member's sheet and items (OVL19.PAS), as from camp.</summary>
+    public void View(IndexedCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        Viewing = true;
+        current = Math.Clamp(current, 0, party.Count - 1);
+        view = new CharacterViewScreen(text, new ViewHost(this));
+        view.Open(canvas);
+        Pump(canvas);
+    }
+
     /// <summary>The host has made a new area screen.</summary>
     public void AreaRebuilt() => AreaReplaced = false;
 
@@ -278,7 +292,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
     // Runs what the menu asks for, and gives it back when that is over.
     private void Pump(IndexedCanvas canvas)
     {
-        while (!Exited && (!Begun || Camping || Visiting || InHall))
+        while (!Exited && (!Begun || Camping || Visiting || InHall || Viewing))
         {
             if (creation is { IsOpen: false })
             {
@@ -334,6 +348,10 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                 {
                     DrawTown(canvas);
                     town.Continue(canvas);
+                }
+                else if (Viewing)
+                {
+                    Viewing = false;
                 }
                 else if (camp is null)
                 {

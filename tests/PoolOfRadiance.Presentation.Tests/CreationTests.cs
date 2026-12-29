@@ -417,7 +417,7 @@ public sealed class CreationTests
         var canvas = new IndexedCanvas(320, 200);
         var front = new PoolOfRadianceFrontEnd(
             new HighDice(), ExplorationScreenTests.Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]),
-            new PoolCharacterFiles(directory), new BaseItemTable([]), saves, exploration);
+            new PoolCharacterFiles(directory), new BaseItemTable([default!, new(0, 1, 1, 6, 0, 0, 0, 0, 0, 1, 6, 0, 1, 0xFF, 0x04, 0)]), saves, exploration);
         front.Start(canvas);
         void Type(string keys)
         {
@@ -432,6 +432,15 @@ public sealed class CreationTests
         Type("\rAE");
         var member = (PoolCharacter)front.Party[0];
         member.CurrentHitPoints = 1;
+
+        // View from the area screen: the sheet's Items, Ready the item, and leave both.
+        member.Items.Add(new("item", 1, [0, 0, 0], 0, 0, false, 0, false, 1, 0, 0, 0, 0, 0, null));
+        front.View(canvas);
+        Assert.True(front.Viewing);
+        Type("IREE");
+        Assert.False(front.Viewing);
+        Assert.True(member.Items[0].Equipped);
+        member.Items.Clear();
 
         member.SpellSlots[0][0] = 1;
         member.KnownSpells[1] = true;
