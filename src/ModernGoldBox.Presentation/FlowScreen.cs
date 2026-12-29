@@ -99,7 +99,7 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
         }
     }
 
-    public void PressKey(IndexedCanvas canvas, char key, bool extendedKey)
+    public virtual void PressKey(IndexedCanvas canvas, char key, bool extendedKey)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         switch (wait)

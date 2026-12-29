@@ -98,6 +98,12 @@ public interface IPartyMenuHost
     bool MouseOn { get; }
 
     void SwitchMouse(bool on);
+
+    /// <summary>
+    /// The 'J' key on the list of functions, the developers' training cheat (PoR OVL16.PAS:305-310). Returns the message
+    /// to show when the game takes it, and the list is drawn again; else null, and the key does nothing.
+    /// </summary>
+    string? TrainingCheat() => null;
 }
 
 /// <summary>
@@ -146,6 +152,9 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
     private char? slot;
     private bool quick;
     private bool begun;
+    private bool listing;
+    private string? notice;
+    private int index;
 
     /// <summary>What the host is to run, while the menu waits on it.</summary>
     public PartyMenuTask Task => WaitsOnHost ? task : PartyMenuTask.None;
@@ -167,6 +176,18 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
         Begin,
         Mouse,
         Exit,
+    }
+
+    public override void PressKey(IndexedCanvas canvas, char key, bool extendedKey)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (listing && !extendedKey && key is 'j' or 'J' && host.TrainingCheat() is { } message)
+        {
+            notice = message;
+            Open(canvas);
+            return;
+        }
+        base.PressKey(canvas, key, extendedKey);
     }
 
     protected override MenuClickContext ClickContext()
@@ -251,15 +272,30 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
     {
         // A game can open the menu again later, as Pool of Radiance's training halls do.
         begun = false;
-        var index = 0;
+        listing = false;
+        // The cheat opens the menu again, on the row it was on.
+        if (notice is null)
+        {
+            index = 0;
+        }
         while (!begun)
         {
             Redraw(canvas);
+            if (notice is { } message)
+            {
+                notice = null;
+                foreach (var step in BottomLine(canvas, message, host.MessageMilliseconds))
+                {
+                    yield return step;
+                }
+            }
             var entries = Entries();
             var list = List();
             var rows = entries.Select(entry => new VerticalMenuRow(Caption(entry), false)).ToList();
             list.Open(canvas, "", SelectWord, rows, 9, 12, 38, 22, false, 0, 0, Math.Min(index, rows.Count - 1), true);
+            listing = true;
             yield return WaitForList(list);
+            listing = false;
             Entry entry;
             if (ListResult?.Row is { } row)
             {

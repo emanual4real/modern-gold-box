@@ -176,6 +176,7 @@ original wording, so some describe the code as it was on that date.
 - Decided 2026-12-29 (user): PoR's Alt-X victory cheat (`OVL13.PAS:2095-2130`) works in developer mode, in place of the
   original's `STING` command line.
 - Decided 2026-12-29 (user): Lay on Hands is not offered in a PoR fight, as in DKK (`viewchar.pas:1179-1185`).
+- Decided 2026-12-29 (user): PoR's `J` training cheat (`OVL16.PAS:305-310`) works in developer mode, as Alt-X does.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

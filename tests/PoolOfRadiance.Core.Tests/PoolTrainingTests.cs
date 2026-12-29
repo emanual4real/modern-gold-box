@@ -79,6 +79,33 @@ public sealed class PoolTrainingTests
         Assert.Equal(PoolTrainingOutcome.NotConscious, PoolTraining.Plan(fighter, 8).Outcome);
     }
 
+    // OVL16.PAS:1235-1335 with StingCheat: no state, money, experience or hall check, and no fee.
+    [Fact]
+    public void TheCheatTrainsAnyoneForNothing()
+    {
+        var fighter = Member(CharacterClass.Fighter, 1, 0, gold: 10);
+        fighter.Status = CreatureStatus.Unconscious;
+
+        var plan = PoolTraining.Plan(fighter, 0, cheat: true);
+        PoolTraining.LevelUp(fighter, plan.Allowed, new DiceRoller(new HighDice()), free: true);
+
+        Assert.Equal((PoolTrainingOutcome.Ready, (byte)8), plan);
+        Assert.Equal((2, 0, 10), (fighter.Level(CharacterClass.Fighter), fighter.Experience, PoolCoins.GoldValue(fighter)));
+    }
+
+    // OVL16.PAS:1283-1295: a class at its race's limit stays, and the experience is still cut.
+    [Fact]
+    public void TheCheatKeepsTheLimitsAndCutsTheExperience()
+    {
+        var fighter = Member(CharacterClass.Fighter, 1, 100000);
+        PoolTraining.Plan(fighter, 0, cheat: true);
+        Assert.Equal(4000, fighter.Experience);
+
+        var dwarf = Member(CharacterClass.Fighter, 8, 0);
+        dwarf.Race = Race.Dwarf;
+        Assert.Equal(PoolTrainingOutcome.NotEnoughExperience, PoolTraining.Plan(dwarf, 0, cheat: true).Outcome);
+    }
+
     [Fact]
     public void ALevelCostsAThousandGoldAndAddsHitPoints()
     {

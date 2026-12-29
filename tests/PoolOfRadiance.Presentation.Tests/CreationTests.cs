@@ -145,6 +145,41 @@ public sealed class CreationTests
         Assert.Equal(0, member.Coins[(int)CoinKind.Gold]);
     }
 
+    // OVL16.PAS:202 and 305-310: J offers Train outside a hall, free, with the cheat turned on, in the port by developer mode.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public void JTrainsForNothingOnlyInDeveloperMode(bool developer, int level)
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        var front = new PoolOfRadianceFrontEnd(
+            new HighDice(), ExplorationScreenTests.Graphics(),
+            new CanvasText(new byte[CanvasText.GlyphCount * 8]), Files(), new BaseItemTable([]), Saves(), Exploration())
+        {
+            DeveloperUnlocked = developer,
+        };
+        front.Start(canvas);
+        void Type(string keys)
+        {
+            foreach (var key in keys)
+            {
+                front.PressKey(canvas, key, extended: false);
+                front.Advance(canvas, 60_000);
+            }
+        }
+        Type("\r\r\r\r\rNBORIN\rKEYY");
+        front.PressKey(canvas, (char)80, extended: true);
+        Type("\rAE");
+
+        // The fourth row is Train Character once the cheat is on, else View Character.
+        Type("J");
+        front.PressKey(canvas, (char)80, extended: true);
+        front.PressKey(canvas, (char)80, extended: true);
+        Type("\r\rY");
+
+        Assert.Equal(level, ((PoolCharacter)front.Party[0]).Level(CharacterClass.Fighter));
+    }
+
     // OVL16.PAS:162-290, RunCharacterMenu, opened by a script: Train Character is offered, and Begin Adventuring goes
     // back to the area.
     [Fact]

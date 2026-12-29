@@ -161,7 +161,8 @@ machine in phase 3.
       points and a magic-user's new spell. Paladins and rangers stop at level 8 (user, 2026-12-27).
 - [x] Training halls (command 56, screen 0): a script opens the party menu with Train Character, and Begin
       Adventuring goes back. New Phlan's thieves' hall (block 11) was opened from its script; not tried in a window.
-- [ ] Training's drained levels and the STING cheat (with combat and cheats). Only a conscious character trains.
+- [ ] Training's drained levels (with the monsters' draining attacks, phase 5).
+- [x] The training cheat (J in the party menu, `OVL16.PAS:305-310`), in developer mode (decided 2026-12-29).
 - [x] View on the area screen (2026-12-29): the shared sheet and Items, as from camp, with Home and End to choose the
       member (`OVL14.PAS:412`). Synthetic test; not tried in a window.
 - [x] Camp (`PoolOfRadianceCamp`, on the shared `CampScreens`): view, rest, the day's healing, Alter (order, drop, speed,

@@ -22,7 +22,7 @@ public enum PoolTrainingOutcome
 }
 
 /// <summary>OVL16.PAS:1198-1340, TrainCharacter, on the shared <see cref="LevelTrainingRules"/>.</summary>
-// Unimplemented: the STING cheat and the return of a drained level's hit points (OVL16.PAS:1343-1349; only monsters'
+// Unimplemented: the return of a drained level's hit points (OVL16.PAS:1343-1349; only monsters'
 // draining attacks take a level, phase 5).
 public static class PoolTraining
 {
@@ -96,9 +96,18 @@ public static class PoolTraining
     /// </summary>
     /// <param name="hall">The classes the hall trains, a mask over <see cref="ClassTables.TrainingClassBits"/>.</param>
     /// <returns>The outcome, and for <see cref="PoolTrainingOutcome.Ready"/> the classes that may gain a level.</returns>
-    public static (PoolTrainingOutcome Outcome, byte Allowed) Plan(PoolCharacter character, byte hall)
+    /// <param name="cheat">
+    /// The 'J' cheat (StingCheat): no check of the character's state, money, experience or the hall's classes; every class
+    /// held, under its limit and with a next level advances.
+    /// </param>
+    public static (PoolTrainingOutcome Outcome, byte Allowed) Plan(PoolCharacter character, byte hall, bool cheat = false)
     {
         ArgumentNullException.ThrowIfNull(character);
+        if (cheat)
+        {
+            return CheatPlan(character);
+        }
+
         if (character.Status != CreatureStatus.Okay)
         {
             return (PoolTrainingOutcome.NotConscious, 0);
@@ -128,6 +137,34 @@ public static class PoolTraining
             : (PoolTrainingOutcome.Ready, unchecked((byte)(readiness.Ready & hall)));
     }
 
+    // OVL16.PAS:1235-1310 with StingCheat set. The experience is still cut as on any visit.
+    // PORT DEFECT: with no class to advance, OVL16.PAS:1297-1310 still asks to train and then adds a hit point; the port
+    // refuses with "not enough experience".
+    private static (PoolTrainingOutcome Outcome, byte Allowed) CheatPlan(PoolCharacter character)
+    {
+        byte ready = 0;
+        var trim = 0;
+        for (var index = 0; index < character.ClassLevels.Length; index++)
+        {
+            var which = (CharacterClass)index;
+            var level = character.Level(which);
+            if (level == 0 || Capped(character, which) || NextLevel(which, level) == 0)
+            {
+                continue;
+            }
+
+            ready |= ClassTables.TrainingClassBits[index];
+            trim = LevelTrainingRules.Trimmed(trim, NextLevel(which, level + 1), character.Experience);
+        }
+
+        if (trim > 0)
+        {
+            character.Experience = trim;
+        }
+
+        return ready == 0 ? (PoolTrainingOutcome.NotEnoughExperience, (byte)0) : (PoolTrainingOutcome.Ready, ready);
+    }
+
     /// <summary>The classes that gain a level.</summary>
     public static IReadOnlyList<CharacterClass> Advancing(PoolCharacter character, byte allowed)
     {
@@ -138,13 +175,17 @@ public static class PoolTraining
 
     /// <summary>Takes the fee, raises the classes and adds their hit points.</summary>
     /// <returns>True when a magic-user gained a level and a spell is to be chosen.</returns>
-    public static bool LevelUp(PoolCharacter character, byte allowed, DiceRoller dice)
+    public static bool LevelUp(PoolCharacter character, byte allowed, DiceRoller dice, bool free = false)
     {
         ArgumentNullException.ThrowIfNull(character);
         var mageBefore = character.Level(CharacterClass.MagicUser);
         var classes = character.ClassLevels.Count(level => level > 0);
         var advancing = Advancing(character, allowed);
-        PoolCoins.Pay(character, Cost);
+        if (!free)
+        {
+            PoolCoins.Pay(character, Cost);
+        }
+
         foreach (var which in advancing)
         {
             character.ClassLevels[(int)which]++;

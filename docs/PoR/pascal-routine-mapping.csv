@@ -383,12 +383,12 @@ ovl15,ovl15:1C59,AlterMenu,Partial,CampAlterMenu; CampScreens; PoolOfRadianceFro
 ovl15,ovl15:1E6F,MakeCamp,Partial,PoolOfRadianceFrontEnd; CampScreens,,origin source/poolrad-decomp/src/OVL15.PAS:860,No camp picture; Magic and Fix do nothing yet.
 ovl15,ovl15:1FD9,ovl15_init,Not applicable,,,origin source/poolrad-decomp/src/OVL15.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl16,ovl16:0000,FreeCharacter,Not applicable,,,origin source/poolrad-decomp/src/OVL16.PAS:114,Managed memory.
-ovl16,ovl16:0161,RunCharacterMenu,Partial,PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL16.PAS:162,Loading stays in the party menu (decided 2026-12-28). No STING cheat.
+ovl16,ovl16:0161,RunCharacterMenu,Partial,PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL16.PAS:162,Loading stays in the party menu (decided 2026-12-28). J gives the training cheat in developer mode.
 ovl16,ovl16:056C,CreateCharacter,Partial,CharacterGenerator; PoolOfRadianceCreationHost,,origin source/poolrad-decomp/src/OVL16.PAS:363,Missing: portraits and icon art.
 ovl16,ovl16:1F37,DropCharacter,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:917,Shared screen.
 ovl16,ovl16:2033,ShowStat,Implemented,CharacterModifyScreen; PoolOfRadianceFrontEnd,CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:985,Shared screen.
 ovl16,ovl16:209F,ModifyCharacter,Implemented,PoolModification; CharacterModifyScreen; AbilityStepRules,PoolModificationTests; CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:949,Clicking a field does nothing.
-ovl16,ovl16:29AE,TrainCharacter,Partial,PoolTraining; TrainingScreen; LevelTrainingRules,,origin source/poolrad-decomp/src/OVL16.PAS:1198,Missing: drained levels and the STING cheat.
+ovl16,ovl16:29AE,TrainCharacter,Partial,PoolTraining; TrainingScreen; LevelTrainingRules,,origin source/poolrad-decomp/src/OVL16.PAS:1198,Missing: drained levels.
 ovl16,ovl16:306D,AddSavedCharacters,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1393,No NPCs or combat icons yet.
 ovl16,ovl16:3291,RemoveSelectedCharacter,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1469,Shared screen; icons not ported.
 ovl16,ovl16:33E7,ChooseHeadAndBody,Implemented,CharacterCreationScreen; PortraitRules,PortraitRulesTests; CharacterCreationScreenTests; CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:1510,Shared creation screen.

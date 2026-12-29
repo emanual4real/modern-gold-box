@@ -88,7 +88,8 @@ The console has the same keys and commands, with these differences.
 - With `--developer`, Alt-X in combat also wins the fight.
 
 Pool of Radiance has no console yet. In developer mode, Alt-X in its combat
-wins the fight.
+wins the fight, and `J` in its party menu allows training anywhere, free and
+without the experience, until you begin adventuring.
 
 ## The save editor (command line)
 

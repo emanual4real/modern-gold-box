@@ -85,6 +85,12 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
     /// </summary>
     public byte TrainingHall { get; set; }
 
+    /// <summary>Developer mode, in which the party menu takes the 'J' training cheat.</summary>
+    public bool DeveloperUnlocked { get; init; }
+
+    // OVL16.PAS:190: the cheat lasts until the party menu is left.
+    private bool trainingCheat;
+
     // The party menu a script opened, from the area screen.
     private bool inHall;
 
@@ -490,7 +496,21 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public void Select(int index) => end.current = index;
 
-        public bool TrainingOffered => end.TrainingHall != 0;
+        // OVL16.PAS:202.
+        public bool TrainingOffered => end.TrainingHall != 0 || end.trainingCheat;
+
+        // DECIDED (user, 2026-12-29): OVL16.PAS:306 takes the cheat only with STING on the command line; the port takes it
+        // in developer mode, as Alt-X in a fight.
+        public string? TrainingCheat()
+        {
+            if (!end.DeveloperUnlocked)
+            {
+                return null;
+            }
+
+            end.trainingCheat = true;
+            return "I Understand, master...";
+        }
 
         public string PromotionCaption => "";
 
@@ -645,6 +665,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             end.Begun = true;
             end.inHall = false;
             end.TrainingHall = 0;
+            end.trainingCheat = false;
         }
 
         public void Exit() => end.Exited = true;
@@ -768,7 +789,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public TrainingOffer Plan()
         {
-            var plan = PoolTraining.Plan(Member, end.TrainingHall);
+            var plan = PoolTraining.Plan(Member, end.TrainingHall, end.trainingCheat);
             allowed = plan.Allowed;
             var refusal = plan.Outcome switch
             {
@@ -789,7 +810,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public bool LevelUp()
         {
-            var choose = PoolTraining.LevelUp(Member, allowed, new DiceRoller(end.random));
+            var choose = PoolTraining.LevelUp(Member, allowed, new DiceRoller(end.random), end.trainingCheat);
             PoolCombatValues.Recalculate(Member, end.baseItems);
             return choose;
         }

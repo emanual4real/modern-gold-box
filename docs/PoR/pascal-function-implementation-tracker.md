@@ -523,12 +523,12 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 547, Not started: 43, Not
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
 | FreeCharacter | Not applicable |  |  |  | Managed memory. |
-| RunCharacterMenu | Partial | PoolOfRadianceFrontEnd; PartyMenuScreen | ModernGoldBox; PoolOfRadiance |  | Loading stays in the party menu (decided 2026-12-28). No STING cheat. |
+| RunCharacterMenu | Partial | PoolOfRadianceFrontEnd; PartyMenuScreen | ModernGoldBox; PoolOfRadiance |  | Loading stays in the party menu (decided 2026-12-28). J gives the training cheat in developer mode. |
 | CreateCharacter | Partial | CharacterGenerator; PoolOfRadianceCreationHost | PoolOfRadiance |  | Missing: portraits and icon art. |
 | DropCharacter | Partial | PartyMenuScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | Shared screen. |
 | ShowStat | Implemented | CharacterModifyScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance | CreationTests | Shared screen. |
 | ModifyCharacter | Implemented | PoolModification; CharacterModifyScreen; AbilityStepRules | ModernGoldBox; PoolOfRadiance | PoolModificationTests; CreationTests | Clicking a field does nothing. |
-| TrainCharacter | Partial | PoolTraining; TrainingScreen; LevelTrainingRules | ModernGoldBox; PoolOfRadiance |  | Missing: drained levels and the STING cheat. |
+| TrainCharacter | Partial | PoolTraining; TrainingScreen; LevelTrainingRules | ModernGoldBox; PoolOfRadiance |  | Missing: drained levels. |
 | AddSavedCharacters | Partial | PartyMenuScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | No NPCs or combat icons yet. |
 | RemoveSelectedCharacter | Partial | PartyMenuScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | Shared screen; icons not ported. |
 | ChooseHeadAndBody | Implemented | CharacterCreationScreen; PortraitRules | ModernGoldBox; PoolOfRadiance | PortraitRulesTests; CharacterCreationScreenTests; CreationTests | Shared creation screen. |

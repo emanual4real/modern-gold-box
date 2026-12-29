@@ -24,7 +24,7 @@ public static class PoolOfRadianceApp
     private const int NewGameTileSet = 3;
 
     /// <param name="skipIntro">A testing aid, not source behavior: no title pictures or credits.</param>
-    /// <param name="developerUnlocked">Developer mode, in which a fight takes the Alt-X victory cheat.</param>
+    /// <param name="developerUnlocked">Developer mode: the Alt-X victory cheat and the 'J' training cheat.</param>
     public static void Run(string contentDirectory, string saveDirectory, bool skipIntro = false, bool developerUnlocked = false)
     {
         byte[] Read(string name) => BoundedFile.Read(Path.Combine(contentDirectory, name), MaximumArchiveBytes);
@@ -60,7 +60,10 @@ public static class PoolOfRadianceApp
         scripts.Load(scripts.Blocks(NewGameTileSet, 0) ?? throw new InvalidDataException("New Phlan's script is missing."));
         var front = new PoolOfRadianceFrontEnd(
             new SystemRandom(), graphics, text, new PoolCharacterFiles(saveDirectory),
-            baseItems, new PoolGameSaves(saveDirectory), exploration, scripts);
+            baseItems, new PoolGameSaves(saveDirectory), exploration, scripts)
+        {
+            DeveloperUnlocked = developerUnlocked,
+        };
         using var game = new PoolOfRadianceGame(
             font,
             skipIntro ? null : PoolOfRadianceTitle.Create(graphics, text),
