@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Core;
+using ModernGoldBox.Emulation.Audio.Effects;
 using ModernGoldBox.Formats;
 using ModernGoldBox.MonoGame;
 using ModernGoldBox.Presentation;
@@ -15,7 +16,6 @@ using PoolOfRadiance.Presentation;
 namespace PoolOfRadiance.MonoGame;
 
 /// <summary>Starts Pool of Radiance from its content directory.</summary>
-// Unimplemented: the step and bump sounds (phase 6).
 public static class PoolOfRadianceApp
 {
     private const long MaximumArchiveBytes = 4 * 1024 * 1024;
@@ -23,9 +23,11 @@ public static class PoolOfRadianceApp
     // The new game is in tile set 3 (OVL16.PAS:187), and New Phlan is map block 0 with wall block 0 (ECL3 block 0).
     private const int NewGameTileSet = 3;
 
+    /// <param name="sound">The device of the sound effects, or Off.</param>
     /// <param name="skipIntro">A testing aid, not source behavior: no title pictures or credits.</param>
     /// <param name="developerUnlocked">Developer mode: the Alt-X victory cheat and the 'J' training cheat.</param>
-    public static void Run(string contentDirectory, string saveDirectory, bool skipIntro = false, bool developerUnlocked = false)
+    public static void Run(string contentDirectory, string saveDirectory, bool skipIntro = false, bool developerUnlocked = false,
+        SoundMode sound = SoundMode.PcSpeaker)
     {
         byte[] Read(string name) => BoundedFile.Read(Path.Combine(contentDirectory, name), MaximumArchiveBytes);
 
@@ -57,6 +59,9 @@ public static class PoolOfRadianceApp
                 ? null
                 : PoolMonsterRecord.Read(record, Block("ITM"), Block("SPC"), baseItems);
         };
+        using var sounds = new PoolSoundEffects(sound);
+        // OVL03.PAS:2053-2057.
+        scripts.PlaySound = sounds.Play;
         scripts.Load(scripts.Blocks(NewGameTileSet, 0) ?? throw new InvalidDataException("New Phlan's script is missing."));
         var front = new PoolOfRadianceFrontEnd(
             new SystemRandom(), graphics, text, new PoolCharacterFiles(saveDirectory),
@@ -75,13 +80,17 @@ public static class PoolOfRadianceApp
             {
                 SpeedChanged = speed => front.GameSpeed = speed,
                 DeveloperUnlocked = developerUnlocked,
+                Sound = sounds.Play,
+                BattleSound = sounds.PlayInFight,
             },
+            sounds,
             new GamePointer(new MouseSettings(saveDirectory, "por-settings.json")));
         game.Run();
     }
 
     private sealed class PoolOfRadianceGame(
-        byte[] font, TitleSequence? title, PoolOfRadianceFrontEnd front, Func<ExplorationScreen> explore, GamePointer pointer)
+        byte[] font, TitleSequence? title, PoolOfRadianceFrontEnd front, Func<ExplorationScreen> explore,
+        PoolSoundEffects sounds, GamePointer pointer)
         : GoldBoxHost("Pool of Radiance", "por", font)
     {
         private readonly MouseButtons buttons = new();
@@ -143,6 +152,13 @@ public static class PoolOfRadianceApp
             var pressed = keyboard.GetPressedKeys().Where(KeyPresses.IsPressed)
                 .Where(key => key is < Keys.F1 or > Keys.F24)
                 .ToArray();
+            // RES04.PAS:ReadGameKey (44-66): Ctrl-S stops the sound, and a second one brings it back.
+            if (pressed.Contains(Keys.S) && (keyboard.IsKeyDown(Keys.LeftControl) || keyboard.IsKeyDown(Keys.RightControl)))
+            {
+                sounds.TogglePause();
+                pressed = [.. pressed.Where(key => key != Keys.S)];
+                typed.Clear();
+            }
             var mouse = pointer.GetState();
             var button = buttons.Pressed(mouse);
             // The right button is Escape.

@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ModernGoldBox.MonoGame\ModernGoldBox.MonoGame.csproj" />
+    <ProjectReference Include="..\PoolOfRadiance.Audio\PoolOfRadiance.Audio.csproj" />
     <ProjectReference Include="..\PoolOfRadiance.Presentation\PoolOfRadiance.Presentation.csproj" />
   </ItemGroup>
 

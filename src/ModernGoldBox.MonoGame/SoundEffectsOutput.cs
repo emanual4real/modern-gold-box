@@ -37,14 +37,29 @@ public sealed class SoundEffectsOutput : ISoundCommandSink, IDisposable
         }
         else if (commands.IsSound(commandId))
         {
-            output.Stop();
-            player.Program(commandId - 1);
-            var pcm = player.RenderSeconds(SoundSeconds);
-            if (pcm.Length > 0)
-            {
-                output.SubmitBuffer(pcm);
-                output.Play();
-            }
+            Play(commandId, SoundSeconds);
+        }
+    }
+
+    /// <summary>Plays a sound command's tune, cut off after <paramref name="seconds"/>.</summary>
+    public void Play(ushort commandId, double seconds)
+    {
+        if (!commands.IsSound(commandId))
+        {
+            throw new ArgumentOutOfRangeException(nameof(commandId), commandId, "Not a sound of this driver.");
+        }
+        output.Stop();
+        player.Program(commandId - 1);
+        var pcm = player.RenderSeconds(seconds);
+        if (seconds < SoundSeconds)
+        {
+            // The cut voices do not carry into the next sound.
+            player.Silence();
+        }
+        if (pcm.Length > 0)
+        {
+            output.SubmitBuffer(pcm);
+            output.Play();
         }
     }
 

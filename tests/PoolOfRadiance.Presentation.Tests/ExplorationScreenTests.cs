@@ -295,6 +295,26 @@ public sealed class ExplorationScreenTests
         Assert.Equal((false, 14), (screen.ScriptRunning, screen.Party.Column));
     }
 
+    // OVL14.PAS:400, 407 and 554-557: a turn sounds as a step, a way that does not open as SoundNoAction.
+    [Fact]
+    public void TurnsAndWallsAreHeard()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        var heard = new List<ushort>();
+        var screen = new ExplorationScreen(
+            Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]),
+            new GeoMapCodec().Read(new byte[GeoMapCodec.SerializedLength]), [],
+            new PoolOfRadiance.Core.Exploration.PartyExploration((_, _, _) => 0))
+        {
+            Sound = heard.Add,
+        };
+
+        screen.PressKey(canvas, (char)75, extended: true);
+        screen.PressKey(canvas, (char)72, extended: true);
+
+        Assert.Equal([(ushort)10, (ushort)7], heard);
+    }
+
     // DECIDED (user, 2026-12-29): the Krynn mouse controls (menucore.pas): the view is the arrows, the party list
     // chooses a member.
     [Fact]

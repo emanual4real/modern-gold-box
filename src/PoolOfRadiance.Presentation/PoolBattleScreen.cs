@@ -5,6 +5,7 @@ using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using ModernGoldBox.Core.Characters;
+using PoolOfRadiance.Core;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Combat;
 using PoolOfRadiance.Formats.Scripting;
@@ -31,6 +32,9 @@ public sealed class PoolBattleScreen
 
     /// <summary>Alt-X, the victory cheat, works only here.</summary>
     public bool DeveloperUnlocked { get; init; }
+
+    /// <summary>Told each sound of the fight as its picture shows.</summary>
+    public Action<ushort>? Sound { get; init; }
 
     /// <summary>No magic works where the fight is.</summary>
     public bool NoCasting { get; init; }
@@ -172,7 +176,7 @@ public sealed class PoolBattleScreen
             }
         }
 
-        view = new(graphics.CombatArt);
+        view = new(graphics.CombatArt) { Sound = Sound };
         var panel = new PartyRosterPanel(text);
         var cues = new PoolCombatCuePlayer(text, panel, view) { TextDelay = gameSpeed };
         control = new(text, panel, new HorizontalMenuView(text, new HorizontalMenu()), view, fight, gameSpeed);
@@ -294,13 +298,13 @@ public sealed class PoolBattleScreen
 public sealed record PoolBattleGround(GeoMap? Map, int Column = 0, int Row = 0, byte LandBlock = 0, bool RuinsGone = false);
 
 /// <summary>The shared message player, for Pool of Radiance's characters.</summary>
-// Unimplemented: the combat sounds.
 public sealed class PoolCombatCuePlayer(CanvasText text, PartyRosterPanel panel, PoolCombatView view)
     : CombatCuePlayer<PoolCreature>(text, panel, view)
 {
-    protected override ushort EffectSound => 0;
+    // RES12.PAS:1314-1317.
+    protected override ushort EffectSound => PoolSounds.Affect;
 
-    protected override ushort DamageSound => 0;
+    protected override ushort DamageSound => PoolSounds.Damage;
 
     protected override IPartyMember Member(PoolCreature creature) => (PoolCharacter)creature.Character;
 }
@@ -312,8 +316,11 @@ public sealed class PoolCombatView(ICombatArt art) : CombatView<PoolCreature>(ar
     // The plain ground; a cell without terrain does not come up inside the arena.
     protected override byte OutsideTerrain => 23;
 
-    // Unimplemented: the combat sounds.
-    protected override ushort StepSound => 0;
+    // OVL13.PAS:393.
+    protected override ushort StepSound => PoolSounds.Step;
+
+    // RES03.PAS:SetSoundDriverIdle stops a held sound as its animation ends.
+    protected override ushort QuietSound => PoolSounds.Quiet;
 
     protected override bool HasOverlay(byte terrain) => false;
 

@@ -91,7 +91,7 @@ else if (game?.Id == GameCatalog.PoolOfRadiance.Id)
         Console.Error.WriteLine("Pool of Radiance content is not configured: set gameContent in appsettings.json or pass --content.");
         return 1;
     }
-    PoolOfRadianceApp.Run(directory, SaveDirectory(), args.Contains("--skip-intro"), DeveloperIsUnlocked());
+    PoolOfRadianceApp.Run(directory, SaveDirectory(), args.Contains("--skip-intro"), DeveloperIsUnlocked(), DkkSoundMode());
 }
 return 0;
 

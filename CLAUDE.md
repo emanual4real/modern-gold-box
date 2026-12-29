@@ -185,6 +185,7 @@ Keep the projects independent:
   shared ones, drawn into a `ModernGoldBox.Presentation.IndexedCanvas`.
 - `src/DeathKnightsOfKrynn.MonoGame/`: DKK's DesktopGL library, run by
   `ModernGoldBox.Desktop`.
+- `src/PoolOfRadiance.Audio/`: PoR's sound-effect driver data and commands.
 - `src/PoolOfRadiance.Core/`: PoR's module, state and rules. It builds directly
   on `ModernGoldBox.Core`; no PoR project references a Krynn, CoK or DKK project.
 - `src/PoolOfRadiance.Formats/`: PoR's records and formats, and its script

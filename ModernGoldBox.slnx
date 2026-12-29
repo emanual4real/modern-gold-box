@@ -21,6 +21,7 @@
     <Project Path="src/DeathKnightsOfKrynn.Formats/DeathKnightsOfKrynn.Formats.csproj" />
     <Project Path="src/DeathKnightsOfKrynn.MonoGame/DeathKnightsOfKrynn.MonoGame.csproj" />
     <Project Path="src/DeathKnightsOfKrynn.Presentation/DeathKnightsOfKrynn.Presentation.csproj" />
+    <Project Path="src/PoolOfRadiance.Audio/PoolOfRadiance.Audio.csproj" />
     <Project Path="src/PoolOfRadiance.Core/PoolOfRadiance.Core.csproj" />
     <Project Path="src/PoolOfRadiance.Formats/PoolOfRadiance.Formats.csproj" />
     <Project Path="src/PoolOfRadiance.Presentation/PoolOfRadiance.Presentation.csproj" />
@@ -42,6 +43,7 @@
     <Project Path="tests/DeathKnightsOfKrynn.Core.Tests/DeathKnightsOfKrynn.Core.Tests.csproj" />
     <Project Path="tests/DeathKnightsOfKrynn.Formats.Tests/DeathKnightsOfKrynn.Formats.Tests.csproj" />
     <Project Path="tests/DeathKnightsOfKrynn.Presentation.Tests/DeathKnightsOfKrynn.Presentation.Tests.csproj" />
+    <Project Path="tests/PoolOfRadiance.Audio.Tests/PoolOfRadiance.Audio.Tests.csproj" />
     <Project Path="tests/PoolOfRadiance.Core.Tests/PoolOfRadiance.Core.Tests.csproj" />
     <Project Path="tests/PoolOfRadiance.Formats.Tests/PoolOfRadiance.Formats.Tests.csproj" />
     <Project Path="tests/PoolOfRadiance.Presentation.Tests/PoolOfRadiance.Presentation.Tests.csproj" />

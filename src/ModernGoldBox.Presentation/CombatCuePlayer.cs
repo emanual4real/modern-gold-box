@@ -108,6 +108,7 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
                         // cbtmap.pas:583-587: the fall is shown; now the icon goes and the corpse comes.
                         view.Dying.Remove(fallen);
                     }
+                    view.EndSound();
                     // charhlp.pas:1301-1304: the view is drawn plain again; a damage flash (no repeats) then waits the text delay.
                     view.Draw(canvas, fight);
                     budget = elapsed - total;

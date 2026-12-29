@@ -50,6 +50,18 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     /// <summary>The sound of one step of a creature.</summary>
     protected abstract ushort StepSound { get; }
 
+    /// <summary>The command that cuts a sound off as its animation ends, for a game that does so; 0 sends none.</summary>
+    protected virtual ushort QuietSound => 0;
+
+    /// <summary>A flight, burst or flash is over.</summary>
+    public void EndSound()
+    {
+        if (QuietSound != 0)
+        {
+            Sound?.Invoke(QuietSound);
+        }
+    }
+
     /// <summary>True when the cell's number is one of the terrain table's, so that its tile can be drawn.</summary>
     protected virtual bool HasTerrain(byte terrain, ICombatPolicy policy) => terrain != 0 && terrain <= policy.TerrainCount;
 
@@ -165,6 +177,7 @@ public abstract class CombatView<TCreature>(ICombatArt art)
                 return true;
             }
             flight = null;
+            EndSound();
             Draw(canvas, fight);
             return false;
         }
@@ -287,6 +300,7 @@ public abstract class CombatView<TCreature>(ICombatArt art)
             if (ring >= rings)
             {
                 flight = null;
+                EndSound();
                 bursting = false;
                 fight.Map.ScrollViewTo(burst.X, burst.Y, 255);
                 Draw(canvas, fight);

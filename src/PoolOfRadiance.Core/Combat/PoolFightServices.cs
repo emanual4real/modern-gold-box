@@ -56,9 +56,9 @@ internal sealed partial class PoolFightServices :
         caster.Map = fight.Map;
         caster.ConsiderTerrainEffects = ApplyCloud;
         Spells = new(this, caster, shapes, random) { DelayTurn = creature => Loop.DelayToEnd(creature) };
-        // Unimplemented: the combat sounds.
-        // OVL13.PAS:322.
-        report = new(Cues, new AttackSounds(0, 0, 0), "and is Dying");
+        // OVL13.PAS:322; the sounds are OVL13.PAS:880 and 892 and OVL31.PAS:500.
+        report = new(
+            Cues, new AttackSounds(PoolSounds.NoAction, PoolSounds.AttackMissed, PoolSounds.CombatantDies), "and is Dying");
         // A screen reads the cues, so the window clears are kept too.
         Cues.Added = () => Present?.Invoke();
         // OVL08.PAS:497.

@@ -155,8 +155,11 @@ public sealed class PoolScriptMemory : IScriptMemory
         _ => 0,
     };
 
-    // Unimplemented: the sound code at $3DE, the words at $B8 and $B9 and the view codes at $C059 and $C05F
-    // (OVL07.PAS:538-590); the writes are dropped.
+    /// <summary>OVL07.PAS:544: the sound a script chose at $3DE, for its sound command.</summary>
+    public ushort SoundCode { get; private set; }
+
+    // Unimplemented: the words at $B8 and $B9 and the view codes at $C059 and $C05F (OVL07.PAS:538-590); the writes are
+    // dropped.
     public void Write(ushort address, ushort value, EclOperandKind kind)
     {
         if (Words(address, out var block, out var index))
@@ -176,6 +179,9 @@ public sealed class PoolScriptMemory : IScriptMemory
         {
             case >= PoolOfRadianceEcl.CodeBase and < PoolOfRadianceEcl.CodeBase + CodeLength:
                 code[address - PoolOfRadianceEcl.CodeBase] = (byte)value;
+                break;
+            case 0x3DE:
+                SoundCode = value;
                 break;
             case 0xC04B:
                 Column = (sbyte)value;

@@ -160,7 +160,7 @@ Little of it has been compared with the original on screen.
   treasure and what happens next have not been compared with the original.
 - Monsters' special attacks and defenses (poison, paralysis, level drain, gazes,
   regeneration, rakes and the like) are new and have not been compared with the
-  original. There are no fight sounds.
+  original.
 - Shooting, throwing and the weapons the computer readies are new and have not
   been compared with the original.
 - The maps of the land and the fights on them are new and have not been played or
@@ -179,4 +179,8 @@ Little of it has been compared with the original on screen.
 - Places outside New Phlan and travel across the land are new and have not been
   played or compared with the original. An event that fails there says "Not
   ported yet".
-- There is no sound and no code wheel check.
+- Sound effects are new and have not been compared with the original by ear. The
+  game does not pause while a short sound plays, as the original does; a spell
+  cast too short a way to show a bolt is silent, and so is a character who dies
+  outside a fight.
+- There is no code wheel check.

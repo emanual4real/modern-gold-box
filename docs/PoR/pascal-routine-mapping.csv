@@ -677,30 +677,30 @@ ovl34,ovl34:02AD,ovl34_init,Not applicable,,,origin source/poolrad-decomp/src/OV
 res02,0A31:0000,res02_init,Not applicable,,,origin source/poolrad-decomp/src/RES02.PAS,Unit initialisation part; C# has no unit initialisation.
 res03,08AE:0000,TimeInHundredths,Not applicable,,,origin source/poolrad-decomp/src/RES03.PAS:54,Host clock.
 res03,08AE:006C,WaitHundredths,Not applicable,,,origin source/poolrad-decomp/src/RES03.PAS:66,Host timing.
-res03,08AE:00DC,PlaySound,Partial,SoundEffectsDriver; SoundCommandSession,,origin source/poolrad-decomp/src/RES03.PAS:83,PoR driver and tune data are not ported.
+res03,08AE:00DC,PlaySound,Implemented,PoolSoundEffects; PoolSoundDriver,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:83,The wait of a brief sound is not ported.
 res03,08AE:017B,SilenceSound,Partial,SoundCommandSession,,origin source/poolrad-decomp/src/RES03.PAS:119,PoR behaviour not compared.
-res03,08AE:01A5,SetSoundDriverIdle,Partial,ResidentSoundDriver,,origin source/poolrad-decomp/src/RES03.PAS:133,PoR behaviour not compared.
+res03,08AE:01A5,SetSoundDriverIdle,Implemented,PoolSounds.Held,PoolSoundsTests,origin source/poolrad-decomp/src/RES03.PAS:133,Held sounds end with their animation.
 res03,08AE:01D2,res03_init,Not applicable,,,origin source/poolrad-decomp/src/RES03.PAS,Unit initialisation part; C# has no unit initialisation.
-res03,08AE:09E3,TuneData09E3,Not started,,,origin source/poolrad-decomp/src/RES03.PAS:147,PoR tune data (assembly).
-res03,08AE:0A27,TuneData0A27,Not started,,,origin source/poolrad-decomp/src/RES03.PAS:149,PoR tune data (assembly).
-res03,08AE:0AD3,TuneData0AD3,Not started,,,origin source/poolrad-decomp/src/RES03.PAS:151,PoR tune data (assembly).
-res03,08AE:0C8F,TuneData0C8F,Not started,,,origin source/poolrad-decomp/src/RES03.PAS:153,PoR tune data (assembly).
-res03,08AE:0DB1,TuneData0DB1,Not started,,,origin source/poolrad-decomp/src/RES03.PAS:155,PoR tune data (assembly).
-res03,08AE:0DCC,TuneData0DCC,Not started,,,origin source/poolrad-decomp/src/RES03.PAS:157,PoR tune data (assembly).
-res03,08AE:0DEB,TuneData0DEB,Not started,,,origin source/poolrad-decomp/src/RES03.PAS:159,PoR tune data (assembly).
-res03,08AE:0E06,TuneData0E06,Not started,,,origin source/poolrad-decomp/src/RES03.PAS:161,PoR tune data (assembly).
-res03,08AE:0F5B,TuneData0F5B,Not started,,,origin source/poolrad-decomp/src/RES03.PAS:163,PoR tune data (assembly).
-res03,08AE:1091,TuneData1091,Not started,,,origin source/poolrad-decomp/src/RES03.PAS:165,PoR tune data (assembly).
-res03,08AE:1221,TuneData1221,Not started,,,origin source/poolrad-decomp/src/RES03.PAS:167,PoR tune data (assembly).
+res03,08AE:09E3,TuneData09E3,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:147,
+res03,08AE:0A27,TuneData0A27,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:149,
+res03,08AE:0AD3,TuneData0AD3,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:151,
+res03,08AE:0C8F,TuneData0C8F,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:153,
+res03,08AE:0DB1,TuneData0DB1,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:155,
+res03,08AE:0DCC,TuneData0DCC,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:157,
+res03,08AE:0DEB,TuneData0DEB,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:159,
+res03,08AE:0E06,TuneData0E06,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:161,
+res03,08AE:0F5B,TuneData0F5B,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:163,
+res03,08AE:1091,TuneData1091,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:165,
+res03,08AE:1221,TuneData1221,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:167,
 res03,08AE:137C,StartSoundTimer,Partial,SoundDriverPlayer,,origin source/poolrad-decomp/src/RES03.PAS:169,PoR behaviour not compared.
 res03,08AE:13B1,StopSoundTimer,Partial,SoundDriverPlayer,,origin source/poolrad-decomp/src/RES03.PAS:171,PoR behaviour not compared.
-res03,08AE:1477,SpeakerStep,Partial,PcSpeakerDevice; Cpu8086,,origin source/poolrad-decomp/src/RES03.PAS:173,"Runs inside the original driver under emulation, once a PoR image exists."
-res03,08AE:14EC,TandyStep,Partial,TandySoundDevice; Cpu8086,,origin source/poolrad-decomp/src/RES03.PAS:175,As SpeakerStep.
-res03,08AE:157A,StepVoice,Partial,Cpu8086,,origin source/poolrad-decomp/src/RES03.PAS:177,As SpeakerStep.
-res03,08AE:160B,RunStream,Partial,Cpu8086,,origin source/poolrad-decomp/src/RES03.PAS:179,As SpeakerStep.
-res03,08AE:1742,SetSpeakerTune,Partial,SoundDriverPlayer,,origin source/poolrad-decomp/src/RES03.PAS:181,PoR behaviour not compared.
-res03,08AE:17AE,SetTandyTune,Partial,SoundDriverPlayer,,origin source/poolrad-decomp/src/RES03.PAS:183,PoR behaviour not compared.
-res03,08AE:181A,SetSoundOutput,Partial,SoundDriverPlayer.SetOutputEnabled,,origin source/poolrad-decomp/src/RES03.PAS:185,PoR behaviour not compared.
+res03,08AE:1477,SpeakerStep,Implemented,SoundDriverPlayer,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:173,Matched the decompilation's sound trace.
+res03,08AE:14EC,TandyStep,Implemented,SoundDriverPlayer,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:175,Matched the decompilation's sound trace.
+res03,08AE:157A,StepVoice,Implemented,SoundDriverPlayer,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:177,Matched the decompilation's sound trace.
+res03,08AE:160B,RunStream,Implemented,SoundDriverPlayer,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:179,Matched the decompilation's sound trace.
+res03,08AE:1742,SetSpeakerTune,Implemented,SoundDriverPlayer.Program,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:181,Matched the decompilation's sound trace.
+res03,08AE:17AE,SetTandyTune,Implemented,SoundDriverPlayer.Program,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:183,Matched the decompilation's sound trace.
+res03,08AE:181A,SetSoundOutput,Implemented,SoundDriverPlayer.SetOutputEnabled,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:185,
 res04,0899:0000,QuitGame,Partial,GameKeyState.ExitGame,,origin source/poolrad-decomp/src/RES04.PAS:33,PoR behaviour not compared.
 res04,0899:0059,ReadGameKey,Partial,GameKeyRules.Apply,,origin source/poolrad-decomp/src/RES04.PAS:52,PoR behaviour not compared.
 res04,0899:0104,FlushKeyboard,Not applicable,,,origin source/poolrad-decomp/src/RES04.PAS:81,Empty in PoR (QUIRK).

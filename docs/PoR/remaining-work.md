@@ -283,7 +283,7 @@ machine in phase 3.
 - [x] Damage the party (46), on `ScriptDamageCommand`, which DKK uses too. Members go down, are killed or are
       revived by the shared rules, their status is saved, and a destroyed party ends the game.
 - [x] Clear the picture window (61) and glyph runs (60). Not tried with the game data.
-- [x] Engine actions (45): step the party and the wall probe. The sound waits for phase 6.
+- [x] Engine actions (45): step the party, the wall probe and the sound.
 - [x] A step off the map tells the step script (word 725) and comes in at the other side (`OVL14.PAS:235-300`).
   - Command 31 has no handler in the original either.
   - Command 33's third operand is the land map's tile set, which the map loads when first drawn.
@@ -324,6 +324,11 @@ machine in phase 3.
 - [x] Phase 5: Cast from the area screen and the world map (`OVL14.PAS`).
 - [x] Phase 5: the player's [spells.md](./spells.md).
 - [x] Phase 5: View's Spells, the magic-item mark under Detect Magic, and the battle-start effects' test.
-- [ ] Phase 6: combat sounds (also as a shot leaves and arrives).
+- [x] Phase 6: sound effects (`PoolOfRadiance.Audio`, `PoolSoundEffects`), on the CoK/DKK script player, with Ctrl-S
+      and the `sound.device` setting (2026-12-29). The player's port writes matched the original's trace
+      (`tests/sessions/golden/sound-driver` in the decompilation) tick for tick for all 20 speaker tunes and 19 of 20
+      Tandy tunes; Tandy tune 18, which no call site plays, returns from no call and depends on what played before.
+- [ ] Phase 6: compare the sounds with the original by ear; the sound of a death outside a fight
+      (`OVL31.PAS:468-472`) and of a cast too short to show (`OVL22.PAS:567-573`).
 
 See [PLAN.md](./PLAN.md), section 5. Decision D5 is asked case by case, and D4 waits for the end of the port.

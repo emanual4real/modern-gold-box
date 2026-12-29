@@ -99,14 +99,16 @@ public sealed partial class PoolSpellCaster : SpellCaster<PoolCreature>
         }
 
         // OVL22.PAS:558-575: the cast flies to the point aimed at.
-        FlyCast(State.TargetX, State.TargetY);
+        FlyCast(State.TargetX, State.TargetY, PoolSounds.OfSpell(Number(spell)));
     }
 
-    private void FlyCast(int toX, int toY) => Flew?.Invoke(PoolMissile.Ray(18, 4, 30, Caster.X, Caster.Y, toX, toY));
+    // Unimplemented: OVL22.PAS:567-573 starts the sound even when the cast goes too short a way to show a flight.
+    private void FlyCast(int toX, int toY, ushort sound) =>
+        Flew?.Invoke(PoolMissile.Ray(18, 4, 30, Caster.X, Caster.Y, toX, toY, sound));
 
     // OVL22.PAS:928-938: each target after the first gets a bolt of its own.
     protected override void ShowNextBolt(byte spell, PoolCreature caster, PoolCreature target) =>
-        FlyCast(target.X, target.Y);
+        FlyCast(target.X, target.Y, PoolSounds.SpellDefault);
 
     // OVL22.PAS, CastHoldPerson: larger than a man, or neither a character nor a humanoid.
     protected override bool ResistsHold(PoolCreature creature) =>

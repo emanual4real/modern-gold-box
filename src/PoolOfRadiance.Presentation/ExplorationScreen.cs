@@ -7,6 +7,7 @@ using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using ModernGoldBox.Scripting;
+using PoolOfRadiance.Core;
 using PoolOfRadiance.Core.Combat;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Exploration;
@@ -189,6 +190,12 @@ public sealed class ExplorationScreen : IPoolCampView
 
     /// <summary>Developer mode, in which a fight takes the Alt-X victory cheat.</summary>
     public bool DeveloperUnlocked { get; init; }
+
+    /// <summary>Told each sound of the area (<see cref="PoolSounds"/>).</summary>
+    public Action<ushort>? Sound { get; set; }
+
+    /// <summary>Told each sound of a fight, which may play on through an animation (<see cref="PoolSounds.Held"/>).</summary>
+    public Action<ushort>? BattleSound { get; set; }
 
     /// <summary>Told the new game speed when a fight's Speed command changes it.</summary>
     public Action<byte>? SpeedChanged { get; set; }
@@ -502,10 +509,12 @@ public sealed class ExplorationScreen : IPoolCampView
                 break;
             case 75:
                 Party.TurnLeft();
+                Sound?.Invoke(PoolSounds.Step);
                 Redraw(canvas, null);
                 break;
             case 77:
                 Party.TurnRight();
+                Sound?.Invoke(PoolSounds.Step);
                 Redraw(canvas, null);
                 break;
             // OVL14.PAS:412 and OVL19.PAS:1172-1204, UpdateSelectedCharacter: Home the member before, End the one after.
@@ -541,6 +550,8 @@ public sealed class ExplorationScreen : IPoolCampView
             memory[LandMap.ColumnAddress] = (ushort)column;
             memory[LandMap.RowAddress] = (ushort)row;
             Party.March();
+            // OVL03.PAS:2375-2377: the party's square changed.
+            Sound?.Invoke(PoolSounds.Step);
         }
     }
 
@@ -602,13 +613,21 @@ public sealed class ExplorationScreen : IPoolCampView
     // OVL14.PAS, DoWildernessMenu: a step, or the choices before a locked door.
     private IEnumerable<ScriptEvent> StepForward()
     {
-        if (MoveCancelled() || Party.Forward() != StepResult.Locked)
+        if (MoveCancelled())
         {
+            yield break;
+        }
+        var result = Party.Forward();
+        if (result != StepResult.Locked)
+        {
+            // OVL14.PAS:278 and 554-557: a step, or a way that does not open.
+            Sound?.Invoke(result == StepResult.Moved ? PoolSounds.Step : PoolSounds.NoAction);
             yield break;
         }
         var members = party.OfType<PoolCharacter>().ToList();
         if (Party.DoorMenu(members) is not { } options)
         {
+            Sound?.Invoke(PoolSounds.NoAction);
             yield break;
         }
         // OVL14.PAS:517, ReadPromptChoice: 'Locked. ' stands before the choices on the menu line.
@@ -621,6 +640,11 @@ public sealed class ExplorationScreen : IPoolCampView
         if (menu.Options[menu.Choice] is var word && Party.TryDoor(word[0], members, random))
         {
             Party.Forward();
+            Sound?.Invoke(PoolSounds.Step);
+        }
+        else
+        {
+            Sound?.Invoke(PoolSounds.NoAction);
         }
     }
 
@@ -916,6 +940,7 @@ public sealed class ExplorationScreen : IPoolCampView
                 battle = new PoolBattleScreen(graphics, text)
                 {
                     SpeedChanged = SpeedChanged,
+                    Sound = BattleSound,
                     DeveloperUnlocked = DeveloperUnlocked,
                     NoCasting = scripts is not null && scripts.Memory[NoCastingAddress] > 0,
                 };

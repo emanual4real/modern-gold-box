@@ -11,6 +11,8 @@ using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Combat;
 using PoolOfRadiance.Core.Items;
 
+using PoolOfRadiance.Core;
+
 namespace PoolOfRadiance.Formats.Scripting;
 
 /// <summary>The five places a script is entered at, in the order of its header (OVL07.PAS:InitScript, 156-166).</summary>
@@ -215,6 +217,9 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     public bool PartyDestroyed { get; private set; }
 
     /// <summary>A block of an ECL archive by tile set and number, or null when there is none.</summary>
+    /// <summary>Told the sounds a script asks for (<see cref="PoolSounds"/>).</summary>
+    public Action<ushort>? PlaySound { get; set; }
+
     public Func<int, byte, byte[]?> Blocks { get; set; } = (_, _) => null;
 
     /// <summary>The treasure lying before the party, which a shop sells.</summary>
@@ -523,7 +528,13 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                 return new WallSetsEvent(WallSets((byte)Value(operands[0]), (byte)Value(operands[1]), (byte)Value(operands[2])));
             // OVL03.PAS:EngineActionCommand (2027-2075): the operand's word picks an action, and a word that names none
             // does nothing.
-            // Unimplemented: the sound ($BA03, phase 6).
+            // OVL03.PAS:2053-2057: the sound the script chose at $3DE.
+            case 45 when operands[0].Value == 0xBA03:
+                if (Memory.SoundCode is 8 or 10)
+                {
+                    PlaySound?.Invoke(Memory.SoundCode == 8 ? PoolSounds.Step : PoolSounds.Fireball);
+                }
+                return null;
             case 45 when operands[0].Value == 0x2C90:
                 // OVL03.PAS:2036-2038: the redraw takes the event byte of the square, wherever the script put the party.
                 Memory.Event = EventAt(Math.Clamp(Memory.Column, 0, 15), Math.Clamp(Memory.Row, 0, 15));

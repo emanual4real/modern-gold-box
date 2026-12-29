@@ -4,15 +4,15 @@ using ModernGoldBox.Core.Combat;
 namespace PoolOfRadiance.Core.Combat;
 
 /// <summary>What flies from an attacker to its target (OVL13.PAS:ShowAttackAnimation).</summary>
-// Unimplemented: the combat sounds, as a shot leaves and arrives.
 public static class PoolMissile
 {
     /// <summary>The item kind whose own picture flies as it attacks, ammunition or none.</summary>
     public const byte OwnShot = 0x2F;
 
     /// <summary>An effect picture that spins along a line: a cast, a gaze, a spit or a stretch of a beam.</summary>
-    public static FlightPath? Ray(byte cell, int pictures, int pace, int fromX, int fromY, int toX, int toY) =>
-        FlightPath.Between([.. FlightPath.Spinning(cell).Take(pictures)], pace, [], fromX, fromY, toX, toY, null);
+    public static FlightPath? Ray(
+        byte cell, int pictures, int pace, int fromX, int fromY, int toX, int toY, params ushort[] sounds) =>
+        FlightPath.Between([.. FlightPath.Spinning(cell).Take(pictures)], pace, sounds, fromX, fromY, toX, toY, null);
 
     /// <summary>The flight between two creatures, or null when they are too close for one.</summary>
     public static FlightPath? Plan(byte itemType, PoolCreature attacker, PoolCreature defender)
@@ -26,6 +26,7 @@ public static class PoolMissile
             _ => FlightShape.Thrown,
         };
         var (frames, pace) = FlightShapes.Of(shape, (GridDirection)AttackFacing.Toward(attacker, defender));
-        return FlightPath.Between(frames, pace, [], attacker.X, attacker.Y, defender.X, defender.Y, null);
+        // OVL13.PAS:1492-1497: the sound goes as the shot leaves.
+        return FlightPath.Between(frames, pace, [PoolSounds.AttackLeaves], attacker.X, attacker.Y, defender.X, defender.Y, null);
     }
 }
