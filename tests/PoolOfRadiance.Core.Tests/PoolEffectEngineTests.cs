@@ -455,6 +455,37 @@ public sealed class PoolEffectEngineTests
         Assert.Equal(kept, engine.State.CurrentDamage);
     }
 
+    // User, 2026-12-29: the chance stops at 0 where the source's byte wraps (50 less 5 for each level under 11).
+    [Fact]
+    public void MagicResistanceNeverWrapsAgainstALowCaster()
+    {
+        var fight = new Fight { Level = 0 };
+        var creature = fight.Add();
+        Give(creature, 0x69);
+        var engine = Engine(fight, 1);
+        engine.State.ElementMask = Magic;
+        engine.State.CurrentDamage = 1;
+
+        engine.Trigger(6, creature);
+
+        Assert.Equal(1, engine.State.CurrentDamage);
+    }
+
+    // User, 2026-12-29: Silence loses the spell being cast, as in the Krynn games.
+    [Fact]
+    public void SilenceLosesTheSpellBeingCast()
+    {
+        var fight = new Fight();
+        var creature = fight.Add();
+        creature.SpellCast = 3;
+        Give(creature, 0x15);
+
+        Run(Engine(fight), 0x15, creature);
+
+        Assert.Contains("forget 3", fight.Log);
+        Assert.Contains("end", fight.Log);
+    }
+
     // OVL12.PAS, PoisonAttackTarget: the save against poison with the affect's bonus, or death.
     [Theory]
     [InlineData(0x40, 0)]

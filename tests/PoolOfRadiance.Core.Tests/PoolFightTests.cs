@@ -340,6 +340,22 @@ public sealed class PoolFightTests
         return mage;
     }
 
+    // User, 2026-12-29: the computer casts nothing where no magic works.
+    [Fact]
+    public void TheComputerCastsNothingWhereNoMagicWorks()
+    {
+        var mage = Mage("Ann", 15);
+        (mage.QuickFight, mage.Npc) = (true, 0x80 + 50);
+        var session = Session([mage, Fighter("Ben", 60)], [Monster("orc", 60)], 1,
+            new(0, 0, 0, 0, 50, 0, NoCasting: true));
+        for (var turn = 0; turn < 40; turn++)
+        {
+            session.Step();
+        }
+
+        Assert.False(mage.MemorizedSpells[0].Pending);
+    }
+
     // OVL09.PAS, CastMemorizedSpell: the computer casts what it holds, and the slot waits for the next rest (D1).
     [Fact]
     public void TheComputerCastsItsSpells()
