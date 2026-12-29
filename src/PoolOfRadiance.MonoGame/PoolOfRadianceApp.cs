@@ -24,7 +24,8 @@ public static class PoolOfRadianceApp
     private const int NewGameTileSet = 3;
 
     /// <param name="skipIntro">A testing aid, not source behavior: no title pictures or credits.</param>
-    public static void Run(string contentDirectory, string saveDirectory, bool skipIntro = false)
+    /// <param name="developerUnlocked">Developer mode, in which a fight takes the Alt-X victory cheat.</param>
+    public static void Run(string contentDirectory, string saveDirectory, bool skipIntro = false, bool developerUnlocked = false)
     {
         byte[] Read(string name) => BoundedFile.Read(Path.Combine(contentDirectory, name), MaximumArchiveBytes);
 
@@ -70,6 +71,7 @@ public static class PoolOfRadianceApp
                 explored: front.Explored)
             {
                 SpeedChanged = speed => front.GameSpeed = speed,
+                DeveloperUnlocked = developerUnlocked,
             },
             new GamePointer(new MouseSettings(saveDirectory, "por-settings.json")));
         game.Run();

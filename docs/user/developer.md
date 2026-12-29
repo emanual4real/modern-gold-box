@@ -87,6 +87,9 @@ The console has the same keys and commands, with these differences.
   screen is drawn.
 - With `--developer`, Alt-X in combat also wins the fight.
 
+Pool of Radiance has no console yet. In developer mode, Alt-X in its combat
+wins the fight.
+
 ## The save editor (command line)
 
 ```

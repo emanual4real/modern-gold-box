@@ -171,6 +171,28 @@ public sealed class PoolFightTests
         Assert.Equal(2, player.Turns.Count);
     }
 
+    // OVL13.PAS:2095-2130, GodsIntervene: every monster is dead and off the map, and the turns end.
+    [Fact]
+    public void TheVictoryCheatKillsEveryMonster()
+    {
+        var member = Fighter("Ann", 60);
+        var player = new Player((creature, actions) => actions.VictoryCheat());
+        var session = Session([member], [Monster("orc", 60), Monster("orc", 60)], 1, new(0, 0, 0, 0, 50, 0));
+        session.Manual = player;
+
+        for (var turn = 0; turn < 20 && session.Step(); turn++)
+        {
+        }
+
+        Assert.Single(player.Turns);
+        Assert.All(
+            session.Fight.Creatures.Where(creature => creature.Side == CombatSide.Enemy),
+            creature => Assert.Equal((false, CreatureStatus.Dead, 0),
+                (creature.Character.InPlay, creature.Character.Status, (int)creature.IconSize)));
+        Assert.Equal(CreatureStatus.Okay, member.Status);
+        Assert.False(session.Step());
+    }
+
     // OVL13.PAS:1564-1592: attacking an ally, once confirmed, turns those the computer runs against the party.
     // OVL08.PAS:318: each round that ends is a minute.
     [Fact]

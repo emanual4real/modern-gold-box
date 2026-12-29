@@ -148,6 +148,9 @@ Little of it has been compared with the original on screen.
   items, Aim, hand themselves to the computer (Quick; the space bar takes them
   back), turn undead (Turn, for clerics) and end their turn (Done). Use and Cast
   are not offered.
+- The fight's menus and turning messages are worded as in the Krynn games, equal
+  initiatives are settled by coin flips, and the space bar takes a Quick
+  character back from their next turn, not partway through one.
 - After a fight the game waits for a key before it shows the result. Experience,
   treasure and what happens next have not been compared with the original.
 - In a fight monsters have no special attacks, and there are no fight sounds.

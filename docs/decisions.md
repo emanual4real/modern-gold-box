@@ -168,6 +168,13 @@ original wording, so some describe the code as it was on that date.
   and encounter menus; Up and Down choose the member a script asks for; Modify Character works the rolled hit points out
   from the maximum; copies of a spell are counted on one line; a camp a script asks for opens after the command's other
   script entries.
+- Decided 2026-12-29 (user): PoR keeps these fight behaviours of the shared components, in place of its source's: equal
+  initiatives are settled by coin flips as the round starts (`OVL08.PAS:109-137` rolls a d100 as each turn is picked); the
+  space bar takes a Quick member back from the next turn (`OVL09.PAS:651-708` can give back the rest of the turn); the
+  move, aim and speed menus and the turning messages are the Krynn games' (`OVL08.PAS:376-377, 510-530`,
+  `OVL13.PAS:731, 751`); and a finished fight waits for a key (`OVL03.PAS:1218-1219` goes straight to the result).
+- Decided 2026-12-29 (user): PoR's Alt-X victory cheat (`OVL13.PAS:2095-2130`) works in developer mode, in place of the
+  original's `STING` command line.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

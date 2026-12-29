@@ -18,7 +18,7 @@ public sealed record PoolFightSettings(
 /// <summary>
 /// A fight being played (OVL08.PAS:RunCombat) on the shared <see cref="CombatLoop{TCreature}"/>, a turn at a step.
 /// </summary>
-// PORT DEFECT: OVL08.PAS:109-137 settles equal initiatives by a d100 as each turn is picked; the shared CombatOrder
+// DECIDED (user, 2026-12-29): OVL08.PAS:109-137 settles equal initiatives by a d100 as each turn is picked; the shared CombatOrder
 // settles them by coin flips as the round starts.
 // Unimplemented: spells, the monsters' special attacks and other effects, and spreading clouds (phase 5).
 public sealed class PoolFightSession : SteppedFight

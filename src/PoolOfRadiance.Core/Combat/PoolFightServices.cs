@@ -156,7 +156,7 @@ internal sealed class PoolFightServices :
     // OVL08.PAS:158-161: QuickTurn for a member under the computer (Quick), else PlayerTurn.
     public IEnumerable<bool> ActSteps(CombatCreature creature)
     {
-        // PORT DEFECT: OVL09.PAS:651-708 reads the space bar between the computer's steps and can give the player the rest of
+        // DECIDED (user, 2026-12-29): OVL09.PAS:651-708 reads the space bar between the computer's steps and can give the player the rest of
         // that turn; here it takes effect before the next turn.
         if (ReleaseRequested)
         {

@@ -61,8 +61,22 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
     // RES12.PAS:DrawCharacterPanel, 574-600: the readied weapon's line.
     public string? WeaponName(CombatCreature creature) => fight.WeaponName(creature);
 
+    // OVL13.PAS:2095-2130, GodsIntervene: every monster is dead and off the map, a charmed member fighting for them too,
+    // and every combatant's turn ends.
+    // DECIDED (user, 2026-12-29): OVL13.PAS:2108 takes the cheat only with STING on the command line; the port takes it in
+    // developer mode, as in the Krynn games. The screen checks that and shows the message.
     public void VictoryCheat()
     {
+        foreach (var creature in fight.Fight.Creatures)
+        {
+            if (creature.Side == CombatSide.Enemy)
+            {
+                creature.Character.Status = CreatureStatus.Dead;
+                creature.IconSize = 0;
+            }
+
+            CombatAi<CombatCreature>.EndActions(creature);
+        }
     }
 
     public IReadOnlyList<CombatCreature> Yell(CombatCreature creature) => [];

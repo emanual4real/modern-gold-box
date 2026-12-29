@@ -510,6 +510,42 @@ public sealed class ExplorationScreenTests
         Assert.True(member.QuickFight);
     }
 
+    // OVL13.PAS:2106-2110: Alt-X wins the fight only with the cheat turned on, in the port by developer mode.
+    [Theory]
+    [InlineData(false, 10)]
+    [InlineData(true, 0)]
+    public void AltXWinsAFightOnlyInDeveloperMode(bool developer, int orcHitPointsInPlay)
+    {
+        var member = new PoolOfRadiance.Core.Characters.PoolCharacter
+        {
+            Name = "ONE", CombatSize = 1, CurrentHitPoints = 10, MaximumHitPoints = 10, Movement = 12,
+        };
+        var monster = new PoolOfRadiance.Core.Characters.PoolCharacter
+        {
+            Name = "ORC", Side = 1, CombatSize = 1, CurrentHitPoints = 10, MaximumHitPoints = 10, Movement = 6,
+        };
+        var screen = new PoolBattleScreen(Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]))
+        {
+            DeveloperUnlocked = developer,
+        };
+        var canvas = new IndexedCanvas(320, 200);
+        screen.Show(
+            canvas, new BattleEvent([member], [new EncounterGroup([monster], 1)], 2, 50, 0, 0),
+            new PoolBattleGround(null, LandBlock: 1), MapFacing.North, new BaseItemTable([]), new SystemRandom(new Random(1)), 1);
+        for (var tick = 0; tick < 500 && !screen.Waiting; tick++)
+        {
+            screen.Advance(canvas, 100);
+        }
+
+        screen.PressKey(canvas, (char)45, true);
+        for (var tick = 0; tick < 100; tick++)
+        {
+            screen.Advance(canvas, 100);
+        }
+
+        Assert.Equal(orcHitPointsInPlay, ((ModernGoldBox.Core.Characters.IPartyMember)monster).InPlay ? monster.CurrentHitPoints : 0);
+    }
+
     internal static PoolOfRadianceGraphics Graphics()
     {
         // Two one-set wall blocks: 0 and 1. Cell 0 holds symbol 44, cell 1 symbol 46.

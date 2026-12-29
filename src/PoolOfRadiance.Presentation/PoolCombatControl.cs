@@ -8,9 +8,9 @@ using PoolOfRadiance.Core.Combat;
 namespace PoolOfRadiance.Presentation;
 
 /// <summary>Pool of Radiance's combat menus (OVL08.PAS, CombatMenu and EndTurnMenu) on the shared ones.</summary>
-// PORT DEFECT: the move and aim menus and the speed menu are the shared ones: the move menu shows a Done word
+// DECIDED (user, 2026-12-29): the move and aim menus and the speed menu are the shared ones: the move menu shows a Done word
 // (OVL08.PAS:376-377 has none), and the speed menu's words are 'Faster Slower' (OVL08.PAS:510-530, 'Slower Faster').
-// PORT DEFECT: the player's turning shows the shared words, "is destroyed" and "nothing happens" (OVL13.PAS:731, 751,
+// DECIDED (user, 2026-12-29): the player's turning shows the shared words, "is destroyed" and "nothing happens" (OVL13.PAS:731, 751,
 // 'Is destroyed' and 'Nothing Happens...'), and one after another once all are decided.
 // Unimplemented: Use and Cast.
 public sealed class PoolCombatControl(

@@ -174,6 +174,9 @@ public sealed class ExplorationScreen : IPoolCampView
     /// <summary>The fight a script started is on screen.</summary>
     public bool BattleShown => battle is not null;
 
+    /// <summary>Developer mode, in which a fight takes the Alt-X victory cheat.</summary>
+    public bool DeveloperUnlocked { get; init; }
+
     /// <summary>Told the new game speed when a fight's Speed command changes it.</summary>
     public Action<byte>? SpeedChanged { get; set; }
 
@@ -871,7 +874,11 @@ public sealed class ExplorationScreen : IPoolCampView
                 break;
             // Without the items a fight cannot be set up, and the script just stops.
             case BattleEvent fight when items is not null:
-                battle = new PoolBattleScreen(graphics, text) { SpeedChanged = SpeedChanged };
+                battle = new PoolBattleScreen(graphics, text)
+                {
+                    SpeedChanged = SpeedChanged,
+                    DeveloperUnlocked = DeveloperUnlocked,
+                };
                 battle.Show(canvas, fight, BattleGround(), (MapFacing)Party.Facing, items, random, gameSpeed());
                 fighting = fight;
                 player.Hold();

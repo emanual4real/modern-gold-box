@@ -343,7 +343,7 @@ ovl13,ovl13:3558,RunAimTargets,Partial,CombatControl.AimMenu; PoolCombatControl,
 ovl13,ovl13:37E4,ChooseCombatTarget,Partial,TargetFinder.AcquireTarget,,origin source/poolrad-decomp/src/OVL13.PAS:1969,PoR behaviour not compared.
 ovl13,ovl13:39D2,RakeAttack,Not started,,,origin source/poolrad-decomp/src/OVL13.PAS:2036,PoR affect $49 (rake); no handler in C#.
 ovl13,ovl13:3A86,ForcedAttack,Not started,,,origin source/poolrad-decomp/src/OVL13.PAS:2063,PoR affect $4A; no handler in C#.
-ovl13,ovl13:3B93,GodsIntervene,Partial,CombatRules.VictoryCheat; CombatControl.GodsIntervene,,origin source/poolrad-decomp/src/OVL13.PAS:2102,PoR behaviour not compared.
+ovl13,ovl13:3B93,GodsIntervene,Implemented,PoolManualActions.VictoryCheat; CombatControl,PoolFightTests; ExplorationScreenTests,origin source/poolrad-decomp/src/OVL13.PAS:2102,"Developer mode in place of the STING command line (decided 2026-12-29)."
 ovl13,ovl13:3C6D,ovl13_init,Not applicable,,,origin source/poolrad-decomp/src/OVL13.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl14,ovl14:0000,ClearIconBits,Implemented,PartyExploration.DoorMenu,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:27,The port overlays the door kinds instead of changing the map.
 ovl14,ovl14:0109,SetIconBits,Implemented,PartyExploration.TryDoor,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:43,The port overlays the door kinds instead of changing the map.

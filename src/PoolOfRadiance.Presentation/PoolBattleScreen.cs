@@ -29,6 +29,9 @@ public sealed class PoolBattleScreen
     private PoolCombatControl? control;
     private CombatPlayback<CombatCreature>? playback;
 
+    /// <summary>Alt-X, the victory cheat, works only here.</summary>
+    public bool DeveloperUnlocked { get; init; }
+
     public PoolBattleScreen(PoolOfRadianceGraphics graphics, CanvasText text)
     {
         ArgumentNullException.ThrowIfNull(graphics);
@@ -155,6 +158,7 @@ public sealed class PoolBattleScreen
         var cues = new PoolCombatCuePlayer(text, panel, view) { TextDelay = gameSpeed };
         control = new(text, panel, new HorizontalMenuView(text, new HorizontalMenu()), view, fight, gameSpeed);
         control.Attach(work);
+        control.DeveloperUnlocked = DeveloperUnlocked;
         control.ViewSheet = (creature, _, _) => Sheet((PoolCharacter)creature.Character);
         control.TextDelayChanged = delay =>
         {
@@ -242,7 +246,7 @@ public sealed class PoolBattleScreen
             Over = true;
             view.Draw(work, session.Fight);
             CanvasText.ClearRect(work, 0, 23, 39, 24);
-            // PORT DEFECT: OVL03.PAS:1218-1219 goes straight from the fight to its result (EndBattle); the port waits for a key.
+            // DECIDED (user, 2026-12-29): OVL03.PAS:1218-1219 goes straight from the fight to its result (EndBattle); the port waits for a key.
             text.DisplayString(work, 0, 24, LightGreen, Black, "The fight is over. Press a key.");
         }
 
