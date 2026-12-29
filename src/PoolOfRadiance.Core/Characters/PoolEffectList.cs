@@ -1,3 +1,5 @@
+using PoolOfRadiance.Core.Magic;
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Characters;
 
 namespace PoolOfRadiance.Core.Characters;
@@ -45,7 +47,7 @@ public static class PoolEffectList
     };
 
     public static IReadOnlyList<(string Text, bool Heading)> Rows(IEnumerable<PoolCharacter> party) =>
-        EffectListRows.Build(party, member => member.Name, member => member.Effects.Select(effect => Name(effect.Id)));
+        EffectListRows.Build(party, member => member.Name, member => member.Effects.Select(effect => Name(PoolMagicIds.EffectNumber((EffectKind)effect.Id) ?? 0)));
 
     private static string? Name(byte effect) => EffectListRows.NameOf(
         effect, SpellEffects, Labels, PoolCharacter.SpellCount,

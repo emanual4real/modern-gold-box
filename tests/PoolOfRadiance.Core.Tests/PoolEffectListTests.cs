@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using PoolOfRadiance.Core.Characters;
 
@@ -13,7 +14,7 @@ public sealed class PoolEffectListTests
     {
         var first = new PoolCharacter { Name = "ONE" };
         // Bless, Friends (effect 14), the Mummy's disease, and a dwarf's bonus the list does not show.
-        first.Effects.AddRange([With(1), With(14), With(0x32), With((byte)RaceEffect.BonusVsOrcGoblin)]);
+        first.Effects.AddRange([With(1), With(14), With((byte)EffectKind.MummyDiseaseNoHealing), With((byte)EffectKind.DwarfThac0)]);
         var second = new PoolCharacter { Name = "TWO" };
 
         Assert.Equal(

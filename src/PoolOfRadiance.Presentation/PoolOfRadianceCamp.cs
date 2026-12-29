@@ -337,7 +337,7 @@ public sealed partial class PoolOfRadianceFrontEnd
     {
         private const byte LightGreen = 10;
         // OVL22.PAS:451-471: the Read Magic effect and a cleric's scroll show a scroll's hidden spells.
-        private const byte ReadMagic = 0x10;
+        private const byte ReadMagic = (byte)EffectKind.ReadMagic;
         private const byte ClericScrollSlot = 0x0C;
 
         private readonly List<byte> entries = [];

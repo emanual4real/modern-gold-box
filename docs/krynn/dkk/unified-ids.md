@@ -246,3 +246,13 @@ Queen of Krynn* for now. What the look found, for when it is taken up
   byte) and a table; CoK and DKK mappings do not change. Its effect ids have
   not been compared.
 
+## Pool of Radiance (2026-12-29)
+
+Pool of Radiance keeps its characters' effects under these numbers too. Its
+spells 1 to 56 are Champions of Krynn's numbers. An effect that is the same in
+kind as a Krynn one takes that number, and Pool of Radiance registers its own
+rule where its `OVL12.PAS` handler differs; effects only it has are numbered
+from 159. `PoolOfRadiance.Core.Magic.PoolMagicIds` translates both ways, and is
+written by `tools/generate_unified_ids.py` from its `POR_SHARED` and `POR_ONLY`
+tables. Its character-record and monster readers translate as they read; an
+item's three effect bytes keep the game's numbers.

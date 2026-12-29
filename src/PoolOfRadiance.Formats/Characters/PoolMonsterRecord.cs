@@ -1,3 +1,4 @@
+using PoolOfRadiance.Core.Magic;
 using System.Buffers.Binary;
 using System.Text;
 using ModernGoldBox.Core.Characters;
@@ -85,7 +86,10 @@ public static class PoolMonsterRecord
             monster.Coins[kind] = BinaryPrimitives.ReadUInt16LittleEndian(record[(0x88 + (2 * kind))..]);
         }
         monster.Items.AddRange(PoolItemBlock.Read(items, table));
-        monster.Effects.AddRange(EffectRecord.ReadList(effects));
+        // The record numbers its effects Pool of Radiance's way; the character keeps the shared numbers.
+        monster.Effects.AddRange(EffectRecord.ReadList(effects)
+            .Select(effect => new Effect((byte)PoolMagicIds.ToEffectKind(effect.Id), effect.Duration, effect.Strength, effect.OnRemove))
+            .Where(effect => effect.Id != (byte)EffectKind.None));
         return monster;
     }
 }

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core;
 using PoolOfRadiance.Core.Characters;
 
@@ -50,7 +51,8 @@ public sealed class CharacterCreationTests
         Assert.Equal(200, character.Coins[(int)CoinKind.Gold]);
         Assert.Equal(1, character.IconSize);
         Assert.Equal(
-            [(byte)0x5A, (byte)0x61, (byte)0x1A, (byte)0x2F], character.Effects.Select(effect => effect.Id));
+            [(byte)EffectKind.PoisonSaveBonus, (byte)EffectKind.WandAndSpellSaveBonus, (byte)EffectKind.DwarfThac0,
+                (byte)EffectKind.DwarfArmorClassVsGiants], character.Effects.Select(effect => effect.Id));
     }
 
     [Fact]

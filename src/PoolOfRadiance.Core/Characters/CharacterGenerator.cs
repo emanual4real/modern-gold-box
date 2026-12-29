@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 
@@ -117,21 +118,21 @@ public sealed class CharacterGenerator
         return character;
     }
 
-    private static RaceEffect[] EffectsOf(Race race) => race switch
+    private static EffectKind[] EffectsOf(Race race) => race switch
     {
-        Race.Halfling => [RaceEffect.PoisonSaveConstitutionBonus, RaceEffect.SaveConstitutionBonus],
+        Race.Halfling => [EffectKind.PoisonSaveBonus, EffectKind.WandAndSpellSaveBonus],
         Race.Dwarf =>
         [
-            RaceEffect.PoisonSaveConstitutionBonus, RaceEffect.SaveConstitutionBonus, RaceEffect.BonusVsOrcGoblin,
-            RaceEffect.GiantsAttackPenalty
+            EffectKind.PoisonSaveBonus, EffectKind.WandAndSpellSaveBonus, EffectKind.DwarfThac0,
+            EffectKind.DwarfArmorClassVsGiants
         ],
         Race.Gnome =>
         [
-            RaceEffect.SaveConstitutionBonus, RaceEffect.BonusVsKoboldGoblin, RaceEffect.GiantsAttackPenalty,
-            RaceEffect.GnollBugbearAttackPenalty
+            EffectKind.WandAndSpellSaveBonus, EffectKind.BonusVersusKoboldGoblin, EffectKind.DwarfArmorClassVsGiants,
+            EffectKind.PenaltyFromGnollBugbear
         ],
-        Race.Elf => [RaceEffect.ElfCharmSleepResistance],
-        Race.HalfElf => [RaceEffect.HalfElfCharmSleepResistance],
+        Race.Elf => [EffectKind.ElfResistance],
+        Race.HalfElf => [EffectKind.HalfElfResistance],
         _ => []
     };
 

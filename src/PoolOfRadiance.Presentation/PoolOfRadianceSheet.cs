@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Presentation;
@@ -64,7 +65,7 @@ public static class PoolOfRadianceSheet
     // OVL19.PAS:255-259: Haste (effect $2A) doubles the movement shown, then Slow ($27) halves it.
     private static int ShownMovement(PoolCharacter character, int movement)
     {
-        const byte doubling = 0x2A, halving = 0x27;
+        const byte doubling = (byte)EffectKind.Slowed, halving = (byte)EffectKind.Hasted;
         if (character.Effects.Any(effect => effect.Id == doubling))
         {
             movement *= 2;

@@ -1,3 +1,5 @@
+using PoolOfRadiance.Core.Magic;
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
@@ -136,7 +138,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     private static readonly string[] Attitudes = ["HAUGHTY", "SLY", "NICE", "MEEK", "ABUSIVE"];
 
     // OVL07.PAS:MovementRange: the effects that double and halve a member's movement.
-    private const byte HasteEffect = 0x27, SlowEffect = 0x2A;
+    private const byte HasteEffect = (byte)EffectKind.Hasted, SlowEffect = (byte)EffectKind.Slowed;
 
     /// <summary>Game variable 197: the GEO block of the loaded map.</summary>
     private const ushort MapBlockAddress = 0x49C5;
@@ -837,13 +839,14 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     private void ScanParty(IReadOnlyList<EclOperand> operands)
     {
         var address = operands[0].Kind == EclOperandKind.WordAddress ? operands[0].Value : Value(operands[0]);
-        var effect = (byte)Value(operands[1]);
+        var effect = PoolMagicIds.ToEffectKind((byte)Value(operands[1]));
         var found = false;
         (byte Lowest, byte Highest, byte Average) spread = default;
         switch (address)
         {
             case 0:
-                found = Members.Any(member => member.Effects.Any(held => held.Id == effect));
+                found = Members.Any(member => member.Effects.Any(held => held.Id == (byte)effect));
+                found &= effect != EffectKind.None;
                 break;
             case ScanThiefSkill:
                 spread = ScriptPartyRules.Spread(Members.Select(member => member.ThiefSkills[2]));

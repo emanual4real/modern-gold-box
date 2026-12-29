@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
@@ -25,11 +26,17 @@ public sealed record PoolService(PoolCure Cure, string Name, int Price);
 public static class PoolTempleRules
 {
     // OVL04.PAS:25-36 and POOLVARS.PAS:697-745.
-    private const byte AnimateDead = 0x20, Blind = 0x21, Poisoned = 0x37, SlowPoison = 0x16, SlowPoisonDamage = 0x0F,
-        BestowCurse = 0x24, MummyDisease = 0x32;
+    private const byte AnimateDead = (byte)EffectKind.AnimateDeadTransformation, Blind = (byte)EffectKind.Blind,
+        Poisoned = (byte)EffectKind.Poisoned, SlowPoison = (byte)EffectKind.SlowPoisonEnd,
+        SlowPoisonDamage = (byte)EffectKind.SlowPoisonHit, BestowCurse = (byte)EffectKind.Cursed,
+        MummyDisease = (byte)EffectKind.MummyDiseaseNoHealing;
 
     // OVL04.PAS:DiseaseAffects.
-    private static readonly byte[] Diseases = [0x1F, 0x22, 0x2B, 0x2C, MummyDisease, 0x39];
+    private static readonly byte[] Diseases =
+    [
+        (byte)EffectKind.Helpless, (byte)EffectKind.Disease, (byte)EffectKind.DiseaseStrengthLoss,
+        (byte)EffectKind.DiseaseHitPointLoss, MummyDisease, (byte)EffectKind.MummyRot,
+    ];
 
     public static IReadOnlyList<PoolService> Services { get; } =
     [

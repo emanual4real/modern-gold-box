@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using PoolOfRadiance.Formats.Characters;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core;
@@ -451,7 +452,8 @@ public sealed class PoolScriptMachineTests
         var party = new Party("ONE", "TWO");
         party.Members[0].Combat.Movement = 6;
         party.Members[1].Combat.Movement = 12;
-        party.Members[1].Effects.Add(new(9, 0, 0, 0));
+        // The script names PoR's effect 9, which the character keeps under its shared number.
+        party.Members[1].Effects.Add(new((byte)EffectKind.ProtectionFromGood, 0, 0, 0));
         byte[] addresses = [.. At(Out), .. At(Out + 1), .. At(Out + 2), .. At(Out + 3)];
 
         var movement = Run([30, .. At(0x6C1B), .. Byte(0), .. addresses, 0x00], party);

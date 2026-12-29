@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
 using PoolOfRadiance.Core.Characters;
@@ -37,7 +38,8 @@ public sealed class PoolMonsterRecordTests
         Assert.Equal(4, monster.Level(CharacterClass.Fighter));
         Assert.Equal(10_000, monster.Experience);
         var effect = Assert.Single(monster.Effects);
-        Assert.Equal((0x5A, 0x102, 7, 1), (effect.Id, effect.Duration, effect.Strength, effect.OnRemove));
+        // The record's $5A is kept under its shared number.
+        Assert.Equal(((int)EffectKind.PoisonSaveBonus, 0x102, 7, 1), ((int)effect.Id, (int)effect.Duration, (int)effect.Strength, (int)effect.OnRemove));
     }
 
     // POOLVARS.PAS, TCharacter: the offsets a fight reads. A monster's race is 0, which no party member has.

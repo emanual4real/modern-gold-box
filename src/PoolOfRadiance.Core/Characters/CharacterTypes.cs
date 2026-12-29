@@ -42,19 +42,3 @@ public enum CoinKind : byte
 {
     Copper, Silver, Electrum, Gold, Platinum, Gems, Jewelry
 }
-
-/// <summary>
-/// The effects creation gives a character (OVL16.PAS, the Affect constants of CreateCharacter). The numbers are Pool
-/// of Radiance's own; how they map to <see cref="ModernGoldBox.Core.Magic.EffectKind"/> is settled when effects are ported.
-/// </summary>
-public enum RaceEffect : byte
-{
-    BonusVsKoboldGoblin = 0x12,
-    BonusVsOrcGoblin = 0x1A,
-    GiantsAttackPenalty = 0x2F,
-    GnollBugbearAttackPenalty = 0x30,
-    PoisonSaveConstitutionBonus = 0x5A,
-    SaveConstitutionBonus = 0x61,
-    ElfCharmSleepResistance = 0x6B,
-    HalfElfCharmSleepResistance = 0x7C
-}

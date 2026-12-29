@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
@@ -109,7 +110,7 @@ public sealed class PoolTownTests
         Assert.Equal("is not blind.", PoolTempleRules.NotNeeded(character, PoolCure.Blindness));
         Assert.Null(PoolTempleRules.NotNeeded(character, PoolCure.LightWounds));
 
-        character.Effects.Add(new Effect(0x21, 0, 0, 0));
+        character.Effects.Add(new Effect((byte)EffectKind.Blind, 0, 0, 0));
 
         Assert.Null(PoolTempleRules.NotNeeded(character, PoolCure.Blindness));
         PoolTempleRules.Apply(character, PoolCure.Blindness, new Always(1));
@@ -125,7 +126,7 @@ public sealed class PoolTownTests
         PoolTempleRules.Apply(character, PoolCure.CriticalWounds, new Always(8));
         Assert.Equal(28, character.CurrentHitPoints);
 
-        character.Effects.Add(new Effect(0x32, 0, 0, 0));
+        character.Effects.Add(new Effect((byte)EffectKind.MummyDiseaseNoHealing, 0, 0, 0));
         PoolTempleRules.Apply(character, PoolCure.LightWounds, new Always(8));
         Assert.Equal(28, character.CurrentHitPoints);
     }

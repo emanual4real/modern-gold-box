@@ -12,7 +12,7 @@ public static class PoolRest
     public const int HealingSteps = 288;
 
     // The effect that keeps a member from being healed by rest (OVL24.PAS:175D, HealCharacter with flag 0).
-    private const byte NoRestHealing = 0x32;
+    private const byte NoRestHealing = (byte)EffectKind.MummyDiseaseNoHealing;
 
     /// <summary>OVL20.PAS:CheckRestHealing: a hit point back for each member; true when any took it.</summary>
     public static bool HealEveryone(IEnumerable<PoolCharacter> party)

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
@@ -17,7 +18,7 @@ public sealed class PoolRestTests
         var hurt = Member(3, 10);
         var well = Member(8, 8);
         var cursed = Member(1, 8);
-        cursed.Effects.Add(new Effect(0x32, 0, 0, 0));
+        cursed.Effects.Add(new Effect((byte)EffectKind.MummyDiseaseNoHealing, 0, 0, 0));
         var time = new RestTime();
         var clock = new GameClock();
         var resting = new PoolRestingParty([hurt, well, cursed], time, () => clock);
@@ -45,8 +46,8 @@ public sealed class PoolRestTests
         var fix = new PoolFixMember(member);
         Assert.Equal((false, false, true), (fix.IsBlind, fix.IsCursed, fix.CanCast));
 
-        member.Effects.Add(new Effect(0x21, 0, 0, 0));
-        member.Effects.Add(new Effect(0x24, 0, 0, 0));
+        member.Effects.Add(new Effect((byte)EffectKind.Blind, 0, 0, 0));
+        member.Effects.Add(new Effect((byte)EffectKind.Cursed, 0, 0, 0));
         Assert.Equal((true, true), (fix.IsBlind, fix.IsCursed));
         fix.CureBlindness();
         fix.RemoveCurse();

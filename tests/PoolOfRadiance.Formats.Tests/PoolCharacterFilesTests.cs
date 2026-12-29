@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
 using PoolOfRadiance.Core.Characters;
@@ -17,7 +18,7 @@ public sealed class PoolCharacterFilesTests
         character.ClassLevels[(int)CharacterClass.Fighter] = 1;
         character.Coins[(int)CoinKind.Gold] = 200;
         character.KnownSpells[11] = true;
-        character.Effects.Add(new Effect(0x5A, 0, 0xFF, 0));
+        character.Effects.Add(new Effect((byte)EffectKind.PoisonSaveBonus, 0, 0xFF, 0));
         character.Items.Add(new Item("", 36, [36, 0, 162], 1, 0, true, 1, false, 60, 0, 2000, 0, 0, 0, null));
         character.Items.Add(new Item("", 62, [208, 0, 0], 0, 0, false, 0, false, 25, 0, 300, 0x81, 2, 0,
             [new ScrollSpell(1, true), new ScrollSpell(2, false), new ScrollSpell(0, false)]));
