@@ -86,6 +86,9 @@ public sealed class MonoGameMainMenu
         frameRenderer.Dispose();
     }
 
+    /// <summary>Developer mode, in which the party menu takes the 'J' "Free training" switch.</summary>
+    public bool DeveloperUnlocked { set => session.DeveloperUnlocked = value; }
+
     public bool ExitRequested => session.ExitRequested;
     public bool IsDemo => session.IsDemo;
     public bool PlayDemoVisible => playDemoVisible;

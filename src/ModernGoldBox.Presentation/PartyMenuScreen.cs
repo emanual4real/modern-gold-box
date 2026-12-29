@@ -100,7 +100,7 @@ public interface IPartyMenuHost
     void SwitchMouse(bool on);
 
     /// <summary>
-    /// The 'J' key on the list of functions, the developers' training cheat (PoR OVL16.PAS:305-310). Returns the message
+    /// The 'J' key on the list of functions, the developers' training cheat (CoK chargen.pas:237-243, PoR OVL16.PAS:305-310). Returns the message
     /// to show when the game takes it, and the list is drawn again; else null, and the key does nothing.
     /// </summary>
     string? TrainingCheat() => null;
@@ -113,7 +113,6 @@ public interface IPartyMenuHost
 /// </summary>
 // DECIDED (user, 2026-12-27; compare/chargen.md PM-1 to PM-5): DKK's labels, drop messages and exit order for both games, and a party
 // emptied by Drop or Remove resets the game (PM-2).
-// Unimplemented: CoK chargen.pas:MainMenu's 'J' (237-243), the developer's "Free training on/off" switch.
 // DECIDED (user, 2026-12-27; PM-6): entries are picked as the originals pick them; CoK's port also took an entry's first letter, and F1.
 public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceState, PartyRosterPanel panel, IPartyMenuHost host) : FlowScreen(text, interfaceState)
 {

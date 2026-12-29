@@ -19,7 +19,8 @@ internal sealed class ChampionsTrainingHost(
     IRandom random,
     double messageMilliseconds,
     ChampionsFrames frames,
-    LevelUpSpellService spells) : ITrainingHost
+    LevelUpSpellService spells,
+    bool freeTraining) : ITrainingHost
 {
     private byte trained;
     private IReadOnlyList<SpellId> learnable = [];
@@ -30,7 +31,7 @@ internal sealed class ChampionsTrainingHost(
 
     public TrainingOffer Plan()
     {
-        var prepared = training.Prepare(member, trainingMask, creationMode: false, freeTraining: false);
+        var prepared = training.Prepare(member, trainingMask, creationMode: false, freeTraining);
         var refusal = prepared.Kind switch
         {
             CharacterTrainingResultKind.Trained => TrainingRefusal.None,

@@ -86,6 +86,9 @@ The console has the same keys and commands, with these differences.
 - In the party menu and camp, the party list shows a change the next time the
   screen is drawn.
 - With `--developer`, Alt-X in combat also wins the fight.
+- In Champions of Krynn with `--developer`, `J` in the party menu switches free
+  training on and off: Train Character is offered anywhere and needs no
+  experience.
 
 Pool of Radiance has no console yet. In developer mode, Alt-X in its combat
 wins the fight, and `J` in its party menu allows training anywhere, free and

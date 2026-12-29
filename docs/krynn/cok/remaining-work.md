@@ -139,7 +139,7 @@ Effects:
 
 - [ ] The character sheet prints effect messages on the bottom line, where the
       source uses the creature message window.
-- [ ] The developer's "Free training" switch (J) on the party menu.
+- [x] The developer's "Free training" switch (J) on the party menu, in developer mode (decided 2026-12-29).
 - [ ] Dropping a non-player character does not ask "Pick Character" again.
 - [ ] Character menus still Partial in the mapping, mostly awaiting a check by
       eye: create, modify, add, drop, remove, icon editor, view sheet and combat

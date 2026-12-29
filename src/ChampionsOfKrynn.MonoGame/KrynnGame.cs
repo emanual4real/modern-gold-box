@@ -95,7 +95,10 @@ public sealed class KrynnGame : GoldBoxHost
             explorationStart?.ItemCatalog,
             explorationStart?.CombatSprites,
             MenuLayer.Canvas,
-            MenuText);
+            MenuText)
+        {
+            DeveloperUnlocked = developerUnlocked,
+        };
         exploration = new(borderSymbols)
         {
             DeveloperShortcuts = developerUnlocked,

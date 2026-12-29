@@ -32,6 +32,9 @@ public sealed partial class StartupMenuSession
     private PartyScreenSession? menu;
     private PartyScreenSession? opened;
 
+    // chargen.pas:138 (stingMode): "Free training", off whenever the party menu is entered.
+    private bool freeTraining;
+
     public StartupMenuSession(
         IRandom random,
         StartupMenuServices? services = null,
@@ -49,6 +52,9 @@ public sealed partial class StartupMenuSession
         new(GameLoopPhase.MainMenu);
 
     public Party Party { get; private set; }
+
+    /// <summary>Developer mode, in which the party menu takes the 'J' "Free training" switch.</summary>
+    public bool DeveloperUnlocked { get; set; }
 
     public CampSession Camp { get; private set; }
 
@@ -231,18 +237,22 @@ public sealed partial class StartupMenuSession
         GameLoop.TrainingMask = 0;
     }
 
-    private PartyScreenSession OpenMenu() => new(
-        context => new PartyMenuScreen(
-            context.Text,
-            ModernGoldBox.Presentation.Menus.InterfaceState.MainMenu,
-            new PartyRosterPanel(context.Text),
-            new MenuHost(this)),
-        _ =>
-        {
-            // The menu is over: the party began adventuring, or the game ended.
-            menu = null;
-        },
-        waiting: screen => Run(((PartyMenuScreen)screen).Task));
+    private PartyScreenSession OpenMenu()
+    {
+        freeTraining = false;
+        return new(
+            context => new PartyMenuScreen(
+                context.Text,
+                ModernGoldBox.Presentation.Menus.InterfaceState.MainMenu,
+                new PartyRosterPanel(context.Text),
+                new MenuHost(this)),
+            _ =>
+            {
+                // The menu is over: the party began adventuring, or the game ended.
+                menu = null;
+            },
+            waiting: screen => Run(((PartyMenuScreen)screen).Task));
+    }
 
     private void Run(PartyMenuTask task)
     {
@@ -311,7 +321,8 @@ public sealed partial class StartupMenuSession
                     random,
                     MessageMilliseconds,
                     context.Frames,
-                    levelUpSpells)),
+                    levelUpSpells,
+                    freeTraining)),
             _ => ReturnToMainMenu());
     }
 

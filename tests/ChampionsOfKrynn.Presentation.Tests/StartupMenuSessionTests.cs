@@ -33,6 +33,36 @@ public sealed class StartupMenuSessionTests
         Assert.Equal(StartupMenuMode.Training, session.Mode);
     }
 
+    // chargen.pas:147 and 237-243: J switches "Free training" on and off, which puts Train on the list outside a hall; the
+    // port takes it in developer mode.
+    [Theory]
+    [InlineData(false, 1, StartupMenuMode.ViewCharacter)]
+    [InlineData(true, 1, StartupMenuMode.Training)]
+    [InlineData(true, 2, StartupMenuMode.ViewCharacter)]
+    public void JSwitchesFreeTrainingInDeveloperMode(bool developer, int presses, StartupMenuMode fourthRow)
+    {
+        var session = CreateSession();
+        session.DeveloperUnlocked = developer;
+        session.Party.Add(CreateCharacter(1, "Hero"));
+        session.Party.Select(new CharacterId(1));
+        var menu = Menu(session);
+
+        for (var press = 0; press < presses; press++)
+        {
+            Press(menu, "J");
+            menu.Advance(60_000);
+        }
+
+        // The fourth row is Train Character with free training on, else View Character; then pick the member.
+        for (var row = 0; row < 3; row++)
+        {
+            menu.PressKey(Down, true);
+        }
+        Press(menu, "\r\r");
+
+        Assert.Equal(fourthRow, session.Mode);
+    }
+
     [Fact]
     public void DemoBypassesCharacterMenuAndCanReturnWithoutParty()
     {

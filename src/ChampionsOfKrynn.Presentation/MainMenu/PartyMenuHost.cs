@@ -27,7 +27,21 @@ public sealed partial class StartupMenuSession
 
         public void Select(int index) => session.Party.TrySelectIndex(index);
 
-        public bool TrainingOffered => session.GameLoop.TrainingMask > 0;
+        // chargen.pas:147.
+        public bool TrainingOffered => session.GameLoop.TrainingMask > 0 || session.freeTraining;
+
+        // DECIDED (user, 2026-12-29): chargen.pas:237 takes the switch only with the debug password on the command line;
+        // the port takes it in developer mode, as Alt-X in a fight.
+        public string? TrainingCheat()
+        {
+            if (!session.DeveloperUnlocked)
+            {
+                return null;
+            }
+
+            session.freeTraining = !session.freeTraining;
+            return session.freeTraining ? "Free training on" : "Free training off";
+        }
 
         public string PromotionCaption => KnightOrderScreen.MenuCaption;
 
