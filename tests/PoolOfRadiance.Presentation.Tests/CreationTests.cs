@@ -259,10 +259,13 @@ public sealed class CreationTests
         scripts.Treasure.Items.Add(new Item("", 0, [36, 0, 0], 1, 0, false, 0, false, 1, 0, 15, 0, 0, 0, null));
         scripts.Treasure.Items.Add(new Item("", 0, [36, 0, 0], 0, 0, false, 0, false, 1, 0, 15, 0, 0, 0, null));
 
-        front.FindTreasure(canvas, new NoView());
+        var area = new NoView();
+        front.FindTreasure(canvas, area);
         Assert.True(front.Visiting);
         // Enter on the result; Take, Items, the first one, out of the list and the Take menu; Exit, and do not go back.
         Type("\rTIT\u001bEEN");
+        // OVL05.PAS: the menu is over the loot screen (view mode 6), not the area's view.
+        Assert.True(area.LootDrawn > 0);
 
         Assert.False(front.Visiting);
         Assert.Single(member.Items);
@@ -456,6 +459,10 @@ public sealed class CreationTests
         public void DrawLocation(IndexedCanvas canvas)
         {
         }
+
+        public int LootDrawn { get; private set; }
+
+        public void DrawLoot(IndexedCanvas canvas, int current) => LootDrawn++;
 
         public void DrawVisit(IndexedCanvas canvas, int current)
         {

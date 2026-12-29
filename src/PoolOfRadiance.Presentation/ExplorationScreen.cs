@@ -34,7 +34,7 @@ public sealed class ExplorationScreen : IPoolCampView
     // Game variables 253 and 254, the view colors outside and inside; and 4AF9 and 4AFC plus the slot, the wall set of each slot (OVL17.PAS:728-733).
     private const ushort OutsideViewAddress = 0x49FD, InsideViewAddress = 0x49FE,
         WallBlockAddress = 0x4AF9, WallSlotAddress = 0x4AFC, MapBlockAddress = 0x49C5;
-    private const byte CampPicture = 0x1D;
+    private const byte CampPicture = 0x1D, LootPicture = 1;
     // GameVars2 word 725: the step would leave the map.
     private const ushort MapEdgeAddress = 0x6DD5;
     // POOLVARS.PAS:1076, WallViewIdTable: two equal groups of eight.
@@ -215,6 +215,24 @@ public sealed class ExplorationScreen : IPoolCampView
             ShowCloseUp(canvas, closeUp);
         }
         roster.DisplayParty(canvas, party, current, InterfaceState.ShopTemple, false);
+    }
+
+    // RES12.PAS:1614-1619, RedrawView after a fight and over found treasure (OVL05.PAS, EndBattle's view mode 6): PIC block 1.
+    // Unimplemented: its animation; the first frame stands.
+    public void DrawLoot(IndexedCanvas canvas, int current)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        canvas.Clear();
+        PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
+        PoolOfRadianceFrame.Window(canvas, graphics, 1, 17, 38, 22);
+        PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 15, 15);
+        PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
+        if (graphics.CloseUp(TileSet, LootPicture) is { } hoard)
+        {
+            canvas.Draw(hoard.Frames[0], hoard.PixelWidth, hoard.Height, ViewPixels, ViewPixels);
+        }
+
+        roster.DisplayParty(canvas, party, current, InterfaceState.Loot, false);
     }
 
     public void DrawCamp(IndexedCanvas canvas, int current)

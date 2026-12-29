@@ -19,6 +19,9 @@ public interface IPoolCampView
 
     /// <summary>The windows, the script's picture of the shop or temple, and the party list.</summary>
     void DrawVisit(IndexedCanvas canvas, int current);
+
+    /// <summary>The windows, the treasure picture and the party list, behind the treasure menu.</summary>
+    void DrawLoot(IndexedCanvas canvas, int current);
 }
 
 /// <summary>

@@ -35,7 +35,18 @@ public sealed partial class PoolOfRadianceFrontEnd
         Pump(canvas);
     }
 
-    private void DrawTown(IndexedCanvas canvas) => campView!.DrawVisit(canvas, current);
+    // The screen behind a shop or temple, or behind the treasure menu.
+    private void DrawTown(IndexedCanvas canvas)
+    {
+        if (loot is not null)
+        {
+            campView!.DrawLoot(canvas, current);
+        }
+        else
+        {
+            campView!.DrawVisit(canvas, current);
+        }
+    }
 
     private InterfaceState ViewingState =>
         viewingFight ? InterfaceState.InCombat : loot is not null ? InterfaceState.Loot : town is null ? InterfaceState.MainMenu : InterfaceState.ShopTemple;
