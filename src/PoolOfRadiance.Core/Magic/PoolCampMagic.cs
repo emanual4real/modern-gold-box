@@ -64,6 +64,16 @@ public sealed class PoolCampMagic : IPoolEffectHost, IPoolSpellHost, ICombatMess
     public void Lose(int casterIndex, byte number) =>
         PoolEffectRules.ForgetSpell(party[casterIndex], PoolSpellCaster.Spell(number));
 
+    /// <summary>An item was readied, or put away: its effect starts or ends.</summary>
+    public IReadOnlyList<(PoolCharacter Who, string Text)> ItemReadied(int memberIndex, Item item, bool putAway)
+    {
+        messages = [];
+        var creature = Creatures[memberIndex];
+        effects.ItemReadied(creature, item, putAway);
+        RecalcStats(creature);
+        return messages;
+    }
+
     /// <summary>The minutes pass for the party; an effect that runs out ends as it does in a fight.</summary>
     public IReadOnlyList<(PoolCharacter Who, string Text)> PassMinutes(int minutes)
     {

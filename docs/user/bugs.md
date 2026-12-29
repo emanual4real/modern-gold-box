@@ -148,7 +148,7 @@ Little of it has been compared with the original on screen.
   Cast, hand themselves to the computer (Quick; the space bar takes them back),
   turn undead (Turn, for clerics), guard, delay, bandage and end their turn
   (End). Use casts the spell of a readied item or scroll, in a fight and out of
-  one. An item's own lasting effect (worn rings and the like) does nothing yet.
+  one. A readied item's own effect (rings, gauntlets and the like) now works.
 - In camp the Magic menu's Cast works. A spell that wears off does so silently,
   without the message the original prints.
 - Casting is new and has not been tried in the game or compared with the
@@ -178,7 +178,6 @@ Little of it has been compared with the original on screen.
   So are the companions who join you.
 - Paladins cannot cure disease yet, and once one has laid on hands they cannot do
   so again until enough time has passed by walking or resting.
-- Items cannot be used, and the magic effects of readied items do nothing yet.
 - As in the original, one in five random magic javelins is a garbled item, much
   too heavy and nearly worthless.
 - A few places outside New Phlan can be reached, such as Sokal Keep, but most of

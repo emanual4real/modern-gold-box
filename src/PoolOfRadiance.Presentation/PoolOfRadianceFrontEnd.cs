@@ -786,10 +786,12 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public IReadOnlyList<string> Ready(int item)
         {
-            var (refusal, occupant) = PoolInventory.ToggleReady(Member, Member.Items[item], end.baseItems);
+            var chosen = Member.Items[item];
+            var (refusal, occupant) = PoolInventory.ToggleReady(Member, chosen, end.baseItems);
             return refusal switch
             {
-                PoolReadyRefusal.None => [],
+                PoolReadyRefusal.None =>
+                    [.. end.Spells.ItemReadied(end.current, chosen, !chosen.Equipped).Select(line => $"{line.Who.Name} {line.Text}")],
                 PoolReadyRefusal.Cursed => [ReadyRules.CursedText],
                 PoolReadyRefusal.WrongClass => [ReadyRules.WrongClassText],
                 PoolReadyRefusal.HandsFull => [ReadyRules.HandsFullText],

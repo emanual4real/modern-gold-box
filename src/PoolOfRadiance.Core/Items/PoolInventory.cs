@@ -66,8 +66,7 @@ public static class PoolInventory
     /// OVL19.PAS:547-630, ReadyItem: readies the item, or puts a readied one away. Returns why not, and for a taken slot
     /// what is in it.
     /// </summary>
-    // Unimplemented: the item's effect (its third affect byte above $7F) starting and ending, which needs the effect
-    // handlers (phase 5).
+    /// <remarks>The item's own effect is the caller's to start and end (<see cref="Combat.PoolEffectEngine.ItemReadied"/>).</remarks>
     public static (PoolReadyRefusal Refusal, Item? Occupant) ToggleReady(
         PoolCharacter character, Item item, BaseItemTable table)
     {

@@ -298,11 +298,11 @@ ovl12,ovl12:2D88,HalveOrCancelDamageForUnenchantedSlotItem,Partial,PoolEffectEng
 ovl12,ovl12:2DE4,HalfElfResistsCharmAndSleep,Partial,ResistanceEffects.ResistCharmAndSleep,,origin source/poolrad-decomp/src/OVL12.PAS:2186,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:2E08,ImmuneToCharmSleepHoldAndPoison,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2200,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:2E37,VetoTargetWithMirrorOrWoodenHolySymbol,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2216,Handler ported; no fight raises the effects yet.
-ovl12,ovl12:2EDA,ApplyItemSecondAffect,Partial,EffectEngine.GrantItemEffect,,origin source/poolrad-decomp/src/OVL12.PAS:2241,PoR behaviour not compared.
-ovl12,ovl12:2F57,GiveExceptionalStrength,Partial,StrengthEffects.AdjustForNewStrength,,origin source/poolrad-decomp/src/OVL12.PAS:2268,Gauntlets-style item; confirm.
-ovl12,ovl12:30A5,AlignmentBoundWeaponHurtsOthers,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:2327,PoR alignment-bound weapon.
-ovl12,ovl12:3134,RequireGiantStrength,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:2352,PoR giant-only item.
-ovl12,ovl12:317A,EndSpiritualHammerWhenHammerRemoved,Partial,SpiritualHammerService; SpellEffects.SpiritualHammer,,origin source/poolrad-decomp/src/OVL12.PAS:2370,PoR behaviour not compared.
+ovl12,ovl12:2EDA,ApplyItemSecondAffect,Implemented,PoolEffectEngine.ItemReadied,PoolReadiedItemTests,origin source/poolrad-decomp/src/OVL12.PAS:2241,
+ovl12,ovl12:2F57,GiveExceptionalStrength,Implemented,PoolEffectEngine.ItemReadied,PoolReadiedItemTests,origin source/poolrad-decomp/src/OVL12.PAS:2268,
+ovl12,ovl12:30A5,AlignmentBoundWeaponHurtsOthers,Implemented,PoolEffectEngine.ItemReadied,PoolReadiedItemTests,origin source/poolrad-decomp/src/OVL12.PAS:2327,
+ovl12,ovl12:3134,RequireGiantStrength,Implemented,PoolEffectEngine.ItemReadied,PoolReadiedItemTests,origin source/poolrad-decomp/src/OVL12.PAS:2352,
+ovl12,ovl12:317A,EndSpiritualHammerWhenHammerRemoved,Partial,PoolEffectEngine.ItemReadied,,origin source/poolrad-decomp/src/OVL12.PAS:2370,Not covered by a test.
 ovl12,ovl12:319B,IgnoreAffectShared,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2379,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:31A2,InitAffectHandlers,Partial,EffectEngine.Register; GoldBoxEffectEngine.Register,,origin source/poolrad-decomp/src/OVL12.PAS:2388,PoR needs its own affect id table (about 140 entries).
 ovl12,ovl12:38A9,ovl12_init,Not applicable,,,origin source/poolrad-decomp/src/OVL12.PAS,Unit initialisation part; C# has no unit initialisation.
@@ -426,7 +426,7 @@ ovl19,ovl19:0901,ShowAbilityScore,Partial,PoolOfRadianceSheet; CharacterSheetPan
 ovl19,ovl19:0AB3,ViewSelectedCharacter,Partial,CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:312,"Area screen, camp and fights. Spells not offered."
 ovl19,ovl19:0D70,CanGiveUpItem,Partial,ItemsScreen; ItemStackRules.CheckRemoval,,origin source/poolrad-decomp/src/OVL19.PAS:379,Shared screen with DKK words.
 ovl19,ovl19:0EF8,RunItemMenu,Partial,PoolOfRadianceFrontEnd.ItemsHost; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:413,"Sell and Id not offered yet."
-ovl19,ovl19:14D0,ReadyItem,Partial,PoolInventory.ToggleReady; ReadyRules,,origin source/poolrad-decomp/src/OVL19.PAS:547,Item effects not ported (phase 5).
+ovl19,ovl19:14D0,ReadyItem,Partial,PoolInventory.ToggleReady; ReadyRules; PoolEffectEngine.ItemReadied,,origin source/poolrad-decomp/src/OVL19.PAS:547,PoR behaviour not compared.
 ovl19,ovl19:1734,TradeItem,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL19.PAS:631,Combat values not recalculated.
 ovl19,ovl19:17ED,HalveItem,Implemented,PoolInventory.Halve,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:657,
 ovl19,ovl19:189D,JoinItem,Implemented,PoolInventory.Join,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:687,

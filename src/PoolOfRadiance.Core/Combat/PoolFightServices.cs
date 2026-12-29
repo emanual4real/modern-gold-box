@@ -476,7 +476,8 @@ internal sealed partial class PoolFightServices :
 
     public void EquipWeaponAndArmor(PoolCreature creature) =>
         PoolArming.Arm(
-            creature, items, () => targets.CountTargets(creature, 1, false), () => RecalcAttacksLeft(creature));
+            creature, items, () => targets.CountTargets(creature, 1, false), () => RecalcAttacksLeft(creature),
+            (item, putAway) => effects.ItemReadied(creature, item, putAway));
 
     public bool AiMoveAttack(PoolCreature creature) => computer.AiMoveAttack(creature);
 

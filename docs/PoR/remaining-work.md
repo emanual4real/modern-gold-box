@@ -148,7 +148,7 @@ machine in phase 3.
 - [x] Values readied items change: armor class, to hit, damage, movement (`RecalcCombatValues`), and the sheet's
       weapon, armor and encumbrance lines.
 - [x] The second attack form and the sweep attacks (`SweepAttackRules`, shared with CoK and DKK).
-- [ ] Using an item, and the effects of readied items (phase 5).
+- [x] Using an item, and the effects of readied items (phase 5).
 - [x] Money rules (E3): the Krynn games' rules moved to ModernGoldBox and PoR's characters use them (user,
       2026-12-27). Trade and Drop under View are on them.
 - [x] Coin values in gold and payment (training).
@@ -314,7 +314,9 @@ machine in phase 3.
 - [x] Phase 5, items and scrolls: Use in a fight, in camp and on the road (`PoolItemUse`), and the computer's use of
       its readied items. The Krynn games' cast-from-an-item code moved into `CastingManualActions`, which all three use.
       Not yet done: the "uses an item" line outside a fight.
-- [ ] Phase 5: the effects of readied items, the rake and forced attacks
+- [x] Phase 5, the effects of readied items (`PoolEffectEngine.ItemReadied`), from the items list and from the
+      computer's choice of weapon.
+- [ ] Phase 5: the rake and forced attacks
       (`OVL13.PAS`), the lines of gazes and acid, and the effects on the saving throws scripts ask for.
 - [ ] Phase 6: combat sounds (also as a shot leaves and arrives).
 

@@ -19,8 +19,13 @@ internal sealed class PoolArming : IEquipmentServices<Item>
     private readonly Func<int> countAdjacentTargets;
     private readonly Action recalcAttacks;
 
-    private PoolArming(PoolCharacter character, BaseItemTable table, Func<int> countAdjacentTargets, Action recalcAttacks)
+    private readonly Action<Item, bool> readied;
+
+    private PoolArming(
+        PoolCharacter character, BaseItemTable table, Func<int> countAdjacentTargets, Action recalcAttacks,
+        Action<Item, bool> readied)
     {
+        this.readied = readied;
         this.character = character;
         this.table = table;
         this.countAdjacentTargets = countAdjacentTargets;
@@ -28,8 +33,10 @@ internal sealed class PoolArming : IEquipmentServices<Item>
         HandsEquipped = PoolInventory.Slots(character, table).HandsEquipped;
     }
 
+    /// <param name="readied">Told of each item readied, or put away (true), for its effect.</param>
     public static void Arm(
-        PoolCreature creature, BaseItemTable table, Func<int> countAdjacentTargets, Action recalcAttacks)
+        PoolCreature creature, BaseItemTable table, Func<int> countAdjacentTargets, Action recalcAttacks,
+        Action<Item, bool> readied)
     {
         var character = (PoolCharacter)creature.Character;
         var wielder = new ArmingWielder(
@@ -38,7 +45,7 @@ internal sealed class PoolArming : IEquipmentServices<Item>
         WeaponAndArmorRules.Equip(
             wielder, [.. character.Items], item => ArmingItem.Of(table, item),
             creature.Target?.Character is PoolCharacter { UndeadRank: > 0 },
-            new PoolArming(character, table, countAdjacentTargets, recalcAttacks));
+            new PoolArming(character, table, countAdjacentTargets, recalcAttacks, readied));
     }
 
     public Item? Equipped(int slot) => PoolInventory.Slots(character, table)[slot];
@@ -58,6 +65,11 @@ internal sealed class PoolArming : IEquipmentServices<Item>
         if (item.Equipped)
         {
             item.Equipped = item.Cursed;
+            if (!item.Equipped)
+            {
+                readied(item, true);
+            }
+
             return;
         }
 
@@ -67,6 +79,10 @@ internal sealed class PoolArming : IEquipmentServices<Item>
             item.Type, info.Slot, info.Hands, info.ClassMask, HandsEquipped, character.UsableItemBits,
             taken => slots[taken] is not null, PoolInventory.Arrows, PoolInventory.Quarrels);
         item.Equipped = failure == ReadyFailure.None;
+        if (item.Equipped)
+        {
+            readied(item, false);
+        }
     }
 
     public void RecalcStats()
