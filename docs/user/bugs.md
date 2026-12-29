@@ -51,7 +51,6 @@ someone decides to fix them.
 
 - A healing spell that heals "all but 1d4" does nothing for a target within
   1d4 of full health.
-- Mirror Image can never lose its last images through hits.
 - Magic resistance does not stop non-damage effects after a hit has done damage.
 - A damage spell on a very weak target can wrap around and kill it.
 - Slaying a helpless creature with more than 250 hit points can deal a

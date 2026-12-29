@@ -189,6 +189,8 @@ original wording, so some describe the code as it was on that date.
 - Decided 2026-12-29 (user): PoR fixes its magic resistance wrap-around and the ogre, troll and giant penalty's name, and
   the computer casts nothing where no magic works. Its training cheat keeps saying "not enough experience" with no class
   to raise, as the Krynn trainers do.
+- Fixed 2026-12-29 (user), CoK and DKK: each Mirror Image struck takes one image (16 off the strength), so the last one
+  can go. Replaces both sources' 1 off the strength.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

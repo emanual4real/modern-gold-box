@@ -195,6 +195,9 @@ How this version differs, for the better, from the original games.
   count for every member. The original ignored them for the first member on one
   side of the check.
 
+- **Mirror Image wears off properly.** In *Champions of Krynn* and *Death
+  Knights of Krynn*, each hit on an image now removes it, down to the last one.
+
 ## Pool of Radiance
 
 Where its original differs from the Krynn games or has a mistake:

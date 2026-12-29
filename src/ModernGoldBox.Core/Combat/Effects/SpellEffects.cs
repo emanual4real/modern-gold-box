@@ -100,9 +100,9 @@ internal static class SpellEffects
     }
 
     // EffMirrorImage (CoK 1004-1014, DKK 935-945): an attack that rolls above 1 on d(strength div 16 + 1) strikes an image: it is
-    // cancelled and the effect loses 1 strength, and at 0 the effect ends. A spell aimed at an area never strikes an image.
-    // SOURCE DEFECT: in both sources the images are strength div 16 but each image struck takes only 1 off the strength, and below 16
-    // the die is d1, so no further image is ever struck and the effect never reaches 0 by this path. Kept as written.
+    // cancelled and an image goes, and with the last one the effect ends. A spell aimed at an area never strikes an image.
+    // DECIDED (user, 2026-12-29): both sources keep the images in the high nibble but take only 1 off the strength (the casting
+    // level's nibble) for each one struck, so images go unevenly and the last never does; an image struck takes 16, in both games.
     private static void MirrorImage<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
         where T : CombatCreature, IGoldBoxEffectSubject
     {
@@ -115,9 +115,10 @@ internal static class SpellEffects
 
         engine.NullifyAttack(0);
         engine.Messages.CreatureMessage(call.Creature, engine.Texts.LostImage, true);
-        var strength = unchecked((byte)(node.Strength - 1));
+        // A roll above 1 means there was an image, so the strength is at least 16.
+        var strength = (byte)(node.Strength - 0x10);
         RollEffects.SetStrength(engine, call.Creature, node, strength);
-        if (strength == 0)
+        if (strength < 0x10)
         {
             engine.RemoveEffect(call.Creature, (byte)EffectKind.MirrorImage);
         }

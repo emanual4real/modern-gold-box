@@ -163,6 +163,20 @@ public sealed class GoldBoxEffectEngineTests
         Assert.Equal(["silenced", "lost", "forget 9", "end"], game.Log);
     }
 
+    // CoK 1004-1014, DKK 935-945. User, 2026-12-29: each image struck takes 16, keeping the casting level in the low nibble,
+    // and the effect ends with the last one.
+    [Theory]
+    [InlineData(37, 21)]
+    [InlineData(21, null)]
+    public void AStruckMirrorImageIsGone(byte strength, int? left)
+    {
+        var creature = new Subject { Effects = [Node(EffectKind.MirrorImage, strength)] };
+
+        Run(Make(new Game(), true, 2), EffectKind.MirrorImage, creature);
+
+        Assert.Equal(left, (int?)EffectEngine<Subject>.Find(creature, (byte)EffectKind.MirrorImage)?.Strength);
+    }
+
     // CoK 1021-1035, DKK 952-964. Decided EH-3: 2 worse, front and rear, on the figures just worked out.
     [Fact]
     public void CoughingMakesBothArmorClassesTwoWorse()
