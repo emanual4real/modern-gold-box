@@ -101,6 +101,16 @@ public sealed class CharacterGenerator
         {
             character.ClassLevels[(int)which] = 1;
         }
+        // DECIDED (user, 2026-12-27): as DKK's chargen.pas gives them, lasting effects: a paladin's protection from evil,
+        // which also covers those beside (OVL24.PAS:92-135), and a ranger's damage bonus.
+        if (classes == ClassCombination.Paladin)
+        {
+            character.Effects.Add(new Effect((byte)EffectKind.ProtectionFromEvilRadius, 0, 0xFF, 0));
+        }
+        else if (classes == ClassCombination.Ranger)
+        {
+            character.Effects.Add(new Effect((byte)EffectKind.RangerBonusDamage, 0, 0xFF, 0));
+        }
         // The thief skills are worked out here, with every score still 0, and not again until the character joins the
         // party (ClassStatistics.Recalculate).
         if (character.Level(CharacterClass.Thief) > 0)

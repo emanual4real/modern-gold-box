@@ -174,6 +174,10 @@ Little of it has been compared with the original on screen.
   So are the companions who join you.
 - Paladins cannot cure disease yet, and once one has laid on hands they cannot do
   so again until enough time has passed by walking or resting.
+- Paladins and rangers have no spells: they stop at level 8, before either class
+  gets a spell this game has.
+- A paladin or ranger made with an earlier version lacks the protection from evil
+  or the damage bonus; create the character again to get it.
 - As in the original, one in five random magic javelins is a garbled item, much
   too heavy and nearly worthless.
 - Places outside New Phlan and travel across the land are new and have not been

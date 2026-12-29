@@ -179,6 +179,9 @@ How this version differs, for the better, from the original games.
   with the rules of *Death Knights of Krynn*. A paladin can lay on hands from View
   Character, and the party refuses evil characters beside a paladin and a fourth
   ranger.
+- A paladin has protection from evil, which also covers those standing beside, and
+  a ranger adds their level to the damage against goblins, orcs, ogres, trolls,
+  giants and the like.
 - The character sheet and creation use the same screens as *Death Knights of
   Krynn*.
 - The head and body portrait has its own corner of the sheet, and the rest of

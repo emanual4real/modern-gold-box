@@ -137,7 +137,10 @@ machine in phase 3.
 - [x] Character files in the port's own format (`PoolCharacterFiles`), on the shared
       `CharacterFiles`, which DKK uses too. CoK still has its own file services.
 - [x] Paladin and Ranger classes (user, 2026-12-27; [decisions](../decisions.md)).
-- [ ] Paladin and Ranger later: Cure Disease, protection from evil and the ranger's damage bonus (combat), spells.
+- [x] Paladin's protection from evil and the ranger's damage bonus against the giant class (2026-12-29), as DKK gives
+      them, on the shared handlers. Characters made earlier lack them. No spells: DKK's paladins cast from level 9 and
+      its rangers get only a druid slot at 8, and these classes stop at 8 in a game with no druid spells.
+- [ ] Paladin's Cure Disease: DKK's asks whom and does nothing (`viewchar.pas:PaladinCureDisease`); the user decides.
 - [x] Modify characters (`PoolModification` on the shared `CharacterModifyScreen`). Strength steps are
       `ModernGoldBox.Core.Characters.AbilityStepRules`, shared with CoK and DKK. Clicking a field does nothing yet,
       as in the other games.

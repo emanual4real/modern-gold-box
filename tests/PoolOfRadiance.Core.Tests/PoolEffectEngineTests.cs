@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
@@ -336,6 +337,31 @@ public sealed class PoolEffectEngineTests
 
         Assert.Equal(8, engine.State.CurrentDamage);
         Assert.Equal(Fire | Magic, engine.State.ElementMask);
+    }
+
+    // DKK charhlp.pas EffRangerDamageBonus (1677-1684): the ranger's levels against the giant class, which here is
+    // creature types 1, 2 and 10 (POOLVARS.PAS:759-761).
+    [Theory]
+    [InlineData(1, 8)]
+    [InlineData(2, 8)]
+    [InlineData(10, 8)]
+    [InlineData(0, 5)]
+    [InlineData(4, 5)]
+    public void ARangerHitsTheGiantClassHarder(byte creatureType, int damage)
+    {
+        var fight = new Fight();
+        var ranger = fight.Add();
+        ranger.Member.ClassLevels[(int)CharacterClass.Ranger] = 3;
+        ranger.Member.Effects.Add(new Effect((byte)EffectKind.RangerBonusDamage, 0, 0xFF, 0));
+        var foe = fight.Add(CombatSide.Enemy);
+        foe.Member.CreatureType = creatureType;
+        ranger.Target = foe;
+        var engine = Engine(fight);
+        engine.State.CurrentDamage = 5;
+
+        engine.Trigger(4, ranger);
+
+        Assert.Equal(damage, engine.State.CurrentDamage);
     }
 
     // OVL12.PAS, CoughStopsCasting: the rear byte loses 2 above 52, else becomes 50, and is used all round.

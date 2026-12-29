@@ -155,6 +155,17 @@ public sealed class CharacterCreationTests
     }
 
     // DECIDED (user, 2026-12-27): AD&D's races, DKK's minimums and alignments.
+    // DKK chargen.pas: a paladin starts with protection from evil, a ranger with the damage bonus.
+    [Theory]
+    [InlineData(ClassCombination.Paladin, ModernGoldBox.Core.Magic.EffectKind.ProtectionFromEvilRadius)]
+    [InlineData(ClassCombination.Ranger, ModernGoldBox.Core.Magic.EffectKind.RangerBonusDamage)]
+    public void APaladinAndARangerStartWithTheirAbility(ClassCombination classes, ModernGoldBox.Core.Magic.EffectKind effect)
+    {
+        var character = High.Start(Race.Human, Sex.Male, classes, Alignment.LawfulGood);
+
+        Assert.Contains(character.Effects, held => held.Id == (byte)effect);
+    }
+
     [Fact]
     public void HumansMayBePaladinsAndHumansAndHalfElvesRangers()
     {

@@ -1,5 +1,6 @@
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Combat.Effects;
+using ModernGoldBox.Core.Magic;
 using PoolOfRadiance.Core.Magic;
 
 namespace PoolOfRadiance.Core.Combat;
@@ -32,14 +33,19 @@ public static class PoolEffectTables
         [0x62, 0x17, 0x48, 0x38, 0x0B],
     ];
 
+    private const int AttackerDamageHook = 4;
+
     // POOLVARS.PAS, DeathAffects: the sixteen affects RemoveDeathAffects takes away (OVL24.PAS:533-540).
     private static readonly byte[] DeathAffects =
         [0x07, 0x0B, 0x1E, 0x1F, 0x20, 0x33, 0x34, 0x35, 0x36, 0x3A, 0x3B, 0x5F, 0x62, 0x89, 0x4A, 0x4B];
 
     public static EffectTables Tables { get; } = new()
     {
+        // DECIDED (user, 2026-12-27): the ranger's bonus, which this game's lists (OVL24.PAS:145-328) have no affect for,
+        // runs with an attacker's damage, as in DKK.
         Conditions = Hooks
-            .Select((list, kind) => (Kind: (byte)kind, Effects: list.Select(Id).ToArray()))
+            .Select((list, kind) => (Kind: (byte)kind, Effects: list.Select(Id)
+                .Concat(kind == AttackerDamageHook ? [(byte)EffectKind.RangerBonusDamage] : []).ToArray()))
             .ToDictionary(entry => entry.Kind, entry => entry.Effects),
         // $89, the spiritual hammer item's own, is not a number of a creature's effect.
         EndAtZeroHitPoints = [.. DeathAffects.Select(Id).Where(id => id != 0)],

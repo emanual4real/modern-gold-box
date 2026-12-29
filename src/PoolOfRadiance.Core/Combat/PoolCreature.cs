@@ -9,6 +9,8 @@ namespace PoolOfRadiance.Core.Combat;
 /// <summary>A Pool of Radiance creature in a fight, as the shared fight and effect rules see it.</summary>
 public sealed class PoolCreature(PoolCharacter character) : CombatCreature(character), IGoldBoxEffectSubject
 {
+    private const byte GiantClass = 0x08;
+
     // POOLVARS.PAS: an armor class is stored as 60 less the one shown.
     private const int ArmorClassOffset = 60;
 
@@ -60,7 +62,9 @@ public sealed class PoolCreature(PoolCharacter character) : CombatCreature(chara
 
     int IGoldBoxEffectSubject.Alignment => (int)Member.Alignment;
 
-    byte IGoldBoxEffectSubject.TypeFlags => 0;
+    // DECIDED (user, 2026-12-27): DKK's ranger bonus is against the kind flag $08. This game keeps a creature type in
+    // its place (POOLVARS.PAS:759-761): the humanoid monsters, the giants and the trolls, AD&D's giant class.
+    byte IGoldBoxEffectSubject.TypeFlags => Member.CreatureType is 1 or 2 or 10 ? GiantClass : (byte)0;
 
     byte IGoldBoxEffectSubject.ImmunityFlags => 0;
 
