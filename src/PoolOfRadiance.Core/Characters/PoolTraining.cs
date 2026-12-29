@@ -136,8 +136,8 @@ public static class PoolTraining
     }
 
     // OVL16.PAS:1235-1310 with StingCheat set. The experience is still cut as on any visit.
-    // PORT DEFECT: with no class to advance, OVL16.PAS:1297-1310 still asks to train and then adds a hit point; the port
-    // refuses with "not enough experience".
+    // DECIDED (user, 2026-12-29): with no class to advance, OVL16.PAS:1297-1310 still asks to train and then adds a hit
+    // point; the port refuses with "not enough experience", as the Krynn trainers do.
     private static (PoolTrainingOutcome Outcome, byte Allowed) CheatPlan(PoolCharacter character)
     {
         byte ready = 0;

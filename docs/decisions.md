@@ -182,6 +182,13 @@ original wording, so some describe the code as it was on that date.
   ranger could ready nothing.
 - Decided 2026-12-29 (user): PoR's fights use the Krynn games' one-line combat menu. Replaces `OVL08.PAS:282-305` and
   `449-482` (a `Done` word with a second menu: Guard Delay Quit Bandage Speed Exit).
+- Decided 2026-12-29 (user): PoR takes the Krynn games' behaviour, in place of its source's, for Blink (after the
+  creature's turn), the end of Slow Poison (collapse), a ghoul's paralysis (100 minutes), Mirror Image (images take weapon
+  blows), Silence (the spell being cast is lost), Detect Invisibility (no penalty to hit), Dispel Magic (every target),
+  Magic Missile ((level + 1) div 2 missiles) and a charm's end (quick fight comes off).
+- Decided 2026-12-29 (user): PoR fixes its magic resistance wrap-around and the ogre, troll and giant penalty's name, and
+  the computer casts nothing where no magic works. Its training cheat keeps saying "not enough experience" with no class
+  to raise, as the Krynn trainers do.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

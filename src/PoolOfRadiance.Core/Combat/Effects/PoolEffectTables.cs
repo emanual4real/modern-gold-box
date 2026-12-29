@@ -97,7 +97,7 @@ public static class PoolEffectTables
         Paralyzed = "is Paralyzed",
         Poisoned = "is Poisoned",
         Zapped = "",
-        PoisonCollapse = "",
+        PoisonCollapse = "collapses from poison",
     };
 
     /// <summary>The shared number of one of the game's affects.</summary>

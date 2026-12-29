@@ -313,11 +313,11 @@ public sealed class PoolEffectHandlerTests
     }
 
     // OVL12.PAS, LowerAttackVsOgreTrollGiant ($2F) and LowerAttackIfSelectedIsBugbearOrGnoll ($30): the attacker's kind
-    // and size, and for $2F the name of the defender's own target (SOURCE DEFECT).
+    // and size; for $2F the attacker's name (user, 2026-12-29; the source takes the defender's own target's).
     [Theory]
-    [InlineData(0x2F, "BOB", 2, "OGRE", -4)]
-    [InlineData(0x2F, "BOB", 1, "OGRE", 0)]
-    [InlineData(0x2F, "BOB", 2, "ORC", 0)]
+    [InlineData(0x2F, "OGRE", 2, "BOB", -4)]
+    [InlineData(0x2F, "OGRE", 1, "BOB", 0)]
+    [InlineData(0x2F, "BOB", 2, "OGRE", 0)]
     [InlineData(0x30, "GNOLL", 2, "ORC", -4)]
     [InlineData(0x30, "BUGBEAR", 2, "ORC", -4)]
     [InlineData(0x30, "ORC", 2, "ORC", 0)]
@@ -334,12 +334,13 @@ public sealed class PoolEffectHandlerTests
         Assert.Equal(change, scene.Engine.CurrentAttackRoll);
     }
 
-    // OVL12.PAS, InvisibleTargetHardToHit ($19) and InvisibleTargetCannotBeTargeted ($47).
+    // OVL12.PAS, InvisibleTargetHardToHit ($19) and InvisibleTargetCannotBeTargeted ($47). Detecting invisibility spares $19's
+    // 4 too (user, 2026-12-29).
     [Theory]
-    [InlineData(0x19, false, true)]
-    [InlineData(0x19, true, false)]
-    [InlineData(0x47, true, true)]
-    public void TheUnseenCannotBeAimedAt(byte number, bool detects, bool refused)
+    [InlineData(0x19, false, true, -4)]
+    [InlineData(0x19, true, false, 0)]
+    [InlineData(0x47, true, true, -4)]
+    public void TheUnseenCannotBeAimedAt(byte number, bool detects, bool refused, int roll)
     {
         var scene = new Scene(number);
         if (detects)
@@ -349,7 +350,7 @@ public sealed class PoolEffectHandlerTests
 
         scene.Run();
 
-        Assert.Equal((refused, -4), (scene.Engine.State.TargetRefused, scene.Engine.CurrentAttackRoll));
+        Assert.Equal((refused, roll), (scene.Engine.State.TargetRefused, scene.Engine.CurrentAttackRoll));
     }
 
     // OVL12.PAS, VetoTargetWithMirrorOrWoodenHolySymbol ($7E): a readied mirror ($76), or a wooden ($FC) holy symbol
@@ -368,10 +369,10 @@ public sealed class PoolEffectHandlerTests
         Assert.Equal(refused, scene.Engine.State.TargetRefused);
     }
 
-    // OVL12.PAS, SetAttackMissIfTurnPending ($25), Blinking.
+    // OVL12.PAS, SetAttackMissIfTurnPending ($25), Blinking: after the turn (user, 2026-12-29).
     [Theory]
-    [InlineData(5, true, -1)]
-    [InlineData(0, false, 0)]
+    [InlineData(5, false, 0)]
+    [InlineData(0, true, -1)]
     public void ABlinkerIsGoneUntilItsTurn(byte initiative, bool refused, int roll)
     {
         var scene = new Scene(0x25);
@@ -463,11 +464,11 @@ public sealed class PoolEffectHandlerTests
         Assert.Contains("Falls dead", scene.Fight.Log);
     }
 
-    // OVL12.PAS, DieIfPoisoned ($16): the end of Slow Poison.
+    // OVL12.PAS, DieIfPoisoned ($16): the end of Slow Poison; the poisoned collapse (user, 2026-12-29).
     [Theory]
-    [InlineData(true, CreatureStatus.Dead)]
+    [InlineData(true, CreatureStatus.Unconscious)]
     [InlineData(false, CreatureStatus.Okay)]
-    public void SlowPoisonEndsInDeath(bool poisoned, CreatureStatus after)
+    public void SlowPoisonEndsInCollapse(bool poisoned, CreatureStatus after)
     {
         var scene = new Scene(0x16);
         Give(scene.Self, 0x0F);
@@ -750,7 +751,8 @@ public sealed class PoolEffectHandlerTests
         Assert.Equal((CombatSide.Enemy, true), (scene.Self.Side, scene.Self.Member.QuickFight));
 
         scene.Engine.CallHandler(PoolEffectTables.Id(0x0B), scene.Self, PoolEffectEngine.Affect(scene.Self, 0x0B), true);
-        Assert.Equal(CombatSide.Player, scene.Self.Side);
+        // Off quick fight again (user, 2026-12-29).
+        Assert.Equal((CombatSide.Player, false), (scene.Self.Side, scene.Self.Member.QuickFight));
     }
 
     // OVL12.PAS, ApplyStrengthAffect ($0C, $26) as one ends: the strength it kept (100 more than the score) comes back,

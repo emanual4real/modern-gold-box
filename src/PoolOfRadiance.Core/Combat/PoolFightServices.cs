@@ -350,7 +350,9 @@ internal sealed partial class PoolFightServices :
 
     public bool HasSpells(PoolCreature creature) => PoolCombatSpells.Memorized(creature).Count > 0;
 
-    public bool ComputerCasts(PoolCreature creature, byte spell, IRandom random) => spell != 0;
+    // DECIDED (user, 2026-12-29): OVL09.PAS:270-275, the computer's casting, does not ask whether magic works; it does, as
+    // in the Krynn games.
+    public bool ComputerCasts(PoolCreature creature, byte spell, IRandom random) => !NoCasting && spell != 0;
 
     // Combat^.Turned: once a fight, so the shared test of attempts against this allows one.
     public int UndeadCount => 1;

@@ -43,7 +43,8 @@ public sealed partial class PoolEffectEngine
         });
 
         // ShowSilenceAndStopCasting.
-        // SOURCE DEFECT: none; a spell being cast is not lost here, as it is in the Krynn games.
+        // DECIDED (user, 2026-12-29): OVL12.PAS, ShowSilenceAndStopCasting leaves a spell being cast; it is lost, as in the
+        // Krynn games.
         On(0x15, (creature, _, _) =>
         {
             if (creature.CanUseItem)
@@ -53,14 +54,21 @@ public sealed partial class PoolEffectEngine
 
             creature.CanUseItem = false;
             creature.CanCast = false;
+            if (InCombat && creature.SpellCast > 0)
+            {
+                Messages.SpellLost(creature, PoolEffectTables.Tables.Texts.LostSpell);
+                Host.RemoveSpell(creature, creature.SpellCast);
+                Host.EndActions(creature);
+            }
         });
 
         // DieIfPoisoned, at the end of Slow Poison.
+        // DECIDED (user, 2026-12-29): OVL12.PAS, DieIfPoisoned kills; the poisoned collapse, as in the Krynn games.
         On(0x16, (creature, _, _) =>
         {
             if (Find(creature, (byte)EffectKind.Poisoned) is not null)
             {
-                KillCreature(creature, CreatureStatus.Dead, "dies from poison");
+                KillCreature(creature, CreatureStatus.Unconscious, PoolEffectTables.HandlerTexts.PoisonCollapse);
             }
 
             State.EffectLock = 1;
@@ -125,7 +133,8 @@ public sealed partial class PoolEffectEngine
         {
             if (Foe(creature) is { } target && target.Member.Race != Race.Elf)
             {
-                ParalyzeTarget(creature, 0x3F);
+                // DECIDED (user, 2026-12-29): OVL12.PAS holds for $3F minutes; 100, as in the Krynn games.
+                ParalyzeTarget(creature, 100);
             }
         });
         On(0x45, (creature, _, _) => ParalyzeTarget(creature, (ushort)(Roll(1, 9) + 10)));
@@ -273,7 +282,8 @@ public sealed partial class PoolEffectEngine
     }
 
     // ApplyCharmPerson.
-    // SOURCE DEFECT: OVL12.PAS, ApplyCharmPerson leaves a member on quick fight when the charm ends.
+    // DECIDED (user, 2026-12-29): OVL12.PAS, ApplyCharmPerson leaves a member on quick fight when the charm ends; it is
+    // taken off, as in the Krynn games.
     private void CharmPerson(PoolCreature creature, Effect? node, bool removed)
     {
         if (node is null)
@@ -288,6 +298,7 @@ public sealed partial class PoolEffectEngine
             if (member.Npc == AnimatedPlayer)
             {
                 member.Npc = 0;
+                member.QuickFight = false;
             }
 
             return;
@@ -319,12 +330,12 @@ public sealed partial class PoolEffectEngine
     }
 
     // ImageAbsorbsHit.
-    // SOURCE DEFECT: OVL12.PAS, ImageAbsorbsHit asks for a spell being cast (CastingSpell > 0, OVL22.PAS:585-587), so no
-    // image ever takes a weapon's blow.
+    // DECIDED (user, 2026-12-29): OVL12.PAS, ImageAbsorbsHit asks for a spell being cast (CastingSpell > 0,
+    // OVL22.PAS:585-587), so no image ever takes a weapon's blow; images take them, as in the Krynn games.
     private void MirrorImage(PoolCreature creature, Effect? node, bool removed)
     {
         if (node is null || Roll(1, unchecked((byte)(node.Strength + 1))) <= 1 ||
-            State.CurrentSpellIndex == 0 || State.AreaSpellActive != 0)
+            (State.CurrentSpellIndex != 0 && State.AreaSpellActive != 0))
         {
             return;
         }

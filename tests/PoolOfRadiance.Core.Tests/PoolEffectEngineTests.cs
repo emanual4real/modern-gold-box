@@ -257,7 +257,7 @@ public sealed class PoolEffectEngineTests
         Assert.Equal(-change, engine.CurrentAttackRoll);
     }
 
-    // OVL12.PAS:596-603: the veto needs an attacker without detect invisibility ($18); the 4 comes off regardless.
+    // OVL12.PAS:596-603: the veto, and the 4 off (user, 2026-12-29), need an attacker without detect invisibility ($18).
     [Theory]
     [InlineData(false, true)]
     [InlineData(true, false)]
@@ -278,14 +278,14 @@ public sealed class PoolEffectEngineTests
         engine.Trigger(16, creature);
 
         Assert.Equal(refused, engine.State.TargetRefused);
-        Assert.Equal(-4, engine.CurrentAttackRoll);
+        Assert.Equal(detects ? 0 : -4, engine.CurrentAttackRoll);
     }
 
-    // OVL12.PAS, SetAttackMissIfTurnPending: while the initiative is above 0.
+    // OVL12.PAS, SetAttackMissIfTurnPending: once the initiative is spent (user, 2026-12-29).
     [Theory]
-    [InlineData(3, -1)]
-    [InlineData(0, 0)]
-    public void BlinkingAvoidsAttacksBeforeItsTurn(int initiative, int roll)
+    [InlineData(3, 0)]
+    [InlineData(0, -1)]
+    public void BlinkingAvoidsAttacksAfterItsTurn(int initiative, int roll)
     {
         var fight = new Fight();
         var creature = fight.Add();
@@ -362,9 +362,9 @@ public sealed class PoolEffectEngineTests
     // OVL12.PAS, ImageAbsorbsHit: only while a spell that is not an area one is cast.
     [Theory]
     [InlineData(15, 0, 0, 2)]
-    [InlineData(0, 0, 9, 3)]
+    [InlineData(0, 0, 0, 2)]
     [InlineData(15, 1, 9, 3)]
-    public void MirrorImagesTakeOnlyAimedSpells(byte spell, byte area, byte damage, byte images)
+    public void MirrorImagesTakeBlowsAndAimedSpells(byte spell, byte area, byte damage, byte images)
     {
         var fight = new Fight();
         var creature = fight.Add();
@@ -494,7 +494,7 @@ public sealed class PoolEffectEngineTests
         Assert.Equal(held, Has(target, 0x34));
         if (held)
         {
-            Assert.Equal(0x3F, PoolEffectEngine.Affect(target, 0x34)!.Duration);
+            Assert.Equal(100, PoolEffectEngine.Affect(target, 0x34)!.Duration);
         }
     }
 

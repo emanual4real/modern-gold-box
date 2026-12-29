@@ -119,14 +119,14 @@ public sealed class PoolSpellCasterTests
         Assert.Equal(words is not null, casting.Fight.Log.Contains(words ?? "is partially healed"));
     }
 
-    // CastMagicMissile: level div 2 missiles of 1d4 + 1; at level 1 none, the source's defect.
+    // CastMagicMissile: (level + 1) div 2 missiles of 1d4 + 1 (user, 2026-12-29).
     [Theory]
-    [InlineData(1, 30)]
+    [InlineData(1, 27)]
     [InlineData(2, 27)]
-    [InlineData(5, 24)]
+    [InlineData(5, 21)]
     public void MagicMissileFiresOneForEachTwoLevels(byte level, int after)
     {
-        var casting = new Casting(2, 2);
+        var casting = new Casting(2, 2, 2);
         casting.Fight.Level = level;
         var target = casting.Foe();
 
@@ -272,7 +272,7 @@ public sealed class PoolSpellCasterTests
         Assert.All(diseases, number => Assert.Null(Effect(target, number)));
     }
 
-    // CastDispelMagic: 50 percent and 5 for each level above the effect's, less 2 for each below; the first target only.
+    // CastDispelMagic: 50 percent and 5 for each level above the effect's, less 2 for each below; every target (user, 2026-12-29).
     [Theory]
     [InlineData(2, 65, true)]
     [InlineData(2, 66, false)]
@@ -289,7 +289,7 @@ public sealed class PoolSpellCasterTests
         casting.Cast(41, first, second);
 
         Assert.Equal(gone, Effect(first, 0x01) is null);
-        Assert.NotNull(Effect(second, 0x01));
+        Assert.Equal(gone, Effect(second, 0x01) is null);
     }
 
     // CastRemoveCurse: the Bestow Curse first, or else one cursed item.

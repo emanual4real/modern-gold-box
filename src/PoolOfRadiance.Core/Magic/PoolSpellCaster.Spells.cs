@@ -186,11 +186,12 @@ public sealed partial class PoolSpellCaster
         ResolveSpell(State.CurrentSpellIndex, charisma, true, 0, 0, "is friendly");
     }
 
-    // One missile for each two levels, of 1d4 + 1.
-    // SOURCE DEFECT: OVL22.PAS, CastMagicMissile: level div 2 gives a level 1 magic-user no missile, and so no effect.
+    // One missile for each two levels or part of two, of 1d4 + 1.
+    // DECIDED (user, 2026-12-29): OVL22.PAS, CastMagicMissile: level div 2 gives a level 1 magic-user no missile; (level + 1)
+    // div 2, as in the Krynn games (DKK magic.pas:1452-1457).
     private void CastMagicMissile()
     {
-        var missiles = (byte)(Level / 2);
+        var missiles = (byte)((Level + 1) / 2);
         Damage((byte)(effects.RollDamageDice(missiles, 4) + missiles), 0x08);
     }
 
@@ -346,14 +347,15 @@ public sealed partial class PoolSpellCaster
     }
 
     // Each effect of the target may go: 50 percent, 5 more for each level above the effect's and 2 less for each below.
-    // SOURCE DEFECT: OVL22.PAS, CastDispelMagic: every pass takes the first target, so the others keep their effects.
+    // DECIDED (user, 2026-12-29): OVL22.PAS, CastDispelMagic takes the first target on every pass; each target is taken, as
+    // in the Krynn games.
     private void CastDispelMagic()
     {
         State.AreaSpellActive = 1;
         var level = Level;
         for (var pass = 0; pass < State.SpellTargets.Count; pass++)
         {
-            if (First is not { } target)
+            if (State.SpellTargets[pass] is not { } target)
             {
                 continue;
             }

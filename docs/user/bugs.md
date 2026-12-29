@@ -154,8 +154,6 @@ Little of it has been compared with the original on screen.
 - What each spell does is listed in [the Pool of Radiance spells](../PoR/spells.md).
 - Casting is new and has not been tried in the game or compared with the
   original.
-- As in the original, a level 1 magic-user's Magic Missile does nothing, and
-  Dispel Magic affects only the first of the targets you pick.
 - The fight's menus and turning messages are worded as in the Krynn games, equal
   initiatives are settled by coin flips, and the space bar takes a Quick
   character back from their next turn, not partway through one.

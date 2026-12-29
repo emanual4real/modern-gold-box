@@ -116,7 +116,7 @@ Spell 10. Combat only.
 - lasts: until something ends it
 - casting delay: none
 
-Turns a person of man size or smaller to the caster's side. The computer plays them. A party member stays on quick fight after it ends. Anyone else is unaffected.
+Turns a person of man size or smaller to the caster's side. The computer plays them. A party member is back under your control when it ends. Anyone else is unaffected.
 
 ### Detect Magic
 
@@ -170,7 +170,7 @@ Spell 15. Combat only.
 - saving throw: none
 - casting delay: none
 
-One missile of 1d4+1 for each two caster levels. A level 1 magic-user gets none, as in the original.
+One missile of 1d4+1 for each two caster levels or part of two, so a level 1 magic-user gets one.
 
 ### Protection From Evil
 
@@ -281,7 +281,7 @@ Spell 25. Combat only.
 - lasts: 2 rounds a level
 - casting delay: 1 initiative step
 
-The target and those next to it cannot cast or use items. A spell already being cast is not lost.
+The target and those next to it cannot cast or use items. A spell already being cast is lost.
 
 ### Slow Poison
 
@@ -292,7 +292,7 @@ Spell 26. Camp or combat.
 - lasts: 60 rounds a level
 - casting delay: none
 
-Stands a poisoned character up with 1 hit point. They lose a hit point every 10 rounds, and die when it ends if still poisoned.
+Stands a poisoned character up with 1 hit point. They lose a hit point every 10 rounds, and collapse when it ends if still poisoned.
 
 ### Snake Charm
 
@@ -327,7 +327,7 @@ Spell 29. Camp or combat.
 - lasts: 5 rounds a level
 - casting delay: none
 
-Lets the target aim at the invisible. Attacks on the invisible are still 4 worse to hit.
+Lets the target aim at the invisible, and hit them without penalty.
 
 ### Invisibility
 
@@ -338,7 +338,7 @@ Spell 30. Camp or combat.
 - lasts: until something ends it
 - casting delay: none
 
-The target cannot be aimed at except by those who detect invisibility, and is 4 harder to hit.
+The target cannot be aimed at, and is 4 harder to hit, except by those who detect invisibility.
 
 ### Knock
 
@@ -359,7 +359,7 @@ Spell 32. Camp or combat.
 - lasts: 2 rounds a level
 - casting delay: none
 
-Makes 1d4 images. A spell aimed at the caster may take an image instead. Images never take a weapon's blow, as in the original.
+Makes 1d4 images. A weapon's blow or a spell aimed at the caster may take an image instead. Spells on an area do not.
 
 ### Ray of Enfeeblement
 
@@ -457,7 +457,7 @@ Spell 41. Camp or combat.
 - saving throw: none
 - casting delay: 1 initiative step
 
-Each effect on the target may end: 50% plus 5% for each level you have above it, less 2% for each below. Only the first target you pick is affected, as in the original.
+Each effect on the target may end: 50% plus 5% for each level you have above it, less 2% for each below. Every target you pick is affected.
 
 ### Prayer
 
@@ -502,7 +502,7 @@ Spell 45. Combat only.
 - lasts: 1 round a level
 - casting delay: none
 
-Attacks on the caster miss in each round until the caster has taken their turn.
+Attacks on the caster miss in each round once the caster has taken their turn.
 
 ### Dispel Magic
 

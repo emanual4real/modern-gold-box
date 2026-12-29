@@ -47,8 +47,7 @@ public sealed class PoolManualActions : CastingManualActions<PoolCreature>, ICom
 
         choices.Add(PoolCombatWord.Aim);
 
-        // SOURCE DEFECT: OVL08.PAS:296 hides the player's Cast where no magic works, and OVL09.PAS:270-275, the computer's
-        // casting, does not ask; kept.
+        // OVL08.PAS:296: no Cast where no magic works.
         if (!fight.NoCasting && creature.CanCast && PoolCombatSpells.Memorized(creature).Count > 0)
         {
             choices.Add(PoolCombatWord.Cast);

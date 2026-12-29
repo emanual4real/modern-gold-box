@@ -194,3 +194,20 @@ How this version differs, for the better, from the original games.
 - When monsters check whether your party is fast enough to flee, haste and slow
   count for every member. The original ignored them for the first member on one
   side of the check.
+
+## Pool of Radiance
+
+Where its original differs from the Krynn games or has a mistake:
+
+- A level 1 magic-user's Magic Missile fires one missile, not none.
+- Dispel Magic affects every target you pick, not only the first.
+- Mirror Image's images take weapon blows as well as aimed spells.
+- A charmed party member is back under your control when the charm ends.
+- Silence loses the spell being cast.
+- Detecting invisibility also removes the penalty to hit the invisible.
+- Blink protects after the caster's turn, a poisoned character collapses rather
+  than dies when Slow Poison ends, and a ghoul's paralysis lasts 100 minutes.
+- Magic resistance no longer becomes certain against a low-level caster.
+- The ogres', trolls' and giants' penalty to hit looks at the attacker.
+- The computer casts no spells where no magic works.
+

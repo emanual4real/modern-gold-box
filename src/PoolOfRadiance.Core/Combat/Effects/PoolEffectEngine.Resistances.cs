@@ -199,12 +199,12 @@ public sealed partial class PoolEffectEngine
         }
     }
 
-    // SOURCE DEFECT: the threshold is a Byte (OVL12.PAS, RollMagicResistance): a caster low enough makes it wrap below zero
-    // into a sure resistance.
+    // DECIDED (user, 2026-12-29): the threshold is a Byte (OVL12.PAS, RollMagicResistance), so a caster low enough makes it
+    // wrap below zero into a sure resistance; it stops at 0.
     private void ResistMagic(int chance)
     {
         var level = host.CasterLevel(State.CurrentSpellIndex);
-        var threshold = unchecked((byte)(chance - (5 * (11 - level))));
+        var threshold = Math.Clamp(chance - (5 * (11 - level)), 0, byte.MaxValue);
         if (State.CurrentEffectId == 0 && (State.ElementMask & Magic) == 0)
         {
             return;

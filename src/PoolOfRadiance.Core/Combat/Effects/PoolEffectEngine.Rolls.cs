@@ -68,16 +68,16 @@ public sealed partial class PoolEffectEngine
         On(0x12, (creature, _, _) => BonusByName(creature, KoboldGoblinNames));
         On(0x1A, (creature, _, _) => BonusByName(creature, OrcGoblinHobgoblinNames));
 
-        // InvisibleTargetHardToHit: the veto needs the attacker not to see invisible; the 4 off the roll does not.
-        // SOURCE DEFECT: OVL12.PAS:596-603 (ovl12:0918) takes the 4 off even an attacker that detects invisibility.
+        // InvisibleTargetHardToHit: the veto and the 4 off the roll, unless the attacker sees invisible.
+        // DECIDED (user, 2026-12-29): OVL12.PAS:596-603 (ovl12:0918) takes the 4 off even an attacker that detects
+        // invisibility; it does not, as in the Krynn games.
         On(0x19, (_, _, _) =>
         {
             if (State.CurrentCreature is not { } attacker || Affect(attacker, 0x18) is null)
             {
                 State.TargetRefused = true;
+                CurrentAttackRoll -= 4;
             }
-
-            CurrentAttackRoll -= 4;
         });
 
         // InvisibleTargetCannotBeTargeted.
@@ -94,12 +94,12 @@ public sealed partial class PoolEffectEngine
             CurrentAttackRoll++;
         });
 
-        // SetAttackMissIfTurnPending, Blinking: while the creature's turn is still to come.
-        // SOURCE DEFECT: OVL12.PAS, SetAttackMissIfTurnPending blinks before the creature has acted; the Krynn games blink
-        // after it has.
+        // SetAttackMissIfTurnPending, Blinking: once the creature's turn is over.
+        // DECIDED (user, 2026-12-29): OVL12.PAS, SetAttackMissIfTurnPending blinks before the creature has acted; it blinks
+        // after, as in the Krynn games.
         On(0x25, (creature, _, _) =>
         {
-            if (creature.Initiative > 0)
+            if (InCombat && creature.Initiative == 0)
             {
                 State.TargetRefused = true;
                 CurrentAttackRoll = -1;
@@ -107,13 +107,14 @@ public sealed partial class PoolEffectEngine
         });
 
         // LowerAttackVsOgreTrollGiant: a large humanoid attacker loses 4.
-        // SOURCE DEFECT: OVL12.PAS:1199-1208 compares the names with the defender's own target, not the attacker.
-        On(0x2F, (creature, _, _) =>
+        // DECIDED (user, 2026-12-29): OVL12.PAS:1199-1208 compares the names with the defender's own target; the attacker's
+        // name is compared.
+        On(0x2F, (_, _, _) =>
         {
             if (State.CurrentCreature is { } attacker && attacker.Member.CreatureType == CreatureHumanoid &&
-                (attacker.Member.CombatSize & 0x7F) == 2 && Foe(creature) is { } foe)
+                (attacker.Member.CombatSize & 0x7F) == 2)
             {
-                CurrentAttackRoll -= 4 * OgreTrollGiantNames.Count(name => foe.Member.Name == name);
+                CurrentAttackRoll -= 4 * OgreTrollGiantNames.Count(name => attacker.Member.Name == name);
             }
         });
 
