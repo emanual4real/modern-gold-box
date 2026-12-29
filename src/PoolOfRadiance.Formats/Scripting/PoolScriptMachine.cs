@@ -418,11 +418,12 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             // Command 55 loads wall sets into slots 1 to 3; 127 first loads block 0 into slot 1.
             case 55:
                 return new WallSetsEvent(WallSets((byte)Value(operands[0]), (byte)Value(operands[1]), (byte)Value(operands[2])));
-            // OVL03.PAS:EngineActionCommand: word $2C90 draws the area view again, $BA03 plays a sound.
+            // OVL03.PAS:EngineActionCommand: word $2C90 draws the area view again, $BA03 plays a sound, and a word that
+            // names no action does nothing.
             // Unimplemented: the sound, the step forward ($C01E), the wall probe ($C018) and the duels ($8000, $8001).
             case 45 when operands[0].Value == 0x2C90:
                 return new PictureEvent(255);
-            case 45 when operands[0].Value == 0xBA03:
+            case 45 when operands[0].Value is not (0xC01E or 0xC018 or 0x8000 or 0x8001):
                 return null;
             // OVL03.PAS:RedrawAreaViewCommand: the view takes the place of a picture.
             case 49:

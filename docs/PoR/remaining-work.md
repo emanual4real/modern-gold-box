@@ -218,7 +218,16 @@ machine in phase 3.
 - [ ] New Phlan's fights are shown and stop at command 36 (phase 4).
 - [ ] The ending narrative (command 56, screen 8).
 - [x] Typed answers from the keyboard, with Backspace and punctuation (`ScriptPlayer.TakesText`). Not tried in a window.
-- [ ] The remaining game commands.
+- [ ] The script commands still missing. Each one stops the script with "Not ported yet". Use counts are commands
+      reached by `DataProbe`'s walk of the game's scripts (temporary counter, 2026-12-29).
+  - [ ] 46, damage the party: traps and the like (`OVL03.PAS:1768`). 48 uses in 7 blocks.
+  - [ ] 61, clear the picture window (`OVL03.PAS:1923`). 27 uses in 4 blocks.
+  - [ ] 60, draw a line of glyphs at the text cursor (`OVL03.PAS:2127`). 12 uses in 3 blocks.
+  - [ ] 45, engine actions. Redraw ($2C90), sound ($BA03, silent) and the words that name no action are
+        handled. Missing: step the party forward
+        ($C01E, 18 uses), wall probe ($C018, 18) and duels ($8000 and $8001, 3).
+  - [ ] 33's third operand: the combat tile set outside the wall view.
+  - Command 31 has no handler in the original either.
 - [ ] Journal references.
 - [ ] CoK's `EclVirtualMachine` moves after PoR runs (decision D3, open).
 

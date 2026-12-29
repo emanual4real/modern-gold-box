@@ -528,6 +528,20 @@ public sealed class PoolScriptMachineTests
         Assert.Throws<NotSupportedException>(() => run.MoveNext());
     }
 
+    // OVL03.PAS:EngineActionCommand: the word less $7FFF picks the action, and any other word does nothing. $BA03 is the
+    // sound, which the port does not play yet.
+    [Theory]
+    [InlineData(0x0806)]
+    [InlineData(0xC01B)]
+    [InlineData(0xBA03)]
+    public void AnEngineWordWithNothingToShowGoesOn(int word)
+    {
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Load(Block([45, .. At((ushort)word), 58, 0x00]));
+
+        Assert.IsType<PauseEvent>(Assert.Single(machine.Run(PoolScriptEntry.Step).ToArray()));
+    }
+
     // OVL03.PAS:1689-1710: the value of the attitude chosen.
     [Fact]
     public void AnAttitudeStoresItsValue()
