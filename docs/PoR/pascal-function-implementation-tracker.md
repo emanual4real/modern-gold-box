@@ -313,7 +313,7 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 547, Not started: 43, Not
 | HalveColdDamage | Partial | ResistanceEffects.ResistCold | ModernGoldBox |  | PoR behaviour not compared. |
 | ApplyCharmPerson | Partial | StatusEffects.Charm | ModernGoldBox |  | PoR behaviour not compared. |
 | ApplyStrengthAffect | Partial | StrengthEffects.AdjustForNewStrength; RollEffects.SetStrength | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| SetCharismaFromAffect | Partial | AbilityRecalculator; SpellCaster.SpellFriends | Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| SetCharismaFromAffect | Partial | AbilityRecalculator; SpellCaster.SpellFriends | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | SlowPoisonDamage | Partial | DamageEffects.SlowPoisonHit; DamageEffects.SlowPoisonEnd | ModernGoldBox |  | PoR behaviour not compared. |
 | IgnoreAffect | Partial | EffectEngine | ModernGoldBox |  | Empty handler; no class needed beyond not registering one. |
 | RaiseResistanceAndSave | Partial | GoldBoxEffectEngine.ChangeArmorClass; GoldBoxEffectEngine.ChangeSaveRoll | ModernGoldBox |  | PoR behaviour not compared. |
@@ -334,7 +334,7 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 547, Not started: 43, Not
 | LowerAttackAndSave | Partial | RollEffects.Prayer; RollEffects.Cursed | ModernGoldBox |  | PoR behaviour not compared. |
 | SetAttackMissIfTurnPending | Partial | RollEffects.Blinking | ModernGoldBox |  | PoR behaviour not compared. |
 | ApplyHaste | Partial | StatusEffects.Hasted | ModernGoldBox |  | PoR behaviour not compared. |
-| ClearCloud | Partial | AreaEffects.CountDownAreaEffects; DispelMagicRules | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
+| ClearCloud | Partial | AreaEffects.CountDownAreaEffects; DispelMagicRules | ModernGoldBox |  | PoR behaviour not compared. |
 | AvoidDistantAttack | Partial | ResistanceEffects.ProtectionFromMissiles | ModernGoldBox |  | PoR behaviour not compared. |
 | FirstSlotItem | Partial | CharacterStats | DeathKnightsOfKrynn |  | Readied-weapon slot lookup; no separate routine. |
 | ProtectFromNormalMissiles | Partial | ResistanceEffects.ProtectionFromMissiles | ModernGoldBox |  | PoR behaviour not compared. |
@@ -450,9 +450,9 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 547, Not started: 43, Not
 | PerformAttack | Partial | AttackResolver.MakeAttack; PoolAttackResolver | ModernGoldBox; PoolOfRadiance |  | Ammunition and thrown weapons. No sounds or hooks. |
 | AddRangePenalty | Partial | AttackRules.AddRangePenalty | ModernGoldBox |  | Wired for fights the computer plays. |
 | FindNearbyTarget | Partial | CombatMap.FindCureTarget | ModernGoldBox |  | PoR behaviour not compared. |
-| FindSpellTarget | Partial | SpellRating; ComputerSpells; CombatSpellActions.SelectSpellTarget | Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| SelectSpellTargets | Partial | CombatSpellActions.SelectCombatTargets | Krynn |  | PoR behaviour not compared. |
-| CastCombatSpell | Partial | CombatSpellActions.CastSpellCombat | Krynn |  | PoR behaviour not compared. |
+| FindSpellTarget | Partial | SpellRating; ComputerSpells; CombatSpellActions.SelectSpellTarget | ModernGoldBox; Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| SelectSpellTargets | Partial | CombatSpellActions.SelectCombatTargets | ModernGoldBox |  | PoR behaviour not compared. |
+| CastCombatSpell | Partial | CombatSpellActions.CastSpellCombat | ModernGoldBox |  | PoR behaviour not compared. |
 | IsBackstab | Partial | PoolAttackResolver.CanBackstab | PoolOfRadiance |  | Wired for fights the computer plays. |
 | BearingTo | Partial | CombatGeometry.DirectionToward | ModernGoldBox |  | PoR behaviour not compared. |
 | ShowAttackAnimation | Partial | PoolMissile; CombatView | ModernGoldBox; PoolOfRadiance |  | No sounds. |
@@ -652,74 +652,74 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 547, Not started: 43, Not
 | AddItemSpells | Partial | PoolOfRadianceFrontEnd | PoolOfRadiance |  | Only for the Scribe lists. |
 | AddScrollSpells | Partial | PoolOfRadianceFrontEnd | PoolOfRadiance |  | Only for the Scribe lists. |
 | BuildSpellList | Partial | PoolOfRadianceFrontEnd; PoolTraining.LearnableSpells | PoolOfRadiance |  | The memorized and single-scroll lists wait for Cast and Use. |
-| SpellAreaSize | Partial | SpellShapes; SpellRules.CalcSpellRange | Krynn; DeathKnightsOfKrynn |  | PoR 16-byte SpellTable row needs its own data. |
+| SpellAreaSize | Partial | SpellShapes; SpellRules.CalcSpellRange | ModernGoldBox; DeathKnightsOfKrynn |  | PoR 16-byte SpellTable row needs its own data. |
 | SpellAffectDuration | Partial | SpellRules.CalcSpellDuration | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| ApplySpellToTargets | Partial | SpellCaster.ApplyEffectToTargets | Krynn |  | PoR behaviour not compared. |
-| ChooseSpellTargets | Partial | SpellCaster.SelectTargets; CombatSpellActions.SelectCombatTargets | Krynn |  | PoR behaviour not compared. |
-| CastChosenSpell | Partial | SpellCaster.CastSpell | Krynn |  | PoR behaviour not compared. |
-| ApplySpellToSide | Partial | SpellCaster.CastOneSide | Krynn |  | PoR behaviour not compared. |
-| CastBless | Partial | SpellCaster.SpellBless | Krynn |  | PoR behaviour not compared. |
+| ApplySpellToTargets | Partial | SpellCaster.ApplyEffectToTargets | ModernGoldBox |  | PoR behaviour not compared. |
+| ChooseSpellTargets | Partial | SpellCaster.SelectTargets; CombatSpellActions.SelectCombatTargets | ModernGoldBox |  | PoR behaviour not compared. |
+| CastChosenSpell | Partial | SpellCaster.CastSpell | ModernGoldBox |  | PoR behaviour not compared. |
+| ApplySpellToSide | Partial | SpellCaster.CastOneSide | ModernGoldBox |  | PoR behaviour not compared. |
+| CastBless | Partial | SpellCaster.SpellBless | ModernGoldBox |  | PoR behaviour not compared. |
 | CastCurse | Partial | ChampionsSpellCaster.SpellCurse | ChampionsOfKrynn |  | CoK only. |
-| CastCureLightWounds | Partial | SpellCaster.SpellCureLightWounds | Krynn |  | PoR behaviour not compared. |
+| CastCureLightWounds | Partial | SpellCaster.SpellCureLightWounds | ModernGoldBox |  | PoR behaviour not compared. |
 | CastCauseLightWounds | Partial | ChampionsSpellCaster.SpellCauseLightWounds | ChampionsOfKrynn |  | CoK only. |
-| CastDetectionSpell | Partial | SpellCaster.SpellDetection | Krynn |  | PoR behaviour not compared. |
-| CastProtection | Partial | SpellCaster.SpellProtection | Krynn |  | PoR behaviour not compared. |
-| CastResistCold | Partial | SpellCaster.SpellResistCold | Krynn |  | PoR behaviour not compared. |
-| CastBurningHands | Partial | SpellCaster.SpellBurningHands | Krynn |  | PoR behaviour not compared. |
+| CastDetectionSpell | Partial | SpellCaster.SpellDetection | ModernGoldBox |  | PoR behaviour not compared. |
+| CastProtection | Partial | SpellCaster.SpellProtection | ModernGoldBox |  | PoR behaviour not compared. |
+| CastResistCold | Partial | SpellCaster.SpellResistCold | ModernGoldBox |  | PoR behaviour not compared. |
+| CastBurningHands | Partial | SpellCaster.SpellBurningHands | ModernGoldBox |  | PoR behaviour not compared. |
 | CastCharmPerson | Partial | SpellCaster.SpellCharmPerson; ChampionsSpellCaster.SpellCharmPerson | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| CastEnlarge | Partial | SpellCaster.SpellEnlarge | Krynn |  | PoR behaviour not compared. |
-| CastReduce | Partial | SpellCaster.SpellReduce | Krynn |  | PoR behaviour not compared. |
-| CastFriends | Partial | SpellCaster.SpellFriends | Krynn |  | PoR behaviour not compared. |
-| CastMagicMissile | Partial | SpellCaster.SpellMagicMissile | Krynn |  | PoR behaviour not compared. |
-| CastShield | Partial | SpellCaster.SpellShield | Krynn |  | PoR behaviour not compared. |
-| CastShockingGrasp | Partial | SpellCaster.SpellShockingGrasp | Krynn |  | PoR behaviour not compared. |
-| CastSleep | Partial | SpellCaster.SpellSleep | Krynn |  | PoR behaviour not compared. |
-| CastHoldPerson | Partial | SpellCaster.SpellHold | Krynn |  | PoR behaviour not compared. |
-| CastResistFire | Partial | SpellCaster.SpellResistFire | Krynn |  | PoR behaviour not compared. |
-| CastSilence | Partial | SpellCaster.SpellSilence | Krynn |  | PoR behaviour not compared. |
-| CastSlowPoison | Partial | SpellCaster.SpellSlowPoison | Krynn |  | PoR behaviour not compared. |
-| CastSnakeCharm | Partial | SpellCaster.SpellSnakeCharm | Krynn |  | PoR behaviour not compared. |
-| CastSpiritualHammer | Partial | SpellCaster.SpellSpiritualHammer; SpiritualHammerService | Krynn; ChampionsOfKrynn |  | PoR behaviour not compared. |
-| CastInvisibility | Partial | SpellCaster.SpellInvisibility | Krynn |  | PoR behaviour not compared. |
-| CastKnock | Partial | SpellCaster.SpellKnock | Krynn |  | PoR behaviour not compared. |
-| CastMirrorImage | Partial | SpellCaster.SpellMirrorImage | Krynn |  | PoR behaviour not compared. |
-| CastRayOfEnfeeblement | Partial | SpellCaster.SpellRayOfEnfeeblement | Krynn |  | PoR behaviour not compared. |
-| CastStinkingCloud | Partial | SpellCaster.SpellStinkingCloud | Krynn |  | PoR behaviour not compared. |
-| CastStrength | Partial | SpellCaster.SpellStrength | Krynn |  | PoR behaviour not compared. |
+| CastEnlarge | Partial | SpellCaster.SpellEnlarge | ModernGoldBox |  | PoR behaviour not compared. |
+| CastReduce | Partial | SpellCaster.SpellReduce | ModernGoldBox |  | PoR behaviour not compared. |
+| CastFriends | Partial | SpellCaster.SpellFriends | ModernGoldBox |  | PoR behaviour not compared. |
+| CastMagicMissile | Partial | SpellCaster.SpellMagicMissile | ModernGoldBox |  | PoR behaviour not compared. |
+| CastShield | Partial | SpellCaster.SpellShield | ModernGoldBox |  | PoR behaviour not compared. |
+| CastShockingGrasp | Partial | SpellCaster.SpellShockingGrasp | ModernGoldBox |  | PoR behaviour not compared. |
+| CastSleep | Partial | SpellCaster.SpellSleep | ModernGoldBox |  | PoR behaviour not compared. |
+| CastHoldPerson | Partial | SpellCaster.SpellHold | ModernGoldBox |  | PoR behaviour not compared. |
+| CastResistFire | Partial | SpellCaster.SpellResistFire | ModernGoldBox |  | PoR behaviour not compared. |
+| CastSilence | Partial | SpellCaster.SpellSilence | ModernGoldBox |  | PoR behaviour not compared. |
+| CastSlowPoison | Partial | SpellCaster.SpellSlowPoison | ModernGoldBox |  | PoR behaviour not compared. |
+| CastSnakeCharm | Partial | SpellCaster.SpellSnakeCharm | ModernGoldBox |  | PoR behaviour not compared. |
+| CastSpiritualHammer | Partial | SpellCaster.SpellSpiritualHammer; SpiritualHammerService | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
+| CastInvisibility | Partial | SpellCaster.SpellInvisibility | ModernGoldBox |  | PoR behaviour not compared. |
+| CastKnock | Partial | SpellCaster.SpellKnock | ModernGoldBox |  | PoR behaviour not compared. |
+| CastMirrorImage | Partial | SpellCaster.SpellMirrorImage | ModernGoldBox |  | PoR behaviour not compared. |
+| CastRayOfEnfeeblement | Partial | SpellCaster.SpellRayOfEnfeeblement | ModernGoldBox |  | PoR behaviour not compared. |
+| CastStinkingCloud | Partial | SpellCaster.SpellStinkingCloud | ModernGoldBox |  | PoR behaviour not compared. |
+| CastStrength | Partial | SpellCaster.SpellStrength | ModernGoldBox |  | PoR behaviour not compared. |
 | CastAnimateDead | Not started |  |  |  | Animate Dead: CoK registers an empty handler (its magic.pas routine is empty) and DKK excludes spell 36. |
-| CastCureBlindness | Partial | SpellCaster.SpellCureBlindness | Krynn |  | PoR behaviour not compared. |
-| CastCauseBlindness | Partial | SpellCaster.SpellCauseBlindness | Krynn |  | PoR behaviour not compared. |
-| CureDiseaseAffects | Partial | SpellCaster.CuredDisease | Krynn |  | PoR behaviour not compared. |
-| CastCureDisease | Partial | SpellCaster.SpellCureDisease; ChampionsSpellCasterBase.SpellCureChampionsDisease | Krynn; ChampionsOfKrynn |  | PoR behaviour not compared. |
+| CastCureBlindness | Partial | SpellCaster.SpellCureBlindness | ModernGoldBox |  | PoR behaviour not compared. |
+| CastCauseBlindness | Partial | SpellCaster.SpellCauseBlindness | ModernGoldBox |  | PoR behaviour not compared. |
+| CureDiseaseAffects | Partial | SpellCaster.CuredDisease | ModernGoldBox |  | PoR behaviour not compared. |
+| CastCureDisease | Partial | SpellCaster.SpellCureDisease; ChampionsSpellCasterBase.SpellCureChampionsDisease | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
 | CastCauseDisease | Partial | ChampionsSpellCaster.SpellCauseDisease | ChampionsOfKrynn |  | CoK only. |
-| CastDispelMagic | Partial | SpellCaster.SpellDispelMagic; DispelMagicRules | Krynn |  | PoR behaviour not compared. |
-| CastPrayer | Partial | SpellCaster.SpellPrayer | Krynn |  | PoR behaviour not compared. |
+| CastDispelMagic | Partial | SpellCaster.SpellDispelMagic; DispelMagicRules | ModernGoldBox |  | PoR behaviour not compared. |
+| CastPrayer | Partial | SpellCaster.SpellPrayer | ModernGoldBox |  | PoR behaviour not compared. |
 | CastRemoveCurse | Partial | PoolTempleRules | PoolOfRadiance |  | Temple and Fix; not the cast spell. |
-| CastBestowCurse | Partial | SpellCaster.SpellBestowCurse | Krynn |  | PoR behaviour not compared. |
-| CastBlink | Partial | SpellCaster.SpellBlink | Krynn |  | PoR behaviour not compared. |
-| CastFireball | Partial | SpellCaster.SpellFireball | Krynn |  | PoR behaviour not compared. |
-| ApplySpellToSideUpToLevel | Partial | SpellCaster.CastOneSide | Krynn |  | PoR behaviour not compared. |
-| CastHaste | Partial | SpellCaster.SpellHaste; SpellCaster.HasteSlowLogic | Krynn |  | PoR behaviour not compared. |
-| DamageTargetInCell | Partial | SpellShapes | Krynn |  | PoR behaviour not compared. |
-| CastLineBeam | Partial | SpellShapes; BreathAttacks | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
-| CastLightningBolt | Partial | SpellCaster.SpellLightningBolt | Krynn |  | PoR behaviour not compared. |
-| CastSlow | Partial | SpellCaster.SpellSlow | Krynn |  | PoR behaviour not compared. |
-| CastRestoration | Partial | SpellCaster.SpellRestoration | Krynn |  | PoR behaviour not compared. |
-| CastMonsterHaste | Partial | SpellCaster.SpellPotionOfSpeed | Krynn |  | Monster/item spell 57; mapping by effect, confirm. |
-| CastMonsterHeal | Partial | SpellCaster.SpellPotionOfHealing | Krynn |  | Monster/item spell 58; mapping by effect, confirm. |
-| CastMonsterStrength | Partial | SpellCaster.SpellGiantStrength | Krynn |  | Monster/item spell 59; mapping by effect, confirm. |
-| CastMonsterBeam | Partial | SpellShapes; SpellCaster.EffBreatheLightning | Krynn |  | PoR behaviour not compared. |
-| CastMonsterParalyze | Partial | SpellCaster.SpellWandOfParalyzation | Krynn |  | PoR behaviour not compared. |
-| CastMonsterHealWounds | Partial | SpellCaster.SpellPotionOfHealing | Krynn |  | Monster/item spell 62; confirm. |
-| CastMonsterInvisibility | Partial | SpellCaster.SpellInvisibility | Krynn |  | PoR behaviour not compared. |
-| CastMonsterMagicDamage | Partial | SpellCaster.SpellWandOfMagicMissiles | Krynn |  | Monster/item spell 65; confirm. |
-| CastMonsterNoEffect | Partial | SpellCaster.SpellNoEffect | Krynn |  | PoR behaviour not compared. |
-| CastMonsterReadMagic | Partial | SpellCaster.SpellDetection | Krynn |  | PoR behaviour not compared. |
-| MonsterBreath | Partial | BreathAttacks; SpellCaster.EffDragonBreath | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
+| CastBestowCurse | Partial | SpellCaster.SpellBestowCurse | ModernGoldBox |  | PoR behaviour not compared. |
+| CastBlink | Partial | SpellCaster.SpellBlink | ModernGoldBox |  | PoR behaviour not compared. |
+| CastFireball | Partial | SpellCaster.SpellFireball | ModernGoldBox |  | PoR behaviour not compared. |
+| ApplySpellToSideUpToLevel | Partial | SpellCaster.CastOneSide | ModernGoldBox |  | PoR behaviour not compared. |
+| CastHaste | Partial | SpellCaster.SpellHaste; SpellCaster.HasteSlowLogic | ModernGoldBox |  | PoR behaviour not compared. |
+| DamageTargetInCell | Partial | SpellShapes | ModernGoldBox |  | PoR behaviour not compared. |
+| CastLineBeam | Partial | SpellShapes; BreathAttacks | ModernGoldBox |  | PoR behaviour not compared. |
+| CastLightningBolt | Partial | SpellCaster.SpellLightningBolt | ModernGoldBox |  | PoR behaviour not compared. |
+| CastSlow | Partial | SpellCaster.SpellSlow | ModernGoldBox |  | PoR behaviour not compared. |
+| CastRestoration | Partial | SpellCaster.SpellRestoration | ModernGoldBox |  | PoR behaviour not compared. |
+| CastMonsterHaste | Partial | SpellCaster.SpellPotionOfSpeed | ModernGoldBox |  | Monster/item spell 57; mapping by effect, confirm. |
+| CastMonsterHeal | Partial | SpellCaster.SpellPotionOfHealing | ModernGoldBox |  | Monster/item spell 58; mapping by effect, confirm. |
+| CastMonsterStrength | Partial | SpellCaster.SpellGiantStrength | ModernGoldBox |  | Monster/item spell 59; mapping by effect, confirm. |
+| CastMonsterBeam | Partial | SpellShapes; SpellCaster.EffBreatheLightning | ModernGoldBox |  | PoR behaviour not compared. |
+| CastMonsterParalyze | Partial | SpellCaster.SpellWandOfParalyzation | ModernGoldBox |  | PoR behaviour not compared. |
+| CastMonsterHealWounds | Partial | SpellCaster.SpellPotionOfHealing | ModernGoldBox |  | Monster/item spell 62; confirm. |
+| CastMonsterInvisibility | Partial | SpellCaster.SpellInvisibility | ModernGoldBox |  | PoR behaviour not compared. |
+| CastMonsterMagicDamage | Partial | SpellCaster.SpellWandOfMagicMissiles | ModernGoldBox |  | Monster/item spell 65; confirm. |
+| CastMonsterNoEffect | Partial | SpellCaster.SpellNoEffect | ModernGoldBox |  | PoR behaviour not compared. |
+| CastMonsterReadMagic | Partial | SpellCaster.SpellDetection | ModernGoldBox |  | PoR behaviour not compared. |
+| MonsterBreath | Partial | BreathAttacks; SpellCaster.EffDragonBreath | ModernGoldBox |  | PoR behaviour not compared. |
 | IsScroll | Partial | ScrollRules; ItemRules.ItemReadable | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ConsumeScrollSpell | Implemented | PoolSpells.ConsumeScrollSpell | PoolOfRadiance | PoolSpellsTests |  |
 | ShowSpellMessage | Partial | CombatMessageRules.PrintCastSpellMessage | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| InitSpellHandlers | Partial | SpellCaster.InitSpellFns; SpellCaster.Register | Krynn |  | PoR needs its own spell table (67 entries). |
+| InitSpellHandlers | Partial | SpellCaster.InitSpellFns; SpellCaster.Register | ModernGoldBox |  | PoR needs its own spell table (67 entries). |
 | ovl22_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl23
@@ -758,7 +758,7 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 547, Not started: 43, Not
 | DealDamage | Partial | EffectEngine.InflictNonWeaponDamage | ModernGoldBox |  | PoR behaviour not compared. |
 | ApplyAffect | Partial | EffectEngine.AddEffectWithMessage | ModernGoldBox |  | PoR behaviour not compared. |
 | HealCharacter | Partial | PoolDamageRules.Heal; HitPointRestoration | ModernGoldBox; PoolOfRadiance |  | Missing: the revival effect handler. |
-| ReviveCombatant | Partial | SpellCaster.PutBackInPlay; CombatPlacement | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
+| ReviveCombatant | Partial | SpellCaster.PutBackInPlay; CombatPlacement | ModernGoldBox |  | PoR behaviour not compared. |
 | ovl24_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl25

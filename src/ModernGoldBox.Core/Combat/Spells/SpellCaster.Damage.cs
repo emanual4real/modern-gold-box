@@ -1,8 +1,7 @@
-using Krynn.Core.Combat.Effects;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 
-namespace Krynn.Core.Combat.Spells;
+namespace ModernGoldBox.Core.Combat.Spells;
 
 // magic.pas (DKK line numbers): the damage spells.
 // The messages are printed through engine.Messages (audited 2026-12-23). Unimplemented: the scroll of the view to a fireball's cell
@@ -28,10 +27,7 @@ public abstract partial class SpellCaster<TCreature>
 
     protected void RegisterDamage()
     {
-        foreach (var spell in new byte[] { 9, 107 })
-        {
-            Register(spell, SpellBurningHands);
-        }
+        Register(9, SpellBurningHands);
 
         foreach (var spell in new byte[] { 47, 64, 108 })
         {

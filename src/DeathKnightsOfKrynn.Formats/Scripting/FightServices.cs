@@ -109,7 +109,7 @@ internal sealed class FightServices(
     {
         if (AreaEffects.CountDownAreaEffects(state, false))
         {
-            fight.Cues.BottomLine(Krynn.Core.Combat.RoundTexts.AirClears);
+            fight.Cues.BottomLine(ModernGoldBox.Core.Combat.RoundTexts.AirClears);
         }
     }
 
@@ -140,7 +140,7 @@ internal sealed class FightServices(
         var dying = fight.Map.BandageDying(false);
         if (dying)
         {
-            fight.Cues.BottomLine(Krynn.Core.Combat.RoundTexts.TeammateDying);
+            fight.Cues.BottomLine(ModernGoldBox.Core.Combat.RoundTexts.TeammateDying);
         }
 
         return dying;

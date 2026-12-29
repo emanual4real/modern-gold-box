@@ -1,9 +1,7 @@
-using Krynn.Core.Characters;
-using Krynn.Core.Combat.Effects;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 
-namespace Krynn.Core.Combat.Spells;
+namespace ModernGoldBox.Core.Combat.Spells;
 
 // magic.pas (DKK line numbers): the disabling spells: hold, sleep, fear, confusion, blindness and the like. The two Charm Person
 // spells stay each game's own (decision MG-2).
@@ -12,7 +10,8 @@ public abstract partial class SpellCaster<TCreature>
 {
     // What the disabling spells ask of the game's character.
 
-    protected abstract CharacterClass ClassOf(TCreature creature);
+    /// <summary>What Feeblemind adds to the target's saving throw against spells for the cast.</summary>
+    protected virtual int FeeblemindSaveShift(TCreature creature) => 2;
 
     /// <summary>saves[4], the save against spells.</summary>
     protected abstract byte SaveAgainstSpells(TCreature creature);
@@ -40,10 +39,7 @@ public abstract partial class SpellCaster<TCreature>
             Register(spell, SpellHold);
         }
 
-        foreach (var spell in new byte[] { 25, 102 })
-        {
-            Register(spell, SpellSilence);
-        }
+        Register(25, SpellSilence);
 
         Register(38, SpellCauseBlindness);
         Register(48, SpellHaste);
@@ -158,7 +154,7 @@ public abstract partial class SpellCaster<TCreature>
                 2 => 2,
                 3 => 4,
                 4 => 6,
-                5 => target.Race == Race.Monster ? 10 : 20,
+                5 => target.IsMonster ? 10 : 20,
                 _ => 20,
             };
             State.SpellCost = (byte)cost;
@@ -246,12 +242,7 @@ public abstract partial class SpellCaster<TCreature>
         var saved = SaveAgainstSpells(target);
         unchecked
         {
-            SetSaveAgainstSpells(target, ClassOf(target) switch
-            {
-                CharacterClass.Cleric => (byte)(saved - 1),
-                CharacterClass.Mage => (byte)(saved + 4),
-                _ => (byte)(saved + 2),
-            });
+            SetSaveAgainstSpells(target, (byte)(saved + FeeblemindSaveShift(target)));
         }
 
         ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0);

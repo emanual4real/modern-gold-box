@@ -1,4 +1,4 @@
-namespace Krynn.Core.Combat.Spells;
+namespace ModernGoldBox.Core.Combat.Spells;
 
 /// <summary>The arena's spell shapes: the burst, the cone and the bolt. Creatures are slot numbers from 1.</summary>
 public interface ISpellShapes

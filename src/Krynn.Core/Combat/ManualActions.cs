@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Spells;
 using Krynn.Core.Characters;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.Combat.Spells;

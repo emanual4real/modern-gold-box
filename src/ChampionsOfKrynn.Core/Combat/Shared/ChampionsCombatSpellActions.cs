@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Spells;
 using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
 using Krynn.Core.Combat.Spells;

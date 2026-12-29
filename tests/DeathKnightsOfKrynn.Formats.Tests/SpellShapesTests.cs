@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Spells;
 using Krynn.Core.Combat.Spells;
 using DeathKnightsOfKrynn.Core.Combat;
 using Xunit;

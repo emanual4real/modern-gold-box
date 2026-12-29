@@ -1,9 +1,7 @@
-using Krynn.Core.Characters;
-using Krynn.Core.Combat.Effects;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 
-namespace Krynn.Core.Combat.Spells;
+namespace ModernGoldBox.Core.Combat.Spells;
 
 // magic.pas (DKK line numbers): the spells that change a creature: Enlarge, Reduce, Strength, Giant Strength, Friends, Youth, the
 // invisibility spells, Ray of Enfeeblement, Poison, Slow Poison, Bestow Curse, Dispel Magic, Dispel Evil, Fumble and the detection spells.
@@ -18,6 +16,9 @@ public abstract partial class SpellCaster<TCreature>
 
     /// <summary>The current Strength score.</summary>
     protected abstract byte Strength(TCreature creature);
+
+    /// <summary>Which of the classes the Strength spell tells apart the creature has levels in.</summary>
+    protected abstract (bool Mage, bool ClericOrThief, bool Fighter) StrengthClasses(TCreature creature);
 
     protected abstract byte ExceptionalStrength(TCreature creature);
 
@@ -38,7 +39,7 @@ public abstract partial class SpellCaster<TCreature>
 
     private void RegisterChanging()
     {
-        foreach (var spell in new byte[] { 5, 11, 18, 22, 29, 77, 103 })
+        foreach (var spell in new byte[] { 5, 11, 18, 22, 29, 77 })
         {
             Register(spell, SpellDetection);
         }
@@ -187,15 +188,14 @@ public abstract partial class SpellCaster<TCreature>
             return;
         }
 
-        bool Has(CharacterClass characterClass) => target.ClassLevel(characterClass) > 0;
-        var fighterType = Has(CharacterClass.Fighter) || Has(CharacterClass.Ranger) || Has(CharacterClass.Knight) || Has(CharacterClass.Paladin);
+        var (mage, clericOrThief, fighterType) = StrengthClasses(target);
         byte bonus = 0;
-        if (Has(CharacterClass.Mage))
+        if (mage)
         {
             bonus = engine.Roll(1, 4);
         }
 
-        if (Has(CharacterClass.Cleric) || Has(CharacterClass.Thief))
+        if (clericOrThief)
         {
             bonus = engine.Roll(1, 6);
         }

@@ -1,4 +1,5 @@
-namespace Krynn.Core.Magic;
+using ModernGoldBox.Core.Magic;
+namespace ModernGoldBox.Core.Magic;
 
 /// <summary>
 /// magic.pas:SpellDispelMagic's odds, for an effect or a cloud: 50, plus 5 a caster level above its level and minus 2 a level below.

@@ -1,3 +1,4 @@
+global using ModernGoldBox.Core.Combat.Spells;
 global using EffectCall = ModernGoldBox.Core.Combat.EffectCall<DeathKnightsOfKrynn.Core.Combat.RoundCreature>;
 global using EffectState = ModernGoldBox.Core.Combat.EffectState<DeathKnightsOfKrynn.Core.Combat.RoundCreature>;
 global using ICombatMessages = ModernGoldBox.Core.Combat.ICombatMessages<DeathKnightsOfKrynn.Core.Combat.RoundCreature>;

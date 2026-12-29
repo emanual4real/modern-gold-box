@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Spells;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using Xunit;
@@ -28,7 +29,7 @@ public sealed class FightCasterWiringTests
         var arena = new CombatArena(Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray());
         var services = new FightAiServices([creature], new CombatState(arena, [], [], [], []) { InCombat = true },
             ResistanceEffectTests.Table(), 0, 0, 0, new CombatRollsTests.Scripted([1]));
-        var handlers = (Dictionary<byte, Action>)typeof(Krynn.Core.Combat.Spells.SpellCaster<RoundCreature>)
+        var handlers = (Dictionary<byte, Action>)typeof(ModernGoldBox.Core.Combat.Spells.SpellCaster<RoundCreature>)
             .GetField("handlers", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(services.Caster)!;
         // The ids of magic.pas:2833-2955, with C_Spell's constants resolved (c_spell.pas).
         byte[] source =

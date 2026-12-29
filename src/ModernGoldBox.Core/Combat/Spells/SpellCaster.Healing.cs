@@ -1,9 +1,7 @@
-using Krynn.Core.Characters;
-using Krynn.Core.Combat.Effects;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 
-namespace Krynn.Core.Combat.Spells;
+namespace ModernGoldBox.Core.Combat.Spells;
 
 // magic.pas (DKK line numbers): the cures and healing spells.
 // The messages ("can see", "is healed", "is unpoisoned", "is raised", "is ressurected", "regains intellect", and the cure spells' heal
@@ -40,10 +38,9 @@ public abstract partial class SpellCaster<TCreature>
     protected void RegisterHealing()
     {
         Register(3, SpellCureLightWounds);
-        // magic.pas:2875, 2936 and the gift spell: Remove Curse (cleric, 43), the mage's (89) and the gift's (104, C_Spell.REMOVE_CURSE_GIFT) are SpellRemoveCurse.
+        // magic.pas:2875, 2936: Remove Curse (cleric, 43) and the mage's (89) are SpellRemoveCurse.
         Register(43, () => SpellRemoveCurse());
         Register(89, () => SpellRemoveCurse());
-        Register(104, () => SpellRemoveCurse());
         Register(7, SpellResurrection);
         Register(17, SpellRestoration);
         Register(37, SpellCureBlindness);
@@ -196,7 +193,7 @@ public abstract partial class SpellCaster<TCreature>
             return;
         }
 
-        if (target.Character.Status == CreatureStatus.Dead && BaseConstitution(target) > 0 && target.Race > Race.QualinestiElf)
+        if (target.Character.Status == CreatureStatus.Dead && BaseConstitution(target) > 0 && !target.IsElf)
         {
             engine.RemoveEffect(target, Poisoned);
             target.Character.Status = CreatureStatus.Okay;
@@ -218,7 +215,7 @@ public abstract partial class SpellCaster<TCreature>
 
         if (target.Character.Status is CreatureStatus.Dead or CreatureStatus.Animated
             && BaseConstitution(target) > 0
-            && target.Race is not (Race.SilvanestiElf or Race.QualinestiElf))
+            && !target.IsElf)
         {
             State.EffectLock = 1;
             engine.RemoveEffect(target, Poisoned);

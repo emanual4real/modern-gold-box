@@ -1,7 +1,7 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Combat;
 
-namespace Krynn.Core.Combat.Spells;
+namespace ModernGoldBox.Core.Combat.Spells;
 
 /// <summary>
 /// magic.pas (DKK line numbers; CoK's CollectConeTargets, LightningAttackAt and LightningPath match them step for step,

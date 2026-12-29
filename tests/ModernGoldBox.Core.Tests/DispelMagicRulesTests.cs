@@ -1,6 +1,6 @@
-using Krynn.Core.Magic;
+using ModernGoldBox.Core.Magic;
 
-namespace Krynn.Core.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 public sealed class DispelMagicRulesTests
 {

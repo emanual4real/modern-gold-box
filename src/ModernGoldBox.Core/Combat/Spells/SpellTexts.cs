@@ -1,4 +1,4 @@
-namespace Krynn.Core.Combat.Spells;
+namespace ModernGoldBox.Core.Combat.Spells;
 
 /// <summary>What a shared spell says after its target's name.</summary>
 public static class SpellTexts

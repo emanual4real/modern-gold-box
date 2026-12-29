@@ -1,9 +1,8 @@
-using Krynn.Core.Combat.Effects;
-using Krynn.Core.Magic;
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 
-namespace Krynn.Core.Combat.Spells;
+namespace ModernGoldBox.Core.Combat.Spells;
 
 // magic.pas (DKK line numbers): the area and summoning spells: the clouds, Snake Charm, Sticks to Snakes, Spiritual Hammer, Dimension
 // Door, Knock, and the stoning spells.

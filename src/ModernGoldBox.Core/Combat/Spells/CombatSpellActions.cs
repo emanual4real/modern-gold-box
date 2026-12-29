@@ -1,8 +1,8 @@
-using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Combat;
 
-namespace Krynn.Core.Combat.Spells;
+namespace ModernGoldBox.Core.Combat.Spells;
 
 /// <summary>
 /// cbtacts.pas (DKK line numbers): casting a spell in combat. SelectSpellTarget (995), SelectCombatTargets (1053), CastSpellCombat
@@ -13,7 +13,7 @@ namespace Krynn.Core.Combat.Spells;
 // the combat interface of a manual cast, and the table of effect-on-cell-redraw (CbtMap.RedrawArenaCell).
 public abstract class CombatSpellActions<TCreature>(
     GoldBoxEffectEngine<TCreature> engine, SpellCaster<TCreature> caster, ISpellShapes shapes)
-    where TCreature : CombatCreature, IKrynnEffectSubject
+    where TCreature : CombatCreature, IGoldBoxEffectSubject
 {
     // What the game answers.
 
@@ -81,7 +81,7 @@ public abstract class CombatSpellActions<TCreature>(
             current.Target = found?.Target;
         }
         // DECIDED (user, 2026-12-24, CB-8f): the computer's Cure Light Wounds goes where CoK's FindCureTarget says, in both games.
-        else if (spellId == ComputerSpells.CureLight && CureTarget is not null)
+        else if (spellId == (byte)SpellKind.CureLightWounds && CureTarget is not null)
         {
             found = CureTarget(current) is { } hurt ? new AimResult<TCreature>(hurt, hurt.X, hurt.Y) : null;
             current.Target = found?.Target;

@@ -1,4 +1,4 @@
-namespace Krynn.Core.Combat;
+namespace ModernGoldBox.Core.Combat;
 
 /// <summary>The bottom lines of a fight's rounds, in both games (decision of 2026-12-26: DKK's wording).</summary>
 public static class RoundTexts

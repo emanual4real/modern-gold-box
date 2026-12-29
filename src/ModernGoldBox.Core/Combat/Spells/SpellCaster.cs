@@ -1,9 +1,7 @@
-using Krynn.Core.Characters;
-using Krynn.Core.Combat.Effects;
 using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Combat;
 
-namespace Krynn.Core.Combat.Spells;
+namespace ModernGoldBox.Core.Combat.Spells;
 
 /// <summary>What the shared casting reads of a spell's row (gdconsts.pas spellTable).</summary>
 public readonly record struct CastSpellRow(byte Range, byte SaveEffect, byte SaveType, byte EffectId, byte CampTarget);
@@ -20,7 +18,7 @@ public readonly record struct CastSpellRow(byte Range, byte SaveEffect, byte Sav
 // ApplyEffectToTargets, and the screens of CastSpell (PrintCastSpellMsg, the "cannot cast here" and abort questions, the facing,
 // sound, icon animation and scatter of the combat cast, ClearMessageWindow, ClearBox) and NoncombatCastTargetMenu.
 public abstract partial class SpellCaster<TCreature>(GoldBoxEffectEngine<TCreature> engine)
-    where TCreature : CombatCreature, IKrynnEffectSubject
+    where TCreature : CombatCreature, IGoldBoxEffectSubject
 {
     private const byte Hasted = 39;
     private const byte Slowed = 42;
@@ -74,6 +72,11 @@ public abstract partial class SpellCaster<TCreature>(GoldBoxEffectEngine<TCreatu
     /// <summary>Whether the cast fails before it is aimed, keeping the spell; a game with no such rule never does.</summary>
     protected virtual bool Miscasts(byte spellId) => false;
 
+    /// <summary>Registers what a setting's games add to the shared spells.</summary>
+    protected virtual void RegisterSettingSpells()
+    {
+    }
+
     /// <summary>Registers the spells the game still holds.</summary>
     protected abstract void RegisterGameSpells();
 
@@ -109,6 +112,7 @@ public abstract partial class SpellCaster<TCreature>(GoldBoxEffectEngine<TCreatu
         RegisterDisabling();
         RegisterArea();
         RegisterChanging();
+        RegisterSettingSpells();
         RegisterGameSpells();
     }
 
@@ -211,7 +215,7 @@ public abstract partial class SpellCaster<TCreature>(GoldBoxEffectEngine<TCreatu
                 predicate = row.SaveEffect;
             }
 
-            if (target.Race == Race.Monster && (spell == HoldPersonCleric || spell == HoldPersonMage))
+            if (target.IsMonster && (spell == HoldPersonCleric || spell == HoldPersonMage))
             {
                 result = true;
             }
@@ -426,13 +430,13 @@ public abstract partial class SpellCaster<TCreature>(GoldBoxEffectEngine<TCreatu
 
     private void RegisterProtection()
     {
-        foreach (var spell in new byte[] { 1, 105 })
+        foreach (var spell in new byte[] { 1 })
         {
             Register(spell, SpellBless);
         }
 
         Register(2, SpellBarkskin);
-        foreach (var spell in new byte[] { 6, 16, 52, 54, 69, 101, 112 })
+        foreach (var spell in new byte[] { 6, 16, 52, 54, 69, 112 })
         {
             Register(spell, SpellProtection);
         }

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Spells;
 using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
@@ -129,9 +130,9 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
 
     protected override ModernGoldBox.Core.Combat.Effects.GoldBoxEffectEngine<RoundCreature> Engine => fight.Effects;
 
-    protected override Krynn.Core.Combat.Spells.SpellCaster<RoundCreature> Caster => fight.Caster;
+    protected override ModernGoldBox.Core.Combat.Spells.SpellCaster<RoundCreature> Caster => fight.Caster;
 
-    protected override Krynn.Core.Combat.Spells.CombatSpellActions<RoundCreature> Spells => fight.Spells;
+    protected override ModernGoldBox.Core.Combat.Spells.CombatSpellActions<RoundCreature> Spells => fight.Spells;
 
     protected override bool AntiMagic => fight.AntiMagic;
 

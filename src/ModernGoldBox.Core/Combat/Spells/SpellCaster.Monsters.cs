@@ -1,11 +1,10 @@
-using Krynn.Core.Combat.Effects;
 using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Magic;
 
-namespace Krynn.Core.Combat.Spells;
+namespace ModernGoldBox.Core.Combat.Spells;
 
 // magic.pas (DKK line numbers): the breaths of the monsters, the same code in both games: EffBreatheLightning (2680) and the cone
 // breaths (decision MG-14), from each game's table.
