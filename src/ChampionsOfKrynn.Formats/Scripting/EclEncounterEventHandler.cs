@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -52,7 +53,7 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
     /// <summary>
     /// The ENCOUNTER MENU waiting for an answer, or null.
     /// </summary>
-    public EclEncounterMenuState? ActiveMenu { get; private set; }
+    public EncounterMenuState? ActiveMenu { get; private set; }
 
     /// <summary>The monster sprite and close-up (eclmenu.pas:DisplayMonster).</summary>
     public EclMonsterDisplay MonsterDisplay { get; } = new();
@@ -205,7 +206,7 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
         EclEvent eclEvent,
         EclSession session)
     {
-        var setup = EclEncounterMenuSetup.FromEvent(eclEvent);
+        var setup = EclEncounterMenuEvent.FromEvent(eclEvent);
         // Line 1258, before the arguments are read.
         var (fastest, slowest) = (party ??
             throw new InvalidOperationException(
@@ -250,10 +251,10 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
     /// Answers the active menu (eclvm.pas:EclEncounter, lines 1316-1410).
     /// An approach lowers the zone's monster distance (lines 1337, 1348,
     /// 1378, 1390 and 1403). When the menu ends it is no longer active and
-    /// <see cref="EclEncounterMenuStep.Result"/> is the value for the
+    /// <see cref="EncounterMenuStep.Result"/> is the value for the
     /// result address, which the caller resumes the script with.
     /// </summary>
-    public EclEncounterMenuStep AnswerMenu(
+    public EncounterMenuStep AnswerMenu(
         EclSession session,
         int selection)
     {

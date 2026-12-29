@@ -1,15 +1,14 @@
-using ChampionsOfKrynn.Formats.Scripting;
 
-namespace ChampionsOfKrynn.Formats.Tests;
+namespace ModernGoldBox.Scripting.Tests;
 
 // Expectations come from eclvm.pas:EclEncounter, lines 1235-1416.
-public sealed class EclEncounterMenuTests
+public sealed class EncounterMenuTests
 {
-    private const int Combat = EclEncounterMenu.CombatSelection;
-    private const int Wait = EclEncounterMenu.WaitSelection;
-    private const int Flee = EclEncounterMenu.FleeSelection;
-    private const int Advance = EclEncounterMenu.AdvanceSelection;
-    private const int Parlay = EclEncounterMenu.ParlaySelection;
+    private const int Combat = EncounterMenu.CombatSelection;
+    private const int Wait = EncounterMenu.WaitSelection;
+    private const int Flee = EncounterMenu.FleeSelection;
+    private const int Advance = EncounterMenu.AdvanceSelection;
+    private const int Parlay = EncounterMenu.ParlaySelection;
 
     [Theory]
     [InlineData(2, 2, 2)]
@@ -23,7 +22,7 @@ public sealed class EclEncounterMenuTests
         // Lines 1269-1271.
         Assert.Equal(
             expected,
-            EclEncounterMenu.StartingDistance(wanted, open));
+            EncounterMenu.StartingDistance(wanted, open));
     }
 
     [Theory]
@@ -36,7 +35,7 @@ public sealed class EclEncounterMenuTests
         string expected)
     {
         // Lines 1310-1313.
-        Assert.Equal(expected, EclEncounterMenu.Menu(distance, view3d));
+        Assert.Equal(expected, EncounterMenu.Menu(distance, view3d));
     }
 
     [Theory]
@@ -54,7 +53,7 @@ public sealed class EclEncounterMenuTests
         // Line 1315.
         Assert.Equal(
             expected,
-            EclEncounterMenu.NormalizeSelection(selection, distance, view3d));
+            EncounterMenu.NormalizeSelection(selection, distance, view3d));
     }
 
     [Theory]
@@ -76,7 +75,7 @@ public sealed class EclEncounterMenuTests
         // Lines 1280-1307.
         Assert.Equal(
             expected,
-            EclEncounterMenu.SelectMessage(distance, [near, middle, far]));
+            EncounterMenu.SelectMessage(distance, [near, middle, far]));
     }
 
     [Theory]
@@ -117,7 +116,7 @@ public sealed class EclEncounterMenuTests
         Assert.Null(step.Result);
         Assert.True(step.Repeat);
         Assert.Equal((ushort)2, step.Distance);
-        Assert.Equal(EclEncounterMenu.BothSidesWait, step.Message);
+        Assert.Equal(EncounterMenu.BothSidesWait, step.Message);
         Assert.False(step.RedisplayMonster);
     }
 
@@ -175,7 +174,7 @@ public sealed class EclEncounterMenuTests
         Assert.Null(step.Result);
         Assert.True(step.Repeat);
         Assert.Equal((ushort)0, step.Distance);
-        Assert.Equal(EclEncounterMenu.BothSidesWait, step.Message);
+        Assert.Equal(EncounterMenu.BothSidesWait, step.Message);
     }
 
     [Theory]
@@ -189,7 +188,7 @@ public sealed class EclEncounterMenuTests
         // Lines 1345-1346, 1387-1388 and 1400-1401.
         var step = Resolve(reaction, selection, distance: 0);
 
-        Assert.Equal(EclEncounterMenu.Parlay, step.Result);
+        Assert.Equal(EncounterMenu.Parlay, step.Result);
         Assert.False(step.Repeat);
     }
 
@@ -203,8 +202,8 @@ public sealed class EclEncounterMenuTests
         // Lines 1364-1370.
         var step = Resolve(2, selection, distance: 1);
 
-        Assert.Equal(EclEncounterMenu.MonstersFlee, step.Result);
-        Assert.Equal(EclEncounterMenu.MonstersFleeMessage, step.Message);
+        Assert.Equal(EncounterMenu.MonstersFlee, step.Result);
+        Assert.Equal(EncounterMenu.MonstersFleeMessage, step.Message);
         Assert.False(step.Repeat);
     }
 
@@ -221,7 +220,7 @@ public sealed class EclEncounterMenuTests
 
         Assert.Equal(expected, step.Result);
         Assert.Equal(
-            expected == 0 ? EclEncounterMenu.MonstersFleeMessage : null,
+            expected == 0 ? EncounterMenu.MonstersFleeMessage : null,
             step.Message);
     }
 
@@ -242,13 +241,13 @@ public sealed class EclEncounterMenuTests
         Assert.Equal((ushort)1, step.Distance);
     }
 
-    private static EclEncounterMenuStep Resolve(
+    private static EncounterMenuStep Resolve(
         byte reaction,
         int selection,
         ushort distance,
         byte fastest = 12,
         byte slowest = 12) =>
-        EclEncounterMenu.Resolve(
+        EncounterMenu.Resolve(
             new(
                 0x23,
                 2,

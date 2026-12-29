@@ -1,10 +1,10 @@
-namespace ChampionsOfKrynn.Formats.Scripting;
+namespace ModernGoldBox.Scripting;
 
 /// <summary>
-/// The arguments of one ENCOUNTER MENU command as eclvm.pas:EclEncounter
-/// (lines 1261-1268) keeps them.
+/// The arguments of one ENCOUNTER MENU command as CoK's eclvm.pas:EclEncounter
+/// (lines 1261-1268) and Pool of Radiance's OVL03.PAS:EncounterActionCommand (1483-1530) keep them.
 /// </summary>
-public sealed record EclEncounterMenuSetup(
+public sealed record EncounterMenuSetup(
     byte SpriteId,
     ushort WantedDistance,
     byte PictureId,
@@ -12,42 +12,7 @@ public sealed record EclEncounterMenuSetup(
     IReadOnlyList<byte> Reactions,
     IReadOnlyList<string> Messages,
     byte PartyFleeMovement,
-    byte MonsterFleeMovement)
-{
-    /// <summary>
-    /// Reads the event <see cref="EclVirtualMachine"/> emits for opcode $29.
-    /// The sprite, picture, reactions and flee movements are Byte variables
-    /// in the source (eclvm.pas, lines 1237-1242; gdvars.pas, lines 662 and
-    /// 664), so GetEclVar's word is truncated as the unchecked ({$R-})
-    /// assignment does. The wanted distance is the zone-1 word distReq
-    /// (line 1262).
-    /// </summary>
-    public static EclEncounterMenuSetup FromEvent(EclEvent eclEvent)
-    {
-        ArgumentNullException.ThrowIfNull(eclEvent);
-        if (eclEvent.Kind != EclEventKind.EncounterMenu ||
-            eclEvent.Values is not { Count: 10 } values ||
-            eclEvent.Options is not { Count: 3 } messages ||
-            eclEvent.DestinationAddress is not { } address)
-        {
-            throw new ArgumentException(
-                "The event is not a decoded ENCOUNTER MENU.",
-                nameof(eclEvent));
-        }
-
-        return new(
-            unchecked((byte)values[0]),
-            values[1],
-            unchecked((byte)values[2]),
-            address,
-            values.Skip(3).Take(5)
-                .Select(value => unchecked((byte)value))
-                .ToArray(),
-            messages,
-            unchecked((byte)values[8]),
-            unchecked((byte)values[9]));
-    }
-}
+    byte MonsterFleeMovement);
 
 /// <summary>
 /// What one answer to the encounter menu does (eclvm.pas:EclEncounter,
@@ -68,7 +33,7 @@ public sealed record EclEncounterMenuSetup(
 /// True when the monster is drawn again at the new distance
 /// (EclMenu.DisplayMonster).
 /// </param>
-public sealed record EclEncounterMenuStep(
+public sealed record EncounterMenuStep(
     ushort? Result,
     bool Repeat,
     ushort Distance,
@@ -76,10 +41,11 @@ public sealed record EclEncounterMenuStep(
     bool RedisplayMonster);
 
 /// <summary>
-/// The deterministic rules of ENCOUNTER MENU, opcode $29
-/// (eclvm.pas:EclEncounter, lines 1235-1416).
+/// The deterministic rules of ENCOUNTER MENU, opcode $29, as CoK has them
+/// (eclvm.pas:EclEncounter, lines 1235-1416). The line numbers below are CoK's;
+/// Pool of Radiance's are the same rules (OVL03.PAS:1531-1665).
 /// </summary>
-public static class EclEncounterMenu
+public static class EncounterMenu
 {
     public const ushort MonstersFlee = 0;
     public const ushort Combat = 1;
@@ -200,8 +166,8 @@ public static class EclEncounterMenu
     /// <param name="distance">The current monster distance.</param>
     /// <param name="fastestMovement">EclMenu.MoveExtremes maximum.</param>
     /// <param name="slowestMovement">EclMenu.MoveExtremes minimum.</param>
-    public static EclEncounterMenuStep Resolve(
-        EclEncounterMenuSetup setup,
+    public static EncounterMenuStep Resolve(
+        EncounterMenuSetup setup,
         int selection,
         ushort distance,
         byte fastestMovement,
@@ -285,21 +251,21 @@ public static class EclEncounterMenu
         };
     }
 
-    private static EclEncounterMenuStep Write(
+    private static EncounterMenuStep Write(
         ushort result,
         ushort distance) =>
         new(result, false, distance, null, false);
 
     // Lines 1334-1342 and 1375-1384: one step closer, or "Both sides
     // wait." at distance 0; either way the menu repeats.
-    private static EclEncounterMenuStep ApproachOrWait(ushort distance) =>
+    private static EncounterMenuStep ApproachOrWait(ushort distance) =>
         distance != 0
             ? new(null, true, (ushort)(distance - 1), null, true)
             : new(null, true, distance, BothSidesWait, false);
 
     // Lines 1344-1351, 1386-1394 and 1399-1406: parlay at distance 0,
     // otherwise one step closer and the menu repeats.
-    private static EclEncounterMenuStep ApproachOrParlay(ushort distance) =>
+    private static EncounterMenuStep ApproachOrParlay(ushort distance) =>
         distance == 0
             ? new(Parlay, false, distance, null, false)
             : new(null, true, (ushort)(distance - 1), null, true);
@@ -310,10 +276,10 @@ public static class EclEncounterMenu
 /// taken before it starts (eclvm.pas:EclEncounter, line 1258) and the
 /// monster distance, which each approach lowers.
 /// </summary>
-public sealed class EclEncounterMenuState
+public sealed class EncounterMenuState
 {
-    public EclEncounterMenuState(
-        EclEncounterMenuSetup setup,
+    public EncounterMenuState(
+        EncounterMenuSetup setup,
         ushort distance,
         bool view3d,
         byte fastestMovement,
@@ -326,7 +292,7 @@ public sealed class EclEncounterMenuState
         SlowestMovement = slowestMovement;
     }
 
-    public EclEncounterMenuSetup Setup { get; }
+    public EncounterMenuSetup Setup { get; }
     public ushort Distance { get; private set; }
     public bool View3D { get; }
     public byte FastestMovement { get; }
@@ -334,21 +300,21 @@ public sealed class EclEncounterMenuState
 
     /// <summary>The menu entries for this pass (lines 1310-1313).</summary>
     public IReadOnlyList<string> Options =>
-        EclEncounterMenu.MenuOptions(Distance, View3D);
+        EncounterMenu.MenuOptions(Distance, View3D);
 
     /// <summary>This pass's message (lines 1280-1307).</summary>
     public string Message =>
-        EclEncounterMenu.SelectMessage(Distance, Setup.Messages);
+        EncounterMenu.SelectMessage(Distance, Setup.Messages);
 
     /// <summary>
     /// Answers this pass with the menu's answer (the hotkey's place,
     /// 0-4), and moves to the next distance when the monsters approach.
     /// </summary>
-    public EclEncounterMenuStep Answer(int selection)
+    public EncounterMenuStep Answer(int selection)
     {
-        var step = EclEncounterMenu.Resolve(
+        var step = EncounterMenu.Resolve(
             Setup,
-            EclEncounterMenu.NormalizeSelection(selection, Distance, View3D),
+            EncounterMenu.NormalizeSelection(selection, Distance, View3D),
             Distance,
             FastestMovement,
             SlowestMovement);

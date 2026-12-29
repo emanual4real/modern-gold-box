@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
@@ -81,7 +82,7 @@ public sealed class EclEncounterMenuHandlerTests
 
         var last = handler.AnswerMenu(session, 3);
         Assert.False(last.Repeat);
-        Assert.Equal(EclEncounterMenu.Parlay, last.Result);
+        Assert.Equal(EncounterMenu.Parlay, last.Result);
         Assert.Null(handler.ActiveMenu);
 
         Resume(handler, session, interaction, last);
@@ -118,7 +119,7 @@ public sealed class EclEncounterMenuHandlerTests
         Resume(handler, session, interaction, step);
 
         Assert.Equal(
-            EclEncounterMenu.PartyFlees,
+            EncounterMenu.PartyFlees,
             session.Memory.ReadWord(ResultAddress));
     }
 
@@ -126,7 +127,7 @@ public sealed class EclEncounterMenuHandlerTests
         EclEncounterEventHandler handler,
         EclSession session,
         EclInteractionRequiredException interaction,
-        EclEncounterMenuStep step) =>
+        EncounterMenuStep step) =>
         new EclScriptCoordinator(
             new(new FixedRandom()),
             new GameClock(),

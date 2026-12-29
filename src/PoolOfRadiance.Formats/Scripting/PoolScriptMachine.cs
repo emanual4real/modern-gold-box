@@ -37,6 +37,9 @@ public sealed record TreasureFoundEvent : ScriptEvent;
 /// <summary>A script makes the party camp, and ends.</summary>
 public sealed record CampVisitEvent : ScriptEvent;
 
+/// <summary>Monsters a script added to the coming fight (command 11): which of the set, how many, and their picture.</summary>
+public sealed record EncounterGroup(int TileSet, byte Monster, int Count, byte Picture);
+
 /// <summary>Runs Pool of Radiance's scripts (OVL03.PAS). A command not handled yet stops with an error.</summary>
 // Unimplemented: every command but those of ScriptInterpreter and the text, menu, input and picture commands
 // (OVL03.PAS:DispatchCommand, 2166).
@@ -65,6 +68,17 @@ public sealed class PoolScriptMachine : ScriptInterpreter
 
     private const byte RandomTreasure = 0x80, NoItems = 0xFF;
 
+    private const byte EncounterMenuCommand = 41, AttitudeCommand = 44;
+
+    // OVL03.PAS:108, MaxEncounterMembers.
+    private const int MaximumEncounterMembers = 63;
+
+    // OVL03.PAS:156, AttitudeMenu.
+    private static readonly string[] Attitudes = ["HAUGHTY", "SLY", "NICE", "MEEK", "ABUSIVE"];
+
+    // OVL07.PAS:MovementRange: the effects that double and halve a member's movement.
+    private const byte HasteEffect = 0x27, SlowEffect = 0x2A;
+
     /// <summary>Game variable 197: the GEO block of the loaded map.</summary>
     private const ushort MapBlockAddress = 0x49C5;
 
@@ -75,6 +89,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     private const ushort EncounterLimitAddress = 0x6DC0, StepsAheadAddress = 0x6DC1;
 
     private MonsterEvent? encounter;
+    private readonly List<EncounterGroup> monsters = [];
     private (byte[] Block, byte Number)? start;
 
     /// <summary>Game variable 242: the block of the script that is running.</summary>
@@ -124,6 +139,9 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     /// <summary>The items of a block of an ITEM archive by tile set and number, or null when there is none.</summary>
     public Func<int, byte, IReadOnlyList<Item>?> ItemBlocks { get; set; } = (_, _) => null;
 
+    /// <summary>The monsters waiting to be fought.</summary>
+    public IReadOnlyList<EncounterGroup> EncounterMonsters => monsters;
+
     /// <summary>A command of the player starts (OVL03.PAS:RunWilderness keeps the running block in its word).</summary>
     public void BeginCommand()
     {
@@ -149,6 +167,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         start = ([.. block], number);
         Enter(block, number);
         Memory[ScriptBlockAddress] = number;
+        monsters.Clear();
         BlockStarted = false;
         reselectPending = false;
     }
@@ -178,6 +197,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     {
         Memory.Restore(state);
         Treasure.Clear();
+        monsters.Clear();
         Block = (byte)Memory[ScriptBlockAddress];
         blockTileSet = Memory.TileSet;
         BlockStarted = false;
@@ -226,6 +246,15 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         {
             var instruction = Fetch();
             var prompt = LoadOperandStrings(instruction);
+            if (instruction.Opcode == EncounterMenuCommand)
+            {
+                silent = 0;
+                foreach (var item in RunEncounterMenu(instruction))
+                {
+                    yield return item;
+                }
+                continue;
+            }
             var raised = TryExecuteShared(instruction) ? null : Execute(instruction, prompt);
             if (raised is null)
             {
@@ -246,6 +275,13 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         var operands = instruction.Operands;
         switch (instruction.Opcode)
         {
+            // OVL03.PAS:AddEncounterGroupCommand (440-541). The monsters are loaded by the fight.
+            case 11:
+                AddMonsters((byte)Value(operands[0]), (byte)Value(operands[1]), (byte)Value(operands[2]));
+                return null;
+            // OVL03.PAS:ChooseAttitudeCommand (1689-1710).
+            case AttitudeCommand:
+                return new MenuEvent(Vertical: false, " ", Attitudes);
             case 10:
                 SelectCharacter((byte)Value(operands[0]));
                 return null;
@@ -325,10 +361,9 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                 Memory[StepsAheadAddress]--;
                 encounter = encounter with { Distance = (byte)Memory[StepsAheadAddress] };
                 return encounter;
-            // OVL03.PAS:ClearEncounterCommand (955-978) drops the encounter's monsters and loot.
-            // Unimplemented: the commands that gather them (11 and 39) are not ported, so there is nothing to drop.
-            // OVL03.PAS:ClearEncounterCommand: the treasure goes too.
+            // OVL03.PAS:ClearEncounterCommand (955-978): the encounter's monsters and loot.
             case 28:
+                monsters.Clear();
                 Treasure.Clear();
                 return null;
             // OVL03.PAS:ShowCloseUpCommand (560-595): a picture, or 255 for none.
@@ -426,6 +461,10 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         var operands = instruction.Operands;
         switch (raised)
         {
+            case MenuEvent menu when instruction.Opcode == AttitudeCommand:
+                // The value of the attitude chosen, one of operands 1 to 5, goes to the address of operand 6.
+                Store(operands[5], Value(operands[menu.Choice]));
+                break;
             case MenuEvent menu:
                 // The list menu stores at its first operand, as the prompt menu does.
                 Store(operands[0], (ushort)menu.Choice);
@@ -437,6 +476,82 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                 // An empty answer is stored as one space, so the script's string is never empty.
                 Memory.WriteString(operands[1].Value, line.Reply.Length == 0 ? " " : line.Reply);
                 break;
+        }
+    }
+
+    // OVL03.PAS:EncounterActionCommand (1483-1665): the monsters are seen, and the party chooses until the script has
+    // its outcome.
+    // PORT DEFECT: as in every script menu, Enter chooses the highlighted word; this menu refuses Enter (OVL03.PAS:1555).
+    private IEnumerable<ScriptEvent> RunEncounterMenu(EclInstruction instruction)
+    {
+        var operands = instruction.Operands;
+        var (fastest, slowest) = MovementRange();
+        var setup = new EncounterMenuSetup(
+            (byte)Value(operands[0]), Value(operands[1]), (byte)Value(operands[2]), operands[3].Value,
+            [.. Enumerable.Range(4, 5).Select(index => (byte)Value(operands[index]))], Strings[..3],
+            (byte)Value(operands[12]), (byte)Value(operands[13]));
+        var distance = (ushort)Math.Min(StepsAhead(), setup.WantedDistance);
+        Memory[EncounterLimitAddress] = setup.WantedDistance;
+        Memory[StepsAheadAddress] = distance;
+        encounter = new(setup.SpriteId, setup.PictureId, (byte)distance);
+        yield return encounter;
+
+        var state = new EncounterMenuState(setup, distance, Memory[WallViewAddress] != 0, fastest, slowest);
+        EncounterMenuStep step;
+        do
+        {
+            if (state.Message is { Length: > 0 } line)
+            {
+                yield return new TextEvent(line, NewPage: true);
+            }
+            var menu = new MenuEvent(Vertical: false, string.Empty, state.Options);
+            yield return menu;
+            step = state.Answer(menu.Choice);
+            Memory[StepsAheadAddress] = step.Distance;
+            if (step.RedisplayMonster)
+            {
+                encounter = encounter with { Distance = (byte)step.Distance };
+                yield return encounter;
+            }
+            if (step.Message is { } message)
+            {
+                yield return new TextEvent(message, NewPage: true);
+            }
+            if (step.Result is { } result)
+            {
+                Store(operands[3], result);
+            }
+        }
+        while (step.Repeat);
+    }
+
+    // OVL07.PAS:MovementRange: the fastest and slowest member, with haste and slow.
+    // DECIDED (user, 2026-12-29): the source starts both from the first member's movement without haste or slow
+    // (OVL07.PAS:MovementRange), so a hasted first member still counts as the slowest, and a slowed one as the fastest.
+    // The port counts every member the same way.
+    private (byte Fastest, byte Slowest) MovementRange()
+    {
+        var speeds = Members.Select(Speed).ToList();
+        return speeds.Count == 0 ? ((byte)0, (byte)0) : (speeds.Max(), speeds.Min());
+    }
+
+    private static byte Speed(PoolCharacter member)
+    {
+        var speed = member.Combat.Movement;
+        if (member.Effects.Any(effect => effect.Id == HasteEffect))
+        {
+            return unchecked((byte)(speed << 1));
+        }
+        return member.Effects.Any(effect => effect.Id == SlowEffect) ? (byte)(speed >> 1) : speed;
+    }
+
+    // OVL03.PAS:AddEncounterGroupCommand: at least one, and no more than the encounter has room for.
+    private void AddMonsters(byte monster, byte count, byte picture)
+    {
+        var room = MaximumEncounterMembers - monsters.Sum(group => group.Count);
+        if (room > 0)
+        {
+            monsters.Add(new(Memory.TileSet, monster, Math.Clamp((int)count, 1, room), picture));
         }
     }
 
@@ -634,9 +749,14 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     }
 
     // OVL03.PAS:RunAreaEventCommand (1189-1232): the shop or the temple the script asks for.
-    // Unimplemented: the fight with monsters a script added (command 11 stops the script first).
+    // Unimplemented: the fight with monsters a script added (RunCombat); the script stops there.
     private ScriptEvent VisitTown()
     {
+        if (monsters.Count > 0)
+        {
+            monsters.Clear();
+            throw new NotSupportedException("Fights are not ported.");
+        }
         ScriptEvent visit;
         if (Memory[ShopRequestAddress] == 1)
         {

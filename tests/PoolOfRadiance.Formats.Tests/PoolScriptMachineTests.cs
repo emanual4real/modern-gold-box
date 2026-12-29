@@ -478,6 +478,118 @@ public sealed class PoolScriptMachineTests
 
     private static Item Carried(int type, int weight) => new("", (byte)type, [0, 0, 0], 0, 0, false, 0, false, (ushort)weight, 1, 0, 0, 0, 0, null);
 
+    // OVL03.PAS:440-541: at least one monster a group, and no more than 63 in all; command 28 drops them (955-978).
+    [Fact]
+    public void MonstersGatherForAFightAndClearingDropsThem()
+    {
+        var machine = Run(
+            [11, .. Byte(5), .. Byte(0), .. Byte(9), 11, .. Byte(6), .. Byte(100), .. Byte(8), 11, .. Byte(7), .. Byte(1), .. Byte(8), 0x00]);
+
+        Assert.Equal([(5, 1, 9), (6, 62, 8)], machine.EncounterMonsters.Select(group => ((int)group.Monster, group.Count, (int)group.Picture)));
+
+        machine.Load(Block([28, 0x00]));
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
+        Assert.Empty(machine.EncounterMonsters);
+    }
+
+    // OVL03.PAS:1204-1232: with monsters added, command 36 is a fight, which is not ported.
+    [Fact]
+    public void AFightStopsTheScript()
+    {
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Load(Block([11, .. Byte(5), .. Byte(1), .. Byte(9), 36, 0x00]));
+
+        Assert.Throws<NotSupportedException>(() => machine.Run(PoolScriptEntry.Step).ToArray());
+        Assert.Empty(machine.EncounterMonsters);
+    }
+
+    // OVL03.PAS:1689-1710: the value of the attitude chosen.
+    [Fact]
+    public void AnAttitudeStoresItsValue()
+    {
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Load(Block([44, .. Byte(10), .. Byte(11), .. Byte(12), .. Byte(13), .. Byte(14), .. At(Out), 0x00]));
+
+        foreach (var item in machine.Run(PoolScriptEntry.Step))
+        {
+            var menu = Assert.IsType<MenuEvent>(item);
+            Assert.Equal(["HAUGHTY", "SLY", "NICE", "MEEK", "ABUSIVE"], menu.Options);
+            menu.Choice = 3;
+        }
+
+        Assert.Equal(13, machine.Memory[Out]);
+    }
+
+    // OVL03.PAS:1531-1665: with reaction 1 two advances bring the monsters to the party, where PARLAY takes ADVANCE's
+    // place and gives result 3.
+    [Fact]
+    public void AnEncounterClosesInUntilTheParley()
+    {
+        var machine = Encounter(1, new Party("Alia"));
+        var shown = new List<string>();
+
+        foreach (var item in machine.Run(PoolScriptEntry.Step))
+        {
+            switch (item)
+            {
+                case MonsterEvent monster:
+                    shown.Add($"at {monster.Distance}");
+                    break;
+                case MenuEvent menu:
+                    shown.Add(menu.Options[3]);
+                    menu.Choice = 3;
+                    break;
+            }
+        }
+
+        Assert.Equal(["at 2", "ADVANCE", "at 1", "ADVANCE", "at 0", "PARLAY"], shown);
+        Assert.Equal(3, machine.Memory[Out]);
+    }
+
+    // OVL03.PAS:1568-1574 and OVL07.PAS:MovementRange: reaction 0 lets the party flee when its slowest member is fast
+    // enough. Haste and slow count for the first member too (user, 2026-12-29).
+    [Theory]
+    [InlineData(12, null, 2)]
+    [InlineData(11, null, 1)]
+    [InlineData(6, 0x27, 2)]
+    [InlineData(23, 0x2A, 1)]
+    public void FleeingNeedsTheSlowestMemberToBeFastEnough(byte movement, int? effect, int result)
+    {
+        var party = new Party("Alia");
+        party.Members[0].Combat.Movement = movement;
+        if (effect is { } id)
+        {
+            party.Members[0].Effects.Add(new((byte)id, 1, 0, 0));
+        }
+        var machine = Encounter(0, party);
+
+        foreach (var item in machine.Run(PoolScriptEntry.Step))
+        {
+            if (item is MenuEvent menu)
+            {
+                menu.Choice = 2;
+            }
+        }
+
+        Assert.Equal(result, machine.Memory[Out]);
+    }
+
+    // Command 41 with one reaction for all five choices, no lines, and movement 12 to flee.
+    private static PoolScriptMachine Encounter(byte reaction, IPoolScriptParty party)
+    {
+        const int Line = 0x4C50;
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Memory.Party = party;
+        machine.Load(Block(
+        [
+            41, .. Byte(1), .. Byte(2), .. Byte(3), .. At(Out),
+            .. Byte(reaction), .. Byte(reaction), .. Byte(reaction), .. Byte(reaction), .. Byte(reaction),
+            .. StringAt(Line), .. StringAt(Line), .. StringAt(Line), .. Byte(12), .. Byte(12),
+            0x00,
+        ]));
+        return machine;
+    }
+
     private static PoolScriptMachine Run(byte[] code, IPoolScriptParty party)
     {
         var machine = new PoolScriptMachine(new Highest());

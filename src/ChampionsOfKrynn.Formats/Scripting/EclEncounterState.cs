@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
@@ -87,7 +88,7 @@ public sealed class EclEncounterState
         // keeps a Byte. The register written by EclEncounterEventHandler
         // keeps the word, and the distance itself is at most 2.
         RequestedDistance = unchecked((byte)requestedDistance);
-        Distance = (byte)EclEncounterMenu.StartingDistance(
+        Distance = (byte)EncounterMenu.StartingDistance(
             requestedDistance,
             maximumOpenDistance);
     }

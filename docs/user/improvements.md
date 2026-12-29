@@ -175,3 +175,6 @@ How this version differs, for the better, from the original games.
 - Bonus experience for high scores follows the Krynn games: paladins and rangers
   earn the extra tenth too, and clerics from Wisdom 15. The original started
   clerics at 16.
+- When monsters check whether your party is fast enough to flee, haste and slow
+  count for every member. The original ignored them for the first member on one
+  side of the check.

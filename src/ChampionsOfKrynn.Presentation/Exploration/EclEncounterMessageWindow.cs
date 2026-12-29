@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Presentation;
 
@@ -40,7 +41,7 @@ public static class EclEncounterMessageWindow
         ArgumentNullException.ThrowIfNull(previous);
         if (view3d || message.Length == 0)
         {
-            return EclEncounterMenu.WindowText(message, previous);
+            return EncounterMenu.WindowText(message, previous);
         }
 
         // What the window showed: the screens lay SceneText out in rows of

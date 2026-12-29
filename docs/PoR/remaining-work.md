@@ -193,17 +193,21 @@ machine in phase 3.
       its scripts and checked on rendered screens; not tried in a window.
 - [x] Command 39's random treasure (`PoolRandomTreasure`; used outside New Phlan only). Synthetic tests; the item
       names checked with the game's item table.
-- [ ] Command 36 with monsters (a fight).
+- [x] The encounter menu (41) and parlay attitude (44), and MovementRange. The menu's rules are CoK's, now
+      `ModernGoldBox.Scripting.EncounterMenu`. Synthetic tests only; not tried with the game data.
+- [x] Add monsters (11) records each group, and clear (28) drops them.
+- [ ] Command 36 with monsters (a fight): load the groups' records and pictures. `PoolMonsterRecord` only reads
+      records that could join the party.
 - [ ] Raise Dead and Stone to Flesh, which wait for character states. No vault (Deposit) yet.
 - [x] Special screens (56): the party menu and the camp (the inn's).
 - [x] Computer members (54): the monster record, items and effects (`PoolMonsterRecord`), its portrait and colors
       (`PoolCompanions`), the "(NPC)" tag, and no trading, selling or pooled money for it. All six the scripts add were
       loaded from the game data, saved and read back; not tried in a window.
 - [ ] A computer member in a fight: morale and the monsters' side (kind $18) (phase 4).
-- [ ] Commands New Phlan still stops at: add monsters (11).
+- [ ] New Phlan's fights stop at command 36 (phase 4).
 - [ ] The ending narrative (command 56, screen 8).
 - [x] Typed answers from the keyboard, with Backspace and punctuation (`ScriptPlayer.TakesText`). Not tried in a window.
-- [ ] The remaining game commands: monsters, encounters and the rest.
+- [ ] The remaining game commands.
 - [ ] Journal references.
 - [ ] CoK's `EclVirtualMachine` moves after PoR runs (decision D3, open).
 

@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.World;
@@ -54,7 +55,7 @@ public sealed class ExplorationEncounterMenuTests
         Assert.True(session.PressInteractionKey(MenuKey.Character('P')));
 
         Assert.False(session.AwaitingEclInput);
-        Assert.Equal(EclEncounterMenu.Parlay, session.WorldMemory.ReadWord(Answer));
+        Assert.Equal(EncounterMenu.Parlay, session.WorldMemory.ReadWord(Answer));
     }
 
     [Fact]
@@ -67,7 +68,7 @@ public sealed class ExplorationEncounterMenuTests
         Assert.True(session.PressInteractionKey(MenuKey.Character('W')));
 
         Assert.True(session.EncounterWindowPending);
-        Assert.Equal(EclEncounterMenu.BothSidesWait, session.SceneText);
+        Assert.Equal(EncounterMenu.BothSidesWait, session.SceneText);
         Assert.False(session.SubmitInteraction());
         session.ShowEncounterWindow();
         Assert.False(session.EncounterWindowPending);
@@ -84,7 +85,7 @@ public sealed class ExplorationEncounterMenuTests
         session.PressInteractionKey(MenuKey.Character('W'));
         session.ShowEncounterWindow();
 
-        Assert.Equal(EclEncounterMenu.BothSidesWait, session.SceneText);
+        Assert.Equal(EncounterMenu.BothSidesWait, session.SceneText);
     }
 
     [Fact]
@@ -97,7 +98,7 @@ public sealed class ExplorationEncounterMenuTests
         Assert.Equal("Combat Wait Flee Parlay", session.HorizontalMenu?.Text);
 
         session.PressInteractionKey(MenuKey.Character('W'));
-        Assert.Equal(EclEncounterMenu.BothSidesWait, session.SceneText);
+        Assert.Equal(EncounterMenu.BothSidesWait, session.SceneText);
         session.ShowEncounterWindow();
 
         Assert.Equal("FARh sides wait.", session.SceneText);
@@ -239,9 +240,9 @@ public sealed class ExplorationEncounterMenuTests
 
         Assert.False(session.AwaitingEclInput);
         Assert.Equal(
-            EclEncounterMenu.MonstersFlee,
+            EncounterMenu.MonstersFlee,
             session.WorldMemory.ReadWord(Answer));
-        Assert.Contains(EclEncounterMenu.MonstersFleeMessage, session.SceneText);
+        Assert.Contains(EncounterMenu.MonstersFleeMessage, session.SceneText);
     }
 
     [Fact]
@@ -255,7 +256,7 @@ public sealed class ExplorationEncounterMenuTests
 
         Assert.True(session.SubmitInteraction());
 
-        Assert.Equal(EclEncounterMenu.Combat, session.WorldMemory.ReadWord(Answer));
+        Assert.Equal(EncounterMenu.Combat, session.WorldMemory.ReadWord(Answer));
     }
 
     [Fact]
