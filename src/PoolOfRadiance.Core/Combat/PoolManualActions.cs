@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Combat;
 using PoolOfRadiance.Core.Characters;
@@ -22,8 +23,7 @@ public enum PoolCombatWord
 /// The player's commands (OVL08.PAS:PlayerTurn, MoveCharacter, EndTurnMenu and OVL13.PAS:RunAimTargets) on the shared
 /// <see cref="ManualActions{TCreature}"/>.
 /// </summary>
-// Unimplemented: View, Use and Cast, so they are not offered; and the brawl an attack on an ally
-// starts, which moves the computer's members to the monsters' side (OVL13.PAS:1083-1108).
+// Unimplemented: View, Use and Cast, so they are not offered.
 public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCommands<CombatCreature>
 {
     private readonly PoolFightServices fight;
@@ -123,8 +123,20 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
     // OVL08.PAS:242-249: the space bar takes back those below $80.
     protected override bool IsPlayerCharacter(CombatCreature creature) => !Character(creature).IsNonPlayer;
 
+    // OVL13.PAS:1564-1592, ConfirmAttackTarget: a brawl, in which those the computer runs turn on the party.
     protected override void NoteAllyAttacked()
     {
+        fight.Fight.AllyAttacked = true;
+        foreach (var creature in fight.Fight.Creatures)
+        {
+            var character = Character(creature);
+            if (creature.Character.InPlay && character.Status == CreatureStatus.Okay && character.IsNonPlayer)
+            {
+                creature.Side = CombatSide.Enemy;
+                creature.Target = null;
+                character.Side = 1;
+            }
+        }
     }
 
     protected override bool BandageDying(bool bandage) => fight.Fight.Map.BandageDying(bandage);

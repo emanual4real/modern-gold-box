@@ -175,7 +175,8 @@ machine in phase 3.
 - [ ] Fix's cures of states (death, petrifying, poison, blindness, curses), which scripts can now put them in.
 - [x] Camp: the camp fire picture (first frame only), the random interruption of rest, and the area's entries before
       a camp and after a broken one.
-- [ ] Difficulty's effect on fights (phase 4).
+- [ ] Difficulty changes nothing in a fight. The original has no difficulty setting; it came with DKK's camp menu, so
+      its effect is for the user to decide.
 - [x] Saved games in the port's own format (`PoolGameSaves`), slots A to J from the party menu, on the shared
       `SaveSlots`. A save holds the party, its place, the clock and the script's variables and bytes.
 - [x] Saved games: the script's variables and bytes (user, 2026-12-28).
@@ -194,7 +195,7 @@ machine in phase 3.
 - [x] The selected character behind $6B00 to $6EFF, with select character (10), choose party member (57) and lose
       money and items (40) (user, 2026-12-28). Synthetic tests only.
 - [x] Of those fields: memorized spells, status, side, the monster experience, and wall sets.
-- [ ] The quick fight flag (phase 4).
+- [x] The quick fight flag: saved, and behind a script's word $10C (`OVL07.PAS:400-495`).
 - [x] Text, menus, typed answers, pictures, pauses, and the map and wall set commands (user, 2026-12-28). The
       events and the script player moved to `ModernGoldBox.Scripting` and `ModernGoldBox.Presentation`, which DKK uses too.
 - [x] New Phlan's step and search entries run around each command in the window (`ExplorationScreen`), and the setup
@@ -233,8 +234,8 @@ machine in phase 3.
       (Guard, Delay, Quit, Bandage, Speed), the flee and attack-ally questions, 'Continue Battle:', and space taking back
       the computer's members. Synthetic tests, and every monster record played with random input outside the game; not
       tried in a window or compared with the original.
-- [ ] Combat menu words still missing: View, Use and Cast. The quick fight flag is not saved. Attacking an ally does
-      not turn the party against itself, and the original's cheat key in combat (Alt-M) is not decided.
+- [ ] Combat menu words still missing: View, Use and Cast.  The original's cheat key in
+      combat (Alt-M) is not decided.
 - [x] After a fight (`PoolAftermath`): experience and loot from the monsters, the fallen getting up, a party that fled
       leaving behind whoever did not run, a destroyed party, the treasure menu, and the script going on with its outcome.
       Synthetic tests, and every monster record's fight settled outside the game; not tried in a window.
@@ -243,13 +244,14 @@ machine in phase 3.
       readies weapons and a shield by the shared `WeaponAndArmorRules`, moved down to `ModernGoldBox.Core`; its choice has
       not been compared with `UseBestItem` line by line. Synthetic tests and a replay of all 172 monster records; not
       tried in a window or compared with the original.
-- [ ] The monsters' special attacks (affect hooks), combat sounds (also as a shot leaves and arrives), and the
-      round's game time.
+- [ ] The monsters' special attacks (affect hooks), and combat sounds (also as a shot leaves and
+      arrives).
 - [x] Fight code PoR shares with the Krynn games moved down (2026-12-29): `SteppedFight`, `CombatPlayback`, the
       `ManualActions` defaults, `RangedWeaponRules` and `FlightShapes`.
 - [x] A script selects a monster by its place after the members (2026-12-29, `OVL03.PAS:390-401`), as New Phlan's
       brawl does for its allies. Before, the writes went to the selected member, who then counted as computer-run.
 - [x] A creature of the monsters' race joins as a companion (New Phlan's acolyte), as in `OVL17.PAS:488-530`, and is saved.
+- [x] Attacking an ally starts the brawl (`OVL13.PAS:1564-1592`), and each round passes a minute (`OVL08.PAS:318`).
 - [x] Turning undead, for the player and the computer (`PoolTurnUndead`), by the original's rule with the table now
       shared with the Krynn games. Synthetic tests; not tried in a window or compared with the original.
 - [x] Battle screen: the cursor and the effect pictures from `COMSPR`, and arena tiles under the combat palette.
@@ -264,7 +266,8 @@ machine in phase 3.
 - [x] Computer members (54): the monster record, items and effects (`PoolMonsterRecord`), its portrait and colors
       (`PoolCompanions`), the "(NPC)" tag, and no trading, selling or pooled money for it. All six the scripts add were
       loaded from the game data, saved and read back; not tried in a window.
-- [ ] A computer member in a fight: morale and the monsters' side (kind $18) (phase 4).
+- [x] A computer member in a fight: its morale, and the monsters' side for kind $18, after which it leaves the party
+      (`OVL03.PAS:1963-1966`, `OVL05.PAS:564-585`). Synthetic tests.
 - [x] New Phlan's events checked again (2026-12-29): 800 random walks outside the game reach every square with no
       unimplemented command or error. Not tried in a window or compared with the original.
 - [x] Duels (`OVL07.PAS:926-990`, `PoolAftermath.SettleDuel`): the selected member alone, against a copy called ROLF where

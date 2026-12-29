@@ -255,8 +255,7 @@ public sealed class PoolScriptMemory : IScriptMemory
             0xF7 => character.ExperienceValue,
             0xF9 => character.ExperiencePerHitPoint,
             0x100 => (ushort)(character.Status is CreatureStatus.Okay or CreatureStatus.Animated ? 1 : 0x80),
-            // Unimplemented: a player's member set to quick fight reads $80, with fights (phase 4).
-            0x10C => (ushort)(character.Side == 1 ? 0x81 : 0),
+            0x10C => (ushort)(character.Side == 1 ? 0x81 : character.QuickFight ? 0x80 : 0),
             0x11B => character.Combat.Movement,
             0x2B1 or 0x2B4 => (ushort)Party!.Selected,
             0x2CF => CharismaRules.Reaction(character.Score(Ability.Charisma)),
@@ -300,9 +299,9 @@ public sealed class PoolScriptMemory : IScriptMemory
             case 0xF9:
                 character.ExperiencePerHitPoint = (byte)value;
                 break;
-            // Unimplemented: the quick fight flag (phase 4).
             case 0x10C when value is 0 or 0x80 or 0x81:
                 character.Side = (byte)(value == 0x81 ? 1 : 0);
+                character.QuickFight = value != 0;
                 break;
             // OVL07.PAS:479-496: a wall set block for slot 1, 2 or 3.
             case 0x322 or 0x324 or 0x326 when value > 0x80:

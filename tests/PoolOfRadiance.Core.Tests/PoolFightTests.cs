@@ -143,6 +143,30 @@ public sealed class PoolFightTests
         Assert.Equal(2, player.Turns.Count);
     }
 
+    // OVL13.PAS:1564-1592: attacking an ally, once confirmed, turns those the computer runs against the party.
+    // OVL08.PAS:318: each round that ends is a minute.
+    [Fact]
+    public void AttackingAnAllyStartsABrawl()
+    {
+        var hired = Fighter("Hired", 60);
+        hired.Npc = 0x80 + 50;
+        PoolFightSession? session = null;
+        var player = new Player((creature, actions) => actions.AimAttack(creature, session!.Fight.Creatures[1], true));
+        session = Session([Fighter("Ann", 60), hired], [Monster("orc", 60)], 1, new(0, 0, 0, 0, 50, 0));
+        session.Manual = player;
+
+        while (player.Turns.Count == 0 && session.Step())
+        {
+        }
+        for (var turn = 0; turn < 20 && session.Step(); turn++)
+        {
+        }
+
+        Assert.True(session.Fight.AllyAttacked);
+        Assert.Equal((CombatSide.Enemy, 1), (session.Fight.Creatures[1].Side, (int)hired.Side));
+        Assert.True(session.Fight.RoundsPassed > 0);
+    }
+
     // OVL13.PAS:595-645: a fighter of a level strikes each level-0 enemy beside it, up to one for each level.
     [Fact]
     public void AFighterSweepsTheLevellessEnemiesAroundThem()

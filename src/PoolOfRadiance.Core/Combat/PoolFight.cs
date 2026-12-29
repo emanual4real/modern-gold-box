@@ -26,6 +26,12 @@ public sealed class PoolFight : ICombatField<CombatCreature>, ICombatScene<Comba
 
     public IReadOnlyList<PlacedBody> Bodies { get; }
 
+    /// <summary>The rounds that ended, each a minute of game time (OVL08.PAS:318).</summary>
+    public int RoundsPassed { get; set; }
+
+    /// <summary>The party has attacked one of its own (word 819).</summary>
+    public bool AllyAttacked { get; set; }
+
     /// <summary>The thrown weapons lying where the treasure is gathered.</summary>
     public List<ModernGoldBox.Core.Items.Item> Dropped { get; } = [];
 

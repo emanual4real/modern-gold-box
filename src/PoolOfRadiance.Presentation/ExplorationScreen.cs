@@ -182,6 +182,8 @@ public sealed class ExplorationScreen : IPoolCampView
     {
         fighting!.Fought = battle!.Over;
         fighting.Dropped.AddRange(battle.Fight?.Dropped ?? []);
+        fighting.AllyAttacked = battle.Fight?.AllyAttacked == true;
+        Party.Pass(battle.Fight?.RoundsPassed ?? 0);
         battle.Close();
         battle = null;
         canvas.Clear();

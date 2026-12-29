@@ -48,6 +48,9 @@ public sealed record BattleEvent(
     /// <summary>A duel: <see cref="Party"/> holds the duelist alone.</summary>
     public bool Duel { get; init; }
 
+    /// <summary>The party attacked one of its own; the host sets it.</summary>
+    public bool AllyAttacked { get; set; }
+
     /// <summary>Set by the host once the fight is over, before the script goes on.</summary>
     public bool Fought { get; set; }
 
@@ -111,6 +114,9 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     private const ushort BattleOutcomeAddress = 0x6DC7, RemovedCountAddress = 0x6DC8;
     // OVL07.PAS:947-959: the copy is run by the computer, with CPIC block $B as its figure.
     private const byte DuelCopyNpc = 0xB2, DuelCopyPicture = 0x0B;
+    // OVL03.PAS:OtherSideKind, and word 819 (Var2AllyAttack).
+    private const byte TreacherousKind = 0x18;
+    private const ushort AllyAttackedAddress = 0x6E33;
     private const ushort NoItemLootAddress = 0x6DE3, FixedExperienceAddress = 0x6DE6;
     private const ushort PartyDestroyedOutcome = 0x80, PartyFledOutcome = 0x81;
 
@@ -979,7 +985,6 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     }
 
     // OVL03.PAS:AddComputerMemberCommand (1950-1969) and OVL17.PAS:488-530, AddMonsterToParty.
-    // Unimplemented: kind $18 joins the monsters' side, which matters in a fight (phase 4).
     private ScriptEvent? AddComputerMember(byte kind, byte morale)
     {
         if (Memory.Party is not { } party)
@@ -1001,6 +1006,8 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         if (Memory.Character is { } selected)
         {
             selected.Npc = (byte)((morale >> 1) | PartyAdditionRules.NonPlayer);
+            // OVL03.PAS:1963-1966: this kind fights against the party.
+            selected.Side = (byte)(kind == TreacherousKind ? 1 : 0);
         }
         return new PartyChangedEvent();
     }
@@ -1096,9 +1103,22 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         List<PoolCharacter> fought = [.. battle.Groups.SelectMany(group => group.Members)];
         var noItemLoot = Memory[NoItemLootAddress] == 1;
         var fixedExperience = Memory[FixedExperienceAddress] == 1;
+        if (battle.AllyAttacked)
+        {
+            Memory[AllyAttackedAddress] = 1;
+        }
+        // OVL05.PAS:564-585: whoever ended the fight on the monsters' side is looted with them and leaves the party.
+        List<PoolCharacter> deserters = battle.Duel ? [] : [.. Members.Where(member => member.Side == 1)];
         var result = battle.Duel
             ? PoolAftermath.SettleDuel(battle.Party[0], Members.Count, fought, Treasure, noItemLoot, fixedExperience, random)
-            : PoolAftermath.Settle(Members, fought, Treasure, noItemLoot, fixedExperience, random);
+            : PoolAftermath.Settle(
+                [.. Members.Except(deserters)], [.. fought, .. deserters], Treasure, noItemLoot, fixedExperience, random);
+        duelist = null;
+        foreach (var deserter in deserters)
+        {
+            party!.Selected = party.Members.ToList().IndexOf(deserter);
+            party.RemoveSelected();
+        }
         duelist = null;
         EndBattle();
         Memory[RemovedCountAddress] = (ushort)result.Removed;

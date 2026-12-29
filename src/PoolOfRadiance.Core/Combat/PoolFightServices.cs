@@ -168,10 +168,7 @@ internal sealed class PoolFightServices :
         Cues.ClearWindow();
     }
 
-    // Unimplemented: the game clock's advance (OVL08.PAS:322).
-    public void AdvanceRound()
-    {
-    }
+    public void AdvanceRound() => fight.RoundsPassed++;
 
     public void CountDownAreaEffects()
     {

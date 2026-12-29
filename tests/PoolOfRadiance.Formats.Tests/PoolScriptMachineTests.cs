@@ -1,3 +1,4 @@
+using PoolOfRadiance.Formats.Characters;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Items;
@@ -591,6 +592,46 @@ public sealed class PoolScriptMachineTests
         Assert.Equal((true, 300L), (found.Battle!.DuelWon!.Value, found.Battle.Experience));
         Assert.Equal((0, 300), ((int)party.Members[0].Experience, (int)party.Members[1].Experience));
         Assert.Equal(2, party.Members.Count);
+    }
+
+    // OVL05.PAS:564-585: a member who ends a fight on the monsters' side leaves the party, and word 819 (OVL13.PAS:1575)
+    // tells the script of the attack.
+    [Fact]
+    public void AMemberWhoTurnedOnThePartyLeavesItAfterTheFight()
+    {
+        var party = new Party("ONE", "TWO");
+        var machine = WithMonsters();
+        machine.Memory.Party = party;
+        machine.Load(Block([11, .. Byte(5), .. Byte(1), .. Byte(9), 36, 0x00]));
+        using var run = machine.Run(PoolScriptEntry.Step).GetEnumerator();
+        Assert.True(run.MoveNext());
+        var battle = Assert.IsType<BattleEvent>(run.Current);
+        party.Members[1].Side = 1;
+        battle.AllyAttacked = true;
+        battle.Fought = true;
+
+        Assert.True(run.MoveNext());
+
+        Assert.Equal("ONE", Assert.Single(party.Members).Name);
+        Assert.Equal(1, machine.Memory[0x6E33]);
+    }
+
+    // OVL07.PAS:400-410 and 470-495: word $10C is the side and the quick fight flag, which is saved.
+    [Fact]
+    public void AScriptReadsAndSetsTheQuickFightFlag()
+    {
+        var party = new Party("ONE");
+        var machine = WithMonsters();
+        machine.Memory.Party = party;
+
+        machine.Memory[0x6C0C] = 0x80;
+        Assert.True(party.Members[0].QuickFight);
+        Assert.Equal(0x80, machine.Memory[0x6C0C]);
+        party.Members[0].Race = Race.Human;
+        var saved = PoolCharacterFiles.Decode(PoolCharacterFiles.Encode(party.Members[0]));
+        Assert.True(saved.QuickFight);
+        machine.Memory[0x6C0C] = 0;
+        Assert.False(party.Members[0].QuickFight);
     }
 
     // OVL03.PAS:1204-1232: with monsters added, command 36 is a fight. A host that cannot fight it stops the script.
