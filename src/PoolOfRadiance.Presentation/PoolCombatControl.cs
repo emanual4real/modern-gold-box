@@ -39,11 +39,14 @@ public sealed class PoolCombatControl(
         SpellNames.All.ElementAtOrDefault(PoolSpellCaster.Number(spell)) ?? string.Empty;
 
     protected override IReadOnlyList<string> CarriedItemNames(PoolCreature creature) =>
-        [.. creature.Member.Items.Select(item => PoolItemNames.Build(item, readiedColumn: false, detectMagic: false))];
+        [.. creature.Member.Items.Select(item => PoolItemNames.Build(item, readiedColumn: false, DetectsMagic))];
 
     protected override bool ItemReadable(PoolCreature creature, int itemIndex) =>
         creature.Member.Items[itemIndex].ScrollSpells is not null;
 
     protected override string UsedItemName(PoolCreature creature, int itemIndex) =>
-        PoolItemNames.Build(creature.Member.Items[itemIndex], readiedColumn: false, detectMagic: false);
+        PoolItemNames.Build(creature.Member.Items[itemIndex], readiedColumn: false, DetectsMagic);
+
+    private bool DetectsMagic =>
+        PoolItemNames.DetectsMagic(fight.Creatures.Select(creature => (PoolCharacter)creature.Character));
 }

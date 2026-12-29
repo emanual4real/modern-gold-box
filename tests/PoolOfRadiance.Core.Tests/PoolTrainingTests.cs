@@ -106,6 +106,18 @@ public sealed class PoolTrainingTests
         Assert.Equal(PoolTrainingOutcome.NotEnoughExperience, PoolTraining.Plan(dwarf, 0, cheat: true).Outcome);
     }
 
+    // OVL16.PAS:1343-1349.
+    [Fact]
+    public void ALevelGivesBackADrainedLevelsShareOfTheLostHitPoints()
+    {
+        var fighter = Member(CharacterClass.Fighter, 1, 2001, gold: 1200);
+        (fighter.DrainedLevels, fighter.LostHitPoints) = (2, 11);
+
+        PoolTraining.LevelUp(fighter, 8, new DiceRoller(new HighDice()));
+
+        Assert.Equal((1, 6), (fighter.DrainedLevels, fighter.LostHitPoints));
+    }
+
     [Fact]
     public void ALevelCostsAThousandGoldAndAddsHitPoints()
     {

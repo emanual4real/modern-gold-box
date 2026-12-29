@@ -535,6 +535,19 @@ public sealed class PoolFightTests
     }
 
     // OVL22.PAS:1880-1896, CastMonsterBeam: 1d6 + 20 on the aimed cell, and a beam of 20 going on; a save halves.
+    // OVL10.PAS:989-995: hook 8 runs for everyone placed. Affect $38 gives $19 (OVL12.PAS, hook 8).
+    [Fact]
+    public void AnEffectActsAsTheFightStarts()
+    {
+        var orc = Monster("orc", 60);
+        orc.Effects.Add(new Effect(PoolEffectTables.Id(0x38), 0, 0, 0));
+        var session = Session([Fighter("Bob", 60)], [orc], 1, new(0, 0, 0, 0, 50, 0));
+
+        session.Step();
+
+        Assert.Contains(orc.Effects, effect => effect.Id == PoolEffectTables.Id(0x19));
+    }
+
     [Fact]
     public void AMonstersBeamStrikesTheAimedCell()
     {

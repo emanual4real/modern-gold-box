@@ -21,9 +21,7 @@ public enum PoolTrainingOutcome
     Ready,
 }
 
-/// <summary>OVL16.PAS:1198-1340, TrainCharacter, on the shared <see cref="LevelTrainingRules"/>.</summary>
-// Unimplemented: the return of a drained level's hit points (OVL16.PAS:1343-1349; only monsters'
-// draining attacks take a level, phase 5).
+/// <summary>OVL16.PAS:1198-1349, TrainCharacter, on the shared <see cref="LevelTrainingRules"/>.</summary>
 public static class PoolTraining
 {
     public const int Cost = 1000;
@@ -189,6 +187,13 @@ public static class PoolTraining
         foreach (var which in advancing)
         {
             character.ClassLevels[(int)which]++;
+
+            // OVL16.PAS:1343-1349: each level gained also gives back one drained level's share of the lost hit points.
+            if (character.DrainedLevels > 0)
+            {
+                character.LostHitPoints -= (byte)(character.LostHitPoints / character.DrainedLevels);
+                character.DrainedLevels--;
+            }
         }
 
         ClassStatistics.Recalculate(character);

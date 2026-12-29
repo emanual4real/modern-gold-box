@@ -1,3 +1,4 @@
+using PoolOfRadiance.Core.Items;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
@@ -19,7 +20,8 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         private PoolCharacter Member => end.party[end.current];
 
-        private CharacterSheetContents Contents => PoolOfRadianceSheet.Contents(Member, end.baseItems);
+        private CharacterSheetContents Contents => PoolOfRadianceSheet.Contents(
+            Member, end.baseItems, PoolItemNames.DetectsMagic(end.party));
 
         public bool CanModify => PoolModification.IsModifiable(Member);
 

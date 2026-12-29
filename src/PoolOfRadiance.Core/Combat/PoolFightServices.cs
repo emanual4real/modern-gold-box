@@ -209,7 +209,8 @@ internal sealed partial class PoolFightServices :
     /// <summary>The readied weapon's name, or null.</summary>
     public string? WeaponName(PoolCreature creature) =>
         PoolInventory.Slots(Character(creature), items)[0] is { } weapon
-            ? PoolItemNames.Build(weapon, readiedColumn: false, detectMagic: false)
+            ? PoolItemNames.Build(weapon, readiedColumn: false, PoolItemNames.DetectsMagic(
+                fight.Creatures.Select(other => (PoolCharacter)other.Character)))
             : null;
 
     public void Act(PoolCreature creature) => computer.Control(creature);

@@ -117,7 +117,7 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         public IReadOnlyList<ShopGoods> Goods =>
             [.. end.treasure.Items.Select(item => new ShopGoods(
-                PoolItemNames.Build(item, readiedColumn: false, detectMagic: false), PoolShopRules.Price(item)))];
+                PoolItemNames.Build(item, readiedColumn: false, PoolItemNames.DetectsMagic(end.party)), PoolShopRules.Price(item)))];
 
         // The values in gold pieces.
         public long MemberSteel => PoolCoins.GoldValue(Member);
@@ -136,7 +136,7 @@ public sealed partial class PoolOfRadianceFrontEnd
             }
             PoolCombatValues.Recalculate(Member, end.baseItems);
             return new ShopSale(ShopSaleResult.Bought, Member.Name,
-                PoolItemNames.Build(item, readiedColumn: false, detectMagic: false), item.Quantity > 0);
+                PoolItemNames.Build(item, readiedColumn: false, PoolItemNames.DetectsMagic(end.party)), item.Quantity > 0);
         }
 
         public int Gems => Member.Coins[(int)CoinKind.Gems];
@@ -239,7 +239,7 @@ public sealed partial class PoolOfRadianceFrontEnd
                 $"How much {PoolOfRadianceSheet.CoinNames[kind]} will you take? "))];
 
         public IReadOnlyList<string> ItemRows =>
-            [.. end.treasure.Items.Select(item => PoolItemNames.Build(item, readiedColumn: false, detectMagic: false))];
+            [.. end.treasure.Items.Select(item => PoolItemNames.Build(item, readiedColumn: false, PoolItemNames.DetectsMagic(end.party)))];
 
         public string? TakeCoins(int id, ushort amount) => PartyMoneyRules.Take(
             new PoolMoneyHolder(end.party[end.current]), end.treasure.Money, id, amount, out _)

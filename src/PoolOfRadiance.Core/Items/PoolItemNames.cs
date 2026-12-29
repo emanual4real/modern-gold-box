@@ -1,3 +1,5 @@
+using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Core.Combat;
 using ModernGoldBox.Core.Items;
 
 namespace PoolOfRadiance.Core.Items;
@@ -43,6 +45,12 @@ public static class PoolItemNames
         "Spiritual", "Boulder", "Diamond", "Emerald", "Opal", "Saphire", "Of Tyr", "Of Tempus", "Of Sune", "Wooden",
         "+3 vs Undead", "Pass", "Cursed"
     ];
+
+    private const byte DetectMagicAffect = 5;
+
+    /// <summary>RES12.PAS:435-471: somebody in the party list carries Detect Magic, which marks magic and cursed items.</summary>
+    public static bool DetectsMagic(IEnumerable<PoolCharacter> party) =>
+        party.Any(member => member.Effects.Any(effect => effect.Id == PoolEffectTables.Id(DetectMagicAffect)));
 
     /// <param name="readiedColumn">True adds the Yes/No column of the item list.</param>
     /// <param name="detectMagic">Some party member detects magic.</param>

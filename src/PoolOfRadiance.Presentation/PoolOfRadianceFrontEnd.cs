@@ -533,7 +533,9 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
     private void DrawSheet(IndexedCanvas canvas)
     {
         PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
-        sheet.Draw(canvas, PoolOfRadianceSheet.Contents(party[current], baseItems), InterfaceState.MainMenu);
+        sheet.Draw(canvas,
+            PoolOfRadianceSheet.Contents(party[current], baseItems, PoolItemNames.DetectsMagic(party)),
+            InterfaceState.MainMenu);
         PoolOfRadiancePortrait.Draw(canvas, graphics, party[current]);
     }
 
@@ -789,11 +791,12 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                 (!end.viewingFight || end.useInFight is not null),
             MayTrade: !Member.IsNonPlayer && !end.viewingFight);
 
-        // Unimplemented: the mark on magic items, which needs Detect Magic (phase 5).
         public IReadOnlyList<string> Rows =>
-            [.. Member.Items.Select(item => PoolItemNames.Build(item, readiedColumn: true, detectMagic: false))];
+            [.. Member.Items.Select(item => PoolItemNames.Build(item, readiedColumn: true, DetectsMagic))];
 
-        public string Name(int item) => PoolItemNames.Build(Member.Items[item], readiedColumn: false, detectMagic: false);
+        public string Name(int item) => PoolItemNames.Build(Member.Items[item], readiedColumn: false, DetectsMagic);
+
+        private bool DetectsMagic => PoolItemNames.DetectsMagic(end.party);
 
         public IStackableItem Item(int item) => Member.Items[item];
 
@@ -816,7 +819,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                 PoolReadyRefusal.WrongClass => [ReadyRules.WrongClassText],
                 PoolReadyRefusal.HandsFull => [ReadyRules.HandsFullText],
                 _ => [ReadyRules.AlreadyUsing(
-                    PoolItemNames.Build(occupant!, readiedColumn: false, detectMagic: false))],
+                    PoolItemNames.Build(occupant!, readiedColumn: false, DetectsMagic))],
             };
         }
 

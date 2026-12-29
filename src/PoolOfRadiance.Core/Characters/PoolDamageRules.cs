@@ -10,7 +10,7 @@ public static class PoolDamageRules
     private const int NaturalOne = 1, NaturalTwenty = 20, TwentyCounts = 100;
 
     /// <summary>OVL24.PAS:430-448, SavingThrow: a 1 fails, a 20 saves, else the d20 and bonuses reach the save.</summary>
-    // Unimplemented: the save effects (hook $C), with effects (phase 5).
+    // The effects that change a save (hook $C) are added by PoolEffectRules around this.
     // SOURCE DEFECT (C# requirement): OVL03.PAS:1789 asks for kinds 5 to 7 past the five saves; no save is made.
     public static bool Saves(PoolCharacter member, int kind, sbyte modifier, IRandom random)
     {

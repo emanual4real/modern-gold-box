@@ -13,7 +13,7 @@ public sealed record PoolBattle(
 /// Sets up a fight (OVL10.PAS, PrepareCombatants and PlaceAllCombatants) on the shared placement
 /// (<see cref="CombatPlacement"/>), whose tables are this game's too.
 /// </summary>
-// Unimplemented: the effects that act as a fight starts (hook 8, phase 5).
+// The effects that act as a fight starts (hook 8, OVL10.PAS:989-995) run as the shared fight loop's CombatStart.
 public static class PoolBattleSetup
 {
     private const int HighestMoraleBase = 100;

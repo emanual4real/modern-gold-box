@@ -1,3 +1,5 @@
+using PoolOfRadiance.Core.Combat;
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Items;
@@ -130,5 +132,20 @@ public sealed class PoolInventoryTests
             quantity: quantity, hidden: (byte)(hidden == 4 ? 1 : 0));
 
         Assert.Equal(text, PoolItemNames.Build(item, readiedColumn: true, detectMagic: false));
+    }
+
+    // RES12.PAS:435-447: with affect 5 on anyone listed, a magic or cursed item is marked.
+    [Fact]
+    public void DetectMagicOnAnyMemberMarksMagicItems()
+    {
+        var caster = new PoolCharacter();
+        var item = Thing(Sword, names: [36, 0, 0]);
+        item.Plus = 1;
+        Assert.False(PoolItemNames.DetectsMagic([new PoolCharacter(), caster]));
+
+        caster.Effects.Add(new Effect(PoolEffectTables.Id(5), 10, 0, 0));
+
+        Assert.True(PoolItemNames.DetectsMagic([new PoolCharacter(), caster]));
+        Assert.Equal("* Long Sword ", PoolItemNames.Build(item, readiedColumn: false, detectMagic: true));
     }
 }

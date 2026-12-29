@@ -30,7 +30,7 @@ public static class PoolOfRadianceSheet
 
     /// <summary>Works the combat values out, as the game does before it draws them (OVL19.PAS:235), and makes the
     /// sheet's contents.</summary>
-    public static CharacterSheetContents Contents(PoolCharacter character, BaseItemTable table)
+    public static CharacterSheetContents Contents(PoolCharacter character, BaseItemTable table, bool detectMagic = false)
     {
         ArgumentNullException.ThrowIfNull(character);
         PoolCombatValues.Recalculate(character, table);
@@ -54,13 +54,13 @@ public static class PoolOfRadianceSheet
             Thac0 = 60 - combat.ToHit,
             Movement = ShownMovement(character, combat.Movement),
             Damage = CharacterWords.Damage(combat.DamageRolls, combat.DamageSides, combat.DamageModifier),
-            Weapon = Line(slots[0]),
-            Armor = Line(slots[2])
+            Weapon = Line(slots[0], detectMagic),
+            Armor = Line(slots[2], detectMagic)
         };
     }
 
-    private static string? Line(Item? item) =>
-        item is null ? null : PoolItemNames.Build(item, readiedColumn: false, detectMagic: false);
+    private static string? Line(Item? item, bool detectMagic) =>
+        item is null ? null : PoolItemNames.Build(item, readiedColumn: false, detectMagic);
 
     // OVL19.PAS:255-259: Haste (effect $2A) doubles the movement shown, then Slow ($27) halves it.
     private static int ShownMovement(PoolCharacter character, int movement)
