@@ -17,7 +17,7 @@ public sealed class PoolEffectEngineTests
     private const byte Electricity = 0x04;
     private const byte Magic = 0x08;
 
-    private sealed class Rolls(params int[] values) : IRandom
+    internal sealed class Rolls(params int[] values) : IRandom
     {
         private readonly Queue<int> queue = new(values);
 
@@ -25,7 +25,7 @@ public sealed class PoolEffectEngineTests
             queue.Count > 0 ? queue.Dequeue() : minimumInclusive;
     }
 
-    private sealed class Fight : IPoolEffectHost, ICombatMessages<PoolCreature>
+    internal sealed class Fight : IPoolEffectHost, ICombatMessages<PoolCreature>, IPoolSpellHost
     {
         public List<string> Log { get; } = [];
         public List<PoolCreature> Creatures { get; } = [];
@@ -79,6 +79,13 @@ public sealed class PoolEffectEngineTests
         public void CreatureMessage(PoolCreature creature, string text, bool pause) => Log.Add(text);
         public void NameAnimation(PoolCreature creature, bool effect, string text) => Log.Add(text);
         public void SpellLine(string text) => Log.Add(text);
+
+        IReadOnlyList<PoolCreature> IPoolSpellHost.Creatures => Creatures;
+        public ICombatField<PoolCreature> Field => throw new NotSupportedException();
+        public bool Hit { get; set; } = true;
+        public bool AttackRoll(PoolCreature attacker, PoolCreature defender) => Hit;
+        public bool IsNextToEnemy(PoolCreature creature) => creature.Member.Name == "BESET";
+        public bool Place(PoolCreature creature) => Room;
 
         public PoolCreature Add(CombatSide side = CombatSide.Player, string name = "ONE", byte hitPoints = 30)
         {

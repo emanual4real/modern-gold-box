@@ -41,8 +41,7 @@ internal sealed partial class PoolFightServices : IPoolEffectHost
     // RES12.PAS:1550-1559, SpellCasterLevel of the current character.
     public byte CasterLevel(byte spell)
     {
-        var number = PoolMagicIds.SpellNumber((SpellKind)spell) ?? 0;
-        var spellClass = number < ClassTables.Spells.Count ? ClassTables.Spells[number].Class : 0;
+        var spellClass = PoolSpellTable.Row(PoolSpellCaster.Number(spell)).Class;
         if (spellClass is not (0 or 1))
         {
             return SpecialSpellLevel;

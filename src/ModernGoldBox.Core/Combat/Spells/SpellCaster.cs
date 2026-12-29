@@ -69,6 +69,9 @@ public abstract partial class SpellCaster<TCreature>(GoldBoxEffectEngine<TCreatu
     /// <summary>Remove Curse on a creature with no Bestow Curse: un-equips its first cursed item; false when it has none.</summary>
     protected abstract bool UncurseItem(TCreature target);
 
+    /// <summary>A creature Hold Person cannot take, which saves against it however it rolls; a monster unless a game says otherwise.</summary>
+    protected virtual bool ResistsHold(TCreature creature) => creature.IsMonster;
+
     /// <summary>Whether the cast fails before it is aimed, keeping the spell; a game with no such rule never does.</summary>
     protected virtual bool Miscasts(byte spellId) => false;
 
@@ -215,7 +218,7 @@ public abstract partial class SpellCaster<TCreature>(GoldBoxEffectEngine<TCreatu
                 predicate = row.SaveEffect;
             }
 
-            if (target.IsMonster && (spell == HoldPersonCleric || spell == HoldPersonMage))
+            if ((spell == HoldPersonCleric || spell == HoldPersonMage) && ResistsHold(target))
             {
                 result = true;
             }

@@ -267,9 +267,10 @@ public static class ChampionsMagicIds
 open("src/ChampionsOfKrynn.Core/Magic/ChampionsMagicIds.cs", "w").write(cs)
 print(len(effects), len(spells), max_effect, max_spell)
 
-# Pool of Radiance's spells 1 to 56 are Champions of Krynn's numbers (POOLVARS.PAS, SpellTable; OVL22.PAS).
+# Pool of Radiance's spells 1 to 56 are Champions of Krynn's numbers (POOLVARS.PAS, SpellTable; OVL22.PAS). Its item and monster
+# spells 57 to 67 take the shared number as it is; Pool of Radiance registers its own handlers for them.
 pool_effects = ", ".join(str(pool_effect_map.get(n, 0)) for n in range(128))
-pool_spells = ", ".join(str(cok_spell_map.get(n, 0)) for n in range(57))
+pool_spells = ", ".join(str(cok_spell_map.get(n, 0) if n <= 56 else n) for n in range(68))
 os.makedirs("src/PoolOfRadiance.Core/Magic", exist_ok=True)
 open("src/PoolOfRadiance.Core/Magic/PoolMagicIds.cs", "w").write(f"""using ModernGoldBox.Core.Magic;
 

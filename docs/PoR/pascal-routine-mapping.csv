@@ -483,73 +483,73 @@ ovl22,ovl22:044E,AddItemSpells,Partial,PoolOfRadianceFrontEnd,,origin source/poo
 ovl22,ovl22:051C,AddScrollSpells,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL22.PAS:279,Only for the Scribe lists.
 ovl22,ovl22:059C,BuildSpellList,Partial,PoolOfRadianceFrontEnd; PoolTraining.LearnableSpells,,origin source/poolrad-decomp/src/OVL22.PAS:301,The memorized and single-scroll lists wait for Cast and Use.
 ovl22,ovl22:0729,SpellAreaSize,Partial,SpellShapes; SpellRules.CalcSpellRange,,origin source/poolrad-decomp/src/OVL22.PAS:342,PoR 16-byte SpellTable row needs its own data.
-ovl22,ovl22:07D6,SpellAffectDuration,Partial,SpellRules.CalcSpellDuration,,origin source/poolrad-decomp/src/OVL22.PAS:364,PoR behaviour not compared.
-ovl22,ovl22:08C3,ApplySpellToTargets,Partial,SpellCaster.ApplyEffectToTargets,,origin source/poolrad-decomp/src/OVL22.PAS:407,PoR behaviour not compared.
+ovl22,ovl22:07D6,SpellAffectDuration,Partial,PoolSpellCaster.Duration,,origin source/poolrad-decomp/src/OVL22.PAS:364,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:08C3,ApplySpellToTargets,Partial,PoolSpellCaster,,origin source/poolrad-decomp/src/OVL22.PAS:407,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
 ovl22,ovl22:0A91,ChooseSpellTargets,Partial,SpellCaster.SelectTargets; CombatSpellActions.SelectCombatTargets,,origin source/poolrad-decomp/src/OVL22.PAS:459,PoR behaviour not compared.
-ovl22,ovl22:0C20,CastChosenSpell,Partial,SpellCaster.CastSpell,,origin source/poolrad-decomp/src/OVL22.PAS:513,PoR behaviour not compared.
-ovl22,ovl22:0F4F,ApplySpellToSide,Partial,SpellCaster.CastOneSide,,origin source/poolrad-decomp/src/OVL22.PAS:612,PoR behaviour not compared.
-ovl22,ovl22:100F,CastBless,Partial,SpellCaster.SpellBless,,origin source/poolrad-decomp/src/OVL22.PAS:626,PoR behaviour not compared.
-ovl22,ovl22:1040,CastCurse,Partial,ChampionsSpellCaster.SpellCurse,,origin source/poolrad-decomp/src/OVL22.PAS:633,CoK only.
-ovl22,ovl22:106B,CastCureLightWounds,Partial,SpellCaster.SpellCureLightWounds,,origin source/poolrad-decomp/src/OVL22.PAS:641,PoR behaviour not compared.
-ovl22,ovl22:10A7,CastCauseLightWounds,Partial,ChampionsSpellCaster.SpellCauseLightWounds,,origin source/poolrad-decomp/src/OVL22.PAS:652,CoK only.
-ovl22,ovl22:10E9,CastDetectionSpell,Partial,SpellCaster.SpellDetection,,origin source/poolrad-decomp/src/OVL22.PAS:661,PoR behaviour not compared.
-ovl22,ovl22:1123,CastProtection,Partial,SpellCaster.SpellProtection,,origin source/poolrad-decomp/src/OVL22.PAS:670,PoR behaviour not compared.
-ovl22,ovl22:1162,CastResistCold,Partial,SpellCaster.SpellResistCold,,origin source/poolrad-decomp/src/OVL22.PAS:678,PoR behaviour not compared.
-ovl22,ovl22:1190,CastBurningHands,Partial,SpellCaster.SpellBurningHands,,origin source/poolrad-decomp/src/OVL22.PAS:686,PoR behaviour not compared.
-ovl22,ovl22:11DD,CastCharmPerson,Partial,SpellCaster.SpellCharmPerson; ChampionsSpellCaster.SpellCharmPerson,,origin source/poolrad-decomp/src/OVL22.PAS:702,PoR behaviour not compared.
-ovl22,ovl22:12A5,CastEnlarge,Partial,SpellCaster.SpellEnlarge,,origin source/poolrad-decomp/src/OVL22.PAS:735,PoR behaviour not compared.
-ovl22,ovl22:136E,CastReduce,Partial,SpellCaster.SpellReduce,,origin source/poolrad-decomp/src/OVL22.PAS:766,PoR behaviour not compared.
-ovl22,ovl22:13D8,CastFriends,Partial,SpellCaster.SpellFriends,,origin source/poolrad-decomp/src/OVL22.PAS:782,PoR behaviour not compared.
-ovl22,ovl22:1439,CastMagicMissile,Partial,SpellCaster.SpellMagicMissile,,origin source/poolrad-decomp/src/OVL22.PAS:802,PoR behaviour not compared.
-ovl22,ovl22:1499,CastShield,Partial,SpellCaster.SpellShield,,origin source/poolrad-decomp/src/OVL22.PAS:818,PoR behaviour not compared.
-ovl22,ovl22:14C7,CastShockingGrasp,Partial,SpellCaster.SpellShockingGrasp,,origin source/poolrad-decomp/src/OVL22.PAS:825,PoR behaviour not compared.
-ovl22,ovl22:151B,CastSleep,Partial,SpellCaster.SpellSleep,,origin source/poolrad-decomp/src/OVL22.PAS:845,PoR behaviour not compared.
-ovl22,ovl22:1658,CastHoldPerson,Partial,SpellCaster.SpellHold,,origin source/poolrad-decomp/src/OVL22.PAS:898,PoR behaviour not compared.
-ovl22,ovl22:17E9,CastResistFire,Partial,SpellCaster.SpellResistFire,,origin source/poolrad-decomp/src/OVL22.PAS:952,PoR behaviour not compared.
-ovl22,ovl22:1822,CastSilence,Partial,SpellCaster.SpellSilence,,origin source/poolrad-decomp/src/OVL22.PAS:961,PoR behaviour not compared.
-ovl22,ovl22:185B,CastSlowPoison,Partial,SpellCaster.SpellSlowPoison,,origin source/poolrad-decomp/src/OVL22.PAS:973,PoR behaviour not compared.
-ovl22,ovl22:190F,CastSnakeCharm,Partial,SpellCaster.SpellSnakeCharm,,origin source/poolrad-decomp/src/OVL22.PAS:1009,PoR behaviour not compared.
-ovl22,ovl22:19C3,CastSpiritualHammer,Partial,SpellCaster.SpellSpiritualHammer; SpiritualHammerService,,origin source/poolrad-decomp/src/OVL22.PAS:1034,PoR behaviour not compared.
-ovl22,ovl22:1A16,CastInvisibility,Partial,SpellCaster.SpellInvisibility,,origin source/poolrad-decomp/src/OVL22.PAS:1046,PoR behaviour not compared.
-ovl22,ovl22:1A4F,CastKnock,Partial,SpellCaster.SpellKnock,,origin source/poolrad-decomp/src/OVL22.PAS:1055,PoR behaviour not compared.
-ovl22,ovl22:1A8A,CastMirrorImage,Partial,SpellCaster.SpellMirrorImage,,origin source/poolrad-decomp/src/OVL22.PAS:1064,PoR behaviour not compared.
-ovl22,ovl22:1ACC,CastRayOfEnfeeblement,Partial,SpellCaster.SpellRayOfEnfeeblement,,origin source/poolrad-decomp/src/OVL22.PAS:1076,PoR behaviour not compared.
+ovl22,ovl22:0C20,CastChosenSpell,Partial,PoolSpellCaster,,origin source/poolrad-decomp/src/OVL22.PAS:513,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:0F4F,ApplySpellToSide,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:612,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:100F,CastBless,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:626,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:1040,CastCurse,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:633,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:106B,CastCureLightWounds,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:641,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:10A7,CastCauseLightWounds,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:652,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:10E9,CastDetectionSpell,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:661,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:1123,CastProtection,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:670,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:1162,CastResistCold,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:678,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:1190,CastBurningHands,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:686,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:11DD,CastCharmPerson,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:702,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:12A5,CastEnlarge,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:735,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:136E,CastReduce,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:766,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:13D8,CastFriends,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:782,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:1439,CastMagicMissile,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:802,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:1499,CastShield,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:818,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:14C7,CastShockingGrasp,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:825,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:151B,CastSleep,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:845,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:1658,CastHoldPerson,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:898,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:17E9,CastResistFire,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:952,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:1822,CastSilence,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:961,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:185B,CastSlowPoison,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:973,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:190F,CastSnakeCharm,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1009,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:19C3,CastSpiritualHammer,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1034,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:1A16,CastInvisibility,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1046,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:1A4F,CastKnock,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1055,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:1A8A,CastMirrorImage,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1064,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:1ACC,CastRayOfEnfeeblement,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1076,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
 ovl22,ovl22:1B11,CastStinkingCloud,Partial,SpellCaster.SpellStinkingCloud,,origin source/poolrad-decomp/src/OVL22.PAS:1092,PoR behaviour not compared.
-ovl22,ovl22:1F41,CastStrength,Partial,SpellCaster.SpellStrength,,origin source/poolrad-decomp/src/OVL22.PAS:1185,PoR behaviour not compared.
-ovl22,ovl22:206F,CastAnimateDead,Not started,,,origin source/poolrad-decomp/src/OVL22.PAS:1241,Animate Dead: CoK registers an empty handler (its magic.pas routine is empty) and DKK excludes spell 36.
-ovl22,ovl22:2217,CastCureBlindness,Partial,SpellCaster.SpellCureBlindness,,origin source/poolrad-decomp/src/OVL22.PAS:1307,PoR behaviour not compared.
-ovl22,ovl22:225D,CastCauseBlindness,Partial,SpellCaster.SpellCauseBlindness,,origin source/poolrad-decomp/src/OVL22.PAS:1320,PoR behaviour not compared.
-ovl22,ovl22:228A,CureDiseaseAffects,Partial,SpellCaster.CuredDisease,,origin source/poolrad-decomp/src/OVL22.PAS:1330,PoR behaviour not compared.
-ovl22,ovl22:232F,CastCureDisease,Partial,SpellCaster.SpellCureDisease; ChampionsSpellCasterBase.SpellCureChampionsDisease,,origin source/poolrad-decomp/src/OVL22.PAS:1361,PoR behaviour not compared.
-ovl22,ovl22:234C,CastCauseDisease,Partial,ChampionsSpellCaster.SpellCauseDisease,,origin source/poolrad-decomp/src/OVL22.PAS:1372,CoK only.
-ovl22,ovl22:2385,CastDispelMagic,Partial,SpellCaster.SpellDispelMagic; DispelMagicRules,,origin source/poolrad-decomp/src/OVL22.PAS:1388,PoR behaviour not compared.
-ovl22,ovl22:24D6,CastPrayer,Partial,SpellCaster.SpellPrayer,,origin source/poolrad-decomp/src/OVL22.PAS:1442,PoR behaviour not compared.
-ovl22,ovl22:2540,CastRemoveCurse,Partial,PoolTempleRules,,origin source/poolrad-decomp/src/OVL22.PAS:1461,Temple and Fix; not the cast spell.
-ovl22,ovl22:2604,CastBestowCurse,Partial,SpellCaster.SpellBestowCurse,,origin source/poolrad-decomp/src/OVL22.PAS:1492,PoR behaviour not compared.
-ovl22,ovl22:263D,CastBlink,Partial,SpellCaster.SpellBlink,,origin source/poolrad-decomp/src/OVL22.PAS:1500,PoR behaviour not compared.
-ovl22,ovl22:266B,CastFireball,Partial,SpellCaster.SpellFireball,,origin source/poolrad-decomp/src/OVL22.PAS:1512,PoR behaviour not compared.
-ovl22,ovl22:2764,ApplySpellToSideUpToLevel,Partial,SpellCaster.CastOneSide,,origin source/poolrad-decomp/src/OVL22.PAS:1551,PoR behaviour not compared.
-ovl22,ovl22:2892,CastHaste,Partial,SpellCaster.SpellHaste; SpellCaster.HasteSlowLogic,,origin source/poolrad-decomp/src/OVL22.PAS:1579,PoR behaviour not compared.
+ovl22,ovl22:1F41,CastStrength,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1185,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:206F,CastAnimateDead,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1241,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:2217,CastCureBlindness,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1307,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:225D,CastCauseBlindness,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1320,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:228A,CureDiseaseAffects,Partial,PoolSpellCaster.CureDisease,,origin source/poolrad-decomp/src/OVL22.PAS:1330,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:232F,CastCureDisease,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1361,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:234C,CastCauseDisease,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1372,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:2385,CastDispelMagic,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1388,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:24D6,CastPrayer,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1442,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:2540,CastRemoveCurse,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1461,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:2604,CastBestowCurse,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1492,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:263D,CastBlink,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1500,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:266B,CastFireball,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1512,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:2764,ApplySpellToSideUpToLevel,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1551,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:2892,CastHaste,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1579,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
 ovl22,ovl22:28BC,DamageTargetInCell,Partial,SpellShapes,,origin source/poolrad-decomp/src/OVL22.PAS:1592,PoR behaviour not compared.
 ovl22,ovl22:295B,CastLineBeam,Partial,SpellShapes; BreathAttacks,,origin source/poolrad-decomp/src/OVL22.PAS:1641,PoR behaviour not compared.
 ovl22,ovl22:2BB7,CastLightningBolt,Partial,SpellCaster.SpellLightningBolt,,origin source/poolrad-decomp/src/OVL22.PAS:1729,PoR behaviour not compared.
-ovl22,ovl22:2C09,CastSlow,Partial,SpellCaster.SpellSlow,,origin source/poolrad-decomp/src/OVL22.PAS:1748,PoR behaviour not compared.
-ovl22,ovl22:2C43,CastRestoration,Partial,SpellCaster.SpellRestoration,,origin source/poolrad-decomp/src/OVL22.PAS:1766,PoR behaviour not compared.
-ovl22,ovl22:2E02,CastMonsterHaste,Partial,SpellCaster.SpellPotionOfSpeed,,origin source/poolrad-decomp/src/OVL22.PAS:1816,"Monster/item spell 57; mapping by effect, confirm."
-ovl22,ovl22:2E4D,CastMonsterHeal,Partial,SpellCaster.SpellPotionOfHealing,,origin source/poolrad-decomp/src/OVL22.PAS:1829,"Monster/item spell 58; mapping by effect, confirm."
-ovl22,ovl22:2EE5,CastMonsterStrength,Partial,SpellCaster.SpellGiantStrength,,origin source/poolrad-decomp/src/OVL22.PAS:1862,"Monster/item spell 59; mapping by effect, confirm."
+ovl22,ovl22:2C09,CastSlow,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1748,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:2C43,CastRestoration,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1766,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:2E02,CastMonsterHaste,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1816,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:2E4D,CastMonsterHeal,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1829,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:2EE5,CastMonsterStrength,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1862,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
 ovl22,ovl22:2F4D,CastMonsterBeam,Partial,SpellShapes; SpellCaster.EffBreatheLightning,,origin source/poolrad-decomp/src/OVL22.PAS:1880,PoR behaviour not compared.
-ovl22,ovl22:2F99,CastMonsterParalyze,Partial,SpellCaster.SpellWandOfParalyzation,,origin source/poolrad-decomp/src/OVL22.PAS:1900,PoR behaviour not compared.
-ovl22,ovl22:2FD0,CastMonsterHealWounds,Partial,SpellCaster.SpellPotionOfHealing,,origin source/poolrad-decomp/src/OVL22.PAS:1911,Monster/item spell 62; confirm.
-ovl22,ovl22:302A,CastMonsterInvisibility,Partial,SpellCaster.SpellInvisibility,,origin source/poolrad-decomp/src/OVL22.PAS:1920,PoR behaviour not compared.
-ovl22,ovl22:3058,CastMonsterMagicDamage,Partial,SpellCaster.SpellWandOfMagicMissiles,,origin source/poolrad-decomp/src/OVL22.PAS:1930,Monster/item spell 65; confirm.
-ovl22,ovl22:3092,CastMonsterNoEffect,Partial,SpellCaster.SpellNoEffect,,origin source/poolrad-decomp/src/OVL22.PAS:1946,PoR behaviour not compared.
-ovl22,ovl22:30A2,CastMonsterReadMagic,Partial,SpellCaster.SpellDetection,,origin source/poolrad-decomp/src/OVL22.PAS:1954,PoR behaviour not compared.
+ovl22,ovl22:2F99,CastMonsterParalyze,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1900,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:2FD0,CastMonsterHealWounds,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1911,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:302A,CastMonsterInvisibility,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1920,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:3058,CastMonsterMagicDamage,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1930,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:3092,CastMonsterNoEffect,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1946,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:30A2,CastMonsterReadMagic,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1954,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
 ovl22,ovl22:30D9,MonsterBreath,Partial,BreathAttacks; SpellCaster.EffDragonBreath,,origin source/poolrad-decomp/src/OVL22.PAS:1971,PoR behaviour not compared.
 ovl22,ovl22:323D,IsScroll,Partial,ScrollRules; ItemRules.ItemReadable,,origin source/poolrad-decomp/src/OVL22.PAS:2018,PoR behaviour not compared.
 ovl22,ovl22:328A,ConsumeScrollSpell,Implemented,PoolSpells.ConsumeScrollSpell,PoolSpellsTests,origin source/poolrad-decomp/src/OVL22.PAS:2037,
-ovl22,ovl22:331A,ShowSpellMessage,Partial,CombatMessageRules.PrintCastSpellMessage,,origin source/poolrad-decomp/src/OVL22.PAS:2067,PoR behaviour not compared.
-ovl22,ovl22:3413,InitSpellHandlers,Partial,SpellCaster.InitSpellFns; SpellCaster.Register,,origin source/poolrad-decomp/src/OVL22.PAS:2100,PoR needs its own spell table (67 entries).
+ovl22,ovl22:331A,ShowSpellMessage,Partial,PoolSpellCaster.AnnounceCast,,origin source/poolrad-decomp/src/OVL22.PAS:2067,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
+ovl22,ovl22:3413,InitSpellHandlers,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:2100,Spell rules on the shared caster (tested in PoolSpellCasterTests); not yet cast from a fight or the camp.
 ovl22,ovl22:37B0,ovl22_init,Not applicable,,,origin source/poolrad-decomp/src/OVL22.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl23,ovl23:0000,RecalcClassStats,Implemented,ClassStatistics.Recalculate,CharacterCreationTests,origin source/poolrad-decomp/src/OVL23.PAS:42,
 ovl23,ovl23:01AF,AddWisdomBonusSpells,Implemented,ClassStatistics.AddWisdomBonusSpells,CharacterCreationTests,origin source/poolrad-decomp/src/OVL23.PAS:89,
