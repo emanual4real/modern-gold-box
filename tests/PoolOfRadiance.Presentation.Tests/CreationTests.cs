@@ -5,6 +5,7 @@ using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Core.Combat;
 using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Formats.Characters;
 using PoolOfRadiance.Formats.Saves;
@@ -212,6 +213,13 @@ public sealed class CreationTests
         Assert.Single(member.Items);
         Assert.Empty(scripts.Treasure.Items);
         Assert.True(member.Experience > experience);
+
+        // After a fight the experience has been given already (OVL05.PAS:188-240), so the result only shows it.
+        experience = member.Experience;
+        scripts.Treasure.Money[(int)CoinKind.Gold] = 100;
+        front.FindTreasure(canvas, new NoView(), new PoolBattleResult(false, false, true, 50, 0, []));
+        Assert.True(front.Visiting);
+        Assert.Equal(experience, member.Experience);
     }
 
     // OVL16.PAS:154-160 and OVL17.PAS:593-790: the party is saved to a lettered slot and read back into an empty party.

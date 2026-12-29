@@ -381,6 +381,13 @@ public sealed class ScriptPlayer
         }
     }
 
+    /// <summary>The cell the next text goes to, for a host that draws in the script's place.</summary>
+    public (int Column, int Row) Cursor
+    {
+        get => (window.Column, window.Row);
+        set => (window.Column, window.Row) = value;
+    }
+
     private void PrintText(IndexedCanvas canvas, string message, bool clearFirst, byte color = LightGreen)
     {
         window.Print(canvas, WindowLeft, WindowTop, WindowRight, WindowBottom, color, Black, clearFirst, message);

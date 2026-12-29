@@ -148,6 +148,18 @@ public abstract class AttackResolver<TCreature, TWeapon> : IAttackHost<TCreature
     /// <summary>The thief level the creature backstabs with, or 0.</summary>
     protected abstract int BackstabLevel(TCreature attacker);
 
+    /// <summary>The backstab test; the default is <see cref="IAttackHost{TCreature}.IsBackstab"/>'s.</summary>
+    protected virtual bool CanBackstab(TCreature attacker, TCreature defender) =>
+        AttackRules<TCreature>.SharedBackstab(BackstabLevel(attacker), finder.Distance(attacker, defender), attacker, defender);
+
+    /// <summary>What a backstab takes off the rear defense value.</summary>
+    protected virtual int BackstabDefenseBonus => 4;
+
+    protected virtual int BackstabMultiplier(int thiefLevel) => AttackRules<TCreature>.BackstabMultiplier(thiefLevel);
+
+    /// <summary>The defender turns to its attacker while it has been attacked fewer times than this.</summary>
+    protected virtual int DefenderTurnLimit => 2;
+
     /// <summary>The first attack form takes the weapon's dice against a large target.</summary>
     protected abstract void UseLargeTargetDice(TCreature attacker, TWeapon weapon);
 
@@ -233,6 +245,12 @@ public abstract class AttackResolver<TCreature, TWeapon> : IAttackHost<TCreature
     byte? IAttackHost<TCreature>.ReadiedRange(TCreature creature) => ReadiedRange(creature);
 
     int IAttackHost<TCreature>.BackstabLevel(TCreature attacker) => BackstabLevel(attacker);
+
+    bool IAttackHost<TCreature>.IsBackstab(TCreature attacker, TCreature defender) => CanBackstab(attacker, defender);
+
+    int IAttackHost<TCreature>.BackstabDefenseBonus => BackstabDefenseBonus;
+
+    int IAttackHost<TCreature>.BackstabMultiplier(int thiefLevel) => BackstabMultiplier(thiefLevel);
 
     void IAttackHost<TCreature>.PrepareAttack(TCreature attacker, TCreature defender)
     {
@@ -336,7 +354,7 @@ public abstract class AttackResolver<TCreature, TWeapon> : IAttackHost<TCreature
     public bool MakeAttack(TCreature attacker, TCreature defender, bool fromBehind, TWeapon? weapon)
     {
         state.RoundLimit = state.RoundNumber + 15;
-        AttackFacing.Turn(attacker, defender, fromBehind, services.IconVisible(defender));
+        AttackFacing.Turn(attacker, defender, fromBehind, services.IconVisible(defender), DefenderTurnLimit);
         attacker.Target = defender;
         services.ShowPose(attacker);
         if (weapon is not null)

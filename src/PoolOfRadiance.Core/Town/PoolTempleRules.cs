@@ -1,5 +1,6 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Combat;
 using PoolOfRadiance.Core.Characters;
 
 namespace PoolOfRadiance.Core.Town;
@@ -21,12 +22,10 @@ public enum PoolCure
 public sealed record PoolService(PoolCure Cure, string Name, int Price);
 
 /// <summary>The temple's services (OVL04.PAS).</summary>
-// Unimplemented: the dead, animated and petrified, whom characters cannot be yet, so Raise Dead and Stone to Flesh take
-// the money and change nothing, as the source does for one who is not.
 public static class PoolTempleRules
 {
     // OVL04.PAS:25-36 and POOLVARS.PAS:697-745.
-    private const byte Blind = 0x21, Poisoned = 0x37, SlowPoison = 0x16, SlowPoisonDamage = 0x0F,
+    private const byte AnimateDead = 0x20, Blind = 0x21, Poisoned = 0x37, SlowPoison = 0x16, SlowPoisonDamage = 0x0F,
         BestowCurse = 0x24, MummyDisease = 0x32;
 
     // OVL04.PAS:DiseaseAffects.
@@ -55,9 +54,9 @@ public static class PoolTempleRules
             PoolCure.Blindness => Has(Blind) ? null : "is not blind.",
             PoolCure.Disease => Has(Diseases) ? null : "is not Diseased.",
             PoolCure.Poison => Has(Poisoned) ? null : "is not poisoned.",
-            PoolCure.RaiseDead => "is not dead.",
+            PoolCure.RaiseDead => RevivalRules.IsDead(character) ? null : "is not dead.",
             PoolCure.Curse => Has(BestowCurse) || character.Items.Any(item => item.Cursed) ? null : "is not cursed.",
-            PoolCure.StoneToFlesh => "is not stoned.",
+            PoolCure.StoneToFlesh => RevivalRules.IsStoned(character) ? null : "is not stoned.",
             _ => null,
         };
     }
@@ -102,8 +101,50 @@ public static class PoolTempleRules
                     return "'s item is un-cursed";
                 }
                 break;
+            case PoolCure.RaiseDead:
+                Raise(character);
+                break;
+            case PoolCure.StoneToFlesh:
+                RevivalRules.StoneToFlesh(character);
+                break;
         }
         return null;
+    }
+
+    // OVL04.PAS:236-300, RaiseDead: one hit point, a point of Constitution less, and from Constitution 14 a share of the
+    // hit points above those rolled.
+    private static void Raise(PoolCharacter character)
+    {
+        if (!RevivalRules.IsDead(character))
+        {
+            return;
+        }
+        character.Effects.RemoveAll(effect => effect.Id is AnimateDead or Poisoned);
+        character.CurrentHitPoints = 1;
+        character.Status = CreatureStatus.Okay;
+        var constitution = character.Score(Ability.Constitution);
+        if (constitution > 0)
+        {
+            character.Abilities[(int)Ability.Constitution] = --constitution;
+        }
+        var loss = Math.Max(0, character.MaximumHitPoints - character.RolledHitPoints);
+        if (constitution < 14)
+        {
+            return;
+        }
+        // The levels share the hit points: a fighter level counts the Constitution over 14, another one 1, or 2 above 15.
+        var fighter = character.Level(CharacterClass.Fighter);
+        var shares = unchecked((byte)Enumerable.Range(0, character.ClassLevels.Length).Sum(index =>
+            character.ClassLevels[index] * (index == (int)CharacterClass.Fighter ? constitution - 14
+                : constitution > 15 ? 2 : 1)));
+        if (shares > 0)
+        {
+            loss /= shares;
+        }
+        if (constitution < 17 || fighter > 0)
+        {
+            character.MaximumHitPoints = unchecked((byte)(character.MaximumHitPoints - loss));
+        }
     }
 
     // OVL24.PAS:739, HealCharacter: one with mummy rot is not healed.
@@ -111,8 +152,7 @@ public static class PoolTempleRules
     {
         if (character.Effects.All(effect => effect.Id != MummyDisease))
         {
-            character.CurrentHitPoints =
-                (byte)Math.Min(character.MaximumHitPoints, character.CurrentHitPoints + amount);
+            PoolDamageRules.Heal(character, amount);
         }
     }
 }

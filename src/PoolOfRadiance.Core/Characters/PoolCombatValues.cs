@@ -19,7 +19,7 @@ public static class PoolCombatValues
     /// <summary>Works out <see cref="PoolCharacter.Combat"/> from the character and its readied items.</summary>
     // SOURCE DEFECT: RES12.PAS:841-857 leaves the strength row unset for a Strength above 25 or a percentile above 100; C#
     // has no such value, so those give no bonus (StrengthRules.Translated).
-    // Unimplemented: the second attack's damage and the sweep attacks (RES12.PAS:706-712, 758-762), which only combat reads.
+    // The second attack's damage and the sweep budget (RES12.PAS:706-712, 758-762) are read from the character by the fight.
     public static void Recalculate(PoolCharacter character, BaseItemTable table)
     {
         ArgumentNullException.ThrowIfNull(character);

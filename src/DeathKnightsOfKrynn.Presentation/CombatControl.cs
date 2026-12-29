@@ -20,7 +20,6 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     private const byte White = 15;
     private const byte Black = 0;
 
-    private static readonly string[] StatusNames = ["Okay", "Animated", "tempgone", "Running", "Unconscious", "Dying", "Dead", "Stoned", "Gone"];
 
     private readonly CanvasText text = text;
     private readonly PartyPanel panel = panel;
@@ -36,7 +35,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     protected override IPartyMember Member(RoundCreature creature) => creature.Character;
 
     protected override string? CreatureState(RoundCreature creature) =>
-        !creature.Character.Enabled ? StatusNames[(int)creature.Character.Status]
+        !creature.Character.Enabled ? CharacterWords.Statuses[(int)creature.Character.Status]
         : AttackResolver.IsHelpless(creature.Character) ? HelplessText
         : creature.SpellCast > 0 ? CastingText
         : null;

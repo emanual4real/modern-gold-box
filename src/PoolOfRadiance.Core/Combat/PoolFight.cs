@@ -3,7 +3,6 @@ using ModernGoldBox.Core.Combat;
 namespace PoolOfRadiance.Core.Combat;
 
 /// <summary>A fight on the shared arena map: the state the map and movement rules keep besides the creatures.</summary>
-// Unimplemented: the rounds, the turns and the computer's moves (phase 4).
 public sealed class PoolFight : ICombatField<CombatCreature>, ICombatScene<CombatCreature>
 {
     public PoolFight(PoolBattle battle, IReadOnlyCollection<ICombatCharacter> party)
@@ -35,5 +34,13 @@ public sealed class PoolFight : ICombatField<CombatCreature>, ICombatScene<Comba
 
     public int RoundNumber { get; set; }
 
-    public int RoundLimit { get; set; }
+    /// <summary>
+    /// The shared attacks push this on 15 rounds; here it never ends a fight, which lasts until one side is gone
+    /// (OVL08.PAS:94-104).
+    /// </summary>
+    public int RoundLimit
+    {
+        get => int.MaxValue;
+        set { }
+    }
 }

@@ -142,6 +142,35 @@ public sealed class PoolTownTests
         Assert.Equal([false, true], character.Items.Select(item => item.Cursed));
     }
 
+    // OVL04.PAS:236-300, RaiseDead: the Constitution after the point lost shares the hit points above those rolled.
+    [Theory]
+    [InlineData(14, 30)]
+    [InlineData(17, 28)]
+    [InlineData(19, 29)]
+    public void ARaisedFighterLosesConstitutionAndItsShareOfHitPoints(byte constitution, byte maximum)
+    {
+        var fighter = new PoolCharacter { MaximumHitPoints = 30, RolledHitPoints = 20, Status = CreatureStatus.Dead };
+        fighter.Abilities[(int)Ability.Constitution] = constitution;
+        fighter.ClassLevels[(int)CharacterClass.Fighter] = 2;
+
+        PoolTempleRules.Apply(fighter, PoolCure.RaiseDead, new Always(1));
+
+        Assert.Equal((CreatureStatus.Okay, 1, constitution - 1), (fighter.Status, fighter.CurrentHitPoints, fighter.Score(Ability.Constitution)));
+        Assert.Equal(maximum, fighter.MaximumHitPoints);
+    }
+
+    // OVL04.PAS:352-375, StoneToFlesh.
+    [Fact]
+    public void StoneToFleshBringsBackAStonedMember()
+    {
+        var member = new PoolCharacter { MaximumHitPoints = 9, Status = CreatureStatus.Stoned };
+
+        Assert.Null(PoolTempleRules.NotNeeded(member, PoolCure.StoneToFlesh));
+        PoolTempleRules.Apply(member, PoolCure.StoneToFlesh, new Always(1));
+
+        Assert.Equal((CreatureStatus.Okay, 1), (member.Status, member.CurrentHitPoints));
+    }
+
     private sealed class Always(int value) : IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive) => Math.Min(value, maximumInclusive);

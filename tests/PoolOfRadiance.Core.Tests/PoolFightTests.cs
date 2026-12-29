@@ -1,0 +1,255 @@
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Combat;
+using ModernGoldBox.Core.Items;
+using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Core.Combat;
+
+namespace PoolOfRadiance.Core.Tests;
+
+public sealed class PoolFightTests
+{
+    private sealed class Seeded(int seed) : IRandom
+    {
+        private readonly Random random = new(seed);
+
+        public int Next(int minimumInclusive, int maximumInclusive) => random.Next(minimumInclusive, maximumInclusive + 1);
+    }
+
+    private sealed class Map : IDungeonArenaSource
+    {
+        public byte GetBarrierType(int x, int y, GridDirection direction) => 1;
+
+        public byte GetWallType(int x, int y, GridDirection direction) => 0;
+
+        public byte GetMapEvent(int x, int y) => 0;
+    }
+
+    private static readonly BaseItemTable Items = new([]);
+
+    // OVL08.PAS:73-107: rounds until one side is gone.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void AStrongPartyWins(int seed)
+    {
+        PoolCharacter[] party = [Fighter("Ann", 60, toHit: 55, damage: 8), Fighter("Ben", 60, toHit: 55, damage: 8)];
+        PoolCharacter[] orcs = [Monster("orc 1", 6), Monster("orc 2", 6)];
+
+        var session = Play(party, orcs, seed);
+
+        Assert.All(orcs, orc => Assert.NotEqual(CreatureStatus.Okay, orc.Status));
+        Assert.Contains(party, member => member.Status == CreatureStatus.Okay);
+        var cues = session.TakeCues();
+        Assert.Contains(cues, cue => cue.Text == "attacks");
+        Assert.Contains(cues, cue => cue.Text == "goes down");
+    }
+
+    [Fact]
+    public void AWeakPartyLoses()
+    {
+        PoolCharacter[] party = [Fighter("Ann", 3, toHit: 30, damage: 1)];
+        PoolCharacter[] giants = [Monster("giant 1", 60, toHit: 55, damage: 12), Monster("giant 2", 60, toHit: 55, damage: 12)];
+
+        Play(party, giants, 1);
+
+        Assert.NotEqual(CreatureStatus.Okay, party[0].Status);
+        Assert.All(giants, giant => Assert.Equal(CreatureStatus.Okay, giant.Status));
+    }
+
+    // OVL13.PAS:209-214: the party's movement bonus, and 1 for a movement outside 1..$60, both doubled into half squares.
+    [Theory]
+    [InlineData(12, 3, 30)]
+    [InlineData(95, 3, 2)]
+    [InlineData(0, 0, 2)]
+    public void MovementTakesThePartyBonus(byte movement, byte bonus, byte expected)
+    {
+        PoolCharacter[] party = [Fighter("Ann", 10), Fighter("Ben", 10), Fighter("Cat", 10)];
+        foreach (var member in party)
+        {
+            member.Movement = movement;
+        }
+        var session = Session(party, [Monster("orc", 6)], 1, new(0, 0, bonus, 0, 50, 0));
+
+        session.Step();
+
+        // Those still waiting for their turn hold the round's movement.
+        var waiting = session.Fight.Creatures.Where(c => c.Side == CombatSide.Player && c.Initiative > 0).ToList();
+        Assert.NotEmpty(waiting);
+        Assert.All(waiting, creature => Assert.Equal(expected, creature.Movement));
+    }
+
+    // Gives every turn of the player's one command.
+    private sealed class Player(Action<CombatCreature, ICombatCommands<CombatCreature>> command) : IPoolManualControl
+    {
+        public List<CombatCreature> Turns { get; } = [];
+
+        public IEnumerable<bool> Turn(CombatCreature creature, ICombatCommands<CombatCreature> actions)
+        {
+            Turns.Add(creature);
+            command(creature, actions);
+            yield break;
+        }
+
+        public IEnumerable<bool> ContinueBattle(Action<bool> answer)
+        {
+            answer(false);
+            yield break;
+        }
+    }
+
+    // OVL08.PAS:158-161: the player has the turns of the members the computer does not run.
+    [Fact]
+    public void ThePlayerTakesTheTurnsOfTheirOwnMembers()
+    {
+        PoolCharacter[] party = [Fighter("Ann", 30), Fighter("Ben", 30), Fighter("Cat", 30)];
+        party[1].QuickFight = true;
+        party[2].Npc = 0x80 + 50;
+        var player = new Player((creature, actions) => actions.End(creature));
+        var session = Session(party, [Monster("orc", 60)], 1, new(0, 0, 0, 0, 50, 0));
+        session.Manual = player;
+
+        for (var turn = 0; turn < 40; turn++)
+        {
+            session.Step();
+        }
+
+        Assert.NotEmpty(player.Turns);
+        Assert.All(player.Turns, creature => Assert.Same(party[0], creature.Character));
+    }
+
+    // OVL08.PAS:200-203, Quick: the computer finishes the turn and keeps the member. The space bar (242-249) takes it back.
+    [Fact]
+    public void QuickHandsAMemberToTheComputerAndTheSpaceBarTakesItBack()
+    {
+        var member = Fighter("Ann", 60);
+        var player = new Player((creature, actions) => actions.Quick(creature));
+        var session = Session([member], [Monster("orc", 60)], 1, new(0, 0, 0, 0, 50, 0));
+        session.Manual = player;
+
+        while (player.Turns.Count == 0)
+        {
+            session.Step();
+        }
+
+        Assert.True(member.QuickFight);
+        session.Release();
+        for (var turn = 0; turn < 10 && player.Turns.Count < 2; turn++)
+        {
+            session.Step();
+        }
+
+        Assert.Equal(2, player.Turns.Count);
+    }
+
+    // OVL13.PAS:595-645: a fighter of a level strikes each level-0 enemy beside it, up to one for each level.
+    [Fact]
+    public void AFighterSweepsTheLevellessEnemiesAroundThem()
+    {
+        var fighter = Fighter("Ann", 60);
+        fighter.Classes = ClassCombination.Fighter;
+        fighter.ClassLevels[(int)CharacterClass.Fighter] = 3;
+        var session = Session(
+            [fighter], [.. Enumerable.Range(1, 8).Select(number => Monster($"kobold {number}", 4))], 1, new(0, 0, 0, 0, 50, 0));
+        var messages = new List<string>();
+        for (var turn = 0; turn < 500 && session.Step(); turn++)
+        {
+            messages.AddRange(session.TakeCues().Select(cue => cue.Text));
+        }
+
+        Assert.Contains("sweeps", messages);
+    }
+
+    // OVL13.PAS:RefreshAttacks and StartCombatantRound: a monster's second attack form strikes too, with its own dice.
+    [Fact]
+    public void AMonstersSecondAttackStrikesToo()
+    {
+        var monster = Monster("bear", 60, toHit: 80, damage: 1);
+        monster.SecondaryAttacks = 2;
+        monster.SecondaryDamageRolls = 1;
+        monster.SecondaryDamageSides = 1;
+        monster.SecondaryDamageModifier = 20;
+        var fighter = Fighter("Ann", 90, toHit: 1);
+
+        Play([fighter], [monster], 1);
+
+        // The first form does 1 point a blow; only the second can take 21.
+        Assert.True(fighter.CurrentHitPoints <= 90 - 21);
+    }
+
+    // OVL09.PAS:127-139: a computer's cleric turns the undead it sees, once a fight.
+    [Fact]
+    public void AComputersClericTurnsUndeadOnce()
+    {
+        var cleric = Fighter("Ann", 60);
+        cleric.Classes = ClassCombination.Cleric;
+        cleric.ClassLevels[(int)CharacterClass.Cleric] = 9;
+        PoolCharacter[] skeletons = [Monster("first", 4), Monster("second", 4)];
+        foreach (var skeleton in skeletons)
+        {
+            skeleton.UndeadRank = 1;
+        }
+
+        var session = Session([cleric], skeletons, 1, new(0, 0, 0, 0, 50, 0));
+        var messages = new List<string>();
+        for (var turn = 0; turn < 500 && session.Step(); turn++)
+        {
+            messages.AddRange(session.TakeCues().Select(cue => cue.Text));
+        }
+
+        Assert.Single(messages, "turns undead...");
+        Assert.Contains("Is destroyed", messages);
+    }
+
+    private static PoolFightSession Play(PoolCharacter[] party, PoolCharacter[] monsters, int seed)
+    {
+        var session = Session(party, monsters, seed, new(0, 0, 0, 0, 50, 0));
+        var turns = 0;
+        while (session.Step())
+        {
+            Assert.True(++turns < 2000, "The fight does not end.");
+        }
+
+        return session;
+    }
+
+    private static PoolFightSession Session(
+        PoolCharacter[] party, PoolCharacter[] monsters, int seed, PoolFightSettings settings)
+    {
+        var random = new Seeded(seed);
+        var arena = PoolDungeonArena.Build(new Map(), 8, 8, 0, random);
+        var battle = PoolBattleSetup.Create(
+            party, monsters, arena, new(GridDirection.North, 1, Map: new Map(), PartyX: 8, PartyY: 8), 50, Items);
+        return new(battle, party, settings, Items, random);
+    }
+
+    // To-hit and armor class are kept as 60 less the value shown.
+    private static PoolCharacter Fighter(string name, byte hitPoints, byte toHit = 40, byte damage = 6)
+    {
+        var character = new PoolCharacter
+        {
+            Name = name,
+            Race = Race.Human,
+            CombatSize = 1,
+            CurrentHitPoints = hitPoints,
+            MaximumHitPoints = hitPoints,
+            ToHit = toHit,
+            BaseArmorClass = 50,
+            BaseDamageSides = damage,
+            Attacks = 2,
+            Movement = 12,
+            UsesStrength = false,
+        };
+        character.Abilities.AsSpan().Fill(10);
+        return character;
+    }
+
+    private static PoolCharacter Monster(string name, byte hitPoints, byte toHit = 40, byte damage = 6)
+    {
+        var monster = Fighter(name, hitPoints, toHit, damage);
+        monster.Race = Race.Monster;
+        monster.Side = 1;
+        return monster;
+    }
+}

@@ -1,5 +1,6 @@
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
+using PoolOfRadiance.Core.Combat;
 using PoolOfRadiance.Core.Items;
 
 namespace PoolOfRadiance.Presentation;
@@ -17,19 +18,35 @@ public sealed partial class PoolOfRadianceFrontEnd
     private readonly Queue<Action<IndexedCanvas>> notices = new();
     private TreasureScreen? loot;
 
-    /// <summary>The party has found treasure: its experience, then the treasure menu.</summary>
+    /// <summary>
+    /// The party has found treasure, or won or fled a fight (OVL05.PAS:315-353, ShowBattleResult): the experience, then
+    /// the treasure menu. A fight's experience has already been given.
+    /// </summary>
     // Unimplemented: Detect, which casts Detect Magic (phase 5).
-    public void FindTreasure(IndexedCanvas canvas, IPoolCampView view)
+    public void FindTreasure(IndexedCanvas canvas, IPoolCampView view, PoolBattleResult? battle = null)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(view);
         campView = view;
         current = Math.Clamp(current, 0, party.Count - 1);
         // The experience counts the whole treasure, before any share is hidden.
-        var experience = PoolTreasureRewards.Experience(treasure, party.Count);
-        foreach (var member in party)
+        var experience = battle?.Experience ?? PoolTreasureRewards.Experience(treasure, party.Count);
+        if (battle is null)
         {
-            PoolTreasureRewards.Award(member, experience);
+            foreach (var member in party)
+            {
+                PoolTreasureRewards.Award(member, experience);
+            }
+        }
+        var headline = battle switch
+        {
+            { Looted: true } => "The party has won.",
+            { Fled: true } => "The party has fled.",
+            _ => TreasureFound,
+        };
+        if (battle is { Looted: false, Fled: true })
+        {
+            experience = 0;
         }
         notices.Clear();
         var takers = PoolTreasureRewards.TakeShares(party, treasure);
@@ -45,7 +62,7 @@ public sealed partial class PoolOfRadianceFrontEnd
         }
         notices.Enqueue(target =>
         {
-            text.DisplayString(target, 1, 3, 10, 0, TreasureFound);
+            text.DisplayString(target, 1, 3, 10, 0, headline);
             text.DisplayString(target, 1, 5, 10, 0, $"Each character receives {experience}");
             text.DisplayString(target, 1, 7, 10, 0, "experience points.");
         });

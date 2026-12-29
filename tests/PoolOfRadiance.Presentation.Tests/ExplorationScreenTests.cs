@@ -197,8 +197,8 @@ public sealed class ExplorationScreenTests
     public void AScriptCommandNotPortedSaysSoAndThePartyStillMoves()
     {
         var canvas = new IndexedCanvas(320, 200);
-        // Command 56 with screen 8, the ending.
-        var screen = Screen(Scripts(step: [56, 0, 8, 0x00], search: [0x00], setUp: [0x00]));
+        // Command 32 with block 25, which this machine does not have.
+        var screen = Screen(Scripts(step: [32, 0, 25, 0x00], search: [0x00], setUp: [0x00]));
 
         screen.PressKey(canvas, (char)72, extended: true);
 
@@ -304,22 +304,120 @@ public sealed class ExplorationScreenTests
         Assert.Equal((14, 1), (screen.Party.Column, members.Selected));
     }
 
+    // OVL14.PAS:235-300 and 388: a step off the map sets word 725 for the step entry, and then comes in at the other side.
+    [Fact]
+    public void TheStepScriptIsToldThePartyLeavesTheMap()
+    {
+        // Each step stores word $6DD5 at $4C40.
+        byte[] step = [0x09, 1, 0xD5, 0x6D, 1, 0x40, 0x4C, 0x00];
+        var scripts = Scripts(step: step, search: [0x00], setUp: [0x00]);
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = Screen(scripts);
+        screen.Party.Place(0, 1, 6);
+
+        screen.PressKey(canvas, (char)72, extended: true);
+
+        Assert.Equal((1, 15), ((int)scripts.Memory[0x4C40], screen.Party.Column));
+    }
+
+    // OVL03.PAS:RunCamp: the area's third entry runs before the camp, the fourth when it is broken up.
+    [Fact]
+    public void TheAreasEntriesRunRoundTheCamp()
+    {
+        var scripts = Scripts(step: [0x00], search: [0x00], setUp: [0x00]);
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = Screen(scripts);
+
+        Assert.True(screen.ReadyToCamp(canvas));
+        screen.CampInterrupted(canvas);
+
+        Assert.False(screen.ScriptRunning);
+    }
+
     private static byte[] SaveColumn(int address) => [0x09, 1, 0x4B, 0xC0, 1, (byte)address, (byte)(address >> 8)];
 
     // A two-byte prefix, the five header addresses, then the code of the step, search and setup entries.
     private static PoolScriptMachine Scripts(byte[] step, byte[] search, byte[] setUp)
     {
+        var scripts = new PoolScriptMachine(new SystemRandom());
+        scripts.Load(Block(step, search, setUp));
+        return scripts;
+    }
+
+    private static byte[] Block(byte[] step, byte[] search, byte[] setUp)
+    {
         var start = 0x9914;
         byte[] Entry(int address) => [0, 2, (byte)address, (byte)(address >> 8)];
-        var scripts = new PoolScriptMachine(new SystemRandom());
-        scripts.Load(
+        return
         [
             0, 0,
             .. Entry(start), .. Entry(start + step.Length), .. Entry(start), .. Entry(start),
             .. Entry(start + step.Length + search.Length),
             .. step, .. search, .. setUp,
-        ]);
-        return scripts;
+        ];
+    }
+
+    // A screen on the map of the land: the setup entry changes to block 25, whose setup asks for the map (word $49E6).
+    private static (ExplorationScreen Screen, PoolScriptMachine Scripts, IndexedCanvas Canvas) Land(byte[] step)
+    {
+        var scripts = Scripts(step: [0x00], search: [0x00], setUp: [32, 0, 25, 0x00]);
+        scripts.Blocks = (_, number) =>
+            number == 25 ? Block(step, search: [0x00], setUp: [9, 0, 0, 1, 0xE6, 0x49, 0x00]) : null;
+        var screen = Screen(scripts);
+        var canvas = new IndexedCanvas(320, 200);
+        screen.Start(canvas);
+        return (screen, scripts, canvas);
+    }
+
+    // OVL14.PAS:441-450 and CheckMapCell: an arrow faces that way and steps one square, in twelve hours.
+    [Fact]
+    public void AnArrowStepsOneSquareOfTheLandInTwelveHours()
+    {
+        var (screen, scripts, canvas) = Land(step: [0x00]);
+
+        screen.PressKey(canvas, (char)77, extended: true);
+
+        Assert.Equal((1, 0, 2), (scripts.Memory[0x49C3], scripts.Memory[0x49C4], screen.Party.Facing));
+        Assert.Equal(12, screen.Party.Clock[GameClockUnit.Hour]);
+    }
+
+    // OVL14.PAS:565-571: 255 in word $6DC9, written by the step script, stops the move.
+    [Fact]
+    public void TheStepScriptCanStopAMove()
+    {
+        var (screen, scripts, canvas) = Land(step: [9, 0, 255, 1, 0xC9, 0x6D, 0x00]);
+
+        screen.PressKey(canvas, (char)77, extended: true);
+
+        Assert.Equal((0, 0), (scripts.Memory[0x49C3], scripts.Memory[0x6DC9]));
+    }
+
+    // POOLVARS.PAS:922: the menu on the map has no Area, so its letters pick the same commands.
+    [Fact]
+    public void TheMapMenuHasNoArea()
+    {
+        var (screen, _, canvas) = Land(step: [0x00]);
+
+        screen.PressKey(canvas, 'A', extended: false);
+        screen.PressKey(canvas, 'S', extended: false);
+
+        Assert.Equal((false, true), (screen.AreaMapShown, screen.Party.Searching));
+    }
+
+    // OVL14.PAS:375-410: a turn runs no script, and Look runs the search entry only.
+    [Fact]
+    public void TurnsRunNoScriptAndLookRunsOnlyTheSearchEntry()
+    {
+        // The step entry would put the party in column 3, the search entry in row 9.
+        var screen = Screen(Scripts(
+            step: [9, 0, 3, 1, 0x4B, 0xC0, 0x00], search: [9, 0, 9, 1, 0x4C, 0xC0, 0x00], setUp: [0x00]));
+        var canvas = new IndexedCanvas(320, 200);
+
+        screen.PressKey(canvas, (char)75, extended: true);
+        Assert.Equal((15, 1, 4), (screen.Party.Column, screen.Party.Row, screen.Party.Facing));
+
+        screen.PressKey(canvas, 'L', extended: false);
+        Assert.Equal((15, 9), (screen.Party.Column, screen.Party.Row));
     }
 
     private static ExplorationScreen Screen(PoolScriptMachine? scripts = null) => new(
@@ -330,14 +428,38 @@ public sealed class ExplorationScreenTests
         new PoolOfRadiance.Core.Exploration.PartyExploration((_, _, _) => 1),
         scripts);
 
+    // OVL18.PAS:57-107: the ending plays by itself, keys do not shorten it, and the game goes on after it.
+    [Fact]
+    public void TheEndingPlaysThroughWithoutKeys()
+    {
+        var screen = Screen(Scripts(step: [56, 0, 8, 0x00], search: [0x00], setUp: [0x00]));
+        var canvas = new IndexedCanvas(320, 200);
+        screen.Start(canvas);
+
+        screen.PressKey(canvas, (char)72, true);
+        screen.PressKey(canvas, 'x', false);
+        Assert.True(screen.ScriptRunning);
+        for (var tick = 0; tick < 1000 && screen.ScriptRunning; tick++)
+        {
+            screen.Advance(canvas, 1000);
+        }
+
+        Assert.False(screen.ScriptRunning);
+    }
+
     internal static PoolOfRadianceGraphics Graphics()
     {
         // Two one-set wall blocks: 0 and 1. Cell 0 holds symbol 44, cell 1 symbol 46.
         var wall = new byte[WallDefCodec.EntryLength];
         wall[0] = 44;
         wall[1] = 46;
+        // The ending's stills (blocks 1 and 3 to 6) and its two-frame animations (2, 7 and 8), each one cell.
+        byte[] frame = [1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        byte[] animation = [2, .. frame, .. frame];
         var files = new Dictionary<string, byte[]>
         {
+            ["FINAL3.DAX"] = Archive([(1, Symbols(1)), (2, animation), (3, Symbols(1)), (4, Symbols(1)), (5, Symbols(1)),
+                (6, Symbols(1)), (7, animation), (8, animation)]),
             ["8X8D1.DAX"] = Archive((0xCA, Symbols(31)), (0xCB, Symbols(45))),
             ["8X8D3.DAX"] = Archive((0, Symbols(70)), (1, Symbols(70))),
             ["WALLDEF3.DAX"] = Archive((0, wall), (1, wall)),
@@ -345,6 +467,10 @@ public sealed class ExplorationScreenTests
             ["HEAD3.DAX"] = Portraits(Enumerable.Range(1, PortraitRules.HeadCount).Select(PortraitHead)),
             ["BODY3.DAX"] = Portraits(Enumerable.Range(1, PortraitRules.BodyCount).Select(PortraitBody)),
         };
+        // The map's tiles and the party's marker, 24 pixels square.
+        files["SQRPACI.DAX"] = Archive((1, Squares(128)), (2, Squares(128)));
+        files["BACPAC.DAX"] = Archive((1, Squares(40)));
+        files["ICON.DAX"] = Archive([.. new[] { 0, 1, 2, 128, 129, 130 }.Select(block => (block, Squares(1)))]);
         var graphics = new PoolOfRadianceGraphics(name => files[name]);
         // Slots 2 and 3 full too, so that every bank is there to read.
         graphics.LoadWallSet(3, 0, 2);
@@ -359,6 +485,9 @@ public sealed class ExplorationScreenTests
 
     private static byte[] Portraits(IEnumerable<byte> blocks) =>
         Archive([.. blocks.Select(block => ((int)block, Symbols(1)))]);
+
+    private static byte[] Squares(int count) =>
+        [24, 0, 3, 0, 0, 0, 0, 0, (byte)count, .. new byte[8], .. new byte[count * 24 * 12]];
 
     private static byte[] Symbols(int count)
     {

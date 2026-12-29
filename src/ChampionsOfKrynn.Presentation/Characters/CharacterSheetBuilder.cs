@@ -16,11 +16,6 @@ public sealed class CharacterSheetBuilder
     private static readonly string[] Deities = [.. DeityRules.Names];
     private static readonly string[] RobeOrders =
         ["", "White", "Red", "Black"];
-    private static readonly string[] Statuses =
-    [
-        "Okay", "Animated", "tempgone", "Running", "Unconscious",
-        "Dying", "Dead", "Stoned", "Gone",
-    ];
 
     public CharacterSheetView Build(
         Character character,
@@ -61,7 +56,7 @@ public sealed class CharacterSheetBuilder
 
         return new(
             character.Identity.Name,
-            Name(Statuses, (int)character.Status, character.Status.ToString()),
+            Name(CharacterWords.Statuses, (int)character.Status, character.Status.ToString()),
             Name(
                 KrynnNames.Genders,
                 character.Identity.Gender,

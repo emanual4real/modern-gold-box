@@ -20,10 +20,9 @@ public static class PoolRest
         var healed = false;
         foreach (var member in party)
         {
-            if (member.CurrentHitPoints < member.MaximumHitPoints && member.Effects.All(effect => effect.Id != NoRestHealing))
+            if (member.Effects.All(effect => effect.Id != NoRestHealing))
             {
-                member.CurrentHitPoints++;
-                healed = true;
+                healed |= PoolDamageRules.Heal(member, 1);
             }
         }
         return healed;
@@ -72,8 +71,13 @@ public static class PoolRest
 /// The party while it rests in camp, one five-minute step at a time (OVL20.PAS:RunRestPeriod), on the shared
 /// <see cref="RestStep"/>.
 /// </summary>
-// Unimplemented: the random interruption, whose period and chance the area's script sets (phase 3).
-public sealed class PoolRestingParty(IReadOnlyList<PoolCharacter> party, RestTime time, Func<GameClock> clock) : IRestingParty
+/// <param name="interruption">
+/// The area script's words for a random interruption: the five-minute steps between rolls (0 for never) and the percent
+/// chance (OVL20.PAS:636-655).
+/// </param>
+public sealed class PoolRestingParty(
+    IReadOnlyList<PoolCharacter> party, RestTime time, Func<GameClock> clock,
+    Func<(int Period, int Percent)>? interruption = null, IRandom? random = null) : IRestingParty
 {
     private int healingSteps;
 
@@ -110,13 +114,13 @@ public sealed class PoolRestingParty(IReadOnlyList<PoolCharacter> party, RestTim
 
     public void AnnounceHealing(bool anyHealed) => Notices.Add(new RestNotice.PartyHealed(anyHealed));
 
-    public int RestPeriod => 0;
+    public int RestPeriod => interruption?.Invoke().Period ?? 0;
 
     public int RestTicks { get; set; }
 
-    public int InterruptPercent => 0;
+    public int InterruptPercent => interruption?.Invoke().Percent ?? 0;
 
-    public int RollPercent() => 100;
+    public int RollPercent() => random?.Next(1, 100) ?? 100;
 
     public void AnnounceInterruption() => Notices.Add(new RestNotice.Interrupted());
 

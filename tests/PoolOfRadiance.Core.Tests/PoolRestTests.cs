@@ -37,6 +37,25 @@ public sealed class PoolRestTests
         Assert.Equal(1, clock[GameClockUnit.Day]);
     }
 
+    // OVL20.PAS:636-655: every so many steps a d100 no higher than the chance breaks up the rest.
+    [Theory]
+    [InlineData(30, true)]
+    [InlineData(31, false)]
+    public void TheAreaCanBreakUpARest(int roll, bool interrupted)
+    {
+        var resting = new PoolRestingParty(
+            [Member(1, 8)], new RestTime(), () => new GameClock(), () => (2, 30), new Dice(roll));
+        var progress = new RestProgress();
+
+        Assert.False(progress.Step(resting, interactive: true));
+        Assert.Equal(interrupted, progress.Step(resting, interactive: true));
+    }
+
+    private sealed class Dice(int result) : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) => result;
+    }
+
     // OVL20.PAS:98: the first effect loses the minutes again when a later one runs out.
     [Fact]
     public void AnEffectRunningOutAgesTheFirstOneAgain()

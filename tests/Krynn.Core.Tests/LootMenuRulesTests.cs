@@ -1,6 +1,5 @@
 using Krynn.Core.Combat;
 using Krynn.Core.Treasure;
-using ModernGoldBox.Core.Characters;
 using Xunit;
 
 namespace Krynn.Core.Tests;
@@ -29,17 +28,5 @@ public sealed class LootMenuRulesTests
         Assert.Equal((byte)77, LootMenuRules.DetectSpell(memorized, inPlay: true));
         Assert.Null(LootMenuRules.DetectSpell(memorized, inPlay: false));
         Assert.Null(LootMenuRules.DetectSpell([(11, true)], inPlay: true));
-    }
-
-    // postcbt.pas (CoK 523-556, DKK 486-518).
-    [Fact]
-    public void RemovedCreaturesAreCounted()
-    {
-        Assert.Equal(
-            (2, true, true),
-            AfterCombatRules.CountRemoved(
-                [(CreatureStatus.Dead, false), (CreatureStatus.Running, true), (CreatureStatus.Unconscious, false)]));
-        Assert.Equal((1, false, false), AfterCombatRules.CountRemoved([(CreatureStatus.Okay, true), (CreatureStatus.Dead, false)]));
-        Assert.Equal((0, false, false), AfterCombatRules.CountRemoved([]));
     }
 }

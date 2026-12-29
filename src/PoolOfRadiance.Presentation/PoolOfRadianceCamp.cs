@@ -26,7 +26,7 @@ public interface IPoolCampView
 /// </summary>
 // DECIDED (user, 2026-12-27): the Krynn games' camp menu. OVL15.PAS:857-900 has no Fix, its Alter menu has Pics
 // (lines 809-855, the monster pictures and portraits switches) and no difficulty Level.
-// Unimplemented: the camp picture, and the Magic menu's Cast.
+// Unimplemented: the Magic menu's Cast.
 public sealed partial class PoolOfRadianceFrontEnd
 {
     private const string NotPorted = "Not ported yet.";
@@ -43,7 +43,7 @@ public sealed partial class PoolOfRadianceFrontEnd
     public byte Difficulty { get; private set; } = 3;
 
     /// <summary>The game speed, 0 (fastest) to 9 (slowest); a new game starts at 1 (OVL11.PAS:111).</summary>
-    public byte GameSpeed { get; private set; } = PoolGameSave.DefaultGameSpeed;
+    public byte GameSpeed { get; set; } = PoolGameSave.DefaultGameSpeed;
 
     /// <summary>The party is in camp.</summary>
     public bool Camping => camp is not null;
@@ -52,11 +52,28 @@ public sealed partial class PoolOfRadianceFrontEnd
     // RES06.PAS:550, DelayByGameSpeed waits 225 milliseconds for each step of speed.
     private byte TextDelay => GameSpeed;
 
+    // GameVars2 words 722 and 723: the steps between interruption rolls, and the chance (OVL20.PAS:80-81).
+    private const ushort RestStepsAddress = 0x6DD2, RestChanceAddress = 0x6DD3;
+
+    private bool campInterrupted;
+
+    /// <summary>Whether the last camp was broken up, once: the area's script then has its say (OVL03.PAS:RunCamp).</summary>
+    public bool TakeCampInterrupted()
+    {
+        var interrupted = campInterrupted;
+        campInterrupted = false;
+        return interrupted;
+    }
+
     /// <summary>The party makes camp.</summary>
     public void Encamp(IndexedCanvas canvas, IPoolCampView view)
     {
         campView = view;
-        resting ??= new PoolRestingParty(party, restTime, () => exploration.Clock);
+        resting ??= new PoolRestingParty(party, restTime, () => exploration.Clock,
+            scripts is null
+                ? null
+                : () => (scripts.Memory[RestStepsAddress], scripts.Memory[RestChanceAddress]),
+            random);
         resting.Camp();
         PoolSpells.CancelStudy(party);
         camp = new CampScreens(text, new HorizontalMenuView(text, new HorizontalMenu()), roster, new CampState(this), new CampHost(this));
@@ -99,6 +116,7 @@ public sealed partial class PoolOfRadianceFrontEnd
                 // OVL15.PAS:MakeCamp, leaving: the message and prompt lines are cleared by the area screen.
                 PoolSpells.CancelStudy(party);
                 camp = null;
+                campInterrupted = result == CampScreenResult.Interrupted;
                 break;
             case CampScreenResult.Quit:
                 PoolSpells.CancelStudy(party);

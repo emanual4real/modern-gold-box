@@ -13,6 +13,10 @@ public static class CharacterWords
         "Chaotic Neutral", "Chaotic Evil"
     ];
 
+    /// <summary>By <see cref="CreatureStatus"/> number.</summary>
+    public static IReadOnlyList<string> Statuses { get; } =
+        ["Okay", "Animated", "tempgone", "Running", "Unconscious", "Dying", "Dead", "Stoned", "Gone"];
+
     /// <summary>The percentile of an 18 strength as the sheet writes it: two digits, and 100 as 00.</summary>
     public static string ExceptionalStrength(int percentile) => (percentile % 100).ToString("00");
 

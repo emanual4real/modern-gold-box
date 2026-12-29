@@ -12,8 +12,6 @@ public enum StepResult
     Wall,
     Locked,
 
-    /// <summary>The step would leave the 16x16 map.</summary>
-    LeftMap,
 }
 
 /// <summary>
@@ -168,6 +166,20 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
         }
     }
 
+    /// <summary>The step ahead is open and would leave the map (OVL14.PAS:ClampPartyPosition).</summary>
+    public bool StepLeavesMap => DoorKind(Column, Row, Facing) != 0 &&
+        (Column + StepColumn is < 0 or >= MapSize || Row + StepRow is < 0 or >= MapSize);
+
+    /// <summary>Faces a compass direction, as the arrows do on the map of the land (OVL14.PAS:441-450).</summary>
+    public void Face(int facing) => Facing = facing;
+
+    /// <summary>A square of the map of the land takes twelve hours (OVL14.PAS:CheckMapCell).</summary>
+    public void March()
+    {
+        Clock.Advance(GameClockUnit.Hour, 12);
+        MinutesPassed?.Invoke(12 * 60);
+    }
+
     public void TurnLeft() => Facing = (Facing + 6) % 8;
 
     public void TurnRight() => Facing = (Facing + 2) % 8;
@@ -178,7 +190,6 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
     public void ToggleSearch() => Searching = !Searching;
 
     /// <summary>The Look command (OVL14.PAS:377-383): ten minutes pass.</summary>
-    // Unimplemented: the area's search script, which Look runs (phase 3).
     public void Look()
     {
         Clock.Advance(GameClockUnit.TenMinutes, 1);
@@ -203,16 +214,10 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
         {
             return StepResult.Locked;
         }
-        var column = Column + StepColumn;
-        var row = Row + StepRow;
-        // Unimplemented: the area's step script, which decides what leaving the map does (OVL14.PAS:ClampPartyPosition,
-        // phase 3). Without it the party stays on the map.
-        if (column is < 0 or >= MapSize || row is < 0 or >= MapSize)
-        {
-            return StepResult.LeftMap;
-        }
-        Column = column;
-        Row = row;
+        // OVL14.PAS:MoveParty (276-300): a step off one edge comes in at the other; the area's step script, which runs
+        // first, has had the chance to take the party elsewhere.
+        Column = (Column + StepColumn + MapSize) % MapSize;
+        Row = (Row + StepRow + MapSize) % MapSize;
         bashOpen = pickOpen = true;
         // OVL14.PAS:MoveParty: a minute a step, ten while searching.
         Clock.Advance(Searching ? GameClockUnit.TenMinutes : GameClockUnit.Minute, 1);

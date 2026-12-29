@@ -122,7 +122,7 @@ public static class PostCombatResolver
         ArgumentNullException.ThrowIfNull(resolution);
         var remaining = RemainingCombatants(party, combatants).ToArray();
         var removedCreatures = remaining.Where(IsRemovedCreature).ToArray();
-        var (defeated, bankFlagRaised, anyRunning) = AfterCombatRules.CountRemoved(
+        var (defeated, bankFlagRaised, anyRunning) = AftermathRules.CountRemoved(
             removedCreatures.Select(combatant => (combatant.Character.Status, combatant.Character.InPlay)));
         var result = resolution.PartyDestroyed
             ? (ushort)0x80
@@ -212,7 +212,7 @@ public static class PostCombatResolver
     {
         foreach (var member in party.Members)
         {
-            AfterCombatRules.RestoreSurvivor(member, reviveZone);
+            AftermathRules.RestoreSurvivor(member, reviveZone);
         }
     }
 }

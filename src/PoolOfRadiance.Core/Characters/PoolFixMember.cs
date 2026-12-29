@@ -65,13 +65,7 @@ public sealed class PoolFixMember(PoolCharacter character) : IFixMember
 
     public bool Heal(int amount)
     {
-        if (MissingHitPoints <= 0)
-        {
-            return false;
-        }
-        character.CurrentHitPoints =
-            (byte)Math.Min(character.MaximumHitPoints, character.CurrentHitPoints + amount);
-        return true;
+        return PoolDamageRules.Heal(character, amount);
     }
 
     // None of these is reached: no member is in the state it cures.

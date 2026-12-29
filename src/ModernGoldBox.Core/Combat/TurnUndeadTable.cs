@@ -1,7 +1,8 @@
-namespace Krynn.Core.Combat;
+namespace ModernGoldBox.Core.Combat;
 
 /// <summary>
 /// The d20 needed to turn an undead level (1 to 13) in a column (0 to 10): 99 for never; zero or a negative number destroys.
+/// Pool of Radiance's table (POOLVARS.PAS:2712) is rows 1 to 10 and columns 1 to 10 of it.
 /// </summary>
 public sealed class TurnUndeadTable
 {

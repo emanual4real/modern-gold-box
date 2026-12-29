@@ -144,19 +144,22 @@ Pool of Radiance is at an early stage. You can create characters, form a party a
 walk around New Phlan, where the town's descriptions and questions now appear.
 Little of it has been compared with the original on screen.
 
-- No casting or fights yet.
-- Shops and temples are new and have not been tried against the original. Raise
-  Dead and Stone to Flesh take the money and do nothing, as characters cannot yet
-  die or be turned to stone.
+- No casting yet. In a fight your characters can Move, Aim, hand themselves to the
+  computer (Quick; the space bar takes them back), turn undead (Turn, for clerics)
+  and end their turn (Done). View, Use and Cast are not offered.
+- After a fight the game waits for a key before it shows the result. Experience,
+  treasure and what happens next have not been compared with the original.
+- A character left on Quick is not saved that way.
+- In a fight nothing is shot or thrown (a character with a bow strikes with it up
+  close), monsters have no special attacks, and there are no fight sounds.
+- The maps of the land are new and have not been played or compared with the
+  original. A fight there stops the script.
+- Shops and temples are new and have not been tried against the original.
 - Many of New Phlan's events are not finished: they stop partway, some with "Not
   ported yet".
 - In camp, the Magic menu cannot yet cast, so Display never has an effect to
-  list. Memorized spells can't be used yet. There is no camp picture, and nothing
-  interrupts a rest.
-- The difficulty chosen in camp changes nothing yet, because there are no fights.
-  You can meet monsters, parley or flee. When a fight starts, you see both sides
-  on the battlefield, but it cannot be fought: a key takes you back and the event
-  stops with "Not ported yet".
+  list. Memorized spells can't be used yet. The camp fire does not move.
+- The difficulty chosen in camp changes nothing in a fight yet.
 - A viewed character has no items or spells to show.
 - Training halls and inns are new and have not been tried against the original.
   So are the companions who join you.

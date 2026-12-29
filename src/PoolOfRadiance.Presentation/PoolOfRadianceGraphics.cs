@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using PoolOfRadiance.Core.Characters;
@@ -38,15 +39,17 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
     /// <summary>The combat icon's pictures: CHEAD and CBODY.</summary>
     public IIconEditorArt IconArt => HeadAndBodyIconArt.FromArchives(readArchive, IconBackingEntry);
 
+    /// <summary>The cursor and the effect pictures of a fight.</summary>
+    public ICombatArt CombatArt => new PoolCombatArt(readArchive);
+
     /// <summary>
-    /// The dungeon arena's tiles (OVL10.PAS:631-637, CreateCombatMap): DUNGCOM and RANDCOM, with colors 0 and 8 exchanged as
-    /// the combat screen's palette shows them.
+    /// The dungeon arena's tiles (OVL10.PAS:631-637, CreateCombatMap): DUNGCOM and RANDCOM, as stored. The combat screen's
+    /// palette, which exchanges colors 0 and 8, is applied to the whole screen (PoolBattleScreen).
     /// </summary>
     public IReadOnlyList<byte[]> CombatTiles()
     {
         var ground = Picture("DUNGCOM.DAX", 1).Frames;
-        var tiles = CombatTileSet.Compose(ground, ground.Count, Picture("RANDCOM.DAX", 1).Frames);
-        return [.. tiles.Select(tile => tile.Select(color => color switch { 0 => (byte)8, 8 => (byte)0, _ => color }).ToArray())];
+        return [.. CombatTileSet.Compose(ground, ground.Count, Picture("RANDCOM.DAX", 1).Frames)];
     }
 
     /// <summary>
@@ -77,7 +80,56 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
         return IconArt.LoadIcon(character.IconHead, character.IconBody, character.IconSize, character.IconColors) ?? [];
     }
 
+    // The two banks of map tiles, loaded on first use.
+    private IReadOnlyList<byte[]>[]? landBanks;
+
+    /// <summary>
+    /// A 24x24 tile of the map of the land: the two SQRPACI pictures, with BACPAC over the start of the first
+    /// (OVL11.PAS:150-151 and OVL32.PAS:Load24x24Set).
+    /// </summary>
+    public byte[] LandTile(bool secondBank, int index)
+    {
+        if (landBanks is null)
+        {
+            var first = Picture("SQRPACI.DAX", 1).Frames.ToArray();
+            var back = Picture("BACPAC.DAX", 1).Frames;
+            for (var tile = 0; tile < back.Count && tile < first.Length; tile++)
+            {
+                first[tile] = back[tile];
+            }
+            landBanks = [first, Picture("SQRPACI.DAX", 2).Frames];
+        }
+        return landBanks[secondBank ? 1 : 0][index];
+    }
+
+    /// <summary>
+    /// The party's marker on the map (OVL32.PAS:LoadPictureSlot and DrawIcon): ICON blocks 0 to 2 and their other halves 128
+    /// on, mirrored for south and west, with color 0 transparent (returned as 255) and color 13 black.
+    /// </summary>
+    public byte[] LandMarker(int frame, bool mirrored)
+    {
+        var picture = Picture("ICON.DAX", (byte)((frame / 2) + (frame % 2 * 128)));
+        var pixels = picture.Frames[0].Select(color => color switch { 0 => (byte)255, 13 => (byte)0, _ => color }).ToArray();
+        if (mirrored)
+        {
+            for (var row = 0; row < picture.Height; row++)
+            {
+                Array.Reverse(pixels, row * picture.PixelWidth, picture.PixelWidth);
+            }
+        }
+        return pixels;
+    }
+
     public DaxPicture Picture(string archive, byte block) => pictures.Read(readArchive(archive), block);
+
+    /// <summary>Every frame of an animated block, such as the ending's (OVL28.PAS:LoadSpriteList).</summary>
+    public DaxPicture Animation(string archive, byte block)
+    {
+        var codec = new DaxArchiveCodec();
+        return codec.TryGetEntry(codec.Read(readArchive(archive)), block) is { } entry
+            ? PicAnimationCodec.Read(entry.Data)
+            : throw new InvalidDataException($"{archive} has no block {block}.");
+    }
 
     /// <summary>The first frame of a PIC block, a script's close-up, or null when the archive has none.</summary>
     public DaxPicture? CloseUp(int tileSet, byte block)
@@ -149,4 +201,27 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
 
     public int WallSymbol(int wallType, int cell) =>
         wallType >= 1 && wallType <= wallRows.Length && wallRows[wallType - 1] is { } row ? row[cell] : 0;
+}
+
+/// <summary>
+/// The pictures the arena view draws by slot, from COMSPR (OVL11.PAS:152-154, StartGame): pictures 0 to 11 in slots 13 to 24,
+/// and picture 25, the cursor (OVL13.PAS:148, AimCursorPicture), which the shared view keeps in its own slot.
+/// </summary>
+internal sealed class PoolCombatArt(Func<string, byte[]> readArchive) : ICombatArt
+{
+    private const int FirstSlot = 13;
+    private const int LastSlot = 24;
+    private const byte CursorEntry = 25;
+
+    public IconImage? LoadCombatPose(byte cell, byte half)
+    {
+        // OVL32.PAS:120-127, LoadPictureSlot: a slot's second picture is block + 128.
+        int? entry = cell == CombatView<CombatCreature>.CursorSlot ? CursorEntry
+            : cell is >= FirstSlot and <= LastSlot ? cell - FirstSlot
+            : null;
+        return entry is int block ? HeadAndBodyIconArt.ArchivePicture(readArchive, "COMSPR.DAX", (byte)(block + half * 128)) : null;
+    }
+
+    // A cloud or a fallen body is the cell's own terrain (PoolCombatView.HasOverlay).
+    public IconImage? LoadCombatOverlay(byte code) => null;
 }

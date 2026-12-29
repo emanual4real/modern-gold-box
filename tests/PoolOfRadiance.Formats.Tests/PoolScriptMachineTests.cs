@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Items;
 using PoolOfRadiance.Core.Characters;
@@ -127,8 +128,8 @@ public sealed class PoolScriptMachineTests
 
     [Fact]
     public void ACommandThatIsNotImplementedStopsTheScript() =>
-        // Command 56 with screen 8, the ending.
-        Assert.Throws<NotSupportedException>(() => Run([0x38, .. Byte(8), 0x00]));
+        // Command 32 with block 25, which this machine does not have.
+        Assert.Throws<NotSupportedException>(() => Run([0x20, .. Byte(25), 0x00]));
 
     // OVL03.PAS:ShowSpecialScreenCommand (2091-2118) and OVL16.PAS:45: screen 0 is the party menu, which trains the
     // classes of word $6DA8.
@@ -404,17 +405,28 @@ public sealed class PoolScriptMachineTests
         Assert.Equal((21, 4), (resumed.Block, resumed.Memory.TileSet));
     }
 
-    // The maps of the land, and a block the archive does not have, leave the party where it is.
-    [Theory]
-    [InlineData(26)]
-    [InlineData(99)]
-    public void ABlockThatCannotStartStopsTheScript(byte number)
+    // A block the archive does not have leaves the party where it is.
+    [Fact]
+    public void ABlockThatCannotStartStopsTheScript()
     {
-        var machine = new PoolScriptMachine(new Highest()) { Blocks = (_, block) => block == 26 ? Block([0x00]) : null };
-        machine.Load(Block([0x09, .. Byte(7), .. At(0x6E12), 32, .. Byte(number), 0x00]));
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Load(Block([0x09, .. Byte(7), .. At(0x6E12), 32, .. Byte(99), 0x00]));
 
         Assert.Throws<NotSupportedException>(() => machine.Run(PoolScriptEntry.Step).ToArray());
         Assert.Equal((0, 3), (machine.Block, machine.Memory.TileSet));
+    }
+
+    // OVL03.PAS:2257-2278: blocks 25 to 27 show pages of the map of the land, unless word $49E6 asks for the 3D view.
+    [Fact]
+    public void ALandBlockShowsItsPageOfTheMap()
+    {
+        var machine = new PoolScriptMachine(new Highest()) { Blocks = (_, block) => block == 26 ? Block([0x00]) : null };
+        machine.Load(Block([32, .. Byte(26), 0x00]));
+
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
+        Assert.Null(machine.LandPage);
+        machine.Memory[0x49E6] = 0;
+        Assert.Equal(1, machine.LandPage);
     }
 
     // OVL03.PAS:ComputePartyValueCommand and CheckPartyHasRangerCommand.
@@ -512,9 +524,33 @@ public sealed class PoolScriptMachineTests
         },
     };
 
-    // OVL03.PAS:1204-1232: with monsters added, command 36 is a fight. It is shown; the fight is not ported, so the script stops.
+    // OVL05.PAS:188-353: the fight is settled when the script goes on. A party that fled keeps only those who ran.
     [Fact]
-    public void AFightIsShownAndStopsTheScript()
+    public void AFoughtFightIsSettledAndTheScriptGoesOn()
+    {
+        var party = new Party("ONE", "TWO");
+        var machine = WithMonsters();
+        machine.Memory.Party = party;
+        machine.Load(Block([11, .. Byte(5), .. Byte(1), .. Byte(9), 36, 0x00]));
+        using var run = machine.Run(PoolScriptEntry.Step).GetEnumerator();
+        Assert.True(run.MoveNext());
+        var battle = Assert.IsType<BattleEvent>(run.Current);
+        party.Members[0].Status = CreatureStatus.Dead;
+        party.Members[1].Status = CreatureStatus.Running;
+        battle.Fought = true;
+
+        Assert.True(run.MoveNext());
+
+        var found = Assert.IsType<TreasureFoundEvent>(run.Current);
+        Assert.True(found.Battle!.Fled);
+        Assert.Equal("TWO", Assert.Single(party.Members).Name);
+        Assert.Equal(0x81, machine.Memory[0x6DC7]);
+        Assert.False(run.MoveNext());
+    }
+
+    // OVL03.PAS:1204-1232: with monsters added, command 36 is a fight. A host that cannot fight it stops the script.
+    [Fact]
+    public void AFightNotFoughtStopsTheScript()
     {
         var machine = WithMonsters();
         machine.Load(Block([11, .. Byte(5), .. Byte(1), .. Byte(9), 36, 0x00]));

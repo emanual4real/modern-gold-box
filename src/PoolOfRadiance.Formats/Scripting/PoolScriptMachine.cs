@@ -6,6 +6,7 @@ using ModernGoldBox.Core.Scripting;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Scripting;
 using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Core.Combat;
 using PoolOfRadiance.Core.Items;
 
 namespace PoolOfRadiance.Formats.Scripting;
@@ -24,13 +25,29 @@ public enum PoolScriptEntry
 public sealed record ShopVisitEvent : ScriptEvent;
 
 /// <summary>
-/// Command 36 with monsters added: a fight. The script stops after it, as the fight is not ported.
+/// Command 36 with monsters added: a fight. The script stops after it, as what follows a fight is not ported.
 /// </summary>
 /// <param name="Morale">The monsters' morale (word $6DC6).</param>
 /// <param name="Distance">How many cells ahead the monsters start (word $6DC1).</param>
 public sealed record BattleEvent(
     IReadOnlyList<PoolCharacter> Party, IReadOnlyList<EncounterGroup> Groups, int Distance, int Morale, int TileSet,
-    byte ScriptBlock) : ScriptEvent;
+    byte ScriptBlock) : ScriptEvent
+{
+    /// <summary>Added to the party's attack rolls (word $6E71).</summary>
+    public sbyte PartyHitBonus { get; init; }
+
+    /// <summary>Added to the monsters' attack rolls (word $6E70).</summary>
+    public sbyte MonsterHitBonus { get; init; }
+
+    /// <summary>Added to each party member's movement (word $6E72).</summary>
+    public byte PartyMovementBonus { get; init; }
+
+    /// <summary>Who is surprised: bit 0 the party, bit 1 the monsters (word $6DCB).</summary>
+    public byte SurpriseSides { get; init; }
+
+    /// <summary>Set by the host once the fight is over, before the script goes on.</summary>
+    public bool Fought { get; set; }
+}
 
 /// <summary>A script opens a temple.</summary>
 public sealed record TempleVisitEvent : ScriptEvent;
@@ -38,14 +55,26 @@ public sealed record TempleVisitEvent : ScriptEvent;
 /// <summary>A script opens the party menu, which trains the classes of <paramref name="Classes"/> (the game's word 680).</summary>
 public sealed record TrainingHallEvent(byte Classes) : ScriptEvent;
 
+/// <summary>The script shows the ending: the FINAL pictures of the tile set, for a party of this many.</summary>
+public sealed record EndingEvent(int TileSet, int PartySize) : ScriptEvent;
+
 /// <summary>A member has joined the party, so its list is to be drawn again.</summary>
 public sealed record PartyChangedEvent : ScriptEvent;
 
 /// <summary>A script lays treasure before the party, with nothing to fight.</summary>
-public sealed record TreasureFoundEvent : ScriptEvent;
+public sealed record TreasureFoundEvent(PoolBattleResult? Battle = null) : ScriptEvent;
 
 /// <summary>A script makes the party camp, and ends.</summary>
 public sealed record CampVisitEvent : ScriptEvent;
+
+/// <summary>Command 61: the picture window is cleared (OVL03.PAS:ClearPictureWindowCommand).</summary>
+public sealed record ClearPictureEvent : ScriptEvent;
+
+/// <summary>
+/// Command 60: a run of font glyphs, such as runes, at the text cursor. After command 61 a cursor below the picture
+/// window goes back into it (OVL03.PAS:DrawGlyphRunCommand).
+/// </summary>
+public sealed record GlyphRunEvent(IReadOnlyList<byte> Glyphs, bool InPictureWindow) : ScriptEvent;
 
 /// <summary>Monsters a script added to the coming fight (command 11), and the CPIC block of their combat picture.</summary>
 public sealed record EncounterGroup(IReadOnlyList<PoolCharacter> Members, byte Picture);
@@ -59,6 +88,8 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     private const ushort ScanThiefSkill = 0x6BA7, ScanMovement = 0x6C1B;
 
     private const ushort SurpriseAddress = 0x6DCB;
+    // OVL24.PAS:49-50 and OVL13.PAS:93, words 880 to 882 of the block at $6B00.
+    private const ushort MonsterHitBonusAddress = 0x6E70, PartyHitBonusAddress = 0x6E71, PartyMovementAddress = 0x6E72;
 
     /// <summary>GameVars2 words 714, 738 and 876: searching, and the temple and shop a script asks for.</summary>
     private const ushort SearchingAddress = 0x6DCA, TempleRequestAddress = 0x6DE2, ShopRequestAddress = 0x6E6C;
@@ -71,6 +102,10 @@ public sealed class PoolScriptMachine : ScriptInterpreter
 
     // OVL05.PAS:28-36: the battle's outcome, the combatants removed, no item loot, fixed experience, and three words
     // of unknown meaning.
+    private const ushort BattleOutcomeAddress = 0x6DC7, RemovedCountAddress = 0x6DC8;
+    private const ushort NoItemLootAddress = 0x6DE3, FixedExperienceAddress = 0x6DE6;
+    private const ushort PartyDestroyedOutcome = 0x80, PartyFledOutcome = 0x81;
+
     private static readonly ushort[] ClearedAfterBattle = [0x6DC7, 0x6DC8, 0x6DE3, 0x6DE6, 0x6E70, 0x6E71, 0x6E72];
 
     // OVL16.PAS:45, TrainableClassesWord: word 680 of the second block.
@@ -78,7 +113,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
 
     private const byte RandomTreasure = 0x80, NoItems = 0xFF;
 
-    private const byte EncounterMenuCommand = 41, AttitudeCommand = 44;
+    private const byte EncounterMenuCommand = 41, AttitudeCommand = 44, DamageCommand = 46;
 
     // OVL03.PAS:156, AttitudeMenu.
     private static readonly string[] Attitudes = ["HAUGHTY", "SLY", "NICE", "MEEK", "ABUSIVE"];
@@ -91,10 +126,15 @@ public sealed class PoolScriptMachine : ScriptInterpreter
 
     /// <summary>Game variable 230: the 3D wall view is shown.</summary>
     private const ushort WallViewAddress = 0x49E6;
+    /// <summary>A script writes 255 here to stop the party's move (GameVars2 word 713, OVL14.PAS:498-571).</summary>
+    public const ushort MoveCancelAddress = 0x6DC9;
 
     /// <summary>GameVars2 words 704 and 705: the encounter's farthest and present distance.</summary>
     private const ushort EncounterLimitAddress = 0x6DC0, StepsAheadAddress = 0x6DC1, MoraleAddress = 0x6DC6;
-    private bool fightShown;
+    // The fight on screen, settled when the script goes on.
+    private BattleEvent? fightShown;
+    // Command 61 has cleared the picture window, until the script ends.
+    private bool glyphsInPicture;
 
     private MonsterEvent? encounter;
     private readonly List<EncounterGroup> monsters = [];
@@ -104,6 +144,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     private const ushort ScriptBlockAddress = 0x49F2;
 
     // OVL03.PAS:2255-2272: the blocks that show the map of the land in place of the 3D view.
+    // OVL03.PAS:131-133: the blocks that show the pages of the map of the land.
     private const byte FirstLandBlock = 0x19, LastLandBlock = 0x1B;
 
     // The tile set the running block came from.
@@ -132,11 +173,24 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     /// <summary>The wall of a cell facing a way, 0 for none, which the host reads from its map (OVL29.PAS:WallIdAt).</summary>
     public Func<int, int, MapFacing, byte> WallAt { get; set; } = (_, _, _) => 0;
 
+    /// <summary>The event byte of a cell, which the host reads from its map (OVL29.PAS:EventByteAt).</summary>
+    public Func<int, int, byte> EventAt { get; set; } = (_, _) => 0;
+
     /// <summary>The number of the running block in its ECL archive.</summary>
     public byte Block { get; private set; }
 
+    /// <summary>
+    /// The page (0 to 2) of the map of the land on the screen, or null in a 3D area (OVL03.PAS:2257-2278): a land block is
+    /// running and the script has not asked for the 3D view.
+    /// </summary>
+    public int? LandPage =>
+        Block is >= FirstLandBlock and <= LastLandBlock && Memory[WallViewAddress] == 0 ? Block - FirstLandBlock : null;
+
     /// <summary>A script has started another block (ScriptBlockStarted); the host steps the area and clears this.</summary>
     public bool BlockStarted { get; set; }
+
+    /// <summary>A script's damage left no member able to act; no script runs on, and the game ends.</summary>
+    public bool PartyDestroyed { get; private set; }
 
     /// <summary>A block of an ECL archive by tile set and number, or null when there is none.</summary>
     public Func<int, byte, byte[]?> Blocks { get; set; } = (_, _) => null;
@@ -175,6 +229,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     {
         ArgumentNullException.ThrowIfNull(block);
         start = ([.. block], number);
+        PartyDestroyed = false;
         Enter(block, number);
         Memory[ScriptBlockAddress] = number;
         monsters.Clear();
@@ -206,6 +261,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     public void Resume(PoolScriptState state)
     {
         Memory.Restore(state);
+        PartyDestroyed = false;
         Treasure.Clear();
         monsters.Clear();
         Block = (byte)Memory[ScriptBlockAddress];
@@ -248,12 +304,18 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     public IEnumerable<ScriptEvent> Run(PoolScriptEntry entry)
     {
         Next = EntryPoint((int)entry);
-        Stopped = false;
+        Stopped = PartyDestroyed;
         reselect = Memory.Character;
         // Scripts loop on their menus, so only a run with nothing to show is bounded.
         var silent = 0;
         while (!Stopped)
         {
+            if (fightShown is { } fought)
+            {
+                fightShown = null;
+                yield return FinishBattle(fought);
+                continue;
+            }
             var instruction = Fetch();
             var prompt = LoadOperandStrings(instruction);
             if (instruction.Opcode == EncounterMenuCommand)
@@ -265,12 +327,20 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                 }
                 continue;
             }
-            if (fightShown)
+            if (instruction.Opcode == DamageCommand)
             {
-                fightShown = false;
-                throw new NotSupportedException("Fights are not ported.");
+                silent = 0;
+                foreach (var item in DamageParty(instruction))
+                {
+                    yield return item;
+                }
+                continue;
             }
             var raised = TryExecuteShared(instruction) ? null : Execute(instruction, prompt);
+            if (raised is null && Memory.TakeWallLoads() is { } loads)
+            {
+                raised = new WallSetsEvent(loads);
+            }
             if (raised is null)
             {
                 if (++silent > 100_000)
@@ -414,17 +484,33 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                     return null;
                 }
                 Memory[MapBlockAddress] = map;
+                // OVL03.PAS:754.
+                Memory[MoveCancelAddress] = 0;
                 return new MapLoadedEvent(map);
             // Command 55 loads wall sets into slots 1 to 3; 127 first loads block 0 into slot 1.
             case 55:
                 return new WallSetsEvent(WallSets((byte)Value(operands[0]), (byte)Value(operands[1]), (byte)Value(operands[2])));
-            // OVL03.PAS:EngineActionCommand: word $2C90 draws the area view again, $BA03 plays a sound, and a word that
-            // names no action does nothing.
-            // Unimplemented: the sound, the step forward ($C01E), the wall probe ($C018) and the duels ($8000, $8001).
+            // OVL03.PAS:EngineActionCommand (2027-2075): the operand's word picks an action, and a word that names none
+            // does nothing.
+            // Unimplemented: the sound ($BA03, phase 6) and the duels ($8000, $8001, phase 4).
             case 45 when operands[0].Value == 0x2C90:
                 return new PictureEvent(255);
-            case 45 when operands[0].Value is not (0xC01E or 0xC018 or 0x8000 or 0x8001):
+            case 45 when operands[0].Value == 0xC01E:
+                StepParty();
                 return null;
+            case 45 when operands[0].Value == 0xC018:
+                if (Memory[WallViewAddress] != 0)
+                {
+                    Memory.WallAhead = WallAt(Memory.Column, Memory.Row, Memory.Facing);
+                }
+                return null;
+            case 45 when operands[0].Value is not (0x8000 or 0x8001):
+                return null;
+            case 60:
+                return new GlyphRunEvent(Glyphs(operands[0].Value), glyphsInPicture);
+            case 61:
+                glyphsInPicture = true;
+                return new ClearPictureEvent();
             // OVL03.PAS:RedrawAreaViewCommand: the view takes the place of a picture.
             case 49:
                 return new PictureEvent(255);
@@ -541,6 +627,95 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         while (step.Repeat);
     }
 
+    // OVL03.PAS:DamagePartyCommand (1768-1860), on the shared command; PoR has no half damage and takes five bits as the
+    // save's modifier. Then the party is destroyed when nobody can act.
+    private IEnumerable<ScriptEvent> DamageParty(EclInstruction instruction)
+    {
+        var values = instruction.Operands.Select(Value).ToArray();
+        if (Memory.Party is not { } party)
+        {
+            yield break;
+        }
+        var host = new DamageHost(party, random, (byte)values[1], (byte)values[2], (byte)values[3]);
+        ScriptDamageCommand.Run((byte)values[0], (byte)values[4], host, modifierMask: 0x1F, halfFlag: 0);
+        foreach (var line in host.Lines)
+        {
+            yield return line;
+        }
+        yield return new PartyChangedEvent();
+        if (party.Members.All(member => member.Status is not (CreatureStatus.Okay or CreatureStatus.Animated)))
+        {
+            PartyDestroyed = true;
+            Stopped = true;
+            yield return new PartyDestroyedEvent(InCombat: false);
+            yield break;
+        }
+        yield return new ContinueEvent();
+    }
+
+    private sealed class DamageHost(IPoolScriptParty party, IRandom random, byte count, byte sides, byte bonus)
+        : IScriptDamageHost
+    {
+        public List<ScriptEvent> Lines { get; } = [];
+
+        public int Count => party.Members.Count;
+
+        public int Selected => party.Selected;
+
+        // OVL24.PAS:RollDice (462-470) sums into a byte.
+        public ushort RollAmount()
+        {
+            byte total = 0;
+            for (var die = 0; die < count; die++)
+            {
+                total = unchecked((byte)(total + random.Next(1, Math.Max((int)sides, 1))));
+            }
+            return (ushort)(total + bonus);
+        }
+
+        public int RollPlace() => random.Next(1, Count);
+
+        public bool Saves(int member, byte kind, byte modifier) =>
+            PoolDamageRules.Saves(party.Members[member], kind, unchecked((sbyte)modifier), random);
+
+        public bool Hits(int member, byte level) => PoolDamageRules.Hits(party.Members[member], level, random);
+
+        public void Hurt(int member, ushort amount)
+        {
+            var hurt = party.Members[member];
+            if (hurt.Status == CreatureStatus.Dead)
+            {
+                return;
+            }
+            Lines.Add(ScriptDamageCommand.HitText(hurt.Name, hurt.CurrentHitPoints, amount));
+            PoolDamageRules.Hurt(hurt, unchecked((byte)amount));
+        }
+    }
+
+    // OVL07.PAS:StepPartyForward (895-920): one cell the way the party faces, through any wall and round the map's edge.
+    private void StepParty()
+    {
+        var (column, row, facing) = (Memory.Column, Memory.Row, Memory.Facing);
+        column = (column + (facing == MapFacing.East ? 1 : facing == MapFacing.West ? -1 : 0) + 16) % 16;
+        row = (row + (facing == MapFacing.South ? 1 : facing == MapFacing.North ? -1 : 0) + 16) % 16;
+        (Memory.Column, Memory.Row) = (column, row);
+        Memory.Event = EventAt(column, row);
+        Memory.WallAhead = WallAt(column, row, facing);
+        Memory.PartyMoved = true;
+    }
+
+    // OVL03.PAS:DrawGlyphRunCommand (2140-2158): the low byte of each word plus one, up to a low byte of 0 or $FF.
+    private List<byte> Glyphs(ushort address)
+    {
+        var glyphs = new List<byte>();
+        while (glyphs.Count < byte.MaxValue &&
+            (byte)(Memory.Read((ushort)(address + glyphs.Count), EclOperandKind.WordAddress) + 1) is > 1 and var glyph)
+        {
+            glyphs.Add(glyph);
+        }
+        return glyphs;
+    }
+
     // OVL07.PAS:MovementRange: the fastest and slowest member, with haste and slow.
     // DECIDED (user, 2026-12-29): the source starts both from the first member's movement without haste or slow
     // (OVL07.PAS:MovementRange), so a hasted first member still counts as the slowest, and a slowed one as the fastest.
@@ -623,10 +798,9 @@ public sealed class PoolScriptMachine : ScriptInterpreter
 
     // OVL03.PAS:StartEclBlock (709-730): another block of the tile set's scripts takes over, and this run ends. The new
     // script sees the number of the block it was entered from.
-    // Unimplemented: the blocks that show the map of the land.
     private void StartBlock(byte number)
     {
-        var block = number is < FirstLandBlock or > LastLandBlock ? Blocks(Memory.TileSet, number) : null;
+        var block = Blocks(Memory.TileSet, number);
         if (block is null)
         {
             // The script chose the tile set of the block it could not start.
@@ -705,6 +879,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     protected override void Exit()
     {
         base.Exit();
+        glyphsInPicture = false;
         if (reselectPending && Memory.Party is { } party && reselect is not null)
         {
             var index = party.Members.ToList().IndexOf(reselect);
@@ -755,9 +930,12 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         return new PartyChangedEvent();
     }
 
-    // OVL03.PAS:ShowSpecialScreenCommand (2091-2118): 0 the party menu, which is how a script opens a training hall, 9
+    // Word 830 of the second block counts the party.
+    private const ushort PartySizeAddress = 0x6E3E;
+
+    // OVL03.PAS:ShowSpecialScreenCommand (2091-2118): 0 the party menu, which is how a script opens a training hall, 8
+    // the ending, 9
     // the camp, after which the script ends; any other number does nothing.
-    // Unimplemented: 8, the ending narrative.
     private ScriptEvent? SpecialScreen(byte screen)
     {
         if (reselectPending && Memory.Party is { } party && reselect is not null)
@@ -774,7 +952,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             case 0:
                 return new TrainingHallEvent((byte)Memory[TrainableClassesAddress]);
             case 8:
-                throw new NotSupportedException("The ending is not ported.");
+                return new EndingEvent(Memory.TileSet, Memory[PartySizeAddress]);
             case 9:
                 Exit();
                 return new CampVisitEvent();
@@ -784,15 +962,22 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     }
 
     // OVL03.PAS:RunAreaEventCommand (1189-1232): the fight with the monsters added, or the shop or temple the script asks for.
-    // Unimplemented: the fight itself (RunCombat); the script stops after it is shown.
-    private ScriptEvent VisitTown()
+        private ScriptEvent VisitTown()
     {
         if (monsters.Count > 0)
         {
             var battle = new BattleEvent(
-                [.. Members], [.. monsters], Memory[StepsAheadAddress], Memory[MoraleAddress], Memory.TileSet, (byte)Block);
+                [.. Members], [.. monsters], Memory[StepsAheadAddress], Memory[MoraleAddress], Memory.TileSet, (byte)Block)
+            {
+                PartyHitBonus = unchecked((sbyte)Memory[PartyHitBonusAddress]),
+                MonsterHitBonus = unchecked((sbyte)Memory[MonsterHitBonusAddress]),
+                PartyMovementBonus = unchecked((byte)Memory[PartyMovementAddress]),
+                SurpriseSides = unchecked((byte)Memory[SurpriseAddress]),
+            };
+            // OVL08.PAS:100: the first round uses the surprise up.
+            Memory[SurpriseAddress] = 0;
             monsters.Clear();
-            fightShown = true;
+            fightShown = battle;
             return battle;
         }
         ScriptEvent visit;
@@ -814,6 +999,45 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         // Searching stays; the rest of word 714 goes.
         Memory[SearchingAddress] &= 1;
         return visit;
+    }
+
+    // OVL03.PAS:RunAreaEventCommand, after RunCombat: EndBattle (OVL05.PAS:662-705) with the fight to settle. The result
+    // and the treasure menu are the host's.
+    private ScriptEvent FinishBattle(BattleEvent battle)
+    {
+        if (!battle.Fought)
+        {
+            throw new NotSupportedException("The fight could not be fought.");
+        }
+        var party = Memory.Party;
+        var result = PoolAftermath.Settle(
+            Members, [.. battle.Groups.SelectMany(group => group.Members)], Treasure,
+            Memory[NoItemLootAddress] == 1, Memory[FixedExperienceAddress] == 1, random);
+        EndBattle();
+        Memory[RemovedCountAddress] = (ushort)result.Removed;
+        // Searching stays; the rest of word 714 goes.
+        Memory[SearchingAddress] &= 1;
+        if (result.Destroyed)
+        {
+            Memory[BattleOutcomeAddress] = PartyDestroyedOutcome;
+            PartyDestroyed = true;
+            Stopped = true;
+            return new PartyDestroyedEvent(InCombat: true);
+        }
+        if (result.Fled)
+        {
+            Memory[BattleOutcomeAddress] = PartyFledOutcome;
+        }
+        foreach (var member in result.LeftBehind)
+        {
+            party!.Selected = party.Members.ToList().IndexOf(member);
+            party.RemoveSelected();
+        }
+        if (party is { Members.Count: > 0 })
+        {
+            party.Selected = 0;
+        }
+        return new TreasureFoundEvent(result);
     }
 
     // OVL05.PAS:662-705, EndBattle with no fight: the words it clears, and the first member selected

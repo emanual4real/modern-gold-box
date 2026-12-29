@@ -58,7 +58,7 @@ public sealed class PoolCharacterFiles(string directory)
             [.. c.MemorizedSpells.Select(held => held.Spell | (held.Pending ? PendingSpell : 0))], c.RestHours, c.Head, c.Body, c.IconHead, c.IconBody, Numbers(c.IconColors), c.Npc, c.HirelingShare,
             c.BaseDamageRolls, c.BaseDamageModifier, c.UsesStrength, c.SecondaryAttacks, c.SecondaryDamageRolls,
             c.SecondaryDamageSides, c.SecondaryDamageModifier, c.CreatureType, c.Side, c.ExperienceValue,
-            c.ExperiencePerHitPoint);
+            c.ExperiencePerHitPoint, c.Status);
 
     public static PoolCharacter Decode(byte[] data)
     {
@@ -76,7 +76,7 @@ public sealed class PoolCharacterFiles(string directory)
             r.Race == Race.Monster || !Enum.IsDefined(r.Sex) ||
             r.Head > PortraitRules.HeadCount || r.Body > PortraitRules.BodyCount || r.IconHead > 13 || r.IconBody > 31 ||
             !Enum.IsDefined(r.Classes) || !Enum.IsDefined(r.Alignment) || r.Effects is null || r.KnownSpells is null ||
-            r.KnownSpells.Any(spell => spell is < 1 or > PoolCharacter.SpellCount))
+            r.KnownSpells.Any(spell => spell is < 1 or > PoolCharacter.SpellCount) || !Enum.IsDefined(r.Status))
         {
             throw new InvalidDataException("The character file has a value out of range.");
         }
@@ -94,7 +94,7 @@ public sealed class PoolCharacterFiles(string directory)
             SecondaryAttacks = r.SecondaryAttacks, SecondaryDamageRolls = r.SecondaryDamageRolls,
             SecondaryDamageSides = r.SecondaryDamageSides, SecondaryDamageModifier = r.SecondaryDamageModifier,
             CreatureType = r.CreatureType, Side = r.Side, ExperienceValue = r.ExperienceValue,
-            ExperiencePerHitPoint = r.ExperiencePerHitPoint
+            ExperiencePerHitPoint = r.ExperiencePerHitPoint, Status = r.Status
         };
         // The tables are indexed by these, so each has a limit.
         Fill(c.Abilities, r.Abilities, 19);
@@ -182,5 +182,6 @@ public sealed class PoolCharacterFiles(string directory)
         byte Npc = 0, byte HirelingShare = 0, byte BaseDamageRolls = 1, sbyte BaseDamageModifier = 0,
         bool UsesStrength = true, byte SecondaryAttacks = 0, byte SecondaryDamageRolls = 0,
         byte SecondaryDamageSides = 0, sbyte SecondaryDamageModifier = 0, byte CreatureType = 0, byte Side = 0,
-        ushort ExperienceValue = 0, byte ExperiencePerHitPoint = 0);
+        ushort ExperienceValue = 0, byte ExperiencePerHitPoint = 0,
+        CreatureStatus Status = CreatureStatus.Okay);
 }

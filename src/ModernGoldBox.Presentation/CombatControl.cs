@@ -194,6 +194,36 @@ public abstract class CombatControl<TCreature>(
         }
     }
 
+    // What a game words or lays out its own way. The defaults are the Krynn games'.
+
+    /// <summary>The words of the combat menu; <see cref="ICombatCommands{TCreature}.CommandChoices"/> picks among them.</summary>
+    protected virtual string MenuWords => CommandWords;
+
+    protected virtual int MenuWordCount => 13;
+
+    protected virtual string FleeQuestion => FleePrompt;
+
+    protected virtual string AllyQuestion => AttackAllyPrompt;
+
+    protected virtual string BlockedText => CantGoThere;
+
+    protected virtual string ContinueQuestion => ContinueBattlePrompt;
+
+    /// <summary>
+    /// The command a word of the menu stands for, numbered as the places of <see cref="CommandWords"/>; null for none. A game
+    /// with a submenu asks it here.
+    /// </summary>
+    protected virtual IEnumerable<bool> ResolveCommand(int word, TCreature creature, ICombatCommands<TCreature> actions, Action<int?> result)
+    {
+        result(word);
+        yield break;
+    }
+
+    /// <summary>The last answer of a menu (<see cref="Ask"/>): a word's place, or the key when <see cref="AnswerExtended"/>.</summary>
+    protected byte? Answer => answer;
+
+    protected bool AnswerExtended => answerExtended;
+
     /// <summary>The player's turn is under way: the control draws the arena itself.</summary>
     public bool InTurn { get; private set; }
 
@@ -248,7 +278,7 @@ public abstract class CombatControl<TCreature>(
     public IEnumerable<bool> ContinueBattle(Action<bool> result)
     {
         CanvasText.ClearRect(Canvas, 0, 23, 39, 24);
-        return YesNo(ContinueBattlePrompt, goOn =>
+        return YesNo(ContinueQuestion, goOn =>
         {
             EndedByPlayer = !goOn;
             result(goOn);
@@ -365,10 +395,10 @@ public abstract class CombatControl<TCreature>(
         while (!done)
         {
             var choices = actions.CommandChoices(creature);
-            byte chosen;
+            int chosen;
             while (true)
             {
-                foreach (var wait in Ask(string.Empty, CommandWords, choices))
+                foreach (var wait in Ask(string.Empty, MenuWords, choices))
                 {
                     yield return wait;
                 }
@@ -405,10 +435,18 @@ public abstract class CombatControl<TCreature>(
                     }
                     continue;
                 }
-                if (answer is { } value && value < 13)
+                if (answer is { } value && value < MenuWordCount)
                 {
-                    chosen = value;
-                    break;
+                    int? command = null;
+                    foreach (var wait in ResolveCommand(value, creature, actions, picked => command = picked))
+                    {
+                        yield return wait;
+                    }
+                    if (command is { } resolved)
+                    {
+                        chosen = resolved;
+                        break;
+                    }
                 }
             }
             // The previous command's (or turn's) ending must not leak into this one: a Move closed with Done would lose the turn.
@@ -524,7 +562,7 @@ public abstract class CombatControl<TCreature>(
     public void Attach(IndexedCanvas canvas) => Canvas = canvas;
 
     // MenuCore.EnableChoices / AppendChoice, then MenuHorizontal: the words of the choices offered, until one is answered.
-    private IEnumerable<bool> Ask(string label, string words, IReadOnlyList<int> choices, int selected = 1, bool allowExit = false)
+    protected IEnumerable<bool> Ask(string label, string words, IReadOnlyList<int> choices, int selected = 1, bool allowExit = false)
     {
         menu.Menu.EnableChoices(0);
         byte count = 0;
@@ -630,7 +668,7 @@ public abstract class CombatControl<TCreature>(
                     break;
                 case MoveOutcome.AskFlee:
                     var flee = false;
-                    foreach (var wait in YesNo(FleePrompt, yes => flee = yes))
+                    foreach (var wait in YesNo(FleeQuestion, yes => flee = yes))
                     {
                         yield return wait;
                     }
@@ -640,7 +678,7 @@ public abstract class CombatControl<TCreature>(
                     }
                     break;
                 case MoveOutcome.CantGoThere:
-                    foreach (var wait in Message(CantGoThere))
+                    foreach (var wait in Message(BlockedText))
                     {
                         yield return wait;
                     }
@@ -664,7 +702,7 @@ public abstract class CombatControl<TCreature>(
         if (outcome == AttackOutcome.AskAttackAlly)
         {
             var yes = false;
-            foreach (var wait in YesNo(AttackAllyPrompt, answered => yes = answered))
+            foreach (var wait in YesNo(AllyQuestion, answered => yes = answered))
             {
                 yield return wait;
             }

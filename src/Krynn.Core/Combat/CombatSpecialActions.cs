@@ -107,64 +107,12 @@ public abstract class CombatSpecialActions<TCreature>(TargetFinder<TCreature> fi
         }
     }
 
-    /// <summary>
-    /// cbtacts.pas:SweepAttack: against an adjacent level-0 enemy, when the attacker's sweep budget exceeds its attacks left and more
-    /// level-0 enemies stand next to it than it has attacks left, it makes one attack on each of up to its budget of them, the chosen foe first.
-    /// </summary>
+    /// <summary>cbtacts.pas:SweepAttack, on the shared <see cref="SweepAttackRules"/>.</summary>
     // DECIDED (user, 2026-12-23, Fix; CH-D2): cbtacts.pas:620 compares the attacks left with a sweep budget that DKK's source never sets above 0; the budget is
     // now set at the start of the turn as in CoK (see TCreature.SweepTargets).
-    public bool SweepAttack(TCreature character, TCreature foe)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        ArgumentNullException.ThrowIfNull(foe);
-        if (character.AttacksLeft1 >= character.SweepTargets || foe.HighestLevel != 0
-            || finder.Distance(character, foe) != 1)
-        {
-            return false;
-        }
-
-        var count = finder.CountTargets(character, 1, false);
-        var list = finder.TargetIndices.ToList();
-        var sourceIndex = 0;
-        var available = 0;
-        for (var index = 0; index < count; index++)
-        {
-            if (ReferenceEquals(list[index], foe))
-            {
-                sourceIndex = index;
-            }
-
-            if (list[index]!.HighestLevel == 0)
-            {
-                available++;
-            }
-        }
-
-        if (available <= character.AttacksLeft1)
-        {
-            return false;
-        }
-
-        available = Math.Min(available, character.SweepTargets);
-        Message?.Invoke(character, "sweeps", true); // cbtacts.pas:633 GDConsts.sweepsText
-        if (!ReferenceEquals(list[0], foe))
-        {
-            list[sourceIndex] = list[0];
-            list[0] = foe;
-        }
-
-        for (var index = 0; index < count; index++)
-        {
-            if (available > 0 && list[index]!.HighestLevel == 0)
-            {
-                var target = list[index]!;
-                AttackFacing.Note(character, target);
-                character.AttacksLeft1 = 1;
-                AttackDone = MakeAttack(character, target);
-                available--;
-            }
-        }
-
-        return true;
-    }
+    public bool SweepAttack(TCreature character, TCreature foe) =>
+        // cbtacts.pas:633, GDConsts.sweepsText.
+        SweepAttackRules.TrySweep(
+            character, foe, finder, creature => creature.HighestLevel, () => Message?.Invoke(character, "sweeps", true),
+            target => AttackDone = MakeAttack(character, target));
 }

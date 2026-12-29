@@ -843,13 +843,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         public string LayOnHands(int member)
         {
             var target = end.party[member];
-            var healed = target.CurrentHitPoints < target.MaximumHitPoints;
-            if (healed)
-            {
-                target.CurrentHitPoints = (byte)Math.Min(
-                    target.MaximumHitPoints,
-                    target.CurrentHitPoints + PaladinRules.LayOnHandsHitPoints(Member.Level(CharacterClass.Paladin)));
-            }
+            var healed = PoolDamageRules.Heal(target, PaladinRules.LayOnHandsHitPoints(Member.Level(CharacterClass.Paladin)));
             Member.LayOnHandsWait = PaladinRules.LaidOnHandsMinutes;
             return target.Name + (healed ? " feels better" : " is unaffected");
         }

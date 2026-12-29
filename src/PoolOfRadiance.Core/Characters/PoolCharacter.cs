@@ -32,6 +32,10 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
 
     public bool IsNonPlayer => Npc >= PartyAdditionRules.NonPlayer;
 
+    /// <summary>The player has handed the character to the computer in fights (+$10F).</summary>
+    // Unimplemented: saving it (OVL16.PAS), so a loaded party starts under the player's control.
+    public bool QuickFight { get; set; }
+
     public Race Race { get; set; }
 
     public Sex Sex { get; set; }
@@ -131,8 +135,8 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
     // Unimplemented: the time running out, which comes with camp and rest.
     public ushort LayOnHandsWait { get; set; }
 
-    // Unimplemented: the states that put a character out of play or make it an opponent, and training readiness.
-    bool IPartyMember.InPlay => true;
+    // Unimplemented: the states that make a character an opponent, and training readiness.
+    bool IPartyMember.InPlay => Status is CreatureStatus.Okay or CreatureStatus.Animated;
 
     bool IPartyMember.ReadyToTrain => false;
 

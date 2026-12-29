@@ -11,14 +11,17 @@ public static class PoolTreasureRewards
     private const int PointsPerPlatinum = 5, PointsPerGem = 250, PointsPerJewel = 2200, PointsPerPlus = 400;
     private const byte ShareMask = 7;
 
-    /// <summary>The experience each member gets for the treasure (ComputeBattleExperience with no monsters).</summary>
-    // Unimplemented: the members out of play, who do not divide it (NoExperienceCount); none can be yet.
-    public static long Experience(PoolTreasure treasure, int partySize)
+    /// <summary>
+    /// The experience each member gets (OVL05.PAS:75-145, ComputeBattleExperience): the treasure's and
+    /// <paramref name="defeated"/>, the monsters' own, divided by <paramref name="partySize"/>.
+    /// </summary>
+    // Unimplemented: with no fight, the members out of play, who do not divide it (NoExperienceCount); none can be yet.
+    public static long Experience(PoolTreasure treasure, int partySize, long defeated = 0)
     {
         ArgumentNullException.ThrowIfNull(treasure);
         ArgumentOutOfRangeException.ThrowIfLessThan(partySize, 1);
         long Coins(CoinKind kind) => treasure.Money[(int)kind];
-        var total = (Coins(CoinKind.Copper) / CopperPerPoint) + (Coins(CoinKind.Silver) / SilverPerPoint) +
+        var total = defeated + (Coins(CoinKind.Copper) / CopperPerPoint) + (Coins(CoinKind.Silver) / SilverPerPoint) +
             (Coins(CoinKind.Electrum) / ElectrumPerPoint) + Coins(CoinKind.Gold) +
             (Coins(CoinKind.Platinum) * PointsPerPlatinum) + (Coins(CoinKind.Gems) * PointsPerGem) +
             (Coins(CoinKind.Jewelry) * PointsPerJewel) +
@@ -55,7 +58,9 @@ public static class PoolTreasureRewards
     {
         ArgumentNullException.ThrowIfNull(party);
         ArgumentNullException.ThrowIfNull(treasure);
-        int?[] shares = [.. party.Select(member => member.IsNonPlayer ? member.HirelingShare & ShareMask : (int?)null)];
+        // OVL05.PAS:614: only an okay companion hides a share.
+        int?[] shares = [.. party.Select(member =>
+            member.IsNonPlayer && member.Status == CreatureStatus.Okay ? member.HirelingShare & ShareMask : (int?)null)];
         return HirelingShareRules.Take(shares, treasure.Money)
             ? [.. party.Where((_, index) => shares[index] > 0).Select(member => member.Name)]
             : [];

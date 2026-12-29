@@ -37,6 +37,7 @@ public static class PoolMonsterRecord
             Age = BinaryPrimitives.ReadUInt16LittleEndian(record[0x30..]),
             MaximumHitPoints = record[0x32],
             CombatSize = record[0x6C],
+            UndeadRank = unchecked((sbyte)record[0x76]),
             Movement = record[0x72],
             HighestLevel = record[0x73],
             Npc = record[0x84],

@@ -41,7 +41,7 @@ public static class PoolOfRadianceSheet
         {
             Member = character,
             NonPlayer = character.IsNonPlayer,
-            Status = "Okay",
+            Status = CharacterWords.Statuses[(int)character.Status],
             Gender = CharacterWords.Genders[(int)character.Sex],
             Age = character.Age,
             Alignment = CharacterWords.Alignments[(int)character.Alignment],

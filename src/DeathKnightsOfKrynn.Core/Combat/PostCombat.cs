@@ -210,7 +210,7 @@ public sealed class PostCombat(
                 {
                     if (!state.PartyFled)
                     {
-                        AfterCombatRules.RestoreSurvivor(member, state.Revive);
+                        AftermathRules.RestoreSurvivor(member, state.Revive);
                     }
                     else
                     {

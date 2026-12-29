@@ -11,11 +11,12 @@ public readonly record struct AttackSounds(ushort Hit, ushort Miss, ushort Downe
 /// </summary>
 // DECIDED (user, 2026-12-26): both games use DKK's words (gdconsts.pas:751-755 and 1065-1081). CoK's cbtacts.pas:306-356 writes
 // "Attacks", "-Backstabs-", "and Misses", "(from behind) " and "and is Dying"; CoK changes when its fights run on this.
-public sealed class AttackReport<TCreature>(CombatCueLog<TCreature> cues, AttackSounds sounds)
+/// <param name="dyingText">The line under "goes down" of a creature left dying, where a game words it its own way.</param>
+public sealed class AttackReport<TCreature>(
+    CombatCueLog<TCreature> cues, AttackSounds sounds, string dyingText = ", and is dying")
     where TCreature : CombatCreature
 {
     private const string GoesDownText = "goes down";
-    private const string DyingSuffix = ", and is dying";
     private const string KilledText = "is killed";
 
     // The row after the defender's message (GDVars.currentRow + 1, cbtacts.pas:367).
@@ -63,7 +64,7 @@ public sealed class AttackReport<TCreature>(CombatCueLog<TCreature> cues, Attack
         var under = (byte)Math.Min(row + 2, 20);
         if (status == CreatureStatus.Dying)
         {
-            cues.Add(new CombatCue<TCreature>(null, DyingSuffix, false, false, false, 0, Row: under, Plain: true));
+            cues.Add(new CombatCue<TCreature>(null, dyingText, false, false, false, 0, Row: under, Plain: true));
         }
         else if (status is CreatureStatus.Dead or CreatureStatus.Stoned or CreatureStatus.Gone)
         {

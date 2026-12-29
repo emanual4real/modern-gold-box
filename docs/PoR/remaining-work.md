@@ -61,10 +61,21 @@ commands, 98.1% of the code bytes. The length of each command agrees with
 Six scripts (`ECL2` blocks 9 and 15, `ECL4` 21, `ECL5` 7, `ECL6` 28, `ECL8` 16)
 have a path that does not decode. Each starts at the command after a computed
 jump (command 37), which the original runs when the selector is larger than the
-list (`OVL03.PAS:1256`). Those bytes are data or an invalid address. Whether a
-selector can be that large is not checked.
+list (`OVL03.PAS:1256`). Those bytes are data or an invalid address.
 
-- [ ] Phase 3: check the selector ranges of those jumps.
+None of the six selectors can be that large with the shipped data (checked
+2026-12-29, by reading each script's setting of the selector):
+
+| Script, jump | Selector | Largest value, list length |
+|---|---|---|
+| `ECL2` 9 `$9CF2` | a counter, left by a match below 8 | 7, 8 |
+| `ECL2` 15 `$9B2E` | table at `$9B5B`, by the map square's event (0 to 18 on that map) | 12, 13 |
+| `ECL4` 21 `$AED8` | a start plus a fight count, from each of its five entries | 7, 8 |
+| `ECL5` 7 `$99C9` | table at `$99E8` | 2, 3 |
+| `ECL6` 28 `$A6BD` | a two-word menu | 1, 2 |
+| `ECL8` 16 `$9AEE`, `$9B7E` | tables at `$9B18` and `$9BAC` | 3, 4 and 5, 6 |
+
+- [x] Phase 3: check the selector ranges of those jumps. Nothing to port.
 - [x] `SkipCommand`'s wrong operand counts (`OVL07.PAS:1037-1038`) are reproduced
       (`PoolOfRadianceEcl.SkipLayout`, a `SOURCE DEFECT`). No production script puts a
       condition before an affected command on a path from its entry points (checked 2026-12-28).
@@ -120,7 +131,7 @@ machine in phase 3.
 - [x] Combat icon art (`CHEAD`, `CBODY`) for the icon editor, at creation and in camp's Alter, through
       `HeadAndBodyIconArt`, which DKK uses too.
 - [x] Sheet: weapon, armor, encumbrance and the values items change (`RecalcCombatValues`).
-- [ ] Sheet: the NPC tag, statuses, and Haste and Slow on the movement shown.
+- [ ] Sheet: Haste and Slow on the movement shown. The NPC tag and statuses show.
 - [x] Party menu after the titles (`PoolOfRadianceFrontEnd`): create, drop, view, add,
       remove, begin and exit.
 - [x] Character files in the port's own format (`PoolCharacterFiles`), on the shared
@@ -136,7 +147,7 @@ machine in phase 3.
       shared screen. Shops and found treasure give characters items (phase 3).
 - [x] Values readied items change: armor class, to hit, damage, movement (`RecalcCombatValues`), and the sheet's
       weapon, armor and encumbrance lines.
-- [ ] The second attack and the sweep attacks (combat).
+- [x] The second attack form and the sweep attacks (`SweepAttackRules`, shared with CoK and DKK).
 - [ ] Using an item, and the effects of readied items (phase 5).
 - [x] Money rules (E3): the Krynn games' rules moved to ModernGoldBox and PoR's characters use them (user,
       2026-12-27). Trade and Drop under View are on them.
@@ -158,13 +169,16 @@ machine in phase 3.
       three games share (`EffectListRows.NameOf`). No character can have a listed effect until Cast is ported.
 - [ ] Camp: the Magic menu's Cast (spell effects, phase 5). A cast spell stays memorized (user, 2026-12-29, D1).
 - [x] Camp: Fix (user, 2026-12-27), on the shared `CampFixRules` (`PoolFixMember`). Not yet seen in a window.
-- [ ] Fix's cures of states (death, petrifying, poison, blindness, curses), which characters cannot be in yet.
-- [ ] Camp: the camp picture, and the random interruption of rest (scripts, phase 3).
+- [ ] Fix's cures of states (death, petrifying, poison, blindness, curses), which scripts can now put them in.
+- [x] Camp: the camp fire picture (first frame only), the random interruption of rest, and the area's entries before
+      a camp and after a broken one.
 - [ ] Difficulty's effect on fights (phase 4).
 - [x] Saved games in the port's own format (`PoolGameSaves`), slots A to J from the party menu, on the shared
       `SaveSlots`. A save holds the party, its place, the clock and the script's variables and bytes.
 - [x] Saved games: the script's variables and bytes (user, 2026-12-28).
-- [ ] Saved games: the tile set, view mode, wall sets and picture settings, once the screen uses them.
+- [x] Saved games: the tile set and wall sets, in the script's words. Picture settings are not applicable: the chosen
+      camp menu has no Pics.
+- [x] Saved games: the view, from the script block and word `$49E6`.
 - [x] Saving from camp, with the game speed and difficulty.
 
 ## Phase 3: scripts and town
@@ -176,7 +190,8 @@ machine in phase 3.
       division keeps no remainder, CompareBothPairs compares numbers only.
 - [x] The selected character behind $6B00 to $6EFF, with select character (10), choose party member (57) and lose
       money and items (40) (user, 2026-12-28). Synthetic tests only.
-- [ ] Of those fields: memorized spells, status, side, quick fight, the monster experience, and tile and wall sets.
+- [x] Of those fields: memorized spells, status, side, the monster experience, and wall sets.
+- [ ] The quick fight flag (phase 4).
 - [x] Text, menus, typed answers, pictures, pauses, and the map and wall set commands (user, 2026-12-28). The
       events and the script player moved to `ModernGoldBox.Scripting` and `ModernGoldBox.Presentation`, which DKK uses too.
 - [x] New Phlan's step and search entries run around each command in the window (`ExplorationScreen`), and the setup
@@ -187,7 +202,7 @@ machine in phase 3.
       only loads its map and wall sets then (checked with the game data).
 - [x] Changing script (32), with the map and wall sets loaded on the screen and kept in saved games (user, 2026-12-28).
       The boat to Sokal Keep checked on rendered screens with the game data.
-- [ ] The maps of the land (script blocks 25 to 27), which command 32 refuses, and the area doors.
+- [x] The maps of the land (script blocks 25 to 27) and the area doors (below).
 - [x] The party commands: strength (29), scan (30), ranger (34), surprise (35), find item (50), pass time (52) and find
       memorized spell (59, which has no effect in the original) (user, 2026-12-28). Synthetic tests only.
 - [x] Shops and temples (command 36) on the shared `ShopTempleScreen`, with their stock from command 39: buy, sell,
@@ -204,34 +219,59 @@ machine in phase 3.
 - [x] Battle setup in a dungeon (`PoolBattleSetup`): the arena on the shared `DungeonArenaBuilder`, PoR's terrain table
       and `ICombatPolicy`, and both sides placed by the shared `CombatPlacement`. Synthetic tests; not yet run by a script.
 - [x] The battle screen (`PoolBattleScreen`) on the shared `CombatView`: a script's fight is set up and drawn with the
-      `DUNGCOM`, `RANDCOM`, CPIC and head-and-body pictures; a key leaves it and the script stops. Rendered from the game
-      data outside the game; not tried in a window.
+      `DUNGCOM`, `RANDCOM`, CPIC and head-and-body pictures. A key leaves it once the fight is over, and the script
+      stops. Rendered from the game data outside the game; not tried in a window.
 - [x] The shared `CombatMap` reads each game's cloud terrain (`ICombatPolicy.SpecialTerrains`).
-- [ ] Battle screen: the status pane, the opening "A battle begins..." line, the COMSPR pictures, and the other pictures
-      of an area with no fight on the dungeon map (the script just stops).
+- [x] Fights play out with the computer on both sides (`PoolFightSession`, on the shared `CombatLoop`, `CombatAi`,
+      `AttackResolver`, `CombatMoveReactions`, `CombatCuePlayer`): rounds, initiative, moves, melee, free attacks,
+      morale, flight and surrender, dying and bandaging line. Synthetic tests, and every monster record of the game
+      data fought once outside the game; not tried in a window or compared with the original.
+- [x] Manual control (`PoolManualActions`, `PoolCombatControl` on the shared `CombatControl`): Move, Aim, Quick and Done
+      (Guard, Delay, Quit, Bandage, Speed), the flee and attack-ally questions, 'Continue Battle:', and space taking back
+      the computer's members. Synthetic tests, and every monster record played with random input outside the game; not
+      tried in a window or compared with the original.
+- [ ] Combat menu words still missing: View, Use and Cast. The quick fight flag is not saved. Attacking an ally does
+      not turn the party against itself, and the original's cheat key in combat (Alt-M) is not decided.
+- [x] After a fight (`PoolAftermath`): experience and loot from the monsters, the fallen getting up, a party that fled
+      leaving behind whoever did not run, a destroyed party, the treasure menu, and the script going on with its outcome.
+      Synthetic tests, and every monster record's fight settled outside the game; not tried in a window.
+- [ ] Missiles and thrown weapons, the computer's choice of items
+      (`UseBestItem`), the monsters' special attacks (affect hooks), combat sounds, and the round's
+      game time.
+- [x] Turning undead, for the player and the computer (`PoolTurnUndead`), by the original's rule with the table now
+      shared with the Krynn games. Synthetic tests; not tried in a window or compared with the original.
+- [x] Battle screen: the cursor and the effect pictures from `COMSPR`, and arena tiles under the combat palette.
+- [ ] Battle screen: the status pane, the opening "A battle begins..." line, and the pictures of an area with no fight on
+      the dungeon map (the script just stops).
 - [ ] See the combat screen in the original game: by its code the whole background is dark gray there (colors 0 and 8
       exchanged), which the port follows.
 - [ ] The wilderness arena (`BuildWildernessMap`), with the maps of the land.
-- [ ] Raise Dead and Stone to Flesh, which wait for character states. No vault (Deposit) yet.
+- [x] Raise Dead and Stone to Flesh.
+- [x] Vault (Deposit): not applicable, the original has none (no vault or deposit in its source).
 - [x] Special screens (56): the party menu and the camp (the inn's).
 - [x] Computer members (54): the monster record, items and effects (`PoolMonsterRecord`), its portrait and colors
       (`PoolCompanions`), the "(NPC)" tag, and no trading, selling or pooled money for it. All six the scripts add were
       loaded from the game data, saved and read back; not tried in a window.
 - [ ] A computer member in a fight: morale and the monsters' side (kind $18) (phase 4).
-- [ ] New Phlan's fights are shown and stop at command 36 (phase 4).
-- [ ] The ending narrative (command 56, screen 8).
+- [ ] New Phlan's fights are fought and the script goes on; check its events again (phase 4).
+- [x] The ending narrative (command 56, screen 8, `PoolEnding`). Not tried with the game data.
 - [x] Typed answers from the keyboard, with Backspace and punctuation (`ScriptPlayer.TakesText`). Not tried in a window.
-- [ ] The script commands still missing. Each one stops the script with "Not ported yet". Use counts are commands
-      reached by `DataProbe`'s walk of the game's scripts (temporary counter, 2026-12-29).
-  - [ ] 46, damage the party: traps and the like (`OVL03.PAS:1768`). 48 uses in 7 blocks.
-  - [ ] 61, clear the picture window (`OVL03.PAS:1923`). 27 uses in 4 blocks.
-  - [ ] 60, draw a line of glyphs at the text cursor (`OVL03.PAS:2127`). 12 uses in 3 blocks.
-  - [ ] 45, engine actions. Redraw ($2C90), sound ($BA03, silent) and the words that name no action are
-        handled. Missing: step the party forward
-        ($C01E, 18 uses), wall probe ($C018, 18) and duels ($8000 and $8001, 3).
-  - [ ] 33's third operand: the combat tile set outside the wall view.
+- [x] Damage the party (46), on `ScriptDamageCommand`, which DKK uses too. Members go down, are killed or are
+      revived by the shared rules, their status is saved, and a destroyed party ends the game.
+- [x] Clear the picture window (61) and glyph runs (60). Not tried with the game data.
+- [x] Engine actions (45): step the party and the wall probe. The sound waits for phase 6 and the duels for phase 4.
+- [x] A step off the map tells the step script (word 725) and comes in at the other side (`OVL14.PAS:235-300`).
   - Command 31 has no handler in the original either.
-- [ ] Journal references.
+  - Command 33's third operand is the land map's tile set, which the map loads when first drawn.
+- [x] Maps of the land (script blocks 25-27): the change to those blocks, the map (`LandMap`, with the program's
+      `AreaMap` and `SpecialBlocks` tables), the marker, the five-word menu, the arrows and movement, the location line,
+      the saved view (word 242) and the river's clearing. The three pages were drawn from the game data and looked at;
+      they have not been played or compared with the original.
+- [x] A script stops a move with 255 in word 713, in 3D areas and on the map.
+- [x] Turns and Search run no area scripts, and Look runs the search entry only (`OVL14.PAS:375-410`). The port had
+      run the step and search entries for all of them.
+- [ ] Fights on the map of the land stop the script, until the wilderness arena (phase 4).
+- [x] Journal references: the original has no command for them; they are script text.
 - [ ] CoK's `EclVirtualMachine` moves after PoR runs (user, 2026-12-29, D3).
 
 ## Later phases

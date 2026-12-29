@@ -67,7 +67,10 @@ public static class PoolOfRadianceApp
             // The party walks on the map the scripts last loaded.
             () => new ExplorationScreen(graphics, text, map, front.Party, exploration, scripts, () => front.GameSpeed,
                 (tileSet, block) => map = geo.Read(Read($"GEO{tileSet}.DAX"), block), baseItems,
-                explored: front.Explored),
+                explored: front.Explored)
+            {
+                SpeedChanged = speed => front.GameSpeed = speed,
+            },
             new GamePointer(new MouseSettings(saveDirectory, "por-settings.json")));
         game.Run();
     }
@@ -198,6 +201,10 @@ public static class PoolOfRadianceApp
                     else
                     {
                         screen.Draw(canvas);
+                        if (front.TakeCampInterrupted())
+                        {
+                            screen.CampInterrupted(canvas);
+                        }
                     }
                 }
             }
@@ -222,7 +229,12 @@ public static class PoolOfRadianceApp
                     }
                 }
                 screen.Advance(canvas, elapsed);
-                if (screen.CampRequested && !screen.ScriptRunning)
+                // OVL03.PAS:2384 and POOL.PAS:66-67: the game ends with a destroyed party.
+                if (screen.PartyLost)
+                {
+                    Exit();
+                }
+                else if (screen.CampRequested && screen.ReadyToCamp(canvas))
                 {
                     screen.CampRequested = false;
                     front.Encamp(canvas, screen);
@@ -233,7 +245,7 @@ public static class PoolOfRadianceApp
                 }
                 else if (screen.TreasureRequested)
                 {
-                    front.FindTreasure(canvas, screen);
+                    front.FindTreasure(canvas, screen, screen.BattleResult);
                 }
                 else if (screen.TrainingRequested is { } classes)
                 {

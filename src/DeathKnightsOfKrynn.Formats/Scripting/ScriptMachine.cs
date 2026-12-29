@@ -366,74 +366,10 @@ public sealed class ScriptMachine : ScriptInterpreter
     // roll are in CombatRolls.
     private void Damage(IReadOnlyList<ushort> values)
     {
-        var attack = (byte)values[0];
-        var diceCount = (byte)values[1];
-        var sides = (byte)values[2];
-        var bonus = (byte)values[3];
-        var variable = (byte)values[4];
         var savedCurrent = CurrentIndex;
-        var amount = (ushort)(rolls.Roll(diceCount, sides) + bonus);
-        var halfOnSave = (attack & 0x10) != 0;
-        var all = (attack & 0x40) != 0;
-        var position = all || party.Count == 0 ? 0 : rolls.Roll(1, Memory[PartySizeAddress]);
-        Func<byte, byte> moon = robe => Memory[(ushort)(0x4B00 + 0x1F8 + robe)];
-
-        if (party.Count > 0 && (attack & 0x80) != 0)
-        {
-            var modifier = (byte)(attack & 0x0F);
-            var saveType = (byte)(variable & 0x07);
-            if (all)
-            {
-                for (var index = 0; index < party.Count; index++)
-                {
-                    if ((attack & 0x20) != 0 || !rolls.RollSavingThrow(party[index], saveType, modifier, moon))
-                    {
-                        Hurt(index, amount);
-                    }
-                    else if (halfOnSave)
-                    {
-                        Hurt(index, (ushort)(amount / 2));
-                    }
-                }
-            }
-            else if ((variable & 0x80) != 0)
-            {
-                // A save type of 0 is no save; otherwise the type is one less.
-                var current = Math.Max(CurrentIndex, 0);
-                if (saveType == 0 || !rolls.RollSavingThrow(party[current], (byte)(saveType - 1), modifier, moon))
-                {
-                    Hurt(current, amount);
-                }
-                else if (halfOnSave)
-                {
-                    Hurt(current, (ushort)(amount / 2));
-                }
-            }
-            else
-            {
-                var target = Math.Clamp(position - 1, 0, party.Count - 1);
-                if (!rolls.RollSavingThrow(party[target], saveType, modifier, moon))
-                {
-                    Hurt(target, amount);
-                }
-                else if (halfOnSave)
-                {
-                    Hurt(target, (ushort)(amount / 2));
-                }
-            }
-        }
-        else if (party.Count > 0)
-        {
-            for (var attacks = 0; attacks < attack; attacks++)
-            {
-                var target = Math.Clamp(rolls.Roll(1, Memory[PartySizeAddress]) - 1, 0, party.Count - 1);
-                if (rolls.AttackRollNoAttacker(party[target], variable))
-                {
-                    Hurt(target, amount);
-                }
-                amount = (ushort)(rolls.Roll(diceCount, sides) + bonus);
-            }
-        }
+        ScriptDamageCommand.Run(
+            (byte)values[0], (byte)values[4],
+            new DamageHost(this, (byte)values[1], (byte)values[2], (byte)values[3]), modifierMask: 0x0F, halfFlag: 0x10);
 
         PartyDefeated = party.All(member => !member.Enabled);
         if (PartyDefeated)
@@ -446,23 +382,33 @@ public sealed class ScriptMachine : ScriptInterpreter
         pending.Enqueue(new ContinueEvent());
     }
 
-    // eclmenu.pas:EclInflictDamage, lines 900-925: the dead are skipped, a hit
-    // 10 or more past the hit points is "dies", and the damage then reaches
-    // CharHlp.InflictDamage as a byte.
-    private void Hurt(int index, ushort amount)
+    private sealed class DamageHost(ScriptMachine machine, byte count, byte sides, byte bonus) : IScriptDamageHost
     {
-        var member = party[index];
-        if (member.Status == CreatureStatus.Dead)
+        public int Count => machine.party.Count;
+
+        public int Selected => machine.CurrentIndex;
+
+        public ushort RollAmount() => (ushort)(machine.rolls.Roll(count, sides) + bonus);
+
+        public int RollPlace() => machine.rolls.Roll(1, machine.Memory[PartySizeAddress]);
+
+        public bool Saves(int member, byte kind, byte modifier) => machine.rolls.RollSavingThrow(
+            machine.party[member], kind, modifier, robe => machine.Memory[(ushort)(0x4B00 + 0x1F8 + robe)]);
+
+        public bool Hits(int member, byte level) => machine.rolls.AttackRollNoAttacker(machine.party[member], level);
+
+        // eclmenu.pas:EclInflictDamage, lines 900-925: the dead are skipped, and the damage reaches CharHlp.InflictDamage as
+        // a byte.
+        public void Hurt(int member, ushort amount)
         {
-            return;
+            var hurt = machine.party[member];
+            if (hurt.Status == CreatureStatus.Dead)
+            {
+                return;
+            }
+            machine.pending.Enqueue(ScriptDamageCommand.HitText(hurt.Identity.Name, hurt.HitPoints.Current, amount));
+            CombatRolls.InflictDamage(hurt, (byte)amount);
         }
-        pending.Enqueue(new TextEvent(
-            member.HitPoints.Current + 10 < amount
-                ? $"  {member.Identity.Name} dies. "
-                : $"  {member.Identity.Name} is hit FOR {amount} points of Damage.",
-            NewPage: false,
-            Damage: true));
-        CombatRolls.InflictDamage(member, (byte)amount);
     }
 
     // Zone 0 and 1 bytes the COMBAT command reads and writes (types.pas:325-436).
@@ -892,7 +838,7 @@ public sealed class ScriptMachine : ScriptInterpreter
     private void CleanUpMonsters()
     {
         var (defeated, firstDown, anyRunning) =
-            AfterCombatRules.CountRemoved(monsters.Select(monster => (monster.Status, monster.Enabled)));
+            AftermathRules.CountRemoved(monsters.Select(monster => (monster.Status, monster.Enabled)));
         Memory[MonstersDefeatedAddress] = unchecked((byte)defeated);
         if (firstDown)
         {

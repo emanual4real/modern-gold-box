@@ -151,12 +151,14 @@ public sealed class PartyExplorationTests
     }
 
     [Fact]
-    public void StaysOnTheMap()
+    public void AStepOffTheMapComesInAtTheOtherSide()
     {
         var party = Party();
         party.TurnAround();
 
-        Assert.Equal(StepResult.LeftMap, party.Forward());
-        Assert.Equal(15, party.Column);
+        // OVL14.PAS:MoveParty (276-300).
+        Assert.True(party.StepLeavesMap);
+        Assert.Equal(StepResult.Moved, party.Forward());
+        Assert.Equal(0, party.Column);
     }
 }

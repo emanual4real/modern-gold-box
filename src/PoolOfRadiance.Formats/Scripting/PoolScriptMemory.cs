@@ -245,9 +245,12 @@ public sealed class PoolScriptMemory : IScriptMemory
             >= 0xA5 and <= 0xAC => character.ThiefSkills[offset - 0xA5],
             0xBB or 0xBD or 0xBF or 0xC1 or 0xC3 => character.Coins[(offset - 0xBB) / 2],
             0xD8 => (ushort)character.Alignment,
-            // Every member of the port's party is in play, on the party's side and fought by the player.
-            0x100 => 1,
-            0x10C => 0,
+            0xB8 => character.Npc,
+            0xF7 => character.ExperienceValue,
+            0xF9 => character.ExperiencePerHitPoint,
+            0x100 => (ushort)(character.Status is CreatureStatus.Okay or CreatureStatus.Animated ? 1 : 0x80),
+            // Unimplemented: a player's member set to quick fight reads $80, with fights (phase 4).
+            0x10C => (ushort)(character.Side == 1 ? 0x81 : 0),
             0x11B => character.Combat.Movement,
             0x2B1 or 0x2B4 => (ushort)Party!.Selected,
             0x2CF => CharismaRules.Reaction(character.Score(Ability.Charisma)),
@@ -273,7 +276,47 @@ public sealed class PoolScriptMemory : IScriptMemory
             case 0x100 when value == 0:
                 ActiveCleared = true;
                 break;
+            // Unimplemented: a value from $80 without $87 takes a standing member out of play without a status.
+            case 0x100 when value == 0x87:
+                character.Status = CreatureStatus.Stoned;
+                break;
+            // SOURCE DEFECT: OVL07.PAS:453-457 writes $6B20 to $6B70 as spell slots 1 to 81, past the 21 there are; the
+            // port drops the writes past them.
+            case >= 0x20 and <= 0x70 when offset - 0x1F < PoolCharacter.MemorizedSlotCount:
+                character.MemorizedSpells[offset - 0x1F] = new((byte)(value & 0x7F), (value & 0x80) != 0);
+                break;
+            case 0xB8:
+                character.Npc = (byte)(value > 0xB2 ? value - 0x32 : value);
+                break;
+            case 0xF7:
+                character.ExperienceValue = value;
+                break;
+            case 0xF9:
+                character.ExperiencePerHitPoint = (byte)value;
+                break;
+            // Unimplemented: the quick fight flag (phase 4).
+            case 0x10C when value is 0 or 0x80 or 0x81:
+                character.Side = (byte)(value == 0x81 ? 1 : 0);
+                break;
+            // OVL07.PAS:479-496: a wall set block for slot 1, 2 or 3.
+            case 0x322 or 0x324 or 0x326 when value > 0x80:
+                wallLoads.Add(new((offset - 0x320) / 2, (byte)(value & 0x7F)));
+                break;
         }
+    }
+
+    private readonly List<WallSetLoad> wallLoads = [];
+
+    /// <summary>The wall sets the script has asked for by writing their words, or null for none.</summary>
+    internal IReadOnlyList<WallSetLoad>? TakeWallLoads()
+    {
+        if (wallLoads.Count == 0)
+        {
+            return null;
+        }
+        WallSetLoad[] loads = [.. wallLoads];
+        wallLoads.Clear();
+        return loads;
     }
 
     private bool IsStored(ushort address) =>

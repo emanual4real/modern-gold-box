@@ -75,6 +75,20 @@ public interface IAttackHost<in TCreature>
 
     /// <summary>CharHlp.EndActions.</summary>
     void EndActions(TCreature creature);
+
+    // What the backstab rules differ in between games. The defaults are the Krynn games'.
+
+    /// <summary>
+    /// A thief next to a small defender that has been attacked more than once this round, striking the way it faces.
+    /// </summary>
+    bool IsBackstab(TCreature attacker, TCreature defender) =>
+        AttackRules<CombatCreature>.SharedBackstab(BackstabLevel(attacker), Distance(attacker, defender), attacker, defender);
+
+    /// <summary>What a backstab takes off the defender's rear defense value.</summary>
+    int BackstabDefenseBonus => 4;
+
+    /// <summary>What a backstab multiplies the damage by, for a thief of this level.</summary>
+    int BackstabMultiplier(int thiefLevel) => AttackRules<CombatCreature>.BackstabMultiplier(thiefLevel);
 }
 
 /// <summary>
@@ -86,21 +100,24 @@ public interface IAttackHost<in TCreature>
 public sealed class AttackRules<TCreature>(IAttackHost<TCreature> host, IRandom random)
     where TCreature : CombatCreature
 {
-    private const int BackstabDefenseBonus = 4;
     private const int SlayingDamage = 5;
     private const int WideAngle = 4;
 
     private readonly DiceRoller dice = new(random);
 
-    /// <summary>
-    /// A thief next to a small defender that has been attacked more than once this round, striking the way it faces.
-    /// </summary>
-    public bool IsBackstab(TCreature attacker, TCreature defender) =>
-        host.BackstabLevel(attacker) > 0 &&
-        defender.AttacksTaken > 1 &&
-        host.Distance(attacker, defender) < 2 &&
-        (defender.Character.IconDimensions & 0x7F) <= 1 &&
-        AttackFacing.Toward(attacker, defender) == defender.Facing;
+    /// <summary>The Krynn games' backstab test.</summary>
+    public static bool SharedBackstab(int thiefLevel, int distance, CombatCreature attacker, CombatCreature defender)
+    {
+        ArgumentNullException.ThrowIfNull(defender);
+        return thiefLevel > 0 &&
+            defender.AttacksTaken > 1 &&
+            distance < 2 &&
+            (defender.Character.IconDimensions & 0x7F) <= 1 &&
+            AttackFacing.Toward(attacker, defender) == defender.Facing;
+    }
+
+    /// <summary>The game's backstab test (<see cref="IAttackHost{TCreature}.IsBackstab"/>).</summary>
+    public bool IsBackstab(TCreature attacker, TCreature defender) => host.IsBackstab(attacker, defender);
 
     /// <summary>
     /// The defense value raised for range. A ranged weapon's band is (range - 1) div 3 cells: past one band adds 2, past two
@@ -147,7 +164,7 @@ public sealed class AttackRules<TCreature>(IAttackHost<TCreature> host, IRandom 
         host.ApplyDamageEffects(attacker, defender);
         if (IsBackstab(attacker, defender))
         {
-            host.Damage *= BackstabMultiplier(host.BackstabLevel(attacker));
+            host.Damage *= host.BackstabMultiplier(host.BackstabLevel(attacker));
         }
     }
 
@@ -252,7 +269,7 @@ public sealed class AttackRules<TCreature>(IAttackHost<TCreature> host, IRandom 
     {
         if (IsBackstab(attacker, defender))
         {
-            return (AttackManner.Backstab, unchecked((byte)(host.RearDefense(defender) - BackstabDefenseBonus)));
+            return (AttackManner.Backstab, unchecked((byte)(host.RearDefense(defender) - host.BackstabDefenseBonus)));
         }
 
         return fromBehind || IsFlanked(attacker, defender)
@@ -293,9 +310,11 @@ public static class AttackFacing
     /// MakeAttack: the attacker faces the defender. The defender turns to its first attacker of the round, unless the attack
     /// is from behind; one out of the view is left facing away from it.
     /// </summary>
-    public static void Turn(CombatCreature attacker, CombatCreature defender, bool fromBehind, bool defenderVisible)
+    /// <param name="turnLimit">The defender turns while it has been attacked fewer times than this.</param>
+    public static void Turn(
+        CombatCreature attacker, CombatCreature defender, bool fromBehind, bool defenderVisible, int turnLimit = 2)
     {
-        if (!fromBehind && defender.AttacksTaken < 2)
+        if (!fromBehind && defender.AttacksTaken < turnLimit)
         {
             var toward = Toward(defender, attacker);
             defender.Facing = defenderVisible ? toward : CombatGeometry.Opposite(toward);

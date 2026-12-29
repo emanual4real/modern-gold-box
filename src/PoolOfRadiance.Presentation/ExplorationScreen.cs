@@ -23,11 +23,20 @@ namespace PoolOfRadiance.Presentation;
 public sealed class ExplorationScreen : IPoolCampView
 {
     private const string Commands = "Area Cast View Encamp Search Look";
+    // POOLVARS.PAS:922: the map of the land has no Area.
+    private const string LandCommands = "Cast View Encamp Search Look";
+    private const int MarkerFrames = 6;
+    // The river's clearing: nine views of it (POOLVARS.PAS:1014-1018, DoorViewColumns and DoorViewRows).
+    private static readonly (int Column, int Row)[] RiverViews =
+        [(17, 15), (17, 15), (17, 15), (19, 20), (19, 20), (19, 20), (23, 25), (23, 25), (23, 25)];
     private const byte White = 15, LightGreen = 10, LightCyan = 11, LightGray = 7, Brown = 6;
     private const int ViewPixels = 24, ViewSize = 88;
     // Game variables 253 and 254, the view colors outside and inside; and 4AF9 and 4AFC plus the slot, the wall set of each slot (OVL17.PAS:728-733).
     private const ushort OutsideViewAddress = 0x49FD, InsideViewAddress = 0x49FE,
         WallBlockAddress = 0x4AF9, WallSlotAddress = 0x4AFC, MapBlockAddress = 0x49C5;
+    private const byte CampPicture = 0x1D;
+    // GameVars2 word 725: the step would leave the map.
+    private const ushort MapEdgeAddress = 0x6DD5;
     // POOLVARS.PAS:1076, WallViewIdTable: two equal groups of eight.
     private static readonly byte[] ViewColors = [0, 15, 12, 11, 13, 10, 9, 14];
 
@@ -50,12 +59,24 @@ public sealed class ExplorationScreen : IPoolCampView
     private readonly Func<byte> gameSpeed;
     private readonly BaseItemTable? items;
     private readonly IRandom random;
-    private PoolFight? battle;
+    private PoolBattleScreen? battle;
+    private BattleEvent? fighting;
     private readonly ExploredCells explored;
     private double messageLeft;
     // HandleWildernessKeys clears the text window once, at the first key after a script wrote there (OVL14.PAS:471-474).
     private bool textShown;
     private bool scriptFailed;
+    private bool pictureCleared;
+    private bool beforeCampRun;
+    private int markerFrame;
+    // The Look command is running the search script, which sees the party as searching.
+    private bool looking;
+    private string? commandMessage;
+    // The ending or the river's clearing while it plays, and the time left of its step.
+    private IEnumerator<double>? animation;
+    private double animationLeft;
+    // The river has been seen clearing, before the script sets the word that says so.
+    private bool riverCleared;
 
     public ExplorationScreen(PoolOfRadianceGraphics graphics, CanvasText text, GeoMap map, IReadOnlyList<IPartyMember> party,
         PartyExploration exploration, PoolScriptMachine? scripts = null, Func<byte>? gameSpeed = null,
@@ -79,6 +100,7 @@ public sealed class ExplorationScreen : IPoolCampView
         if (scripts is not null)
         {
             scripts.WallAt = (column, row, facing) => this.map.WallType(column, row, facing);
+            scripts.EventAt = (column, row) => this.map.EventAt(column, row);
         }
     }
 
@@ -90,6 +112,9 @@ public sealed class ExplorationScreen : IPoolCampView
 
     private int TileSet => scripts?.Memory.TileSet ?? 3;
 
+    // The page of the map of the land on the screen, or null in a 3D area.
+    private int? LandPage => scripts?.LandPage;
+
     public bool AreaMapShown { get; private set; }
 
     /// <summary>The message on the menu line, or null while the menu is there.</summary>
@@ -100,6 +125,9 @@ public sealed class ExplorationScreen : IPoolCampView
 
     /// <summary>A script waits for a typed answer, so the host passes characters rather than menu keys.</summary>
     public bool TakesText => player.TakesText;
+
+    /// <summary>A script's damage destroyed the party, and its screen has been answered; the host ends the game.</summary>
+    public bool PartyLost => scripts is { PartyDestroyed: true } && !player.Active;
 
     /// <summary>Encamp was chosen; the host makes camp and clears this.</summary>
     public bool CampRequested { get; set; }
@@ -117,6 +145,9 @@ public sealed class ExplorationScreen : IPoolCampView
 
     /// <summary>A script found the party treasure; the host runs its menu and calls <see cref="EndVisit"/>.</summary>
     public bool TreasureRequested { get; private set; }
+
+    /// <summary>The fight the found treasure follows, or null when the script laid it out with none.</summary>
+    public PoolBattleResult? BattleResult { get; private set; }
 
     // The close-up last shown, which a shop or temple keeps on screen (RES12.PAS:RedrawView).
     private byte closeUp = 255;
@@ -137,12 +168,17 @@ public sealed class ExplorationScreen : IPoolCampView
         FinishScript(canvas);
     }
 
-    /// <summary>The fight a script started is on screen; a key leaves it.</summary>
+    /// <summary>The fight a script started is on screen.</summary>
     public bool BattleShown => battle is not null;
 
-    // Unimplemented: the fight; a key goes back to the area, where the script stops.
+    /// <summary>Told the new game speed when a fight's Speed command changes it.</summary>
+    public Action<byte>? SpeedChanged { get; set; }
+
+    // The area again, and the script settles the fight.
     private void LeaveBattle(IndexedCanvas canvas)
     {
+        fighting!.Fought = battle!.Over;
+        battle.Close();
         battle = null;
         canvas.Clear();
         Draw(canvas);
@@ -177,6 +213,66 @@ public sealed class ExplorationScreen : IPoolCampView
         Draw(canvas);
         CanvasText.ClearRect(canvas, 0, 24, 39, 24);
         roster.DisplayParty(canvas, party, current, InterfaceState.Camping, false);
+        // RES12.PAS:1593-1599, RedrawView in camp: the camp fire, PIC block $1D.
+        // Unimplemented: its animation; the first frame stands.
+        if (graphics.CloseUp(TileSet, CampPicture) is { } fire)
+        {
+            canvas.Draw(fire.Frames[0], fire.PixelWidth, fire.Height, ViewPixels, ViewPixels);
+        }
+    }
+
+    /// <summary>
+    /// Runs the area's entry before a camp (OVL03.PAS:RunCamp). True when it is over and the host can make camp.
+    /// </summary>
+    public bool ReadyToCamp(IndexedCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (scripts is not null && !beforeCampRun)
+        {
+            beforeCampRun = true;
+            RunEntry(canvas, PoolScriptEntry.BeforeCamp);
+        }
+        if (player.Active || PartyLost)
+        {
+            return false;
+        }
+        beforeCampRun = false;
+        return true;
+    }
+
+    /// <summary>Runs the area's entry for a camp that was broken up.</summary>
+    public void CampInterrupted(IndexedCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (scripts is not null)
+        {
+            RunEntry(canvas, PoolScriptEntry.CampInterrupted);
+        }
+    }
+
+    private void RunEntry(IndexedCanvas canvas, PoolScriptEntry entry)
+    {
+        IEnumerable<ScriptEvent> Run(PoolScriptMachine machine)
+        {
+            machine.BlockStarted = false;
+            foreach (var item in Entry(machine, entry))
+            {
+                yield return item;
+            }
+            if (machine.BlockStarted)
+            {
+                foreach (var item in AreaStep(machine, canvas))
+                {
+                    yield return item;
+                }
+            }
+        }
+
+        scriptFailed = false;
+        Attach(canvas);
+        player.TextDelay = gameSpeed();
+        player.Start(canvas, Run(scripts!));
+        FinishScript(canvas);
     }
 
     public void Draw(IndexedCanvas canvas)
@@ -185,9 +281,7 @@ public sealed class ExplorationScreen : IPoolCampView
         canvas.Clear();
         PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
         PoolOfRadianceFrame.Window(canvas, graphics, 1, 17, 38, 22);
-        PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 15, 15);
-        PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
-        DrawView(canvas);
+        DrawViewWindow(canvas);
         roster.DisplayParty(canvas, party, Selected, InterfaceState.View3D, false);
         DrawLocation(canvas);
         OpenMenu(canvas);
@@ -205,6 +299,7 @@ public sealed class ExplorationScreen : IPoolCampView
             Draw(canvas);
             return;
         }
+        riverCleared = false;
         RestoreArea(scripts.Memory);
         Draw(canvas);
         // No command menu shows while the setup plays.
@@ -222,9 +317,20 @@ public sealed class ExplorationScreen : IPoolCampView
     public void PressKey(IndexedCanvas canvas, char key, bool extended)
     {
         ArgumentNullException.ThrowIfNull(canvas);
+        if (animation is not null)
+        {
+            return;
+        }
         if (battle is not null)
         {
-            LeaveBattle(canvas);
+            if (battle.Over)
+            {
+                LeaveBattle(canvas);
+            }
+            else
+            {
+                battle.PressKey(canvas, key, extended);
+            }
             return;
         }
         if (player.Active)
@@ -240,7 +346,7 @@ public sealed class ExplorationScreen : IPoolCampView
         }
         else if (menu.PressKey(canvas, key, false) is { } answer && !menu.Menu.ExtendedKey)
         {
-            Choose(canvas, answer);
+            Choose(canvas, Word(answer));
         }
         else if (!menu.IsOpen)
         {
@@ -255,9 +361,20 @@ public sealed class ExplorationScreen : IPoolCampView
     public void PressClick(IndexedCanvas canvas, int column, int row)
     {
         ArgumentNullException.ThrowIfNull(canvas);
+        if (animation is not null)
+        {
+            return;
+        }
         if (battle is not null)
         {
-            LeaveBattle(canvas);
+            if (battle.Over)
+            {
+                LeaveBattle(canvas);
+            }
+            else
+            {
+                battle.PressClick(canvas, column, row);
+            }
             return;
         }
         if (player.Active)
@@ -287,8 +404,26 @@ public sealed class ExplorationScreen : IPoolCampView
         }
         else
         {
-            Choose(canvas, click.Value);
+            Choose(canvas, Word((byte)click.Value));
         }
+    }
+
+    // OVL03.PAS:DrawGlyphRunCommand (2140-2160): white glyphs from the text cursor, which goes down a row. Below row 13
+    // after command 61 they go to column 2, row 5.
+    private void DrawGlyphs(IndexedCanvas canvas, GlyphRunEvent run)
+    {
+        var (column, row) = player.Cursor;
+        if (run.InPictureWindow && row > 13)
+        {
+            (column, row) = (2, 5);
+            pictureCleared = true;
+        }
+        foreach (var glyph in run.Glyphs)
+        {
+            text.RenderChar(canvas, column++, row, White, 0, 1, glyph, isAscii: false);
+        }
+        player.Cursor = (column, row + 1);
+        textShown = true;
     }
 
     private void ClearForCommand(IndexedCanvas canvas)
@@ -306,22 +441,65 @@ public sealed class ExplorationScreen : IPoolCampView
     {
         switch ((int)code)
         {
-            case 72:
-                Command(canvas, () => StepForward());
+            // OVL14.PAS:441-450: on the map each arrow is a step that way.
+            case 72 or 75 or 77 or 80 when LandPage is not null:
+                Party.Face((int)code switch { 72 => 0, 77 => 2, 80 => 4, _ => 6 });
+                Command(canvas, March);
                 break;
+            case 72:
+                Command(canvas, StepForward, stepping: true);
+                break;
+            // OVL14.PAS:391-410: a turn runs none of the area's scripts.
             case 80:
-                Command(canvas, () => Turn(Party.TurnAround));
+                Party.TurnAround();
+                Redraw(canvas, null);
                 break;
             case 75:
-                Command(canvas, () => Turn(Party.TurnLeft));
+                Party.TurnLeft();
+                Redraw(canvas, null);
                 break;
             case 77:
-                Command(canvas, () => Turn(Party.TurnRight));
+                Party.TurnRight();
+                Redraw(canvas, null);
                 break;
             default:
-                Command(canvas, () => Turn(() => { }));
+                Redraw(canvas, null);
                 break;
         }
+    }
+
+    // OVL14.PAS:DoWildernessMenu (562-571) and CheckMapCell: a step on the map, unless the step script stopped it.
+    private IEnumerable<ScriptEvent> March()
+    {
+        var machine = scripts!;
+        if (MoveCancelled() || machine.LandPage is not { } page)
+        {
+            yield break;
+        }
+        var memory = machine.Memory;
+        var (result, column, row) = LandMap.Step(
+            page, memory[LandMap.ColumnAddress], memory[LandMap.RowAddress], Party.Facing, address => memory[address]);
+        if (result == LandStep.River)
+        {
+            commandMessage = "The river's stench drives you back.";
+        }
+        else if (result == LandStep.Moved)
+        {
+            memory[LandMap.ColumnAddress] = (ushort)column;
+            memory[LandMap.RowAddress] = (ushort)row;
+            Party.March();
+        }
+    }
+
+    // OVL14.PAS:498 and 565: 255 in the word stops this move only.
+    private bool MoveCancelled()
+    {
+        if (scripts is null || scripts.Memory[PoolScriptMachine.MoveCancelAddress] < 0xFF)
+        {
+            return false;
+        }
+        scripts.Memory[PoolScriptMachine.MoveCancelAddress] = 0;
+        return true;
     }
 
     private void Choose(IndexedCanvas canvas, byte word)
@@ -336,11 +514,13 @@ public sealed class ExplorationScreen : IPoolCampView
                 CampRequested = true;
                 Redraw(canvas, null);
                 break;
+            // OVL14.PAS:375-376: no script runs.
             case 4:
-                Command(canvas, () => Turn(Party.ToggleSearch));
+                Party.ToggleSearch();
+                Redraw(canvas, null);
                 break;
             case 5:
-                Command(canvas, () => Turn(Party.Look));
+                Command(canvas, () => Turn(Party.Look), look: true);
                 break;
             default:
                 // Unimplemented: Cast and View (phase 2).
@@ -348,6 +528,9 @@ public sealed class ExplorationScreen : IPoolCampView
                 break;
         }
     }
+
+    // A word of the menu shown, numbered as in the 3D menu.
+    private byte Word(byte chosen) => (byte)(LandPage is null ? chosen : chosen + 1);
 
     private static IEnumerable<ScriptEvent> Turn(Action act)
     {
@@ -358,7 +541,7 @@ public sealed class ExplorationScreen : IPoolCampView
     // OVL14.PAS, DoWildernessMenu: a step, or the choices before a locked door.
     private IEnumerable<ScriptEvent> StepForward()
     {
-        if (Party.Forward() != StepResult.Locked)
+        if (MoveCancelled() || Party.Forward() != StepResult.Locked)
         {
             yield break;
         }
@@ -381,7 +564,8 @@ public sealed class ExplorationScreen : IPoolCampView
     }
 
     // The command, inside the area's step and search entries when there is a script.
-    private void Command(IndexedCanvas canvas, Func<IEnumerable<ScriptEvent>> command)
+    private void Command(
+        IndexedCanvas canvas, Func<IEnumerable<ScriptEvent>> command, bool stepping = false, bool look = false)
     {
         IEnumerable<ScriptEvent> Act()
         {
@@ -394,14 +578,38 @@ public sealed class ExplorationScreen : IPoolCampView
 
         scriptFailed = false;
         Attach(canvas);
+        if (scripts is not null)
+        {
+            // OVL14.PAS:ClampPartyPosition (235-270): set for a step that would leave the map, before the step entry.
+            scripts.Memory[MapEdgeAddress] = (ushort)(stepping && Party.StepLeavesMap ? 1 : 0);
+            // OVL14.PAS:350.
+            scripts.Memory[PoolScriptMachine.MoveCancelAddress] = 0;
+        }
         player.TextDelay = gameSpeed();
-        player.Start(canvas, scripts is null ? Act() : CommandScripts(scripts, canvas, Act));
+        player.Start(canvas, scripts is null ? Act() : CommandScripts(scripts, canvas, Act, look));
         FinishScript(canvas);
     }
 
     /// <summary>Time passes: a message gives the line back to the menu, and a script's pause runs out.</summary>
     public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
     {
+        if (battle is not null)
+        {
+            battle.Advance(canvas, elapsedMilliseconds);
+            return;
+        }
+        if (animation is not null)
+        {
+            if (AdvanceAnimation(canvas, elapsedMilliseconds))
+            {
+                // OVL18.PAS:105-106: after the ending the screen is drawn again; the script goes on.
+                Redraw(canvas, null);
+                CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+                player.Release(canvas);
+                FinishScript(canvas);
+            }
+            return;
+        }
         if (player.Active)
         {
             player.Advance(canvas, elapsedMilliseconds);
@@ -415,6 +623,23 @@ public sealed class ExplorationScreen : IPoolCampView
         Message = null;
         CanvasText.ClearRect(canvas, 0, 24, 39, 24);
         OpenMenu(canvas);
+    }
+
+    // True when the animation has just finished.
+    private bool AdvanceAnimation(IndexedCanvas canvas, double elapsedMilliseconds)
+    {
+        animationLeft -= elapsedMilliseconds;
+        while (animationLeft <= 0)
+        {
+            if (!animation!.MoveNext())
+            {
+                animation.Dispose();
+                animation = null;
+                return true;
+            }
+            animationLeft += animation.Current;
+        }
+        return false;
     }
 
     private void Attach(IndexedCanvas canvas)
@@ -469,23 +694,29 @@ public sealed class ExplorationScreen : IPoolCampView
     // OVL03.PAS:RunWilderness (2362-2385): the step entry, the command itself, then the search entry. An entry that starts
     // another block gives way to the area step, and the command is dropped.
     private IEnumerable<ScriptEvent> CommandScripts(
-        PoolScriptMachine machine, IndexedCanvas canvas, Func<IEnumerable<ScriptEvent>> command)
+        PoolScriptMachine machine, IndexedCanvas canvas, Func<IEnumerable<ScriptEvent>> command, bool look)
     {
         machine.BeginCommand();
-        foreach (var item in Entry(machine, PoolScriptEntry.Step))
+        // OVL14.PAS:377-383 and OVL03.PAS:2355-2365: Look runs the search entry only, as a searching party.
+        if (!look)
         {
-            yield return item;
+            foreach (var item in Entry(machine, PoolScriptEntry.Step))
+            {
+                yield return item;
+            }
         }
-        if (!machine.BlockStarted)
+        if (!machine.BlockStarted && !machine.PartyDestroyed)
         {
             foreach (var item in command())
             {
                 yield return item;
             }
+            looking = look;
             foreach (var item in Entry(machine, PoolScriptEntry.Search))
             {
                 yield return item;
             }
+            looking = false;
         }
         if (machine.BlockStarted)
         {
@@ -497,7 +728,6 @@ public sealed class ExplorationScreen : IPoolCampView
     }
 
     // OVL03.PAS:RunAreaStep (2247-2292): a new block's setup, step and search entries, again while one starts another.
-    // Unimplemented: the map pages of the land, and the area doors.
     private IEnumerable<ScriptEvent> AreaStep(PoolScriptMachine machine, IndexedCanvas canvas)
     {
         do
@@ -509,6 +739,10 @@ public sealed class ExplorationScreen : IPoolCampView
             }
             DrawViewWindow(canvas);
             DrawLocation(canvas);
+            if (machine.LandPage is { } page && LandMap.RiverClears(page, address => machine.Memory[address]))
+            {
+                yield return new RiverClearsEvent();
+            }
             machine.BlockStarted = false;
             foreach (var item in Entry(machine, PoolScriptEntry.Step))
             {
@@ -576,7 +810,7 @@ public sealed class ExplorationScreen : IPoolCampView
         memory.PartyMoved = false;
         memory.SetClock(Party.Clock.Snapshot());
         // Game variable 714, bit 0: the party is searching.
-        memory[0x6DCA] = (ushort)(Party.Searching ? 1 : 0);
+        memory[0x6DCA] = (ushort)(Party.Searching || looking ? 1 : 0);
     }
 
     // Events the shared player leaves to the game.
@@ -602,14 +836,32 @@ public sealed class ExplorationScreen : IPoolCampView
                 player.Hold();
                 break;
             // Fights are fought on the dungeon map; without the items or on a land map the script just stops.
-            case BattleEvent fight when items is not null:
-                battle = new PoolBattleScreen(graphics, text).Show(
-                    canvas, fight, map, Party.Column, Party.Row, (MapFacing)Party.Facing, items, random);
+            case BattleEvent fight when items is not null && LandPage is null:
+                battle = new PoolBattleScreen(graphics, text) { SpeedChanged = SpeedChanged };
+                battle.Show(
+                    canvas, fight, map, Party.Column, Party.Row, (MapFacing)Party.Facing, items, random, gameSpeed());
+                fighting = fight;
                 player.Hold();
                 break;
-            case TreasureFoundEvent:
+            case TreasureFoundEvent found:
                 TreasureRequested = true;
+                BattleResult = found.Battle;
                 player.Hold();
+                break;
+            // The shared screen for a destroyed party draws its words in this frame.
+            // PORT DEFECT: OVL03.PAS:1857-1866 titles the window 'The END!' and ends on 'press <enter>/<return> to
+            // continue'; the shared screen has no title and its own prompt.
+            case PartyDestroyedEvent:
+                PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
+                break;
+            // OVL03.PAS:ClearPictureWindowCommand (1917-1928): columns and rows 1 to 15.
+            case ClearPictureEvent:
+                CanvasText.ClearRect(canvas, 1, 1, 15, 15);
+                closeUp = 255;
+                pictureCleared = true;
+                break;
+            case GlyphRunEvent run:
+                DrawGlyphs(canvas, run);
                 break;
             case PartyChangedEvent:
                 roster.DisplayParty(canvas, party, Selected, InterfaceState.View3D, false);
@@ -617,6 +869,20 @@ public sealed class ExplorationScreen : IPoolCampView
             case TrainingHallEvent hall:
                 TrainingRequested = hall.Classes;
                 player.Hold();
+                break;
+            case EndingEvent final:
+                CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+                animation = PoolEnding.Play(canvas, graphics, text, final.TileSet, final.PartySize, gameSpeed()).GetEnumerator();
+                animationLeft = 0;
+                player.Hold();
+                AdvanceAnimation(canvas, 0);
+                break;
+            case RiverClearsEvent:
+                CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+                animation = ClearRiver(canvas).GetEnumerator();
+                animationLeft = 0;
+                player.Hold();
+                AdvanceAnimation(canvas, 0);
                 break;
             // The script has ended; the host makes camp as for the Encamp command.
             // DECIDED (user, 2026-12-29): OVL03.PAS:2111-2116 camps at once; the port camps when the rest of the player's command (its
@@ -635,11 +901,13 @@ public sealed class ExplorationScreen : IPoolCampView
             // OVL07.PAS:ShowEncounterPicture: the sprite at its distance in the view, and next to the party its close-up.
             case MonsterEvent monster:
                 DrawViewWindow(canvas);
-                if (graphics.Sprite(TileSet, monster.SpriteId) is var frames && monster.Distance < frames.Count)
+                // OVL07.PAS:280-295: on the map the sprite is always its second, and there is no close-up.
+                var distance = LandPage is null ? monster.Distance : 1;
+                if (graphics.Sprite(TileSet, monster.SpriteId) is var frames && distance < frames.Count)
                 {
-                    DungeonViewRenderer.DrawSprite(canvas, frames[monster.Distance]);
+                    DungeonViewRenderer.DrawSprite(canvas, frames[distance]);
                 }
-                if (monster.Distance == 0)
+                if (monster.Distance == 0 && LandPage is null)
                 {
                     ShowCloseUp(canvas, monster.PictureId);
                 }
@@ -671,7 +939,11 @@ public sealed class ExplorationScreen : IPoolCampView
 
     private void DrawViewWindow(IndexedCanvas canvas)
     {
-        PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
+        PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 15, 15);
+        if (LandPage is null)
+        {
+            PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
+        }
         DrawView(canvas);
     }
 
@@ -703,7 +975,18 @@ public sealed class ExplorationScreen : IPoolCampView
         {
             return;
         }
+        if (PartyLost)
+        {
+            return;
+        }
         player.BottomClear = true;
+        // OVL03.PAS:EndCommand (240-245): the picture window's frames again.
+        // A script can move the party on the map, which the window then shows (OVL03.PAS:2240-2245).
+        if (pictureCleared || LandPage is not null)
+        {
+            pictureCleared = false;
+            DrawViewWindow(canvas);
+        }
         roster.DisplayParty(canvas, party, Selected, InterfaceState.View3D, false);
         DrawLocation(canvas);
         OpenMenu(canvas);
@@ -712,13 +995,17 @@ public sealed class ExplorationScreen : IPoolCampView
             scriptFailed = false;
             ShowMessage(canvas, "Not ported yet.");
         }
+        else if (commandMessage is not null)
+        {
+            ShowMessage(canvas, commandMessage);
+        }
+        commandMessage = null;
     }
 
     // The view, party list, location and menu again; the text window is left as it is.
     private void Redraw(IndexedCanvas canvas, string? message)
     {
-        PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
-        DrawView(canvas);
+        DrawViewWindow(canvas);
         roster.DisplayParty(canvas, party, Selected, InterfaceState.View3D, false);
         DrawLocation(canvas);
         OpenMenu(canvas);
@@ -739,14 +1026,19 @@ public sealed class ExplorationScreen : IPoolCampView
     private void OpenMenu(IndexedCanvas canvas)
     {
         CanvasText.ClearRect(canvas, 0, 24, 39, 24);
-        // Six words, ordinals 0 to 5.
-        menu.Menu.EnableChoices(5);
-        menu.Open(canvas, "", Commands);
+        // Six words, ordinals 0 to 5, or five on the map of the land.
+        menu.Menu.EnableChoices((byte)(LandPage is null ? 5 : 4));
+        menu.Open(canvas, "", LandPage is null ? Commands : LandCommands);
     }
 
     // RES09.PAS:DrawWindow: the inside is cleared and the frame drawn one cell outside it, from symbol $114.
     private void DrawView(IndexedCanvas canvas)
     {
+        if (LandPage is { } page)
+        {
+            DrawLandMap(canvas, page);
+            return;
+        }
         var mapId = (byte)(scripts?.Memory[MapBlockAddress] ?? 0);
         explored.Mark(mapId, Party.Column, Party.Row);
         byte WallType(int x, int y, MapFacing side) => map.WallType(x, y, side);
@@ -771,13 +1063,96 @@ public sealed class ExplorationScreen : IPoolCampView
             WallType, outsideIsEmpty: (scripts?.Block ?? 0) is 0 or 10));
     }
 
+    // OVL26.PAS:ShowAreaView (150-163) and DrawPartyMarker: five by five tiles of 24x24 from cell (1, 1), and the
+    // marker, whose six pictures go on by one each time the map is drawn.
+    private void DrawLandMap(IndexedCanvas canvas, int page)
+    {
+        const int Tile = 24, Origin = 8;
+        var memory = scripts!.Memory;
+        int column = memory[LandMap.ColumnAddress], row = memory[LandMap.RowAddress];
+        var (left, top) = LandMap.Window(page, column, row);
+        var clean = riverCleared || LandMap.RiverIsClean(address => memory[address]);
+        DrawLandTiles(canvas, left, top, tile => clean
+            ? [.. graphics.LandTile(tile.SecondBank, tile.Index).Select(color => LandMap.CleanColor(tile, color))]
+            : graphics.LandTile(tile.SecondBank, tile.Index));
+        var (markX, markY) = LandMap.Marker(page, column, row);
+        canvas.Draw(graphics.LandMarker(markerFrame, mirrored: Party.Facing > 3), Tile, Tile,
+            Origin + (markX * Tile), Origin + (markY * Tile), transparent: 255);
+        markerFrame = (markerFrame + 1) % MarkerFrames;
+    }
+
+    private void DrawLandTiles(IndexedCanvas canvas, int left, int top, Func<LandTile, byte[]> pixels)
+    {
+        const int Tile = 24, Origin = 8;
+        for (var y = 0; y < LandMap.WindowSize; y++)
+        {
+            for (var x = 0; x < LandMap.WindowSize; x++)
+            {
+                var tile = LandMap.Tile(left + x, top + y, address => scripts!.Memory[address]);
+                canvas.Draw(pixels(tile), Tile, Tile, Origin + (x * Tile), Origin + (y * Tile));
+            }
+        }
+    }
+
+    // OVL18.PAS:113-158, AnimateAreaDoors: more of the river's pixels change at each of nine views of it, then all.
+    // PORT DEFECT: the source changes pixels at random with no pause between the views, so how fast it runs and how many
+    // pixels each view changes depend on the machine and the adapter; the port changes one in four of those left and
+    // waits 100 milliseconds.
+    private IEnumerable<double> ClearRiver(IndexedCanvas canvas)
+    {
+        var tiles = new Dictionary<LandTile, byte[]>();
+        byte[] Pixels(LandTile tile)
+        {
+            if (!tiles.TryGetValue(tile, out var pixels))
+            {
+                tiles[tile] = pixels = [.. graphics.LandTile(tile.SecondBank, tile.Index)];
+            }
+            return pixels;
+        }
+
+        DrawLandTiles(canvas, RiverViews[0].Column, RiverViews[0].Row, Pixels);
+        foreach (var (column, row) in RiverViews)
+        {
+            foreach (var (tile, pixels) in tiles)
+            {
+                for (var at = 0; at < pixels.Length; at++)
+                {
+                    if (random.Next(0, 3) == 0)
+                    {
+                        pixels[at] = LandMap.CleanColor(tile, pixels[at]);
+                    }
+                }
+            }
+            DrawLandTiles(canvas, column, row, Pixels);
+            yield return 100;
+        }
+        riverCleared = true;
+        DrawLandTiles(canvas, 23, 25, tile =>
+            [.. graphics.LandTile(tile.SecondBank, tile.Index).Select(color => LandMap.CleanColor(tile, color))]);
+        // DECIDED (user, 2026-12-29): paced as in DKK; OVL18.PAS:154-155 waits twice DelayByGameSpeed's 225 milliseconds
+        // a step.
+        yield return 2 * gameSpeed() * 100;
+    }
+
     // RES12.PAS:DrawPartyRoster.
     // Unimplemented: choosing the selected character, and the colors for one who is down or charmed (phase 2).
     public void DrawLocation(IndexedCanvas canvas)
     {
         var clock = Party.Clock;
+        var (column, row, hidden) = (Party.Column, Party.Row, false);
+        // RES12.PAS:1638-1662: on the map, the square of the whole grid.
+        if (LandPage is { } page)
+        {
+            var memory = scripts!.Memory;
+            (column, row, hidden) = (LandMap.PageColumn(page) + memory[LandMap.ColumnAddress], memory[LandMap.RowAddress],
+                !LandMap.ShowsPosition(address => memory[address]));
+        }
         LocationLine.Draw(canvas, text, LocationLine.Format(
-            Party.Column, Party.Row, Party.Facing, clock[GameClockUnit.Hour],
-            (clock[GameClockUnit.TenMinutes] * 10) + clock[GameClockUnit.Minute], searching: Party.Searching));
+            column, row, Party.Facing, clock[GameClockUnit.Hour],
+            (clock[GameClockUnit.TenMinutes] * 10) + clock[GameClockUnit.Minute], positionHidden: hidden,
+            searching: Party.Searching));
     }
 }
+
+/// <summary>The screen's own event: the river is to be seen clearing (OVL03.PAS:2270-2271).</summary>
+internal sealed record RiverClearsEvent : ScriptEvent;

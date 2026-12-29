@@ -1,4 +1,5 @@
 using ModernGoldBox.Core.Camp;
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Magic;
 
@@ -23,8 +24,7 @@ public sealed partial class PoolCharacter : ISpellPreparer
 
     void ISpellPreparer.SetMemorized(int slot, StoredSpell spell) => MemorizedSpells[slot] = spell;
 
-    // Unimplemented: the states that put a character out of action.
-    bool ISpellPreparer.InPlay => true;
+    bool ISpellPreparer.InPlay => Status == CreatureStatus.Okay;
 
     short ISpellPreparer.PreparationHours { set => RestHours = (byte)value; }
 

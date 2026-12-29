@@ -4,7 +4,7 @@ using ModernGoldBox.Core.Combat;
 namespace PoolOfRadiance.Core.Characters;
 
 /// <summary>The fields a fight reads, which a monster's record sets (POOLVARS.PAS, TCharacter).</summary>
-public sealed partial class PoolCharacter : ICombatCharacter
+public sealed partial class PoolCharacter : ICombatCharacter, IHealable
 {
     // OVL16.PAS:843-845: a created character hits bare-handed for one die of two sides and takes Strength bonuses.
 
@@ -30,6 +30,9 @@ public sealed partial class PoolCharacter : ICombatCharacter
     /// <summary>+$9F: the kind of creature some spells look for; 0 for a character.</summary>
     public byte CreatureType { get; set; }
 
+    /// <summary>+$76: a monster's row of the turning table; 0 for the living.</summary>
+    public sbyte UndeadRank { get; set; }
+
     /// <summary>+$10E: 0 the party's side.</summary>
     public byte Side { get; set; }
 
@@ -40,10 +43,22 @@ public sealed partial class PoolCharacter : ICombatCharacter
     public byte ExperiencePerHitPoint { get; set; }
 
     /// <summary>+$10C: the health status.</summary>
-    // Unimplemented: the record's status and save files keeping it; nothing changes it before fights are played.
     public CreatureStatus Status { get; set; }
 
+    /// <summary>+$10D: the character can act. The status holds it.</summary>
     bool ICombatCharacter.InPlay => Status == CreatureStatus.Okay;
+
+    bool IHealable.InPlay
+    {
+        get => Status is CreatureStatus.Okay or CreatureStatus.Animated;
+        set { }
+    }
+
+    byte IHealable.HitPoints
+    {
+        get => CurrentHitPoints;
+        set => CurrentHitPoints = value;
+    }
 
     int ICombatCharacter.CurrentHitPoints => CurrentHitPoints;
 

@@ -28,7 +28,6 @@ public sealed partial class CampMenu
     private static readonly string[] RobeNames = [.. Krynn.Core.Moons.RobeRules.Names];
     private static readonly string[] GenderNames = CharacterCreation.GenderNames;
     private static readonly string[] MoneyNames = ["Silver", "Copper", "Bronze", "Platinum", "Steel", "Gems", "Jewelry"];
-    private static readonly string[] StatusNames = ["Okay", "Animated", "tempgone", "Running", "Unconscious", "Dying", "Dead", "Stoned", "Gone"];
     private static readonly string[] StatNames = ["STR ", "INT ", "WIS ", "DEX ", "CON ", "CHA "];
 
     private CharacterViewScreen? viewScreen;
@@ -253,7 +252,7 @@ public sealed partial class CampMenu
         return new CharacterSheetContents
         {
             Member = c,
-            Status = StatusNames[(int)c.Status],
+            Status = CharacterWords.Statuses[(int)c.Status],
             Gender = Name(GenderNames, c.Identity.Gender),
             Age = c.Identity.Age,
             Alignment = Name(AlignmentNames, c.Identity.Alignment),
