@@ -51,7 +51,12 @@ public sealed class PoolCombatControl(
             yield break;
         }
 
-        List<int> choices = [0, 1, 2];
+        List<int> choices = [1, 2];
+        if (actions is not PoolManualActions manual || manual.CanGuard(creature))
+        {
+            choices.Insert(0, 0);
+        }
+
         if (actions is PoolManualActions { CanBandage: true })
         {
             choices.Add(3);

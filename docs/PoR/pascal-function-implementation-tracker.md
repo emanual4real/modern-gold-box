@@ -252,12 +252,12 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | CastMemorizedSpell | Partial | CombatAi.SelectSpellToCast; SpellPicker; ComputerSpells | ModernGoldBox; Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | CanAffordStep | Partial | CombatAi.AiCanStep | ModernGoldBox |  | Wired for fights the computer plays. No clouds. |
 | MoveStep | Partial | CombatAi.AiMoveStep; PoolComputerTurn | ModernGoldBox; PoolOfRadiance |  | Wired for fights the computer plays. |
-| AiTurn | Partial | CombatAi.AiMoveAttack | ModernGoldBox |  | Wired for fights the computer plays. No missiles. |
+| AiTurn | Partial | CombatAi.AiMoveAttack | ModernGoldBox |  | Wired for fights the computer plays. |
 | EndOrGuardTurn | Partial | CombatAi.FinishRound | ModernGoldBox |  | Wired for fights the computer plays. |
 | HandleCombatKey | Partial | PoolCombatControl; PoolFightServices | PoolOfRadiance |  | Space takes control back; no Alt-M. |
 | CheckMorale | Partial | CombatAi.CheckMorale | ModernGoldBox |  | Wired for fights the computer plays. No morale hooks. |
-| ScoreItem | Partial | WeaponAndArmorRules | ModernGoldBox |  | PoR behaviour not compared. |
-| UseBestItem | Partial | WeaponAndArmorRules; WeaponAndArmorEquipper; CreatureEquipment | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| ScoreItem | Partial | WeaponAndArmorRules; PoolArming | ModernGoldBox; PoolOfRadiance |  | Shared rule; not compared line by line. |
+| UseBestItem | Partial | WeaponAndArmorRules; PoolArming | ModernGoldBox; PoolOfRadiance |  | Shared rule; not compared line by line. |
 | ovl09_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl10
@@ -439,7 +439,7 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | StepCombatant | Partial | CombatMovement.Step; CombatMoveReactions.MoveCreature | ModernGoldBox |  | Wired for fights the computer plays. No step sound. |
 | PartingShots | Partial | CombatMoveReactions.AttacksOfOpportunity | ModernGoldBox |  | Wired for fights the computer plays. No affect tests. |
 | TryFlee | Partial | CombatMoveReactions.AttemptFlee | ModernGoldBox |  | Wired for fights the computer plays. |
-| RefreshAttacks | Partial | PoolFightServices.RecalcAttacksLeft | PoolOfRadiance |  | Wired for fights the computer plays. No ranged weapons or hooks. |
+| RefreshAttacks | Partial | PoolFightServices.RecalcAttacksLeft | PoolOfRadiance |  | Ranged rate and ammunition. No hooks. |
 | AttacksThisRound | Partial | AttackRateRules.AttacksFromRate | ModernGoldBox |  | Wired for fights the computer plays. |
 | SweepEnemies | Implemented | SweepAttackRules; PoolFightServices | ModernGoldBox; PoolOfRadiance | PoolFightTests.AFighterSweepsTheLevellessEnemiesAroundThem | Same rule as the Krynn games. |
 | AttackTargetAllowed | Partial | TargetFinder.CanTarget; ITargetVeto | ModernGoldBox |  | PoR behaviour not compared. |
@@ -447,7 +447,7 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | SelectTurnUndeadTarget | Implemented | PoolTurnUndead | PoolOfRadiance | PoolTurnUndeadTests.TheLowestRankGoesFirstAndAFailureEndsTheTurn |  |
 | ResolveCombatantAttacks | Partial | PoolAttackResolver; AttackResolver.MakeAttack | ModernGoldBox; PoolOfRadiance |  | Wired for fights the computer plays. No hooks or helpless targets. |
 | NoteAttackBearing | Partial | AttackFacing | ModernGoldBox |  | Wired for fights the computer plays. |
-| PerformAttack | Partial | AttackResolver.MakeAttack; PoolAttackResolver | ModernGoldBox; PoolOfRadiance |  | Wired for fights the computer plays. No missiles or ammunition. |
+| PerformAttack | Partial | AttackResolver.MakeAttack; PoolAttackResolver | ModernGoldBox; PoolOfRadiance |  | Ammunition and thrown weapons. No sounds or hooks. |
 | AddRangePenalty | Partial | AttackRules.AddRangePenalty | ModernGoldBox |  | Wired for fights the computer plays. |
 | FindNearbyTarget | Partial | CombatMap.FindCureTarget | ModernGoldBox |  | PoR behaviour not compared. |
 | FindSpellTarget | Partial | SpellRating; ComputerSpells; CombatSpellActions.SelectSpellTarget | Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
@@ -455,7 +455,7 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | CastCombatSpell | Partial | CombatSpellActions.CastSpellCombat | Krynn |  | PoR behaviour not compared. |
 | IsBackstab | Partial | PoolAttackResolver.CanBackstab | PoolOfRadiance |  | Wired for fights the computer plays. |
 | BearingTo | Partial | CombatGeometry.DirectionToward | ModernGoldBox |  | PoR behaviour not compared. |
-| ShowAttackAnimation | Partial | MissileFlight; CombatView | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| ShowAttackAnimation | Partial | PoolMissile; CombatView | ModernGoldBox; PoolOfRadiance |  | No sounds. |
 | UpdateMonsterMorale | Partial | PoolFightServices.UpdateHostileHpPercent | PoolOfRadiance |  | Wired for fights the computer plays. |
 | FastestEnemyMovement | Partial | FightAiServices.HighestEnemyMovement | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ConfirmAttackTarget | Partial | PoolCombatControl; CombatControl; PoolManualActions | ModernGoldBox; PoolOfRadiance |  | Shared question; attacking an ally starts no brawl. |

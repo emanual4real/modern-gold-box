@@ -143,6 +143,7 @@ public sealed class PoolBattleScreen
             Step = played.Step,
             Showing = () => played.Showing,
             TakeMoves = played.TakeSteps,
+            TakeFlights = played.TakeFlights,
             TakeCues = played.TakeCues,
         })
         {

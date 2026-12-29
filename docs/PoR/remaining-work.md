@@ -236,9 +236,13 @@ machine in phase 3.
 - [x] After a fight (`PoolAftermath`): experience and loot from the monsters, the fallen getting up, a party that fled
       leaving behind whoever did not run, a destroyed party, the treasure menu, and the script going on with its outcome.
       Synthetic tests, and every monster record's fight settled outside the game; not tried in a window.
-- [ ] Missiles and thrown weapons, the computer's choice of items
-      (`UseBestItem`), the monsters' special attacks (affect hooks), combat sounds, and the round's
-      game time.
+- [x] Missiles and thrown weapons (2026-12-29): a ranged weapon's rate and reach, ammunition used up, thrown
+      weapons left in the treasure, parting shots, no guarding with a bow, and what flies (`PoolMissile`). The computer
+      readies weapons and a shield by the shared `WeaponAndArmorRules`, moved down to `ModernGoldBox.Core`; its choice has
+      not been compared with `UseBestItem` line by line. Synthetic tests and a replay of all 172 monster records; not
+      tried in a window or compared with the original.
+- [ ] The monsters' special attacks (affect hooks), combat sounds (also as a shot leaves and arrives), and the
+      round's game time.
 - [x] Fight code PoR shares with the Krynn games moved down (2026-12-29): `SteppedFight`, `CombatPlayback`, the
       `ManualActions` defaults, `RangedWeaponRules` and `FlightShapes`.
 - [x] Turning undead, for the player and the computer (`PoolTurnUndead`), by the original's rule with the table now

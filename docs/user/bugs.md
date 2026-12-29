@@ -150,8 +150,9 @@ Little of it has been compared with the original on screen.
 - After a fight the game waits for a key before it shows the result. Experience,
   treasure and what happens next have not been compared with the original.
 - A character left on Quick is not saved that way.
-- In a fight nothing is shot or thrown (a character with a bow strikes with it up
-  close), monsters have no special attacks, and there are no fight sounds.
+- In a fight monsters have no special attacks, and there are no fight sounds.
+- Shooting, throwing and the weapons the computer readies are new and have not
+  been compared with the original.
 - The maps of the land are new and have not been played or compared with the
   original. A fight there stops the script.
 - Shops and temples are new and have not been tried against the original.

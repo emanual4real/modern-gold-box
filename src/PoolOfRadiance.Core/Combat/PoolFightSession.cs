@@ -20,7 +20,7 @@ public sealed record PoolFightSettings(
 /// </summary>
 // PORT DEFECT: OVL08.PAS:109-137 settles equal initiatives by a d100 as each turn is picked; the shared CombatOrder
 // settles them by coin flips as the round starts.
-// Unimplemented: missiles, spells, the
+// Unimplemented: spells, the
 // monsters' special attacks and other effects, spreading clouds, and what follows the fight (experience and treasure).
 public sealed class PoolFightSession : SteppedFight
 {
@@ -67,6 +67,14 @@ public sealed class PoolFightSession : SteppedFight
     {
         CombatCue<CombatCreature>[] taken = [.. services.Cues.Cues];
         services.Cues.Cues.Clear();
+        return taken;
+    }
+
+    /// <summary>The missiles that flew since the last call, in order.</summary>
+    public IReadOnlyList<FlightPath> TakeFlights()
+    {
+        FlightPath[] taken = [.. services.Flights];
+        services.Flights.Clear();
         return taken;
     }
 

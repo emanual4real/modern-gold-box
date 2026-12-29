@@ -83,16 +83,31 @@ internal sealed class PoolFightServices :
     // Unimplemented: the clouds (ApplyCloudTile), which only spells make.
     public bool InStinkingCloud(CombatCreature creature) => false;
 
-    // OVL13.PAS:532-574, RefreshAttacks. Unimplemented: a ranged weapon's own rate and its ammunition.
+    // OVL13.PAS:532-574, RefreshAttacks: a ranged weapon with something to shoot has its own rate, no more than its
+    // ammunition.
     public void RecalcAttacksLeft(CombatCreature creature)
     {
-        var count = AttackRateRules.AttacksFromRate(Character(creature).Attacks, fight.RoundNumber);
+        var slots = Slots(creature);
+        Item? ammunition = null;
+        var shooting = RangedWeaponRules.HasRangedWeapon(slots, items) &&
+            RangedWeaponRules.FindDamagingRangedWeapon(slots, items, out ammunition);
+        var rate = shooting
+            ? Math.Max(items[slots[0]!.Type].RateOfFire, AttackRateRules.MinimumRateOfFire)
+            : Character(creature).Attacks;
+        var count = AttackRateRules.AttacksFromRate(rate, fight.RoundNumber);
+        if (ammunition is not null)
+        {
+            count = Math.Min(count, Math.Max((byte)1, ammunition.Quantity));
+        }
+
         var held = creature.AttacksLeft1;
-        if (!creature.Attacked || count < held || count < held * 2)
+        if (!creature.Attacked || count < held || (!shooting && count < held * 2))
         {
             creature.AttacksLeft1 = count;
         }
     }
+
+    private EquippedSlots Slots(CombatCreature creature) => PoolInventory.Slots(Character(creature), items);
 
     // Unimplemented: the movement effects (hook $12), so both rates are unchanged.
     public byte AdjustMoveAttackRate(CombatCreature creature, byte rate) => rate;
@@ -338,16 +353,15 @@ internal sealed class PoolFightServices :
 
     public bool CastSpellCombat(CombatCreature creature, byte spell) => false;
 
-    // Unimplemented: UseBestItem, so a creature keeps what it has readied.
-    public void EquipWeaponAndArmor(CombatCreature creature)
-    {
-    }
+    public void EquipWeaponAndArmor(CombatCreature creature) =>
+        PoolArming.Arm(
+            creature, items, () => targets.CountTargets(creature, 1, false), () => RecalcAttacksLeft(creature));
 
     public bool AiMoveAttack(CombatCreature creature) => computer.AiMoveAttack(creature);
 
     public bool IsHelpless(CombatCreature creature) => false;
 
-    public bool HasRangedWeapon(CombatCreature creature) => false;
+    public bool HasRangedWeapon(CombatCreature creature) => RangedWeaponRules.HasRangedWeapon(Slots(creature), items);
 
     public void RemoveAiEffects(CombatCreature creature)
     {
@@ -413,10 +427,10 @@ internal sealed class PoolFightServices :
 
     public bool BandageDyingForAi() => false;
 
-    // OVL09.PAS:571-575: one less than the readied weapon's range.
+    // OVL09.PAS:571-575: one less than the readied weapon's range, and 1 for a range of 0 or 1.
     public byte WeaponRange(CombatCreature creature) =>
-        PoolInventory.Slots(Character(creature), items)[0] is { } weapon
-            ? unchecked((byte)(items[weapon.Type].Range - 1))
+        Slots(creature)[0] is { } weapon && items[weapon.Type].Range > 1
+            ? (byte)(items[weapon.Type].Range - 1)
             : (byte)1;
 
     public bool CanTarget(CombatCreature creature, CombatCreature target) => targets.CanTarget(creature, target, false);
@@ -429,7 +443,7 @@ internal sealed class PoolFightServices :
     public CombatCreature TargetAt(int pick) =>
         targets.TargetIndices[pick - 1] ?? throw new InvalidOperationException("The target was struck out of the list.");
 
-    public bool HasThrowableWeapon(CombatCreature creature) => false;
+    public bool HasThrowableWeapon(CombatCreature creature) => RangedWeaponRules.HasThrowableWeapon(Slots(creature), items);
 
     public byte Distance(CombatCreature creature, CombatCreature target) => targets.Distance(creature, target);
 
@@ -445,7 +459,8 @@ internal sealed class PoolFightServices :
 
     public void NoteAttackDirection(CombatCreature creature, CombatCreature target) => AttackFacing.Note(creature, target);
 
-    public bool FindDamagingRangedWeapon(CombatCreature creature) => false;
+    public bool FindDamagingRangedWeapon(CombatCreature creature) =>
+        RangedWeaponRules.FindDamagingRangedWeapon(Slots(creature), items, out _);
 
     public bool MakeAttack(CombatCreature creature, CombatCreature target, bool ranged) =>
         attacks.MakeComputerAttack(creature, target, ranged);
@@ -480,14 +495,29 @@ internal sealed class PoolFightServices :
 
     public void AnimateMissile(CombatCreature attacker, CombatCreature defender, Item weapon)
     {
+        if (PoolMissile.Plan(weapon.Type, attacker, defender) is { } flight)
+        {
+            Flights.Add(flight);
+            Present?.Invoke();
+        }
     }
+
+    /// <summary>The missiles that flew since the screen last asked.</summary>
+    public List<FlightPath> Flights { get; } = [];
+
+    // The player's attack, by the aim menu or by walking into an enemy.
+    internal bool MakePlayerAttack(CombatCreature attacker, CombatCreature foe) => attacks.MakePlayerAttack(attacker, foe);
 
     public void ShowAttack(CombatCreature attacker, CombatCreature defender, int manner, byte shownDamage, bool hit) =>
         report.Attack(attacker, defender, manner, shownDamage, hit);
 
     public void AttackReported() => Cues.ClearWindow();
 
-    // The moves. OVL13.PAS:413-490, PartingShots, takes no account of a shooter.
+    // The moves.
+
+    // OVL13.PAS:413-490, PartingShots: a shooter strikes too.
+    bool IMoveReactionServices<CombatCreature>.HasRangedWeapon(CombatCreature creature) => false;
+
     bool IMoveReactionServices<CombatCreature>.IsEntangled(CombatCreature creature) => false;
 
     bool IMoveReactionServices<CombatCreature>.HasNoFirstAttack(CombatCreature creature) => Character(creature).Attacks == 0;

@@ -22,7 +22,7 @@ public enum PoolCombatWord
 /// The player's commands (OVL08.PAS:PlayerTurn, MoveCharacter, EndTurnMenu and OVL13.PAS:RunAimTargets) on the shared
 /// <see cref="ManualActions{TCreature}"/>.
 /// </summary>
-// Unimplemented: View, Use and Cast, so they are not offered; a ranged attack; and the brawl an attack on an ally
+// Unimplemented: View, Use and Cast, so they are not offered; and the brawl an attack on an ally
 // starts, which moves the computer's members to the monsters' side (OVL13.PAS:1083-1108).
 public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCommands<CombatCreature>
 {
@@ -52,6 +52,10 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
 
     /// <summary>OVL08.PAS:449-482: what the Done menu offers, as its Guard and Bandage words are conditional.</summary>
     public bool CanBandage => fight.Fight.Map.BandageDying(false);
+
+    /// <summary>OVL08.PAS:456: no Guard with a weapon that cannot strike in melee.</summary>
+    public bool CanGuard(CombatCreature creature) =>
+        !fight.HasRangedWeapon(creature) || fight.HasThrowableWeapon(creature);
 
     public string? WeaponName(CombatCreature creature) => null;
 
@@ -96,7 +100,7 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
         new(CastStatus.Done, false);
 
     protected override bool MakeManualAttack(CombatCreature attacker, CombatCreature foe) =>
-        fight.MakeAttack(attacker, foe, false);
+        fight.MakePlayerAttack(attacker, foe);
 
     protected override IEnumerable<CombatCreature> BuildTargetList(CombatCreature creature, byte range) =>
         fight.Targets.BuildTargetList(creature, range).Select(entry => entry.Target);

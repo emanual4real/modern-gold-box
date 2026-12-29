@@ -178,6 +178,7 @@ public sealed class ExplorationScreen : IPoolCampView
     private void LeaveBattle(IndexedCanvas canvas)
     {
         fighting!.Fought = battle!.Over;
+        fighting.Dropped.AddRange(battle.Fight?.Dropped ?? []);
         battle.Close();
         battle = null;
         canvas.Clear();

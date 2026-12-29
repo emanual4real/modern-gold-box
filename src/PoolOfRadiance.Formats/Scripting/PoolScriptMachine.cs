@@ -47,6 +47,9 @@ public sealed record BattleEvent(
 
     /// <summary>Set by the host once the fight is over, before the script goes on.</summary>
     public bool Fought { get; set; }
+
+    /// <summary>The thrown weapons the fight left lying, which join the treasure; the host adds them.</summary>
+    public List<Item> Dropped { get; } = [];
 }
 
 /// <summary>A script opens a temple.</summary>
@@ -1010,6 +1013,11 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             throw new NotSupportedException("The fight could not be fought.");
         }
         var party = Memory.Party;
+        // OVL13.PAS:935-946: each was put at the head of the treasure's list as it fell.
+        foreach (var item in battle.Dropped)
+        {
+            Treasure.Items.Insert(0, item);
+        }
         var result = PoolAftermath.Settle(
             Members, [.. battle.Groups.SelectMany(group => group.Members)], Treasure,
             Memory[NoItemLootAddress] == 1, Memory[FixedExperienceAddress] == 1, random);

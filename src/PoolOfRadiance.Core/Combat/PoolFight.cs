@@ -26,6 +26,9 @@ public sealed class PoolFight : ICombatField<CombatCreature>, ICombatScene<Comba
 
     public IReadOnlyList<PlacedBody> Bodies { get; }
 
+    /// <summary>The thrown weapons lying where the treasure is gathered.</summary>
+    public List<ModernGoldBox.Core.Items.Item> Dropped { get; } = [];
+
     public List<SpellCloud<CombatCreature>> Clouds { get; } = [];
 
     public List<DownedBody<CombatCreature>> Downed { get; } = [];

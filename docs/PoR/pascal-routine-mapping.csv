@@ -147,12 +147,12 @@ ovl09,ovl09:03E4,UseMagicItem,Partial,CombatAi.SelectItemToUse; CombatAi.UseItem
 ovl09,ovl09:0545,CastMemorizedSpell,Partial,CombatAi.SelectSpellToCast; SpellPicker; ComputerSpells,,origin source/poolrad-decomp/src/OVL09.PAS:273,PoR behaviour not compared.
 ovl09,ovl09:0675,CanAffordStep,Partial,CombatAi.AiCanStep,,origin source/poolrad-decomp/src/OVL09.PAS:340,Wired for fights the computer plays. No clouds.
 ovl09,ovl09:07F2,MoveStep,Partial,CombatAi.AiMoveStep; PoolComputerTurn,,origin source/poolrad-decomp/src/OVL09.PAS:390,Wired for fights the computer plays.
-ovl09,ovl09:0B3C,AiTurn,Partial,CombatAi.AiMoveAttack,,origin source/poolrad-decomp/src/OVL09.PAS:505,Wired for fights the computer plays. No missiles.
+ovl09,ovl09:0B3C,AiTurn,Partial,CombatAi.AiMoveAttack,,origin source/poolrad-decomp/src/OVL09.PAS:505,Wired for fights the computer plays.
 ovl09,ovl09:0F4F,EndOrGuardTurn,Partial,CombatAi.FinishRound,,origin source/poolrad-decomp/src/OVL09.PAS:632,Wired for fights the computer plays.
 ovl09,ovl09:0FC1,HandleCombatKey,Partial,PoolCombatControl; PoolFightServices,,origin source/poolrad-decomp/src/OVL09.PAS:648,Space takes control back; no Alt-M.
 ovl09,ovl09:10D7,CheckMorale,Partial,CombatAi.CheckMorale,,origin source/poolrad-decomp/src/OVL09.PAS:709,Wired for fights the computer plays. No morale hooks.
-ovl09,ovl09:128D,ScoreItem,Partial,WeaponAndArmorRules,,origin source/poolrad-decomp/src/OVL09.PAS:764,PoR behaviour not compared.
-ovl09,ovl09:13CA,UseBestItem,Partial,WeaponAndArmorRules; WeaponAndArmorEquipper; CreatureEquipment,,origin source/poolrad-decomp/src/OVL09.PAS:819,PoR behaviour not compared.
+ovl09,ovl09:128D,ScoreItem,Partial,WeaponAndArmorRules; PoolArming,,origin source/poolrad-decomp/src/OVL09.PAS:764,Shared rule; not compared line by line.
+ovl09,ovl09:13CA,UseBestItem,Partial,WeaponAndArmorRules; PoolArming,,origin source/poolrad-decomp/src/OVL09.PAS:819,Shared rule; not compared line by line.
 ovl09,ovl09:1922,ovl09_init,Not applicable,,,origin source/poolrad-decomp/src/OVL09.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl10,ovl10:0000,ScatterRareTiles,Partial,PoolDungeonArena,,origin source/poolrad-decomp/src/OVL10.PAS:78,The wilderness builder that also calls it is not ported.
 ovl10,ovl10:012B,WallSideKind,Partial,DungeonArenaBuilder.GetWallKind,,origin source/poolrad-decomp/src/OVL10.PAS:116,PoR behaviour not compared.
@@ -314,7 +314,7 @@ ovl13,ovl13:0627,GuardedEnemiesAttack,Partial,CombatMoveReactions.GuardersAttack
 ovl13,ovl13:0712,StepCombatant,Partial,CombatMovement.Step; CombatMoveReactions.MoveCreature,,origin source/poolrad-decomp/src/OVL13.PAS:355,Wired for fights the computer plays. No step sound.
 ovl13,ovl13:08B2,PartingShots,Partial,CombatMoveReactions.AttacksOfOpportunity,,origin source/poolrad-decomp/src/OVL13.PAS:413,Wired for fights the computer plays. No affect tests.
 ovl13,ovl13:0C6A,TryFlee,Partial,CombatMoveReactions.AttemptFlee,,origin source/poolrad-decomp/src/OVL13.PAS:495,Wired for fights the computer plays.
-ovl13,ovl13:0D23,RefreshAttacks,Partial,PoolFightServices.RecalcAttacksLeft,,origin source/poolrad-decomp/src/OVL13.PAS:532,Wired for fights the computer plays. No ranged weapons or hooks.
+ovl13,ovl13:0D23,RefreshAttacks,Partial,PoolFightServices.RecalcAttacksLeft,,origin source/poolrad-decomp/src/OVL13.PAS:532,Ranged rate and ammunition. No hooks.
 ovl13,ovl13:0E52,AttacksThisRound,Partial,AttackRateRules.AttacksFromRate,,origin source/poolrad-decomp/src/OVL13.PAS:575,Wired for fights the computer plays.
 ovl13,ovl13:0E82,SweepEnemies,Implemented,SweepAttackRules; PoolFightServices,PoolFightTests.AFighterSweepsTheLevellessEnemiesAroundThem,origin source/poolrad-decomp/src/OVL13.PAS:595,Same rule as the Krynn games.
 ovl13,ovl13:1085,AttackTargetAllowed,Partial,TargetFinder.CanTarget; ITargetVeto,,origin source/poolrad-decomp/src/OVL13.PAS:652,PoR behaviour not compared.
@@ -322,7 +322,7 @@ ovl13,ovl13:116A,TurnUndead,Implemented,PoolTurnUndead; PoolFightServices; PoolM
 ovl13,ovl13:1351,SelectTurnUndeadTarget,Implemented,PoolTurnUndead,PoolTurnUndeadTests.TheLowestRankGoesFirstAndAFailureEndsTheTurn,origin source/poolrad-decomp/src/OVL13.PAS:762,
 ovl13,ovl13:1406,ResolveCombatantAttacks,Partial,PoolAttackResolver; AttackResolver.MakeAttack,,origin source/poolrad-decomp/src/OVL13.PAS:802,Wired for fights the computer plays. No hooks or helpless targets.
 ovl13,ovl13:17F6,NoteAttackBearing,Partial,AttackFacing,,origin source/poolrad-decomp/src/OVL13.PAS:909,Wired for fights the computer plays.
-ovl13,ovl13:1884,PerformAttack,Partial,AttackResolver.MakeAttack; PoolAttackResolver,,origin source/poolrad-decomp/src/OVL13.PAS:935,Wired for fights the computer plays. No missiles or ammunition.
+ovl13,ovl13:1884,PerformAttack,Partial,AttackResolver.MakeAttack; PoolAttackResolver,,origin source/poolrad-decomp/src/OVL13.PAS:935,Ammunition and thrown weapons. No sounds or hooks.
 ovl13,ovl13:1B1E,AddRangePenalty,Partial,AttackRules.AddRangePenalty,,origin source/poolrad-decomp/src/OVL13.PAS:1013,Wired for fights the computer plays.
 ovl13,ovl13:1BF8,FindNearbyTarget,Partial,CombatMap.FindCureTarget,,origin source/poolrad-decomp/src/OVL13.PAS:1048,PoR behaviour not compared.
 ovl13,ovl13:1E16,FindSpellTarget,Partial,SpellRating; ComputerSpells; CombatSpellActions.SelectSpellTarget,,origin source/poolrad-decomp/src/OVL13.PAS:1113,PoR behaviour not compared.
@@ -330,7 +330,7 @@ ovl13,ovl13:20C3,SelectSpellTargets,Partial,CombatSpellActions.SelectCombatTarge
 ovl13,ovl13:2414,CastCombatSpell,Partial,CombatSpellActions.CastSpellCombat,,origin source/poolrad-decomp/src/OVL13.PAS:1299,PoR behaviour not compared.
 ovl13,ovl13:2574,IsBackstab,Partial,PoolAttackResolver.CanBackstab,,origin source/poolrad-decomp/src/OVL13.PAS:1359,Wired for fights the computer plays.
 ovl13,ovl13:263D,BearingTo,Partial,CombatGeometry.DirectionToward,,origin source/poolrad-decomp/src/OVL13.PAS:1399,PoR behaviour not compared.
-ovl13,ovl13:26B0,ShowAttackAnimation,Partial,MissileFlight; CombatView,,origin source/poolrad-decomp/src/OVL13.PAS:1421,PoR behaviour not compared.
+ovl13,ovl13:26B0,ShowAttackAnimation,Partial,PoolMissile; CombatView,,origin source/poolrad-decomp/src/OVL13.PAS:1421,No sounds.
 ovl13,ovl13:2879,UpdateMonsterMorale,Partial,PoolFightServices.UpdateHostileHpPercent,,origin source/poolrad-decomp/src/OVL13.PAS:1508,Wired for fights the computer plays.
 ovl13,ovl13:2908,FastestEnemyMovement,Partial,FightAiServices.HighestEnemyMovement,,origin source/poolrad-decomp/src/OVL13.PAS:1536,PoR behaviour not compared.
 ovl13,ovl13:2998,ConfirmAttackTarget,Partial,PoolCombatControl; CombatControl; PoolManualActions,,origin source/poolrad-decomp/src/OVL13.PAS:1564,Shared question; attacking an ally starts no brawl.

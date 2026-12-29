@@ -8,7 +8,6 @@ using PoolOfRadiance.Core.Items;
 namespace PoolOfRadiance.Core.Combat;
 
 /// <summary>Pool of Radiance's attacks (OVL13.PAS) on the shared <see cref="AttackResolver{TCreature,TWeapon}"/>.</summary>
-// Unimplemented: missiles and thrown weapons (ChooseAttackItem, ShowAttackAnimation).
 public sealed class PoolAttackResolver(
     PoolFight fight,
     TargetFinder<CombatCreature> finder,
@@ -22,6 +21,9 @@ public sealed class PoolAttackResolver(
     private const byte LeatherArmor = 0x32;
     private const int ArmorSlot = 2;
 
+    // OVL13.PAS:935-946, NoLootCopyAffect: a thrown weapon with this is not left to pick up.
+    private const byte NotRecovered = 0x89;
+
     protected override int CurrentAttackRoll { get; set; }
 
     // Unimplemented: the effects that leave a creature helpless (sleep, hold), which come with magic (phase 5).
@@ -32,15 +34,16 @@ public sealed class PoolAttackResolver(
     protected override byte? ReadiedRange(CombatCreature creature) =>
         Readied(creature) is { } weapon ? items[weapon.Type].Range : null;
 
-    protected override bool HasRangedWeapon(CombatCreature creature) => false;
+    protected override bool HasRangedWeapon(CombatCreature creature) =>
+        RangedWeaponRules.HasRangedWeapon(Slots(creature), items);
 
-    protected override bool HasThrowableWeapon(CombatCreature creature) => false;
+    protected override bool HasThrowableWeapon(CombatCreature creature) =>
+        RangedWeaponRules.HasThrowableWeapon(Slots(creature), items);
 
-    protected override bool FindDamagingRangedWeapon(CombatCreature creature, out Item? weapon)
-    {
-        weapon = null;
-        return false;
-    }
+    protected override bool FindDamagingRangedWeapon(CombatCreature creature, out Item? weapon) =>
+        RangedWeaponRules.FindDamagingRangedWeapon(Slots(creature), items, out weapon);
+
+    private EquippedSlots Slots(CombatCreature creature) => PoolInventory.Slots(Character(creature), items);
 
     protected override int BackstabLevel(CombatCreature attacker)
     {
@@ -96,10 +99,30 @@ public sealed class PoolAttackResolver(
             : new(character.SecondaryDamageRolls, character.SecondaryDamageSides, character.SecondaryDamageModifier);
     }
 
-    protected override bool FiresOwnShot(Item readied) => false;
+    protected override bool FiresOwnShot(Item readied) => readied.Type == PoolMissile.OwnShot;
 
+    // OVL13.PAS:935-1012, PerformAttack: the first form's attacks come off the stack. An emptied stack leaves the
+    // character, and a thrown weapon joins the treasure.
     protected override void SpendWeapon(CombatCreature attacker, Item weapon)
     {
+        if (weapon.Quantity > 0)
+        {
+            weapon.Quantity = unchecked((byte)(weapon.Quantity - LastOutcome.PrimaryAttacks));
+        }
+
+        if (weapon.Quantity != 0)
+        {
+            return;
+        }
+
+        if (HasThrowableWeapon(attacker) && weapon.Special != NotRecovered)
+        {
+            var dropped = weapon.Clone();
+            dropped.Equipped = false;
+            fight.Dropped.Add(dropped);
+        }
+
+        Character(attacker).Items.Remove(weapon);
     }
 
     // RES12.PAS:1374-1409, ApplyDamage.
