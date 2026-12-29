@@ -58,7 +58,7 @@ Checked in the code and not defects:
 
 Undecided whether these belong to a finished CoK:
 
-- Paladin in CoK, with its Cure ability.
+- Paladin in CoK (its Lay on Hands and Cure work; no paladin can be made yet).
 - Roland MT-32 music (decided: not at this time).
 
 - [ ] Finish moving onto the shared screens: the camp still runs through

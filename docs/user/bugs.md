@@ -37,8 +37,6 @@ someone decides to fix them.
   class only.
 - In DKK, if energy drain takes a level and the low-Constitution penalty is
   larger than the hit points rolled, the character is left with no hit points.
-- In DKK, a Paladin's Cure Disease asks "Cure whom?" and then does nothing. In
-  CoK, Cure is not built.
 - A player character can join a full party of eight as a sixth player
   character.
 - In CoK, adding an NPC to a full party adds no one, says nothing, and can turn
@@ -172,8 +170,8 @@ Little of it has been compared with the original on screen.
 - New characters have no items until they buy or find some.
 - Training halls and inns are new and have not been tried against the original.
   So are the companions who join you.
-- Paladins cannot cure disease yet, and once one has laid on hands they cannot do
-  so again until enough time has passed by walking or resting.
+- Once a paladin has laid on hands, they cannot do so again until enough time has
+  passed by walking or resting.
 - Paladins and rangers have no spells: they stop at level 8, before either class
   gets a spell this game has.
 - A paladin or ranger made with an earlier version lacks the protection from evil

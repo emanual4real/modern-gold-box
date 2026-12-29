@@ -60,6 +60,9 @@ public interface ICharacterViewHost
 
     /// <summary>viewchar.pas:PaladinLayOnHands on a member; the bottom-line message.</summary>
     string LayOnHands(int member);
+
+    /// <summary>viewchar.pas:PaladinCureDisease on a member; the bottom-line message.</summary>
+    string CureDisease(int member);
 }
 
 /// <summary>
@@ -317,11 +320,10 @@ public sealed class CharacterViewScreen(CanvasText text, ICharacterViewHost host
                     {
                         yield return step;
                     }
-                    // SOURCE DEFECT: viewchar.pas:1229-1233 the Cure answer is not used (the else branch is empty), so no one is cured
-                    // and no use is spent; kept.
-                    if (heal && chosenMember >= 0)
+                    // DECIDED (user, 2026-12-29): Cure cures; viewchar.pas:1229-1233 does nothing with the answer.
+                    if (chosenMember >= 0)
                     {
-                        BottomLine(canvas, host.LayOnHands(chosenMember));
+                        BottomLine(canvas, heal ? host.LayOnHands(chosenMember) : host.CureDisease(chosenMember));
                         yield return true;
                     }
                     break;

@@ -60,6 +60,12 @@ public sealed class CharacterViewScreenTests
         public int TradeTarget { get; set; }
         public void ShowTarget(IndexedCanvas canvas, int member) { }
 
+        public string CureDisease(int member)
+        {
+            Done.Add($"cure {member}");
+            return "cured";
+        }
+
         public string LayOnHands(int member)
         {
             Done.Add($"heal {member}");
@@ -145,9 +151,9 @@ public sealed class CharacterViewScreenTests
     }
 
     [Theory]
-    [InlineData('H', 1)]
-    [InlineData('C', 0)]
-    public void HealActsOnTheChosenMemberAndCureDoesNothing(char key, int done)
+    [InlineData('H', "heal 0")]
+    [InlineData('C', "cure 0")]
+    public void HealAndCureActOnTheChosenMember(char key, string done)
     {
         var (screen, host, canvas) = Open();
 
@@ -155,7 +161,7 @@ public sealed class CharacterViewScreenTests
         screen.Continue(canvas);
         Keys(screen, canvas, "S");
 
-        Assert.Equal(done, host.Done.Count);
+        Assert.Equal([done], host.Done);
         Assert.True(screen.OnMenu);
     }
 }

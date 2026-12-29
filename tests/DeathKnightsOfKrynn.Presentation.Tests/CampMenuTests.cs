@@ -1309,9 +1309,9 @@ public sealed class CampMenuTests
         Assert.Contains(state.Machine.Party[0].Effects, effect => effect.Id == 109);
     }
 
-    // viewchar.pas:1222-1234: Cure asks whom and does nothing with the answer.
+    // The user's rule (2026-12-29): Cure cures whom it is asked, and spends one of the week's cures (effect 110).
     [Fact]
-    public void CuringAsksWhomAndChangesNothing()
+    public void CuringAsksWhomAndSpendsACure()
     {
         var state = CampingPaladin();
         var (menu, canvas) = Open(state);
@@ -1320,7 +1320,7 @@ public sealed class CampMenuTests
         menu.InterfaceRedrawn(canvas);
         menu.PressKey(canvas, '\r', false);
         Assert.Equal(5, state.Machine!.Party[0].HitPoints.Current);
-        Assert.Equal(1, state.Machine.Party[0].Identity.CureAbility);
+        Assert.Contains(state.Machine.Party[0].Effects, effect => effect.Id == 110);
     }
 
     private static State Camping()

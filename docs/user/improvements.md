@@ -127,6 +127,10 @@ How this version differs, for the better, from the original games.
 - **Fighters sweep weak enemies.** Fighters, Knights, Paladins and Rangers can
   strike several level-0 enemies in one turn, as in Champions of Krynn. The
   original never let them.
+- **Paladins can cure disease.** In all three games, Cure on a paladin's sheet
+  removes what that game's temple cure does (in DKK, only a disease brought from
+  CoK), once a week and once more for each five levels. The originals offered
+  nothing that worked. CoK does not let you make a paladin yet.
 - **Paladins cast at their Paladin level** from level 9.
 
 ### Camp and towns

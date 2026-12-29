@@ -51,6 +51,7 @@ original wording, so some describe the code as it was on that date.
 | 2026-12-28 | Pool of Radiance: loading a saved game, in a training hall too, stays in the party menu until Begin Adventuring, as in the Krynn games. Replaces `OVL16.PAS:276-279`, which goes straight into a game saved during play |
 | 2026-12-28 | All three games: Remove Character saves a non-player character and takes it out of the party, as a player character. Replaces CoK and DKK's drop of it, files deleted (`chargen.pas:197-201`, DKK the same); PoR keeps its own behavior |
 | 2026-12-28 | Pool of Radiance: bonus experience follows the Krynn games' rule (`ExperienceShareRules`): a cleric from 15 Wisdom, and a paladin or ranger with high scores. Replaces `OVL05.PAS:152-185`, 16 Wisdom and no paladin or ranger bonus |
+| 2026-12-29 | All three games: a Paladin's Cure Disease works, once a week and once more for each five levels, removing what the game's temple cure does (DKK: the games' shared diseases, as its temple cures none). Replaces DKK's `PaladinCureDisease`, which does nothing (`viewchar.pas:1222-1234`), and CoK's empty one |
 | 2026-12-29 | Pool of Radiance: an encounter's check of the party's movement counts haste and slow for every member, the first included. It replaces OVL07.PAS:MovementRange, which starts the fastest and slowest from the first member's movement without them |
 
 ## Further decisions and completed work

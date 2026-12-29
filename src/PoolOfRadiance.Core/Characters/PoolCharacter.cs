@@ -141,6 +141,12 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
     /// </summary>
     public ushort LayOnHandsWait { get; set; }
 
+    /// <summary>
+    /// The minutes until each cure disease a paladin has used comes back. Not the Krynn games' effect 110, which is not
+    /// one of this game's affects.
+    /// </summary>
+    public List<ushort> CureWaits { get; set; } = [];
+
     /// <summary>+$74: the levels monsters have drained.</summary>
     public byte DrainedLevels { get; set; }
 
@@ -176,6 +182,7 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
         copy.SpellSlots = [[.. SpellSlots[0]], [.. SpellSlots[1]]];
         copy.KnownSpells = [.. KnownSpells];
         copy.MemorizedSpells = [.. MemorizedSpells];
+        copy.CureWaits = [.. CureWaits];
         copy.Effects = [.. Effects.Select(effect => effect.Clone())];
         copy.Items = [.. Items.Select(item => item.Clone())];
         return copy;

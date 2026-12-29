@@ -102,6 +102,21 @@ public sealed class TempleService
         return new(outcome, pool, cost, paidFromPool, healingAmount);
     }
 
+    /// <summary>The temple's Cure Disease on a character, which a Paladin's cure does too.</summary>
+    public static void CureDisease(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        using (character.LockEffects())
+        {
+            foreach (var effect in DiseaseEffects)
+            {
+                character.RemoveEffect(effect);
+            }
+        }
+
+        new StrengthRecalculationService().Recalculate(character);
+    }
+
     private TempleServiceOutcome Apply(
         Character character,
         TempleServiceKind service,
@@ -116,15 +131,7 @@ public sealed class TempleService
                     : TempleServiceOutcome.NoEffect;
 
             case TempleServiceKind.CureDisease:
-                using (character.LockEffects())
-                {
-                    foreach (var effect in DiseaseEffects)
-                    {
-                        character.RemoveEffect(effect);
-                    }
-                }
-
-                new StrengthRecalculationService().Recalculate(character);
+                CureDisease(character);
                 return TempleServiceOutcome.PartiallyApplied;
 
             case TempleServiceKind.CureLightWounds:

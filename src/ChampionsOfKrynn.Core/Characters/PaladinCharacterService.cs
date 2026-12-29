@@ -1,6 +1,7 @@
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Temple;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
@@ -18,16 +19,14 @@ public static class PaladinCharacterService
             character.HasEffect(KnownEffectIds.GenericNoOpOneHundredNine));
     }
 
-    /// <summary>
-    /// DKK ViewChar.CanCure asks for a cure ability above zero (types.pas:145 cureAbility). CoK's character record has no such field
-    /// (CoK types.pas), so nothing gives a Paladin a cure ability and Cure is never offered.
-    /// </summary>
-    // Unimplemented: Cure for CoK, because the CoK record has no cureAbility (DKK sets it only when effect 114's handler is removed,
-    // effhndlr.pas:1749-1753, and DKK's PaladinCureDisease then does nothing: a source defect kept there).
-    public static bool CanCure(Character character)
+    /// <summary>ViewChar.CanCure: a Paladin, okay, out of combat, with a cure left this week.</summary>
+    public static bool CanCure(Character character, bool inCombat = false)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return false;
+        return PaladinRules.CanCureDisease(
+            character.Identity.CharacterClass == CharacterClass.Paladin, character.Progression.ClassLevels[PaladinClassIndex],
+            character.Status, inCombat,
+            character.Effects.Count(effect => effect.Id == KnownEffectIds.RecalcLevelBucket));
     }
 
     /// <summary>
@@ -43,6 +42,16 @@ public static class PaladinCharacterService
         return healed;
     }
 
-    public static void CureDisease(Character character) =>
-        ArgumentNullException.ThrowIfNull(character);
+    /// <summary>
+    /// The temple's Cure Disease on the target, which spends one of the week's cures. True when there was a disease.
+    /// </summary>
+    public static bool CureDisease(Character paladin, Character target)
+    {
+        ArgumentNullException.ThrowIfNull(paladin);
+        ArgumentNullException.ThrowIfNull(target);
+        var diseased = TempleService.HasTreatableCondition(target, TempleServiceKind.CureDisease);
+        TempleService.CureDisease(target);
+        paladin.AddEffect(new ActiveEffect(KnownEffectIds.RecalcLevelBucket, PaladinRules.CureWaitMinutes, 0, 0));
+        return diseased;
+    }
 }

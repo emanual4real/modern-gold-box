@@ -82,7 +82,7 @@ public static class PoolTempleRules
                 CureBlindness(character);
                 break;
             case PoolCure.Disease:
-                Remove(Diseases);
+                CureDisease(character);
                 break;
             case PoolCure.LightWounds:
                 Heal(character, WoundCureRules.Amount(1, roll));
@@ -109,6 +109,12 @@ public static class PoolTempleRules
     }
 
     /// <summary>Takes the blindness off.</summary>
+    public static void CureDisease(PoolCharacter character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        character.Effects.RemoveAll(effect => Diseases.Contains(effect.Id));
+    }
+
     public static void CureBlindness(PoolCharacter character)
     {
         ArgumentNullException.ThrowIfNull(character);

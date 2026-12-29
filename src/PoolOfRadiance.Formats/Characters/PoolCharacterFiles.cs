@@ -58,7 +58,7 @@ public sealed class PoolCharacterFiles(string directory)
             [.. c.MemorizedSpells.Select(held => held.Spell | (held.Pending ? PendingSpell : 0))], c.RestHours, c.Head, c.Body, c.IconHead, c.IconBody, Numbers(c.IconColors), c.Npc, c.HirelingShare,
             c.BaseDamageRolls, c.BaseDamageModifier, c.UsesStrength, c.SecondaryAttacks, c.SecondaryDamageRolls,
             c.SecondaryDamageSides, c.SecondaryDamageModifier, c.CreatureType, c.Side, c.ExperienceValue,
-            c.ExperiencePerHitPoint, c.Status, c.QuickFight, c.DrainedLevels, c.LostHitPoints);
+            c.ExperiencePerHitPoint, c.Status, c.QuickFight, c.DrainedLevels, c.LostHitPoints, CureWaits: [.. c.CureWaits]);
 
     public static PoolCharacter Decode(byte[] data)
     {
@@ -88,7 +88,7 @@ public sealed class PoolCharacterFiles(string directory)
             HighestLevel = r.HighestLevel, MaximumHitPoints = r.MaximumHitPoints,
             CurrentHitPoints = r.CurrentHitPoints, RolledHitPoints = r.RolledHitPoints, ToHit = r.ToHit,
             BaseArmorClass = r.BaseArmorClass, Attacks = r.Attacks, BaseDamageSides = r.BaseDamageSides,
-            Movement = r.Movement, CombatSize = r.CombatSize, ItemBits = r.ItemBits, IconSize = r.IconSize, LayOnHandsWait = r.LayOnHandsWait, Experience = r.Experience,
+            Movement = r.Movement, CombatSize = r.CombatSize, ItemBits = r.ItemBits, IconSize = r.IconSize, LayOnHandsWait = r.LayOnHandsWait, CureWaits = [.. r.CureWaits ?? []], Experience = r.Experience,
             RestHours = r.RestHours, Head = r.Head, Body = r.Body, IconHead = r.IconHead, IconBody = r.IconBody,
             QuickFight = r.QuickFight, Npc = r.Npc, HirelingShare = r.HirelingShare, BaseDamageRolls = r.BaseDamageRolls,
             BaseDamageModifier = r.BaseDamageModifier, UsesStrength = r.UsesStrength,
@@ -186,5 +186,5 @@ public sealed class PoolCharacterFiles(string directory)
         byte SecondaryDamageSides = 0, sbyte SecondaryDamageModifier = 0, byte CreatureType = 0, byte Side = 0,
         ushort ExperienceValue = 0, byte ExperiencePerHitPoint = 0,
         CreatureStatus Status = CreatureStatus.Okay, bool QuickFight = false,
-        byte DrainedLevels = 0, byte LostHitPoints = 0);
+        byte DrainedLevels = 0, byte LostHitPoints = 0, ushort[]? CureWaits = null);
 }

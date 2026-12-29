@@ -109,4 +109,15 @@ public sealed class PoolRestTests
         Assert.Equal(0, member.LayOnHandsWait);
         Assert.Equal(3, Assert.Single(member.Effects).Id);
     }
+
+    // The user's rule (2026-12-29): a paladin's cure comes back a week after it was used.
+    [Fact]
+    public void AUsedCureComesBackAfterAWeek()
+    {
+        var paladin = new PoolOfRadiance.Core.Characters.PoolCharacter { CureWaits = [100, 10080] };
+
+        PoolRest.Age(paladin, 100, _ => { });
+
+        Assert.Equal([(ushort)9980], paladin.CureWaits);
+    }
 }

@@ -50,6 +50,7 @@ public static class PoolRest
     {
         ArgumentNullException.ThrowIfNull(member);
         member.LayOnHandsWait = (ushort)Math.Max(0, member.LayOnHandsWait - minutes);
+        member.CureWaits = [.. member.CureWaits.Where(wait => wait > minutes).Select(wait => (ushort)(wait - minutes))];
         var effects = new Aging(member, expire);
         for (var left = minutes; left > 0; left -= MaximumStep)
         {

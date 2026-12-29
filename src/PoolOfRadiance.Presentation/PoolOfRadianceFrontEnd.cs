@@ -966,10 +966,11 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         public ViewCharacterOffer Offer => new(
             HasItems: Member.Items.Count > 0, HasSpells: Member.MemorizedSpells.Any(slot => slot.Spell != 0), HasMoney: Member.Coins.Any(amount => amount > 0),
             MayTrade: end.party.Count > 1 && !Member.IsNonPlayer && !end.viewingFight, InVault: false,
-            // Unimplemented: Cure Disease, which waits for the game's diseases.
             CanHeal: !end.viewingFight && PaladinRules.CanLayOnHands(
                 Member.Classes == ClassCombination.Paladin, CreatureStatus.Okay, false, Member.LayOnHandsWait > 0),
-            CanCure: false);
+            CanCure: PaladinRules.CanCureDisease(
+                Member.Classes == ClassCombination.Paladin, Member.Level(CharacterClass.Paladin), CreatureStatus.Okay,
+                end.viewingFight, Member.CureWaits.Count));
 
         public void DrawSheet(IndexedCanvas canvas) => end.DrawSheet(canvas);
 
@@ -1004,6 +1005,16 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             end.roster.DisplayParty(canvas, end.party, member, InterfaceState.MainMenu, false);
 
         // The Krynn games' Lay on Hands (PaladinRules): twice the paladin's level, once a day.
+        // The temple's Cure Disease; a use is spent whether or not there was one.
+        public string CureDisease(int member)
+        {
+            var target = end.party[member];
+            var diseased = PoolTempleRules.NotNeeded(target, PoolCure.Disease) is null;
+            PoolTempleRules.CureDisease(target);
+            Member.CureWaits.Add(PaladinRules.CureWaitMinutes);
+            return diseased ? $"{target.Name} is cured" : $"{target.Name} is unaffected";
+        }
+
         public string LayOnHands(int member)
         {
             var target = end.party[member];

@@ -184,6 +184,18 @@ public sealed partial class CampMenu
             owner.Pnl.DisplayParty(canvas, State.Party, member, Interface, false);
 
         // viewchar.pas:1200-1220 PaladinLayOnHands: the member is healed twice the paladin's level.
+        public string CureDisease(int member)
+        {
+            owner.BeginWork();
+            var caster = owner.work!;
+            var paladin = caster.Creatures[Math.Max(State.CurrentIndex, 0)];
+            var target = caster.Creatures[member];
+            var name = target.Character.Identity.Name;
+            var cured = PaladinAbilities.CureDisease(caster.Engine, paladin, target);
+            caster.Commit();
+            return name + (cured ? " is cured" : " is unaffected");
+        }
+
         public string LayOnHands(int member)
         {
             owner.BeginWork();
