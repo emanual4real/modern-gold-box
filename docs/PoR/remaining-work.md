@@ -200,10 +200,14 @@ machine in phase 3.
       (`DataProbe`). Bare-handed damage and Strength bonuses follow the record, for companions too.
 - [x] Battle setup in a dungeon (`PoolBattleSetup`): the arena on the shared `DungeonArenaBuilder`, PoR's terrain table
       and `ICombatPolicy`, and both sides placed by the shared `CombatPlacement`. Synthetic tests; not yet run by a script.
-- [ ] The battle screen on the shared `CombatView`, with the CPIC, `DUNGCOM` and `RANDCOM` pictures, and command 36
-      starting the fight.
-- [ ] Before fights are played: the shared `CombatMap` takes terrain 28 and 29 as clouds; they are ground in PoR (its
-      cloud is 30), so it must read `ICombatPolicy.SpecialTerrains`.
+- [x] The battle screen (`PoolBattleScreen`) on the shared `CombatView`: a script's fight is set up and drawn with the
+      `DUNGCOM`, `RANDCOM`, CPIC and head-and-body pictures; a key leaves it and the script stops. Rendered from the game
+      data outside the game; not tried in a window.
+- [x] The shared `CombatMap` reads each game's cloud terrain (`ICombatPolicy.SpecialTerrains`).
+- [ ] Battle screen: the status pane, the opening "A battle begins..." line, the COMSPR pictures, and the other pictures
+      of an area with no fight on the dungeon map (the script just stops).
+- [ ] See the combat screen in the original game: by its code the whole background is dark gray there (colors 0 and 8
+      exchanged), which the port follows.
 - [ ] The wilderness arena (`BuildWildernessMap`), with the maps of the land.
 - [ ] Raise Dead and Stone to Flesh, which wait for character states. No vault (Deposit) yet.
 - [x] Special screens (56): the party menu and the camp (the inn's).
@@ -211,7 +215,7 @@ machine in phase 3.
       (`PoolCompanions`), the "(NPC)" tag, and no trading, selling or pooled money for it. All six the scripts add were
       loaded from the game data, saved and read back; not tried in a window.
 - [ ] A computer member in a fight: morale and the monsters' side (kind $18) (phase 4).
-- [ ] New Phlan's fights stop at command 36 (phase 4).
+- [ ] New Phlan's fights are shown and stop at command 36 (phase 4).
 - [ ] The ending narrative (command 56, screen 8).
 - [x] Typed answers from the keyboard, with Backspace and punctuation (`ScriptPlayer.TakesText`). Not tried in a window.
 - [ ] The remaining game commands.

@@ -38,7 +38,7 @@ ovl03,ovl03:13D7,WriteScanResults,Partial,ScriptMachine.CheckParty; EclVirtualMa
 ovl03,ovl03:1435,ScanPartyCommand,Implemented,PoolScriptMachine.ScanParty; ScriptPartyRules,PoolScriptMachineTests.ThePartyIsScanned,origin source/poolrad-decomp/src/OVL03.PAS:1026,Command 30.
 ovl03,ovl03:1629,CheckPartyHasRangerCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.ThePartysStrengthAndRangerAreAsked,origin source/poolrad-decomp/src/OVL03.PAS:1124,Command 34.
 ovl03,ovl03:16C9,RollSurpriseCommand,Implemented,PoolScriptMachine; ScriptPartyRules,ScriptPartyRulesTests.TwoDiceSayWhoIsSurprised,origin source/poolrad-decomp/src/OVL03.PAS:1161,Command 35.
-ovl03,ovl03:179B,RunAreaEventCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:1204,Shop; temple and found treasure. No fight.
+ovl03,ovl03:179B,RunAreaEventCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:1204,Shop; temple and found treasure. A fight is shown but not fought.
 ovl03,ovl03:18F8,SelectCaseCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:1256,
 ovl03,ovl03:19B0,AddLootCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.RandomTreasureIsRolled,origin source/poolrad-decomp/src/OVL03.PAS:1302,
 ovl03,ovl03:1DB1,LoseMoneyAndItemsCommand,Implemented,PoolScriptMachine.LoseMoneyAndItems,PoolScriptMachineTests.MoneyAndItemsAreLost,origin source/poolrad-decomp/src/OVL03.PAS:1432,Command 40.
@@ -169,13 +169,13 @@ ovl10,ovl10:0BDE,PlaceRiver,Partial,WildernessArenaBuilder.PlaceRiver; Wildernes
 ovl10,ovl10:0D13,PlaceTallFeatures,Partial,WildernessArenaBuilder.PlaceTrees; WildernessFeatureBands,,origin source/poolrad-decomp/src/OVL10.PAS:508,PoR behaviour not compared.
 ovl10,ovl10:0E9E,ScatterTerrainFeatures,Partial,WildernessArenaBuilder.ScatterFeatures; WildernessFeatureBands,,origin source/poolrad-decomp/src/OVL10.PAS:544,PoR behaviour not compared.
 ovl10,ovl10:11B4,BuildWildernessMap,Partial,WildernessArenaBuilder.Build; WildernessArenaGenerator,,origin source/poolrad-decomp/src/OVL10.PAS:610,PoR behaviour not compared.
-ovl10,ovl10:1244,CreateCombatMap,Partial,PoolDungeonArena,,origin source/poolrad-decomp/src/OVL10.PAS:631,Dungeon only; no wilderness map and no tile pictures.
+ovl10,ovl10:1244,CreateCombatMap,Partial,PoolDungeonArena,,origin source/poolrad-decomp/src/OVL10.PAS:631,Dungeon only; no wilderness map.
 ovl10,ovl10:12E1,PrepareCombatants,Implemented,PoolBattleSetup; CombatEntryRules,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:654,
 ovl10,ovl10:1403,IsBeyondGrid,Implemented,PlacementSearch.QuadFullyOff,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:682,
 ovl10,ovl10:1434,TryPlaceAt,Implemented,CombatPlacement,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:697,
 ovl10,ovl10:1577,FindStartCell,Implemented,PlacementSearch,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:730,
 ovl10,ovl10:19F5,PlaceAllCombatants,Implemented,CombatPlacement; PoolBattleSetup,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:856,
-ovl10,ovl10:1E31,StartBattle,Partial,PoolBattleSetup,,origin source/poolrad-decomp/src/OVL10.PAS:958,"No screen, start-of-fight effects or monster morale."
+ovl10,ovl10:1E31,StartBattle,Partial,PoolBattleSetup,,origin source/poolrad-decomp/src/OVL10.PAS:958,"No opening line, start-of-fight effects or monster morale."
 ovl10,ovl10:1F8D,ovl10_init,Not applicable,,,origin source/poolrad-decomp/src/OVL10.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl11,ovl11:002D,StartGame,Partial,GameCatalog; GameComposer; DkkSession,,origin source/poolrad-decomp/src/OVL11.PAS:46,Host start-up; PoR has no game module.
 ovl11,ovl11:0615,ovl11_init,Not applicable,,,origin source/poolrad-decomp/src/OVL11.PAS,Unit initialisation part; C# has no unit initialisation.
@@ -642,7 +642,7 @@ ovl30,ovl30:0909,ScanTargets,Partial,GridTargetListBuilder; TargetFinder,,origin
 ovl30,ovl30:0BD9,ovl30_init,Not applicable,,,origin source/poolrad-decomp/src/OVL30.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl31,ovl31:0000,FootprintCell,Partial,GridIconFootprint; CombatMap.GetIconTileDelta,,origin source/poolrad-decomp/src/OVL31.PAS:64,PoR behaviour not compared.
 ovl31,ovl31:0068,UpdateViewPositions,Partial,CombatMap.CalcGridDeltas,,origin source/poolrad-decomp/src/OVL31.PAS:75,PoR behaviour not compared.
-ovl31,ovl31:00E3,SwapPaletteColors0And8,Not applicable,,,origin source/poolrad-decomp/src/OVL31.PAS:90,EGA palette registers; indexed canvas.
+ovl31,ovl31:00E3,SwapPaletteColors0And8,Partial,PoolBattleScreen,,origin source/poolrad-decomp/src/OVL31.PAS:90,The combat screen only; the icon editor does not exchange the colors.
 ovl31,ovl31:0105,RestorePaletteColors0And8,Not applicable,,,origin source/poolrad-decomp/src/OVL31.PAS:103,EGA palette registers; indexed canvas.
 ovl31,ovl31:0127,DrawCursorAt,Partial,CombatView,,origin source/poolrad-decomp/src/OVL31.PAS:118,PoR behaviour not compared.
 ovl31,ovl31:02D5,RedrawMapCell,Partial,CombatView,,origin source/poolrad-decomp/src/OVL31.PAS:144,Full redraw.
@@ -663,10 +663,10 @@ ovl31,ovl31:0E11,RemoveCombatant,Partial,CombatMap.CreatureDowned,,origin source
 ovl31,ovl31:10A7,PlaceCombatant,Partial,CombatMap.IsValidCreatureLoc; CombatPlacement,,origin source/poolrad-decomp/src/OVL31.PAS:521,PoR behaviour not compared.
 ovl31,ovl31:1298,ShowCursorOn,Partial,CombatView,,origin source/poolrad-decomp/src/OVL31.PAS:566,PoR behaviour not compared.
 ovl31,ovl31:12FB,ovl31_init,Not applicable,,,origin source/poolrad-decomp/src/OVL31.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl32,ovl32:0022,Load24x24Set,Partial,DkkGraphics; DaxPictureCodec,,origin source/poolrad-decomp/src/OVL32.PAS:47,PoR behaviour not compared.
+ovl32,ovl32:0022,Load24x24Set,Partial,CombatTileSet; DaxPictureCodec,,origin source/poolrad-decomp/src/OVL32.PAS:47,Combat tiles; BACPAC not loaded.
 ovl32,ovl32:00F1,DrawCellPicture,Partial,IndexedCanvas.Draw,,origin source/poolrad-decomp/src/OVL32.PAS:72,PoR behaviour not compared.
 ovl32,ovl32:014E,FreePictureSlot,Not applicable,,,origin source/poolrad-decomp/src/OVL32.PAS:82,Managed memory.
-ovl32,ovl32:01C8,LoadPictureSlot,Partial,DkkGraphics; DaxPictureCodec,,origin source/poolrad-decomp/src/OVL32.PAS:96,PoR behaviour not compared.
+ovl32,ovl32:01C8,LoadPictureSlot,Partial,PoolOfRadianceGraphics; HeadAndBodyIconArt,,origin source/poolrad-decomp/src/OVL32.PAS:96,"CPIC, CHEAD and CBODY; no COMSPR animations or ICON."
 ovl32,ovl32:04FC,DrawIcon,Partial,IndexedCanvas.Draw; IconSpriteBlitter,,origin source/poolrad-decomp/src/OVL32.PAS:136,PoR behaviour not compared.
 ovl32,ovl32:0640,ovl32_init,Not applicable,,,origin source/poolrad-decomp/src/OVL32.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl33,ovl33:0004,ShowDebugTrace,Not applicable,,,origin source/poolrad-decomp/src/OVL33.PAS:36,Developer trace line.
@@ -816,7 +816,7 @@ res12,00BA:272A,DrawViewWindows,Partial,ExplorationScreen,,origin source/poolrad
 res12,00BA:27D9,RedrawView,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES12.PAS:1583,"The 3D, map and shop views."
 res12,00BA:290B,DrawLocationLine,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES12.PAS:1632,Phase 1 walkabout. Not compared on screen.
 res12,00BA:2B5E,DrawWildernessScreen,Partial,NoncombatInterface; ExplorationSession.ShowOverlandMapPicture,,origin source/poolrad-decomp/src/RES12.PAS:1672,PoR behaviour not compared.
-res12,00BA:2B88,DrawCombatScreen,Partial,CombatView; DkkFrames.DrawCombatFrame,,origin source/poolrad-decomp/src/RES12.PAS:1686,PoR behaviour not compared.
+res12,00BA:2B88,DrawCombatScreen,Partial,PoolBattleScreen; CombatView,,origin source/poolrad-decomp/src/RES12.PAS:1686,The two windows; no cursor or status.
 res12,00BA:2C48,SelectPartyMember,Partial,PartyTargetPrompt; ScreenMenus,,origin source/poolrad-decomp/src/RES12.PAS:1706,PoR behaviour not compared.
 res12,00BA:2E03,IsRangedWeapon,Partial,RangedWeapons.HasRangedWeapon,,origin source/poolrad-decomp/src/RES12.PAS:1757,PoR behaviour not compared.
 res12,00BA:2E46,RangedWeaponCanMelee,Partial,RangedWeapons,,origin source/poolrad-decomp/src/RES12.PAS:1770,PoR behaviour not compared.

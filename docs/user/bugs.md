@@ -156,8 +156,9 @@ Little of it has been compared with the original on screen.
   list. Memorized spells can't be used yet. There is no camp picture, and nothing
   interrupts a rest.
 - The difficulty chosen in camp changes nothing yet, because there are no fights.
-  You can meet monsters, parley or flee, but an event stops with "Not ported
-  yet" when a fight should start.
+  You can meet monsters, parley or flee. When a fight starts, you see both sides
+  on the battlefield, but it cannot be fought: a key takes you back and the event
+  stops with "Not ported yet".
 - A viewed character has no items or spells to show.
 - Training halls and inns are new and have not been tried against the original.
   So are the companions who join you.

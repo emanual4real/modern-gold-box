@@ -27,30 +27,9 @@ public sealed record ChampionsCombatPictures
 /// <summary>CoK's combat tiles and icons as the shared arena view draws them (maptiles.pas:LoadIconAnim, combatst.pas:LoadCombatTileSet).</summary>
 public sealed class ChampionsCombatArt(ChampionsCombatPictures pictures) : ICombatArt
 {
-    private const int TilePixels = ChampionsCombatView.TilePixels;
-
-    // RANDCOM's six tiles follow from this number.
-    private const int FirstRandomTile = 34;
-    private const int TileCount = 40;
-
     /// <summary>The arena's tiles by their numbers, with a black tile for a number that has none.</summary>
-    public IReadOnlyList<byte[]> LoadTiles(bool wilderness)
-    {
-        var tiles = new byte[TileCount][];
-        var blank = new byte[TilePixels * TilePixels];
-        Array.Fill(tiles, blank);
-        Copy(wilderness ? pictures.WildernessTiles : pictures.DungeonTiles, 0, wilderness ? 33 : 25);
-        Copy(pictures.RandomTiles, FirstRandomTile, TileCount - FirstRandomTile);
-        return tiles;
-
-        void Copy(DaxPicture? set, int first, int count)
-        {
-            for (var index = 0; set is not null && index < count && index < set.Frames.Count; index++)
-            {
-                tiles[first + index] = set.Frames[index];
-            }
-        }
-    }
+    public IReadOnlyList<byte[]> LoadTiles(bool wilderness) => CombatTileSet.Compose(
+        (wilderness ? pictures.WildernessTiles : pictures.DungeonTiles)?.Frames, wilderness ? 33 : 25, pictures.RandomTiles?.Frames);
 
     /// <summary>
     /// A creature's two poses: a CPIC picture for a monster (<paramref name="monsterPicture"/>) and for a party member added from a

@@ -23,6 +23,15 @@ public enum PoolScriptEntry
 /// <summary>A script opens a shop, which sells the machine's treasure.</summary>
 public sealed record ShopVisitEvent : ScriptEvent;
 
+/// <summary>
+/// Command 36 with monsters added: a fight. The script stops after it, as the fight is not ported.
+/// </summary>
+/// <param name="Morale">The monsters' morale (word $6DC6).</param>
+/// <param name="Distance">How many cells ahead the monsters start (word $6DC1).</param>
+public sealed record BattleEvent(
+    IReadOnlyList<PoolCharacter> Party, IReadOnlyList<EncounterGroup> Groups, int Distance, int Morale, int TileSet,
+    byte ScriptBlock) : ScriptEvent;
+
 /// <summary>A script opens a temple.</summary>
 public sealed record TempleVisitEvent : ScriptEvent;
 
@@ -84,7 +93,8 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     private const ushort WallViewAddress = 0x49E6;
 
     /// <summary>GameVars2 words 704 and 705: the encounter's farthest and present distance.</summary>
-    private const ushort EncounterLimitAddress = 0x6DC0, StepsAheadAddress = 0x6DC1;
+    private const ushort EncounterLimitAddress = 0x6DC0, StepsAheadAddress = 0x6DC1, MoraleAddress = 0x6DC6;
+    private bool fightShown;
 
     private MonsterEvent? encounter;
     private readonly List<EncounterGroup> monsters = [];
@@ -254,6 +264,11 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                     yield return item;
                 }
                 continue;
+            }
+            if (fightShown)
+            {
+                fightShown = false;
+                throw new NotSupportedException("Fights are not ported.");
             }
             var raised = TryExecuteShared(instruction) ? null : Execute(instruction, prompt);
             if (raised is null)
@@ -767,14 +782,17 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         }
     }
 
-    // OVL03.PAS:RunAreaEventCommand (1189-1232): the shop or the temple the script asks for.
-    // Unimplemented: the fight with monsters a script added (RunCombat); the script stops there.
+    // OVL03.PAS:RunAreaEventCommand (1189-1232): the fight with the monsters added, or the shop or temple the script asks for.
+    // Unimplemented: the fight itself (RunCombat); the script stops after it is shown.
     private ScriptEvent VisitTown()
     {
         if (monsters.Count > 0)
         {
+            var battle = new BattleEvent(
+                [.. Members], [.. monsters], Memory[StepsAheadAddress], Memory[MoraleAddress], Memory.TileSet, (byte)Block);
             monsters.Clear();
-            throw new NotSupportedException("Fights are not ported.");
+            fightShown = true;
+            return battle;
         }
         ScriptEvent visit;
         if (Memory[ShopRequestAddress] == 1)

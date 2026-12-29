@@ -512,15 +512,20 @@ public sealed class PoolScriptMachineTests
         },
     };
 
-    // OVL03.PAS:1204-1232: with monsters added, command 36 is a fight, which is not ported.
+    // OVL03.PAS:1204-1232: with monsters added, command 36 is a fight. It is shown; the fight is not ported, so the script stops.
     [Fact]
-    public void AFightStopsTheScript()
+    public void AFightIsShownAndStopsTheScript()
     {
         var machine = WithMonsters();
         machine.Load(Block([11, .. Byte(5), .. Byte(1), .. Byte(9), 36, 0x00]));
 
-        Assert.Throws<NotSupportedException>(() => machine.Run(PoolScriptEntry.Step).ToArray());
+        using var run = machine.Run(PoolScriptEntry.Step).GetEnumerator();
+
+        Assert.True(run.MoveNext());
+        var battle = Assert.IsType<BattleEvent>(run.Current);
+        Assert.Equal(9, Assert.Single(battle.Groups).Picture);
         Assert.Empty(machine.EncounterMonsters);
+        Assert.Throws<NotSupportedException>(() => run.MoveNext());
     }
 
     // OVL03.PAS:1689-1710: the value of the attitude chosen.

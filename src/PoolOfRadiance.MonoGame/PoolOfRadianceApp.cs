@@ -66,7 +66,7 @@ public static class PoolOfRadianceApp
             front,
             // The party walks on the map the scripts last loaded.
             () => new ExplorationScreen(graphics, text, map, front.Party, exploration, scripts, () => front.GameSpeed,
-                (tileSet, block) => map = geo.Read(Read($"GEO{tileSet}.DAX"), block)));
+                (tileSet, block) => map = geo.Read(Read($"GEO{tileSet}.DAX"), block), baseItems));
         game.Run();
     }
 

@@ -1,5 +1,6 @@
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
+using PoolOfRadiance.Core.Characters;
 
 namespace PoolOfRadiance.Presentation;
 
@@ -36,6 +37,45 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
 
     /// <summary>The combat icon's pictures: CHEAD and CBODY.</summary>
     public IIconEditorArt IconArt => HeadAndBodyIconArt.FromArchives(readArchive, IconBackingEntry);
+
+    /// <summary>
+    /// The dungeon arena's tiles (OVL10.PAS:631-637, CreateCombatMap): DUNGCOM and RANDCOM, with colors 0 and 8 exchanged as
+    /// the combat screen's palette shows them.
+    /// </summary>
+    public IReadOnlyList<byte[]> CombatTiles()
+    {
+        var ground = Picture("DUNGCOM.DAX", 1).Frames;
+        var tiles = CombatTileSet.Compose(ground, ground.Count, Picture("RANDCOM.DAX", 1).Frames);
+        return [.. tiles.Select(tile => tile.Select(color => color switch { 0 => (byte)8, 8 => (byte)0, _ => color }).ToArray())];
+    }
+
+    /// <summary>
+    /// A monster's two poses: CPIC block and block + 128, color 13 turned to 8 (OVL32.PAS:120-127, LoadPictureSlot), which the
+    /// combat screen shows black. None when the archive has no such picture.
+    /// </summary>
+    public IconImage[] MonsterIcon(int tileSet, byte block)
+    {
+        try
+        {
+            return [.. new[] { block, (byte)(block + 128) }.Select(entry =>
+            {
+                var picture = Picture($"CPIC{tileSet}.DAX", entry);
+                var frame = picture.Frames[0].Select(color => color == 13 ? (byte)8 : color).ToArray();
+                return HeadAndBodyIconArt.Merge(picture with { Frames = [frame] }, null, null);
+            })];
+        }
+        catch (Exception exception) when (exception is KeyNotFoundException or InvalidDataException or FileNotFoundException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>A character's two poses from its head, body and colors (OVL17.PAS:194-231, BuildCharacterIcon).</summary>
+    public IconImage[] FigureIcon(PoolCharacter character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return IconArt.LoadIcon(character.IconHead, character.IconBody, character.IconSize, character.IconColors) ?? [];
+    }
 
     public DaxPicture Picture(string archive, byte block) => pictures.Read(readArchive(archive), block);
 

@@ -1,10 +1,12 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using ModernGoldBox.Scripting;
+using PoolOfRadiance.Core.Combat;
 using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Formats.Scripting;
 
@@ -44,6 +46,9 @@ public sealed class ExplorationScreen : IPoolCampView
     private readonly PoolScriptMachine? scripts;
     private readonly ScriptPlayer player;
     private readonly Func<byte> gameSpeed;
+    private readonly BaseItemTable? items;
+    private readonly IRandom random;
+    private PoolFight? battle;
     private double messageLeft;
     // HandleWildernessKeys clears the text window once, at the first key after a script wrote there (OVL14.PAS:471-474).
     private bool textShown;
@@ -51,8 +56,10 @@ public sealed class ExplorationScreen : IPoolCampView
 
     public ExplorationScreen(PoolOfRadianceGraphics graphics, CanvasText text, GeoMap map, IReadOnlyList<IPartyMember> party,
         PartyExploration exploration, PoolScriptMachine? scripts = null, Func<byte>? gameSpeed = null,
-        Func<int, byte, GeoMap>? maps = null)
+        Func<int, byte, GeoMap>? maps = null, BaseItemTable? items = null, IRandom? random = null)
     {
+        this.items = items;
+        this.random = random ?? new SystemRandom();
         this.scripts = scripts;
         this.maps = maps;
         this.gameSpeed = gameSpeed ?? (() => 1);
@@ -116,6 +123,22 @@ public sealed class ExplorationScreen : IPoolCampView
         TrainingRequested = null;
         TreasureRequested = false;
         // OVL03.PAS:2109, RedrawView: the party menu covered the whole screen.
+        canvas.Clear();
+        Draw(canvas);
+        CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+        closeUp = 255;
+        Attach(canvas);
+        player.Release(canvas);
+        FinishScript(canvas);
+    }
+
+    /// <summary>The fight a script started is on screen; a key leaves it.</summary>
+    public bool BattleShown => battle is not null;
+
+    // Unimplemented: the fight; a key goes back to the area, where the script stops.
+    private void LeaveBattle(IndexedCanvas canvas)
+    {
+        battle = null;
         canvas.Clear();
         Draw(canvas);
         CanvasText.ClearRect(canvas, 0, 24, 39, 24);
@@ -193,6 +216,11 @@ public sealed class ExplorationScreen : IPoolCampView
     public void PressKey(IndexedCanvas canvas, char key, bool extended)
     {
         ArgumentNullException.ThrowIfNull(canvas);
+        if (battle is not null)
+        {
+            LeaveBattle(canvas);
+            return;
+        }
         if (player.Active)
         {
             player.PressKey(canvas, key, extended);
@@ -462,6 +490,12 @@ public sealed class ExplorationScreen : IPoolCampView
                 break;
             case TempleVisitEvent:
                 VisitRequested = ShopTempleKind.Temple;
+                player.Hold();
+                break;
+            // Fights are fought on the dungeon map; without the items or on a land map the script just stops.
+            case BattleEvent fight when items is not null:
+                battle = new PoolBattleScreen(graphics, text).Show(
+                    canvas, fight, map, Party.Column, Party.Row, (MapFacing)Party.Facing, items, random);
                 player.Hold();
                 break;
             case TreasureFoundEvent:
