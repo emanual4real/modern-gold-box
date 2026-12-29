@@ -5,13 +5,15 @@ using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Magic;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Items;
+using PoolOfRadiance.Core.Magic;
+using ModernGoldBox.Core.Combat.Spells;
 
 namespace PoolOfRadiance.Core.Combat;
 
 /// <summary>What the shared fight loop, computer turns, attacks and moves ask of Pool of Radiance.</summary>
 internal sealed partial class PoolFightServices :
     ICombatLoopServices<PoolCreature>, ICombatAiServices<PoolCreature>, IAttackServices<PoolCreature, Item>,
-    IMoveReactionServices<PoolCreature>
+    IMoveReactionServices<PoolCreature>, IPoolSpellHost
 {
     // OVL13.PAS:209-214: a movement outside 1..$60 becomes 1.
     private const int HighestMovement = 0x60;
@@ -27,6 +29,7 @@ internal sealed partial class PoolFightServices :
     private readonly PoolComputerTurn computer;
     private readonly AttackReport<PoolCreature> report;
     private byte hostileHpPercent;
+    private readonly PoolSpellCaster caster;
 
     public PoolFightServices(PoolFight fight, PoolFightSettings settings, BaseItemTable items, IRandom random)
     {
@@ -43,6 +46,13 @@ internal sealed partial class PoolFightServices :
         attacks = new(fight, targets, items, random, this, effects);
         reactions = new(fight.Creatures, targets, movement, this, random);
         computer = new(this, fight.Arena.Policy, random);
+        caster = new(effects, this) { InDungeon = settings.InDungeon };
+        var shapes = new SpellShapes(
+            fight.Arena,
+            (x, y) => fight.Map.GetArenaContents(x, y).CreatureSlot,
+            (x, y, range) => [.. CreaturesNear(x, y, range).Select(creature => (byte)(IndexOf(creature) + 1))]);
+        caster.Shapes = shapes;
+        Spells = new(this, caster, shapes, random) { DelayTurn = creature => Loop.DelayToEnd(creature) };
         // Unimplemented: the combat sounds.
         // OVL13.PAS:322.
         report = new(Cues, new AttackSounds(0, 0, 0), "and is Dying");
@@ -306,9 +316,9 @@ internal sealed partial class PoolFightServices :
 
     public IReadOnlyList<byte> ItemSpells(PoolCreature creature) => [];
 
-    public bool HasSpells(PoolCreature creature) => false;
+    public bool HasSpells(PoolCreature creature) => PoolCombatSpells.Memorized(creature).Count > 0;
 
-    public bool ComputerCasts(PoolCreature creature, byte spell, IRandom random) => false;
+    public bool ComputerCasts(PoolCreature creature, byte spell, IRandom random) => spell != 0;
 
     // Combat^.Turned: once a fight, so the shared test of attempts against this allows one.
     public int UndeadCount => 1;
@@ -340,9 +350,8 @@ internal sealed partial class PoolFightServices :
     public void PrintGuarding() =>
         Cues.Add(new CombatCue<PoolCreature>(null, "Guarding", false, false, true, BottomLine: true));
 
-    public void CastSpell(PoolCreature creature)
-    {
-    }
+    // The spell begun in an earlier round.
+    public void CastSpell(PoolCreature creature) => Spells.CastBegun(creature);
 
     public bool FindTurnUndeadTarget(PoolCreature creature, sbyte best) =>
         PoolTurnUndead.Select(EnemiesInSight(creature)) is not null;
@@ -376,9 +385,11 @@ internal sealed partial class PoolFightServices :
             });
     }
 
-    private List<PoolCreature> EnemiesInSight(PoolCreature creature)
+    private List<PoolCreature> EnemiesInSight(PoolCreature creature) => EnemiesInRange(creature, 255);
+
+    private List<PoolCreature> EnemiesInRange(PoolCreature creature, byte range)
     {
-        targets.CountTargets(creature, 255, false);
+        targets.CountTargets(creature, range, false);
         return [.. targets.TargetIndices.OfType<PoolCreature>()];
     }
 
@@ -388,11 +399,53 @@ internal sealed partial class PoolFightServices :
     {
     }
 
-    public byte PickCastableSpell(PoolCreature creature) => 0;
+    public byte PickCastableSpell(PoolCreature creature) => Spells.PickSpell(creature);
 
-    public byte SpellAiPriority(byte spell) => 0;
+    public byte SpellAiPriority(byte spell) => PoolCombatSpells.Priority(spell);
 
-    public bool CastSpellCombat(PoolCreature creature, byte spell) => false;
+    public bool CastSpellCombat(PoolCreature creature, byte spell)
+    {
+        effects.State.CurrentCreature = creature;
+        return Spells.CastSpellCombat(spell, true);
+    }
+
+    internal PoolSpellCaster Caster => caster;
+
+    internal PoolCombatSpells Spells { get; }
+
+    internal IReadOnlyList<PoolCreature> CreaturesNear(int x, int y, int range) =>
+        [.. targets.BuildTargetList(x, y, 1, range).Select(entry => entry.Target)];
+
+    internal IReadOnlyList<PoolCreature> EnemiesWithin(PoolCreature creature, byte range) => EnemiesInRange(creature, range);
+
+    IReadOnlyList<PoolCreature> IPoolSpellHost.Creatures => fight.Creatures;
+
+    ICombatField<PoolCreature> IPoolSpellHost.Field => fight;
+
+    bool IPoolSpellHost.AttackRoll(PoolCreature attacker, PoolCreature defender) =>
+        attacks.AttackRoll(attacker, defender, defender.Member.Combat.ArmorClass);
+
+    bool IPoolSpellHost.IsNextToEnemy(PoolCreature creature) => targets.CountTargets(creature, 1, false) > 0;
+
+    bool IPoolSpellHost.Place(PoolCreature creature) =>
+        fight.Map.IsValidCreatureLoc(creature, creature.X, creature.Y, true);
+
+    // OVL13.PAS:1564-1592, ConfirmAttackTarget: a brawl, in which those the computer runs turn on the party.
+    internal void NoteAllyAttacked()
+    {
+        fight.AllyAttacked = true;
+        foreach (var creature in fight.Creatures)
+        {
+            var character = Character(creature);
+            if (creature.Character.InPlay && character.Status == CreatureStatus.Okay && character.IsNonPlayer)
+            {
+                creature.Side = CombatSide.Enemy;
+                creature.Target = null;
+                character.Side = 1;
+            }
+        }
+    }
+
 
     public void EquipWeaponAndArmor(PoolCreature creature) =>
         PoolArming.Arm(

@@ -40,6 +40,9 @@ public abstract class CombatSpellActions<TCreature>(
     /// <summary>The party has attacked one of its own.</summary>
     protected abstract void NoteAllyAttacked();
 
+    /// <summary>A spell the caster may not pick itself for: Hold Person, unless a game says otherwise.</summary>
+    protected virtual bool RefusesSelf(byte spell) => spell is HoldCleric or HoldMage;
+
     private const byte FaerieFire = 79;
     private const byte HoldCleric = 23;
     private const byte HoldMage = 49;
@@ -228,7 +231,7 @@ public abstract class CombatSpellActions<TCreature>(
             if (SelectSpellTarget(spellId, aiMode, false) is { Target: { } target })
             {
                 var duplicate = state.SpellTargets.Contains(target)
-                    || (spellId is HoldCleric or HoldMage && ReferenceEquals(target, current));
+                    || (RefusesSelf(spellId) && ReferenceEquals(target, current));
                 if (!duplicate)
                 {
                     state.SpellTargets.Add(target);

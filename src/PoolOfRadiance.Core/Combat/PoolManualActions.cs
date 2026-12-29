@@ -1,6 +1,9 @@
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Combat;
+using ModernGoldBox.Core.Combat.Effects;
+using ModernGoldBox.Core.Combat.Spells;
+using PoolOfRadiance.Core.Magic;
 using PoolOfRadiance.Core.Characters;
 
 namespace PoolOfRadiance.Core.Combat;
@@ -23,8 +26,8 @@ public enum PoolCombatWord
 /// The player's commands (OVL08.PAS:PlayerTurn, MoveCharacter, EndTurnMenu and OVL13.PAS:RunAimTargets) on the shared
 /// <see cref="ManualActions{TCreature}"/>.
 /// </summary>
-// Unimplemented: Use and Cast, so they are not offered.
-public sealed class PoolManualActions : ManualActions<PoolCreature>, ICombatCommands<PoolCreature>
+// Unimplemented: Use, so it is not offered.
+public sealed class PoolManualActions : CastingManualActions<PoolCreature>, ICombatCommands<PoolCreature>
 {
     private readonly PoolFightServices fight;
 
@@ -43,6 +46,13 @@ public sealed class PoolManualActions : ManualActions<PoolCreature>, ICombatComm
         }
 
         choices.Add(PoolCombatWord.Aim);
+
+        // Unimplemented: the script's ban on casting (VarNoCasting) also hides Cast.
+        if (creature.CanCast && PoolCombatSpells.Memorized(creature).Count > 0)
+        {
+            choices.Add(PoolCombatWord.Cast);
+        }
+
         if (CanTurnUndead(creature))
         {
             choices.Add(PoolCombatWord.Turn);
@@ -103,14 +113,27 @@ public sealed class PoolManualActions : ManualActions<PoolCreature>, ICombatComm
         return affected;
     }
 
-    public IReadOnlyList<byte> CastableSpells(PoolCreature creature) => [];
+    public IReadOnlyList<byte> CastableSpells(PoolCreature creature) =>
+        [.. PoolCombatSpells.Memorized(creature).Distinct()];
 
-    public bool CanCastInCombat(byte spell) => false;
+    public byte SpellRange(PoolCreature creature, byte spell)
+    {
+        fight.Effects.State.CurrentCreature = creature;
+        return fight.Spells.Reach(spell);
+    }
 
-    public byte SpellRange(PoolCreature creature, byte spell) => 0;
+    protected override GoldBoxEffectEngine<PoolCreature> Engine => fight.Effects;
 
-    public CastStep Cast(PoolCreature creature, byte spell, IReadOnlyList<CastAnswer> answers) =>
-        new(CastStatus.Done, false);
+    protected override SpellCaster<PoolCreature> Caster => fight.Caster;
+
+    protected override CombatSpellActions<PoolCreature> Spells => fight.Spells;
+
+    protected override bool UsableInCombat(byte spell) => PoolCombatSpells.Castable(spell);
+
+    protected override bool CastsAtOnce(byte spell) =>
+        PoolSpellTable.Row(PoolSpellCaster.Number(spell)).CastingTime / 3 == 0;
+
+    protected override void SpendSpell(PoolCreature creature, byte spell) => fight.RemoveSpell(creature, spell);
 
     public bool MayUseItems(PoolCreature creature) => false;
 
@@ -145,21 +168,7 @@ public sealed class PoolManualActions : ManualActions<PoolCreature>, ICombatComm
     // OVL08.PAS:242-249: the space bar takes back those below $80.
     protected override bool IsPlayerCharacter(PoolCreature creature) => !Character(creature).IsNonPlayer;
 
-    // OVL13.PAS:1564-1592, ConfirmAttackTarget: a brawl, in which those the computer runs turn on the party.
-    protected override void NoteAllyAttacked()
-    {
-        fight.Fight.AllyAttacked = true;
-        foreach (var creature in fight.Fight.Creatures)
-        {
-            var character = Character(creature);
-            if (creature.Character.InPlay && character.Status == CreatureStatus.Okay && character.IsNonPlayer)
-            {
-                creature.Side = CombatSide.Enemy;
-                creature.Target = null;
-                character.Side = 1;
-            }
-        }
-    }
+    protected override void NoteAllyAttacked() => fight.NoteAllyAttacked();
 
     protected override bool BandageDying(bool bandage) => fight.Fight.Map.BandageDying(bandage);
 

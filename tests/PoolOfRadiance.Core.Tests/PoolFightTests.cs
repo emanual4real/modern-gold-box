@@ -330,6 +330,73 @@ public sealed class PoolFightTests
         Assert.Contains(cues, cue => cue.Text.Contains("slays helpless", StringComparison.Ordinal));
     }
 
+    private static PoolCharacter Mage(string name, byte spell)
+    {
+        var mage = Fighter(name, 20);
+        mage.Classes = ClassCombination.MagicUser;
+        mage.ClassLevels[(int)CharacterClass.MagicUser] = 5;
+        mage.HighestLevel = 5;
+        mage.MemorizedSpells[0] = new(spell, false);
+        return mage;
+    }
+
+    // OVL09.PAS, CastMemorizedSpell: the computer casts what it holds, and the slot waits for the next rest (D1).
+    [Fact]
+    public void TheComputerCastsItsSpells()
+    {
+        var mage = Mage("Ann", 15);
+        (mage.QuickFight, mage.Npc) = (true, 0x80 + 50);
+        PoolCharacter[] orcs = [Monster("orc", 60)];
+        var session = Session([mage, Fighter("Ben", 60)], orcs, 1, new(0, 0, 0, 0, 50, 0));
+
+        var turns = 0;
+        while (!mage.MemorizedSpells[0].Pending && session.Step())
+        {
+            Assert.True(++turns < 2000, "The spell is never cast.");
+        }
+
+        Assert.True(mage.MemorizedSpells[0].Pending);
+        Assert.Contains(session.TakeCues(), cue => cue.Text == "Casts a Spell");
+        Assert.True(orcs[0].CurrentHitPoints < 60);
+    }
+
+    // OVL13.PAS:CastCombatSpell through the Cast command: the aim is asked for, and the cast ends the turn.
+    [Fact]
+    public void ThePlayerCastsAtTheirAim()
+    {
+        var mage = Mage("Ann", 19);
+        var steps = new List<ModernGoldBox.Core.Combat.ManualActions<PoolCreature>.CastStatus>();
+        IReadOnlyList<byte>? held = null;
+        var turnOver = false;
+        var player = new Player((creature, actions) =>
+        {
+            if (held is not null || creature.Member != mage)
+            {
+                actions.End(creature);
+                return;
+            }
+
+            Assert.Contains((int)PoolCombatWord.Cast, actions.CommandChoices(creature));
+            held = actions.CastableSpells(creature);
+            steps.Add(actions.Cast(creature, held[0], []).Status);
+            turnOver = actions.TurnOver;
+        });
+        var session = Session([mage], [Monster("orc", 60)], 1, new(0, 0, 0, 0, 50, 0));
+        session.Manual = player;
+
+        for (var turn = 0; turn < 40 && held is null; turn++)
+        {
+            session.Step();
+        }
+
+        Assert.Equal([PoolSpellCaster.Spell(19)], held);
+        // Shield is the caster's own: nothing is asked.
+        Assert.Equal([ModernGoldBox.Core.Combat.ManualActions<PoolCreature>.CastStatus.Done], steps);
+        Assert.True(turnOver);
+        Assert.NotNull(PoolOfRadiance.Core.Combat.PoolEffectEngine.Affect(session.Fight.Creatures[0], 0x11));
+        Assert.True(mage.MemorizedSpells[0].Pending);
+    }
+
     private static PoolFightSession Play(PoolCharacter[] party, PoolCharacter[] monsters, int seed)
     {
         var session = Session(party, monsters, seed, new(0, 0, 0, 0, 50, 0));

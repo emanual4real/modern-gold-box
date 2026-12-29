@@ -144,10 +144,16 @@ Pool of Radiance is at an early stage. You can create characters, form a party a
 walk around New Phlan, where the town's descriptions and questions now appear.
 Little of it has been compared with the original on screen.
 
-- No casting yet. In a fight your characters can Move, View their sheet and ready
-  items, Aim, hand themselves to the computer (Quick; the space bar takes them
-  back), turn undead (Turn, for clerics), guard, delay, bandage and end their
-  turn (End). Use and Cast are not offered.
+- In a fight your characters can Move, View their sheet and ready items, Aim,
+  Cast, hand themselves to the computer (Quick; the space bar takes them back),
+  turn undead (Turn, for clerics), guard, delay, bandage and end their turn
+  (End). Use is not offered. You cannot cast outside a fight yet.
+- Casting is new and has not been tried in the game or compared with the
+  original. Stinking Cloud and Lightning Bolt cannot be cast yet (they are
+  listed but refused, and the computer leaves them alone), and spell bolts are
+  not drawn.
+- As in the original, a level 1 magic-user's Magic Missile does nothing, and
+  Dispel Magic affects only the first of the targets you pick.
 - The fight's menus and turning messages are worded as in the Krynn games, equal
   initiatives are settled by coin flips, and the space bar takes a Quick
   character back from their next turn, not partway through one.
@@ -164,8 +170,7 @@ Little of it has been compared with the original on screen.
 - Shops and temples are new and have not been tried against the original.
 - New Phlan's events and duels run, but have not been tried in the game or
   compared with the original.
-- In camp, the Magic menu cannot yet cast, so Display never has an effect to
-  list. Memorized spells can't be used yet. The camp fire does not move.
+- In camp, the Magic menu cannot yet cast. The camp fire does not move.
 - A viewed character's spells are not shown, and items cannot be used yet. New
   characters have no items until they buy or find some.
 - Training halls and inns are new and have not been tried against the original.

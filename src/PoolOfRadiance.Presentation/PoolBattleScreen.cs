@@ -140,7 +140,7 @@ public sealed class PoolBattleScreen
 
         var settings = new PoolFightSettings(
             battle.PartyHitBonus, battle.MonsterHitBonus, battle.PartyMovementBonus, battle.SurpriseSides,
-            (byte)Math.Min(battle.Morale, byte.MaxValue), (int)facing);
+            (byte)Math.Min(battle.Morale, byte.MaxValue), (int)facing, ground.Map is not null);
         session = new(setup, [.. battle.Party], settings, items, random);
         work = new(canvas.Width, canvas.Height);
         var fight = session.Fight;

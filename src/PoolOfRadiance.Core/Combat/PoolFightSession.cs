@@ -13,14 +13,15 @@ namespace PoolOfRadiance.Core.Combat;
 /// <param name="Morale">The monsters' morale (word 710).</param>
 /// <param name="Facing">The way the party faces on the map: 0, 2, 4 or 6 for north, east, south, west.</param>
 public sealed record PoolFightSettings(
-    sbyte PartyHitBonus, sbyte MonsterHitBonus, byte PartyMovementBonus, byte SurpriseSides, byte Morale, int Facing);
+    sbyte PartyHitBonus, sbyte MonsterHitBonus, byte PartyMovementBonus, byte SurpriseSides, byte Morale, int Facing,
+    bool InDungeon = true);
 
 /// <summary>
 /// A fight being played (OVL08.PAS:RunCombat) on the shared <see cref="CombatLoop{TCreature}"/>, a turn at a step.
 /// </summary>
 // DECIDED (user, 2026-12-29): OVL08.PAS:109-137 settles equal initiatives by a d100 as each turn is picked; the shared CombatOrder
 // settles them by coin flips as the round starts.
-// Unimplemented: spells, the rake and forced attacks and spreading clouds (phase 5).
+// Unimplemented: the rake and forced attacks and the clouds (phase 5).
 public sealed class PoolFightSession : SteppedFight
 {
     private readonly PoolFightServices services;

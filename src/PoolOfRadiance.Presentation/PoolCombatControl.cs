@@ -4,6 +4,7 @@ using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Combat;
+using PoolOfRadiance.Core.Magic;
 
 namespace PoolOfRadiance.Presentation;
 
@@ -34,7 +35,8 @@ public sealed class PoolCombatControl(
     protected override string? CreatureState(PoolCreature creature) =>
         creature.Character.InPlay ? null : CharacterWords.Statuses[(int)creature.Character.Status];
 
-    protected override string SpellName(byte spell) => string.Empty;
+    protected override string SpellName(byte spell) =>
+        SpellNames.All.ElementAtOrDefault(PoolSpellCaster.Number(spell)) ?? string.Empty;
 
     protected override IReadOnlyList<string> CarriedItemNames(PoolCreature creature) => [];
 
