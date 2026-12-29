@@ -301,8 +301,10 @@ machine in phase 3.
 
 ## Later phases
 
-- [ ] Phase 5: Use and Cast in a fight, the monsters' special attacks (affect hooks) and the effects that act as a fight
-      starts.
+- [x] Phase 5, the effect engine: the affect hooks and handlers (`OVL12.PAS`, `OVL24.PAS`) on the shared engine, raised
+      in fights (2026-12-29).
+- [ ] Phase 5: Cast and Use in a fight and in camp, scrolls, the effects of readied items, the rake and forced attacks
+      (`OVL13.PAS`), clouds, the lines of gazes and acid, and the effects on the saving throws scripts ask for.
 - [ ] Phase 6: combat sounds (also as a shot leaves and arrives).
 
 See [PLAN.md](./PLAN.md), section 5. Decision D5 is open, and D4 waits for the end of the port.

@@ -13,7 +13,8 @@ public sealed class PoolAttackResolver(
     TargetFinder<PoolCreature> finder,
     BaseItemTable items,
     IRandom random,
-    IAttackServices<PoolCreature, Item> services)
+    IAttackServices<PoolCreature, Item> services,
+    PoolEffectEngine effects)
     : AttackResolver<PoolCreature, Item>(fight, finder, random, services)
 {
     // OVL13.PAS:1359-1400, IsBackstab: the item kinds that may be in the weapon hand, and the one armor a thief may wear.
@@ -24,10 +25,13 @@ public sealed class PoolAttackResolver(
     // OVL13.PAS:935-946, NoLootCopyAffect: a thrown weapon with this is not left to pick up.
     private const byte NotRecovered = 0x89;
 
-    protected override int CurrentAttackRoll { get; set; }
+    protected override int CurrentAttackRoll
+    {
+        get => effects.CurrentAttackRoll;
+        set => effects.CurrentAttackRoll = value;
+    }
 
-    // Unimplemented: the effects that leave a creature helpless (sleep, hold), which come with magic (phase 5).
-    protected override bool IsHelpless(PoolCreature creature) => false;
+    protected override bool IsHelpless(PoolCreature creature) => PoolFightServices.IsHeld(creature);
 
     protected override Item? Readied(PoolCreature creature) => PoolInventory.Slots(Character(creature), items)[0];
 

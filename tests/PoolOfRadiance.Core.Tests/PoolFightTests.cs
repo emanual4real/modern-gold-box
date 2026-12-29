@@ -2,8 +2,10 @@ using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Items;
+using ModernGoldBox.Core.Magic;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Combat;
+using PoolOfRadiance.Core.Magic;
 
 namespace PoolOfRadiance.Core.Tests;
 
@@ -274,6 +276,58 @@ public sealed class PoolFightTests
 
         Assert.Single(messages, "turns undead...");
         Assert.Contains("Is destroyed", messages);
+    }
+
+    private static void Affect(PoolCharacter character, byte number) =>
+        character.Effects.Add(new Effect((byte)PoolMagicIds.ToEffectKind(number), 0, 0, 0));
+
+    // RES12.PAS:610-619 and OVL13.PAS:824: a helpless creature ($34, held) is slain where it stands.
+    [Fact]
+    public void AHeldCreatureIsSlain()
+    {
+        var orc = Monster("orc", 50);
+        Affect(orc, 0x34);
+
+        var session = Play([Fighter("Ann", 40)], [orc], 1);
+
+        Assert.NotEqual(CreatureStatus.Okay, orc.Status);
+        Assert.Contains(session.TakeCues(), cue => cue.Text.Contains("slays helpless", StringComparison.Ordinal));
+    }
+
+    // OVL12.PAS, PoisonAttackTarget, and OVL24.PAS:157-170: a poisonous bite ($40, on the second attack form) kills who
+    // does not save, whatever its damage.
+    [Fact]
+    public void APoisonousBiteKills()
+    {
+        var spider = Monster("spider", 90, toHit: 60, damage: 1);
+        spider.SecondaryAttacks = 2;
+        spider.SecondaryDamageRolls = 1;
+        spider.SecondaryDamageSides = 1;
+        Affect(spider, 0x40);
+        var fighter = Fighter("Ann", 90, toHit: 1);
+        fighter.SavingThrows[0] = 100;
+
+        var session = Play([fighter], [spider], 1);
+
+        Assert.Equal(CreatureStatus.Dead, fighter.Status);
+        Assert.Contains(session.TakeCues(), cue => cue.Text == "is Poisoned");
+    }
+
+    // OVL12.PAS, ParalyzeAttackTargetUnlessImmune: a ghoul's touch ($44) holds, and the held are slain.
+    [Fact]
+    public void AGhoulsTouchHolds()
+    {
+        var ghoul = Monster("ghoul", 90, toHit: 60, damage: 1);
+        Affect(ghoul, 0x44);
+        var fighter = Fighter("Ann", 90, toHit: 1);
+        fighter.SavingThrows[0] = 100;
+
+        var session = Play([fighter], [ghoul], 1);
+
+        Assert.NotEqual(CreatureStatus.Okay, fighter.Status);
+        var cues = session.TakeCues();
+        Assert.Contains(cues, cue => cue.Text == "is Paralyzed");
+        Assert.Contains(cues, cue => cue.Text.Contains("slays helpless", StringComparison.Ordinal));
     }
 
     private static PoolFightSession Play(PoolCharacter[] party, PoolCharacter[] monsters, int seed)

@@ -9,7 +9,7 @@ using PoolOfRadiance.Core.Items;
 namespace PoolOfRadiance.Core.Combat;
 
 /// <summary>What the shared fight loop, computer turns, attacks and moves ask of Pool of Radiance.</summary>
-internal sealed class PoolFightServices :
+internal sealed partial class PoolFightServices :
     ICombatLoopServices<PoolCreature>, ICombatAiServices<PoolCreature>, IAttackServices<PoolCreature, Item>,
     IMoveReactionServices<PoolCreature>
 {
@@ -35,8 +35,12 @@ internal sealed class PoolFightServices :
         this.items = items;
         this.random = random;
         movement = new(fight.Arena, fight.Creatures);
-        targets = new(fight.Arena, fight.Creatures, random, new NoTargetVeto<PoolCreature>()) { YellTarget = () => null };
-        attacks = new(fight, targets, items, random, this);
+        // The veto asks the effects, and the effects look for targets: the engine is made after the finder.
+        var veto = new LateVeto();
+        targets = new(fight.Arena, fight.Creatures, random, veto) { YellTarget = () => null };
+        effects = new(this, random) { Messages = Cues };
+        veto.Effects = new(effects);
+        attacks = new(fight, targets, items, random, this, effects);
         reactions = new(fight.Creatures, targets, movement, this, random);
         computer = new(this, fight.Arena.Policy, random);
         // Unimplemented: the combat sounds.
@@ -46,6 +50,16 @@ internal sealed class PoolFightServices :
         Cues.Added = () => Present?.Invoke();
         // OVL08.PAS:497.
         fight.Map.Bandaged = creature => Cues.CreatureMessage(creature, "is bandaged", true);
+    }
+
+    private sealed class LateVeto : ITargetVeto<PoolCreature>
+    {
+        public PoolTargetVeto? Effects { get; set; }
+
+        public bool TargetRefuses(PoolCreature attacker, PoolCreature target) =>
+            Effects?.TargetRefuses(attacker, target) ?? false;
+
+        public bool AttackerRefuses(PoolCreature attacker) => Effects?.AttackerRefuses(attacker) ?? false;
     }
 
     /// <summary>The steps made since the screen last asked.</summary>
@@ -94,7 +108,8 @@ internal sealed class PoolFightServices :
         var rate = shooting
             ? Math.Max(items[slots[0]!.Type].RateOfFire, AttackRateRules.MinimumRateOfFire)
             : Character(creature).Attacks;
-        var count = AttackRateRules.AttacksFromRate(rate, fight.RoundNumber);
+        // OVL13.PAS:555: the effects change the rate before it becomes this round's attacks.
+        var count = AttackRateRules.AttacksFromRate(AdjustMoveAttackRate(creature, (byte)rate), fight.RoundNumber);
         if (ammunition is not null)
         {
             count = Math.Min(count, Math.Max((byte)1, ammunition.Quantity));
@@ -109,8 +124,12 @@ internal sealed class PoolFightServices :
 
     private EquippedSlots Slots(PoolCreature creature) => PoolInventory.Slots(Character(creature), items);
 
-    // Unimplemented: the movement effects (hook $12), so both rates are unchanged.
-    public byte AdjustMoveAttackRate(PoolCreature creature, byte rate) => rate;
+    // Hook $12 (OVL13.PAS:174, 214 and 555). The game keeps the attack rate and the movement in the one value.
+    public byte AdjustMoveAttackRate(PoolCreature creature, byte rate)
+    {
+        effects.State.MovementRate = 0;
+        return effects.AdjustMoveAttackRate(creature, rate);
+    }
 
     // OVL13.PAS:199-221, ComputeMovement.
     public byte RecalcMovement(PoolCreature creature)
@@ -121,16 +140,30 @@ internal sealed class PoolFightServices :
             moves = (byte)(moves + settings.PartyMovementBonus);
         }
 
-        return (byte)((moves is < 1 or > HighestMovement ? 1 : moves) * 2);
+        return AdjustMoveAttackRate(creature, (byte)((moves is < 1 or > HighestMovement ? 1 : moves) * 2));
     }
 
     public void PrepareFight() => fight.Map.CenterOnPartyHead();
 
     public void RecalcStats(PoolCreature creature) => PoolCombatValues.Recalculate(Character(creature), items);
 
-    // Unimplemented: the affect hooks (RunAffectHooks), here and in the attacks.
+    // RunAffectHooks. The damage of a blow is the attack's, which its effects change (OVL13.PAS:225-236).
     public void TriggerEffects(PoolCreature creature, int condition)
     {
+        if (condition is EffectCondition.WeaponDamageAttacker or EffectCondition.WeaponDamageDefender)
+        {
+            if (condition == EffectCondition.WeaponDamageAttacker)
+            {
+                effects.State.ElementMask = 0;
+            }
+
+            effects.State.CurrentDamage = (byte)Math.Clamp(attacks.CurrentDamage, 0, byte.MaxValue);
+            effects.Trigger(condition, creature);
+            attacks.CurrentDamage = effects.State.CurrentDamage;
+            return;
+        }
+
+        effects.Trigger(condition, creature);
     }
 
     public void BeginTurn(PoolCreature creature)
@@ -243,9 +276,7 @@ internal sealed class PoolFightServices :
         }
     }
 
-    public void RemoveEffectsAtZeroHitPoints(PoolCreature creature)
-    {
-    }
+    public void RemoveEffectsAtZeroHitPoints(PoolCreature creature) => effects.RemoveEffectsAtZeroHitPoints(creature);
 
     public void FinishCleanup()
     {
@@ -255,11 +286,12 @@ internal sealed class PoolFightServices :
     {
     }
 
-    public bool IsCharmed(PoolCreature creature) => false;
+    // AffectCharm ($0B).
+    public bool IsCharmed(PoolCreature creature) => PoolEffectEngine.Affect(creature, 0x0B) is not null;
 
     // The computer's turn.
 
-    public bool HasEffect(PoolCreature creature, EffectKind kind) => false;
+    public bool HasEffect(PoolCreature creature, EffectKind kind) => PoolEffectEngine.Find(creature, (byte)kind) is not null;
 
     public byte NpcByte(PoolCreature creature) => Character(creature).Npc;
 
@@ -368,7 +400,11 @@ internal sealed class PoolFightServices :
 
     public bool AiMoveAttack(PoolCreature creature) => computer.AiMoveAttack(creature);
 
-    public bool IsHelpless(PoolCreature creature) => false;
+    // RES12.PAS:610-619 with POOLVARS.PAS, HelplessAffects.
+    public bool IsHelpless(PoolCreature creature) => IsHeld(creature);
+
+    internal static bool IsHeld(PoolCreature creature) =>
+        new byte[] { 0x1F, 0x33, 0x34, 0x35 }.Any(number => PoolEffectEngine.Affect(creature, number) is not null);
 
     public bool HasRangedWeapon(PoolCreature creature) => RangedWeaponRules.HasRangedWeapon(Slots(creature), items);
 
@@ -376,7 +412,7 @@ internal sealed class PoolFightServices :
     {
     }
 
-    public byte AdjustMorale(PoolCreature creature, byte morale) => morale;
+    public byte AdjustMorale(PoolCreature creature, byte morale) => effects.AdjustMorale(creature, morale);
 
     public byte HighestEnemyMovement(PoolCreature creature) => reactions.HighestEnemyMovement(creature);
 
@@ -403,7 +439,7 @@ internal sealed class PoolFightServices :
 
     public AiProbe Probe(PoolCreature creature, int direction) => movement.Probe(creature, direction);
 
-    public bool RollSavingThrow(PoolCreature creature) => false;
+    public bool RollSavingThrow(PoolCreature creature) => RollSavingThrow(creature, 0, 0);
 
     public void ShowMovePrompt(int steps)
     {
@@ -430,9 +466,7 @@ internal sealed class PoolFightServices :
     {
     }
 
-    public void TriggerMonsterSpecial(PoolCreature creature)
-    {
-    }
+    public void TriggerMonsterSpecial(PoolCreature creature) => effects.Trigger(EffectCondition.MonsterSpecial, creature);
 
     public bool BandageDyingForAi() => false;
 
@@ -476,15 +510,14 @@ internal sealed class PoolFightServices :
 
     // The attacks.
 
-    public PoolCreature? SetCurrentCreature(PoolCreature? creature) => null;
-
-    public void RemoveInvisibility(PoolCreature creature)
+    public PoolCreature? SetCurrentCreature(PoolCreature? creature)
     {
+        var previous = effects.State.CurrentCreature;
+        effects.State.CurrentCreature = creature;
+        return previous;
     }
 
-    public void RemoveSpell(PoolCreature creature, byte spell)
-    {
-    }
+    public void RemoveInvisibility(PoolCreature creature) => effects.RemoveInvisibility(creature);
 
     public sbyte PartyThac0Modifier => settings.PartyHitBonus;
 

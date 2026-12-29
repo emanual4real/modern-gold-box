@@ -153,7 +153,10 @@ Little of it has been compared with the original on screen.
   character back from their next turn, not partway through one.
 - After a fight the game waits for a key before it shows the result. Experience,
   treasure and what happens next have not been compared with the original.
-- In a fight monsters have no special attacks, and there are no fight sounds.
+- Monsters' special attacks and defenses (poison, paralysis, level drain, gazes,
+  regeneration and the like) are new and have not been compared with the
+  original. Rakes and held-victim attacks do not happen yet, gazes and spat acid
+  are not drawn, and there are no fight sounds.
 - Shooting, throwing and the weapons the computer readies are new and have not
   been compared with the original.
 - The maps of the land and the fights on them are new and have not been played or
