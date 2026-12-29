@@ -205,7 +205,7 @@ ovl12,ovl12:07E0,GiveSpiritualHammer,Partial,SpellEffects.SpiritualHammer,,origi
 ovl12,ovl12:0918,InvisibleTargetHardToHit,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:745,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:0947,BoostAttackVsOrcGoblinHobgoblin,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:758,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:09C0,ImageAbsorbsHit,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:774,Handler ported; no fight raises the effects yet.
-ovl12,ovl12:0A3D,ReduceDamageByQuarter,Partial,DamageEffects (Enfeeble),,origin source/poolrad-decomp/src/OVL12.PAS:789,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0A3D,ReduceDamageByQuarter,Partial,DamageEffects.Register,,origin source/poolrad-decomp/src/OVL12.PAS:789,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:0A65,CoughStopsCasting,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:800,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:0B1B,CollapseAndChangeSide,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:825,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:0BAC,LowerAttackSaveAndResistance,Partial,RollEffects.Blind,,origin source/poolrad-decomp/src/OVL12.PAS:843,Handler ported; no fight raises the effects yet.
@@ -280,7 +280,7 @@ ovl12,ovl12:2976,CancelHookByHalfChance,Partial,PoolEffectEngine,,origin source/
 ovl12,ovl12:2984,CancelHookByLowChance,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1946,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:2992,ElfResistsCharmAndSleep,Partial,ResistanceEffects.ResistCharmAndSleep,,origin source/poolrad-decomp/src/OVL12.PAS:1953,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:29B6,ImmuneToCharmAndSleep,Partial,ResistanceEffects.CancelCharmAndSleep,,origin source/poolrad-decomp/src/OVL12.PAS:1964,Handler ported; no fight raises the effects yet.
-ovl12,ovl12:29CB,CancelParalysisHook,Partial,ResistanceEffects (ImmuneHold),,origin source/poolrad-decomp/src/OVL12.PAS:1973,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:29CB,CancelParalysisHook,Partial,ResistanceEffects.Register,,origin source/poolrad-decomp/src/OVL12.PAS:1973,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:29D9,CancelColdDamage,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1981,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:29F0,CancelPoisonAndParalysisHooks,Partial,ResistanceEffects.ImmunePoisonAndHold,,origin source/poolrad-decomp/src/OVL12.PAS:1991,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:2A11,CancelFireDamage,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2002,Handler ported; no fight raises the effects yet.
