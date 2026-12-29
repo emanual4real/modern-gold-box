@@ -1,3 +1,4 @@
+using ModernGoldBox.Core;
 using PoolOfRadiance.Core.Characters;
 
 namespace PoolOfRadiance.Formats.Scripting;
@@ -22,6 +23,13 @@ public interface IPoolScriptParty
     /// <summary>A script lets time pass (OVL20.PAS:AdvanceGameClock).</summary>
     /// <returns>The seven parts of the clock afterwards.</returns>
     IReadOnlyList<long> PassMinutes(int minutes);
+
+    /// <summary>
+    /// Whether the member makes a saving throw of a kind (OVL24.PAS:434, SavingThrow). A party that runs effects
+    /// overrides this with their part in it.
+    /// </summary>
+    bool Saves(int member, int kind, sbyte modifier, IRandom random) =>
+        PoolDamageRules.Saves(Members[member], kind, modifier, random);
 
     /// <summary>A script took items from the member.</summary>
     void ItemsChanged(PoolCharacter member);

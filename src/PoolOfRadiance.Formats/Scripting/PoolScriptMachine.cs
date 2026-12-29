@@ -711,7 +711,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         public int RollPlace() => random.Next(1, Count);
 
         public bool Saves(int member, byte kind, byte modifier) =>
-            PoolDamageRules.Saves(party.Members[member], kind, unchecked((sbyte)modifier), random);
+            party.Saves(member, kind, unchecked((sbyte)modifier), random);
 
         public bool Hits(int member, byte level) => PoolDamageRules.Hits(party.Members[member], level, random);
 

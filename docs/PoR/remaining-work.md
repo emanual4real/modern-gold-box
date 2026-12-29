@@ -318,7 +318,7 @@ machine in phase 3.
       computer's choice of weapon.
 - [x] Phase 5: the rake and forced attacks (`OVL13.PAS`).
 - [x] Phase 5: the bolts of casts, the lightning beam, gazes and spat acid (`PoolMissile.Ray`).
-- [ ] Phase 5: the effects on the saving throws scripts ask for.
+- [x] Phase 5: the effects on the saving throws scripts ask for (`IPoolScriptParty.Saves`).
 - [ ] Phase 6: combat sounds (also as a shot leaves and arrives).
 
 See [PLAN.md](./PLAN.md), section 5. Decision D5 is open, and D4 waits for the end of the port.

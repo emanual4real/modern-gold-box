@@ -40,6 +40,30 @@ public sealed class PoolCampMagicTests
 
     private static bool Has(PoolCharacter member, EffectKind effect) => member.Effects.Any(held => held.Id == (byte)effect);
 
+    private sealed class Tens : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) => 10;
+    }
+
+    // OVL24.PAS:434-448, SavingThrow raises the save hook outside a fight too; Shield, affect $11, adds 1.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnEffectHelpsASaveOutsideAFight(bool helped)
+    {
+        var member = Member("Ann");
+        member.SavingThrows[0] = 11;
+        if (helped)
+        {
+            member.Effects.Add(new Effect(
+                PoolOfRadiance.Core.Combat.PoolEffectTables.Id(0x11), 10, 0, 0));
+        }
+
+        var camp = new PoolCampMagic([member], new([default!]), new Tens());
+
+        Assert.Equal(helped, camp.Saves(0, 0, 0));
+    }
+
     // OVL22.PAS, spell 3: 1d8 to the chosen member, and the spell is spent (D1: it waits for the next rest).
     [Fact]
     public void CureLightWoundsHealsTheChosenMember()

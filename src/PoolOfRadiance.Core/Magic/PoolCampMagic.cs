@@ -156,6 +156,10 @@ public sealed class PoolCampMagic : IPoolEffectHost, IPoolSpellHost, ICombatMess
 
     public Item? AttackItem(PoolCreature creature) => ReadiedWeapon(creature);
 
+    /// <summary>A member's saving throw outside a fight, with the effects on them.</summary>
+    public bool Saves(int memberIndex, int kind, sbyte modifier) =>
+        RollSavingThrow(Creatures[memberIndex], unchecked((byte)kind), unchecked((byte)modifier));
+
     public bool RollSavingThrow(PoolCreature creature, byte saveType, byte modifier) =>
         PoolEffectRules.RollSavingThrow(effects, random, creature, saveType, modifier);
 

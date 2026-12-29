@@ -549,6 +549,8 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         return exploration.Clock.Snapshot();
     }
 
+    bool IPoolScriptParty.Saves(int member, int kind, sbyte modifier, IRandom random) => Spells.Saves(member, kind, modifier);
+
     void IPoolScriptParty.ItemsChanged(PoolCharacter member) => PoolCombatValues.Recalculate(member, baseItems);
 
     private void RemoveMember()
