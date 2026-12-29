@@ -41,6 +41,21 @@ public sealed class EclCombatEncounterFactoryTests
                 .Count() == combatants.Count);
     }
 
+    // eclvm.pas:282-330: the first of a group has the record's lists, every copy has them newest first.
+    [Fact]
+    public void TheCopiesOfAMonsterCarryTheirEffectsInReverse()
+    {
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 3, 3);
+        var factory = new EclCombatEncounterFactory(new RecordingCatalog(effects: [1, 2, 3]));
+
+        var combatants = factory.CreateCombatants(encounter, [], index => new(10 + index, 10));
+
+        Assert.Equal(
+            [[1, 2, 3], [3, 2, 1], [3, 2, 1]],
+            combatants.Select(combatant => combatant.Character.Effects.Select(effect => (int)effect.Strength).ToArray()));
+    }
+
     [Fact]
     public void RecordHostileBytePicksEachLoadedCreaturesSide()
     {
@@ -148,14 +163,15 @@ public sealed class EclCombatEncounterFactoryTests
 
     private sealed class RecordingCatalog(
         Func<byte, sbyte>? hostile = null,
-        (byte Maximum, byte Current)? hitPoints = null) : IEclCreatureCatalog
+        (byte Maximum, byte Current)? hitPoints = null,
+        byte[]? effects = null) : IEclCreatureCatalog
     {
         public List<(byte CreatureId, int Index)> Requests { get; } = [];
 
         public Character Create(byte creatureId, int encounterIndex)
         {
             Requests.Add((creatureId, encounterIndex));
-            return new(
+            Character character = new(
                 new CharacterIdentity(
                     new(1_000 + encounterIndex),
                     $"Creature {creatureId} {encounterIndex}",
@@ -181,6 +197,11 @@ public sealed class EclCombatEncounterFactoryTests
                     MovementBase = 12,
                 },
             };
+            foreach (var strength in effects ?? [])
+            {
+                character.AddEffect(new(new(ModernGoldBox.Core.Magic.EffectKind.ProtectionFromEvil), 0, strength, 0));
+            }
+            return character;
         }
     }
 

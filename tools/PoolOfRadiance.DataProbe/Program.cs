@@ -57,7 +57,21 @@ foreach (var path in files)
                 Try(family, "PoolItemBlock", block, () => PoolItemBlock.Read(entry.Data,
                     new BaseItemFileReader().Read(File.ReadAllBytes(Path.Combine(root, "ITEMS")))));
                 break;
-            case "MON*CHA" or "MON*ITM" or "MON*SPC":
+            case "MON*CHA":
+                Try(family, "PoolMonsterRecord", block, () =>
+                {
+                    byte[] Other(string kind)
+                    {
+                        var file = Path.Combine(root, $"{name[..^3]}{kind}.DAX");
+                        return File.Exists(file) && dax.TryGetEntry(dax.Read(File.ReadAllBytes(file)), id) is { } found
+                            ? found.Data.ToArray()
+                            : [];
+                    }
+                    PoolOfRadiance.Formats.Characters.PoolMonsterRecord.Read(entry.Data.ToArray(), Other("ITM"),
+                        Other("SPC"), new BaseItemFileReader().Read(File.ReadAllBytes(Path.Combine(root, "ITEMS"))));
+                });
+                break;
+            case "MON*ITM" or "MON*SPC":
                 Try(family, "none (container only)", block, () => { });
                 break;
             default:

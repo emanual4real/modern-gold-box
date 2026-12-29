@@ -3,6 +3,7 @@ using System.Text;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Magic;
+using ModernGoldBox.Formats;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Formats.Items;
 
@@ -12,20 +13,18 @@ namespace PoolOfRadiance.Formats.Characters;
 /// A monster of MON1CHA.DAX to MON8CHA.DAX as a character (POOLVARS.PAS, TCharacter), with its items and effects of
 /// the MONxITM and MONxSPC blocks of the same number (OVL17.PAS:398-480, LoadMonster).
 /// </summary>
-// Unimplemented: the fields only a fight reads (the base damage dice, the creature type and the experience it is worth).
 public static class PoolMonsterRecord
 {
     public const int Length = 285;
-    private const int EffectLength = 9;
 
     /// <exception cref="InvalidDataException">A block is not of its size, or a value is out of range.</exception>
     public static PoolCharacter Read(
         ReadOnlySpan<byte> record, ReadOnlySpan<byte> items, ReadOnlySpan<byte> effects, BaseItemTable table)
     {
         ArgumentNullException.ThrowIfNull(table);
-        if (record.Length != Length || effects.Length % EffectLength != 0 || record[0] > 15)
+        if (record.Length != Length || record[0] > 15)
         {
-            throw new InvalidDataException($"A monster record is {Length} bytes, and an effect {EffectLength}.");
+            throw new InvalidDataException($"A monster record is {Length} bytes.");
         }
         var monster = new PoolCharacter
         {
@@ -44,22 +43,28 @@ public static class PoolMonsterRecord
             HirelingShare = record[0x85],
             Sex = (Sex)record[0x9E],
             Alignment = (Alignment)record[0xA0],
+            CreatureType = record[0x9F],
             Attacks = record[0xA1],
+            SecondaryAttacks = record[0xA2],
+            BaseDamageRolls = record[0xA3],
+            SecondaryDamageRolls = record[0xA4],
             BaseDamageSides = record[0xA5],
+            SecondaryDamageSides = record[0xA6],
+            BaseDamageModifier = unchecked((sbyte)record[0xA7]),
+            SecondaryDamageModifier = unchecked((sbyte)record[0xA8]),
             BaseArmorClass = record[0xA9],
             Experience = BinaryPrimitives.ReadInt32LittleEndian(record[0xAC..]),
             ItemBits = record[0xB0],
             RolledHitPoints = record[0xB1],
+            UsesStrength = record[0xAA] != 0,
+            ExperienceValue = BinaryPrimitives.ReadUInt16LittleEndian(record[0xB8..]),
+            ExperiencePerHitPoint = record[0xBA],
+            IconSize = record[0xC0],
+            Side = record[0x10E],
             IconHead = record[0xBD],
             IconBody = record[0xBE],
             CurrentHitPoints = record[0x11B],
         };
-        if (!Enum.IsDefined(monster.Race) || monster.Race == Race.Monster || !Enum.IsDefined(monster.Classes) ||
-            !Enum.IsDefined(monster.Sex) || !Enum.IsDefined(monster.Alignment) || monster.IconHead > 13 ||
-            monster.IconBody > 31)
-        {
-            throw new InvalidDataException("A monster record has a value a party member cannot have.");
-        }
         record.Slice(0x10, monster.Abilities.Length).CopyTo(monster.Abilities);
         record.Slice(0x6D, monster.SavingThrows.Length).CopyTo(monster.SavingThrows);
         record.Slice(0x77, monster.ThiefSkills.Length).CopyTo(monster.ThiefSkills);
@@ -79,11 +84,7 @@ public static class PoolMonsterRecord
             monster.Coins[kind] = BinaryPrimitives.ReadUInt16LittleEndian(record[(0x88 + (2 * kind))..]);
         }
         monster.Items.AddRange(PoolItemBlock.Read(items, table));
-        for (var at = 0; at < effects.Length; at += EffectLength)
-        {
-            monster.Effects.Add(new Effect(
-                effects[at], BinaryPrimitives.ReadUInt16LittleEndian(effects[(at + 1)..]), effects[at + 3], effects[at + 4]));
-        }
+        monster.Effects.AddRange(EffectRecord.ReadList(effects));
         return monster;
     }
 }

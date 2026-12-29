@@ -54,6 +54,12 @@ public sealed class EclCombatEncounterFactory
                         $"ECL creature catalog {group.CreatureId} could not produce a unique character identity.");
                 }
 
+                // eclvm.pas:282-330: the loaded record keeps its lists' order, each copy of it has them reversed.
+                if (copy > 0)
+                {
+                    character.ReverseCopiedLists();
+                }
+
                 ScaleEnemyHitPoints(character, group.DungeonLevel);
                 // eclvm.pas:230-279 EclLoadMonster links the record as
                 // loaded, so its hostile byte (offset 394) picks the side:

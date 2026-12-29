@@ -25,9 +25,9 @@ public static class PoolCombatValues
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(table);
         var strength = StrengthRules.Translated(character.Score(Ability.Strength), character.ExceptionalStrength);
-        // Every character the game creates takes Strength bonuses (OVL16.PAS:845).
-        var strengthToHit = StrengthRules.ToHitAdjustment(strength);
-        var strengthDamage = StrengthRules.DamageAdjustment(strength);
+        // RES12.PAS, StrengthAttackAdjustment and StrengthDamageAdjustment: only for a creature that takes them.
+        var strengthToHit = character.UsesStrength ? StrengthRules.ToHitAdjustment(strength) : (sbyte)0;
+        var strengthDamage = character.UsesStrength ? StrengthRules.DamageAdjustment(strength) : (sbyte)0;
         var dexterity = character.Score(Ability.Dexterity);
         var slots = PoolInventory.Slots(character, table);
         var combat = character.Combat;
@@ -47,8 +47,8 @@ public static class PoolCombatValues
         else
         {
             combat.ToHit = unchecked((byte)(character.ToHit + strengthToHit));
-            combat.DamageModifier = strengthDamage;
-            combat.DamageRolls = 1;
+            combat.DamageModifier = unchecked((sbyte)(character.BaseDamageModifier + strengthDamage));
+            combat.DamageRolls = character.BaseDamageRolls;
             combat.DamageSides = character.BaseDamageSides;
         }
 

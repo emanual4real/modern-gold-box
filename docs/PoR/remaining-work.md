@@ -196,8 +196,10 @@ machine in phase 3.
 - [x] The encounter menu (41) and parlay attitude (44), and MovementRange. The menu's rules are CoK's, now
       `ModernGoldBox.Scripting.EncounterMenu`. Synthetic tests only; not tried with the game data.
 - [x] Add monsters (11) records each group, and clear (28) drops them.
-- [ ] Command 36 with monsters (a fight): load the groups' records and pictures. `PoolMonsterRecord` only reads
-      records that could join the party.
+- [x] Command 11 loads its monsters (`PoolMonsterRecord`), with the fight fields. All 172 records of the game data read
+      (`DataProbe`). Bare-handed damage and Strength bonuses follow the record, for companions too.
+- [ ] Command 36 with monsters (a fight): the battle setup (`PrepareCombatants`) and the CPIC pictures. PoR's character
+      must implement the shared `ICombatCharacter`.
 - [ ] Raise Dead and Stone to Flesh, which wait for character states. No vault (Deposit) yet.
 - [x] Special screens (56): the party menu and the camp (the inn's).
 - [x] Computer members (54): the monster record, items and effects (`PoolMonsterRecord`), its portrait and colors

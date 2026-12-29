@@ -54,6 +54,22 @@ public sealed class PoolCombatValuesTests
         Assert.Equal(8, ((IPartyMember)character).ArmorClass);
     }
 
+    // RES12.PAS:706-712 and StrengthAttackAdjustment: a monster hits with its own dice, and takes Strength only when
+    // its record says so.
+    [Fact]
+    public void BareHandsUseTheCreaturesOwnDice()
+    {
+        var character = Fighter(18, 10);
+        character.BaseDamageRolls = 2;
+        character.BaseDamageSides = 4;
+        character.BaseDamageModifier = 1;
+        character.UsesStrength = false;
+
+        var values = Values(character);
+
+        Assert.Equal((character.ToHit, 2, 4, 1), (values.ToHit, values.DamageRolls, values.DamageSides, values.DamageModifier));
+    }
+
     [Fact]
     public void AWeaponsDiceReplaceTheBareHands()
     {

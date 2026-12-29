@@ -479,24 +479,44 @@ public sealed class PoolScriptMachineTests
     private static Item Carried(int type, int weight) => new("", (byte)type, [0, 0, 0], 0, 0, false, 0, false, (ushort)weight, 1, 0, 0, 0, 0, null);
 
     // OVL03.PAS:440-541: at least one monster a group, and no more than 63 in all; command 28 drops them (955-978).
+    // The copies take each item to the front of their lists.
     [Fact]
     public void MonstersGatherForAFightAndClearingDropsThem()
     {
-        var machine = Run(
-            [11, .. Byte(5), .. Byte(0), .. Byte(9), 11, .. Byte(6), .. Byte(100), .. Byte(8), 11, .. Byte(7), .. Byte(1), .. Byte(8), 0x00]);
+        var machine = WithMonsters();
+        machine.Load(Block(
+            [11, .. Byte(5), .. Byte(0), .. Byte(9), 11, .. Byte(6), .. Byte(100), .. Byte(8), 11, .. Byte(7), .. Byte(1), .. Byte(8), 0x00]));
 
-        Assert.Equal([(5, 1, 9), (6, 62, 8)], machine.EncounterMonsters.Select(group => ((int)group.Monster, group.Count, (int)group.Picture)));
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
+
+        Assert.Equal([(1, 9, "5"), (62, 8, "6")], machine.EncounterMonsters.Select(
+            group => (group.Members.Count, (int)group.Picture, group.Members[0].Name)));
+        var members = machine.EncounterMonsters[1].Members;
+        Assert.Equal(["a", "b"], members[0].Items.Select(item => item.Name));
+        Assert.Equal(["b", "a"], members[1].Items.Select(item => item.Name));
+        Assert.NotSame(members[1].Items[0], members[2].Items[0]);
 
         machine.Load(Block([28, 0x00]));
         _ = machine.Run(PoolScriptEntry.Step).ToArray();
         Assert.Empty(machine.EncounterMonsters);
     }
 
+    // A monster is named for its number and carries two items.
+    private static PoolScriptMachine WithMonsters() => new(new Highest())
+    {
+        Monsters = (_, number) =>
+        {
+            var monster = new PoolCharacter { Name = number.ToString() };
+            monster.Items.AddRange([Thing("a"), Thing("b")]);
+            return monster;
+        },
+    };
+
     // OVL03.PAS:1204-1232: with monsters added, command 36 is a fight, which is not ported.
     [Fact]
     public void AFightStopsTheScript()
     {
-        var machine = new PoolScriptMachine(new Highest());
+        var machine = WithMonsters();
         machine.Load(Block([11, .. Byte(5), .. Byte(1), .. Byte(9), 36, 0x00]));
 
         Assert.Throws<NotSupportedException>(() => machine.Run(PoolScriptEntry.Step).ToArray());

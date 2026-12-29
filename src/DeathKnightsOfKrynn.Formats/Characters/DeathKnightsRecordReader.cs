@@ -20,7 +20,7 @@ public static class DeathKnightsRecordReader
 {
     public const int CharacterLength = 216;
     public const int SpellBlockLength = 220;
-    public const int EffectLength = 9;
+    public const int EffectLength = EffectRecord.Length;
     public const int ItemLength = 63;
 
     // types.pas (DKK), line 53 of magic.pas: ItemReadable. Item types 39 and
@@ -62,12 +62,7 @@ public static class DeathKnightsRecordReader
         {
             itemList.Add(ReadItem(items.Part(at, ItemLength)));
         }
-        var effectList = new List<Effect>();
-        for (var at = 0; at < effects.Length; at += EffectLength)
-        {
-            var e = effects.Part(at, EffectLength);
-            effectList.Add(new Effect(e[0], Word(e, 1), e[3], e[4]));
-        }
+        var effectList = EffectRecord.ReadList(effects).ToList();
 
         return new DeathKnightsCharacter(
             new Identity(

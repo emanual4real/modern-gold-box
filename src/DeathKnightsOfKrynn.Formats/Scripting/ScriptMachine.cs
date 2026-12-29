@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Items;
 using Krynn.Core.Combat;
 using ModernGoldBox.Core.Scripting;
@@ -291,7 +292,6 @@ public sealed class ScriptMachine : ScriptInterpreter
     /// <summary>The CPIC picture loaded into each combat icon slot (MapTiles.LoadIconAnim).</summary>
     public IReadOnlyDictionary<int, byte> CombatIcons => combatIcons;
 
-    private const int MonsterLimit = 63;
     private readonly List<DeathKnightsCharacter> monsters = [];
     private readonly Dictionary<int, byte> combatIcons = [];
 
@@ -301,7 +301,8 @@ public sealed class ScriptMachine : ScriptInterpreter
     // source (saveload.pas:570-573); here it is a KeyNotFoundException.
     private void LoadMonster(byte id, byte count, byte pictureId)
     {
-        if (LoadedMonsterCount >= MonsterLimit)
+        var size = MonsterGroupRules.Size(count, LoadedMonsterCount);
+        if (size == 0)
         {
             return;
         }
@@ -325,7 +326,6 @@ public sealed class ScriptMachine : ScriptInterpreter
             UndeadCount++;
         }
 
-        count = count == 0 ? (byte)1 : count;
         var slot = IconAnimation;
         combatIcons[slot] = pictureId;
         DeathKnightsCharacter Placed(DeathKnightsCharacter monster)
@@ -334,16 +334,16 @@ public sealed class ScriptMachine : ScriptInterpreter
             return monster;
         }
 
-        monsters.Add(Placed(creature));
-        LoadedMonsterCount++;
-        for (var copies = 2; copies <= count && LoadedMonsterCount < MonsterLimit; copies++)
+        // The copy's items and effects are linked newest first, so they come out in reverse order (eclvm.pas:446-472).
+        foreach (var monster in MonsterGroupRules.Group(creature, size, source =>
         {
-            // The copy's items and effects are linked newest first, so they
-            // come out in reverse order (eclvm.pas:446-472).
-            var copy = creature.Clone();
+            var copy = source.Clone();
             copy.Items = copy.Items.Reverse().ToArray();
             copy.Effects = copy.Effects.Reverse().ToArray();
-            monsters.Add(Placed(copy));
+            return copy;
+        }))
+        {
+            monsters.Add(Placed(monster));
             LoadedMonsterCount++;
         }
         IconAnimation++;

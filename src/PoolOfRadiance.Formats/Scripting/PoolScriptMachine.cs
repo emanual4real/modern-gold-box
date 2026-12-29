@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
@@ -37,8 +38,8 @@ public sealed record TreasureFoundEvent : ScriptEvent;
 /// <summary>A script makes the party camp, and ends.</summary>
 public sealed record CampVisitEvent : ScriptEvent;
 
-/// <summary>Monsters a script added to the coming fight (command 11): which of the set, how many, and their picture.</summary>
-public sealed record EncounterGroup(int TileSet, byte Monster, int Count, byte Picture);
+/// <summary>Monsters a script added to the coming fight (command 11), and the CPIC block of their combat picture.</summary>
+public sealed record EncounterGroup(IReadOnlyList<PoolCharacter> Members, byte Picture);
 
 /// <summary>Runs Pool of Radiance's scripts (OVL03.PAS). A command not handled yet stops with an error.</summary>
 // Unimplemented: every command but those of ScriptInterpreter and the text, menu, input and picture commands
@@ -69,9 +70,6 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     private const byte RandomTreasure = 0x80, NoItems = 0xFF;
 
     private const byte EncounterMenuCommand = 41, AttitudeCommand = 44;
-
-    // OVL03.PAS:108, MaxEncounterMembers.
-    private const int MaximumEncounterMembers = 63;
 
     // OVL03.PAS:156, AttitudeMenu.
     private static readonly string[] Attitudes = ["HAUGHTY", "SLY", "NICE", "MEEK", "ABUSIVE"];
@@ -140,6 +138,8 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     public Func<int, byte, IReadOnlyList<Item>?> ItemBlocks { get; set; } = (_, _) => null;
 
     /// <summary>The monsters waiting to be fought.</summary>
+    // PORT DEFECT: OVL03.PAS:474-540 adds them to the end of the party list until the fight or command 28, so the
+    // commands that walk the party would see them; the port keeps them apart.
     public IReadOnlyList<EncounterGroup> EncounterMonsters => monsters;
 
     /// <summary>A command of the player starts (OVL03.PAS:RunWilderness keeps the running block in its word).</summary>
@@ -275,7 +275,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         var operands = instruction.Operands;
         switch (instruction.Opcode)
         {
-            // OVL03.PAS:AddEncounterGroupCommand (440-541). The monsters are loaded by the fight.
+            // OVL03.PAS:AddEncounterGroupCommand (440-541).
             case 11:
                 AddMonsters((byte)Value(operands[0]), (byte)Value(operands[1]), (byte)Value(operands[2]));
                 return null;
@@ -545,15 +545,31 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         return member.Effects.Any(effect => effect.Id == SlowEffect) ? (byte)(speed >> 1) : speed;
     }
 
-    // OVL03.PAS:AddEncounterGroupCommand: at least one, and no more than the encounter has room for.
-    private void AddMonsters(byte monster, byte count, byte picture)
+    // OVL03.PAS:AddEncounterGroupCommand.
+    // Unimplemented: the CPIC picture, which the battle screen draws.
+    private void AddMonsters(byte number, byte count, byte picture)
     {
-        var room = MaximumEncounterMembers - monsters.Sum(group => group.Count);
-        if (room > 0)
+        var size = MonsterGroupRules.Size(count, monsters.Sum(group => group.Members.Count));
+        if (size == 0)
         {
-            monsters.Add(new(Memory.TileSet, monster, Math.Clamp((int)count, 1, room), picture));
+            return;
         }
+        var first = LoadMonster(number);
+        PoolCompanions.Color(first, Random);
+        // The copies take each item and effect to the front of their lists, so theirs are in reverse.
+        monsters.Add(new(MonsterGroupRules.Group(first, size, source =>
+        {
+            var copy = source.Clone();
+            copy.Items.Reverse();
+            copy.Effects.Reverse();
+            return copy;
+        }), picture));
     }
+
+    // OVL17.PAS:398-400: a set without the number ends the game.
+    private PoolCharacter LoadMonster(byte number) =>
+        Monsters(Memory.TileSet, number) ??
+            throw new InvalidDataException($"Monster {number} of set {Memory.TileSet} is missing.");
 
     private IReadOnlyList<PoolCharacter> Members => Memory.Party?.Members ?? [];
 
@@ -706,8 +722,11 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         }
         if (party.Members.Count <= MaximumPartyBeforeJoining)
         {
-            var monster = Monsters(Memory.TileSet, kind) ??
-                throw new InvalidDataException($"Monster {kind} of set {Memory.TileSet} is missing.");
+            var monster = LoadMonster(kind);
+            if (!PoolCompanions.CanJoin(monster))
+            {
+                throw new InvalidDataException($"Monster {kind} of set {Memory.TileSet} cannot join the party.");
+            }
             PoolCompanions.Dress(monster, Random);
             party.Join(monster);
         }

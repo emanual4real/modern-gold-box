@@ -120,6 +120,15 @@ public sealed partial class Character : Krynn.Core.SavingThrows.ISavingThrower, 
         inventory.Add(item);
     }
 
+    /// <summary>
+    /// Turns the item and effect lists round: a loaded monster's copies link theirs newest first (eclvm.pas:282-330).
+    /// </summary>
+    public void ReverseCopiedLists()
+    {
+        inventory.Reverse();
+        effects.Reverse();
+    }
+
     public void InsertItemAfter(ItemId existingId, Item item)
     {
         ArgumentNullException.ThrowIfNull(item);

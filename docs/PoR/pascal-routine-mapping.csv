@@ -16,7 +16,7 @@ ovl03,ovl03:0234,RandomCommand,Implemented,ScriptInterpreter,ScriptInterpreterTe
 ovl03,ovl03:0292,StoreCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests; PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:355,
 ovl03,ovl03:02E0,SelectCharacterCommand,Implemented,PoolScriptMachine.SelectCharacter,PoolScriptMachineTests.ASelectedMemberIsSelectedUntilTheScriptEnds; PoolScriptMachineTests.AMemberMarkedAsGoneIsRemoved,origin source/poolrad-decomp/src/OVL03.PAS:379,Command 10.
 ovl03,ovl03:03B4,ShowEncounterCommand,Implemented,PoolScriptMachine; ExplorationScreen,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:418,
-ovl03,ovl03:0450,AddEncounterGroupCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:440,Records the monsters; loading them and their picture waits for the fight.
+ovl03,ovl03:0450,AddEncounterGroupCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:440,Loads the monsters; their picture waits for the battle screen.
 ovl03,ovl03:0817,ApproachEncounterCommand,Implemented,PoolScriptMachine; ExplorationScreen,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:543,
 ovl03,ovl03:0856,ShowCloseUpCommand,Partial,PoolScriptMachine; ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:560,Tile set 3 only; the picture animation is not played.
 ovl03,ovl03:0951,ReadNumberCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:597,"On the shared prompt; not compared, and no script reached it in New Phlan."
@@ -408,7 +408,7 @@ ovl17,ovl17:032F,MergePictureData,Implemented,HeadAndBodyIconArt,HeadAndBodyIcon
 ovl17,ovl17:0482,BuildCharacterIcon,Implemented,HeadAndBodyIconArt,HeadAndBodyIconArtTests,origin source/poolrad-decomp/src/OVL17.PAS:194,
 ovl17,ovl17:069E,SaveCharacter,Partial,PoolCharacterFiles.Save,,origin source/poolrad-decomp/src/OVL17.PAS:236,Items not ported; own format.
 ovl17,ovl17:0AEC,LoadCharacterFile,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:327,Items not ported; own format.
-ovl17,ovl17:0EC4,LoadMonster,Partial,PoolMonsterRecord; PoolCompanions,,origin source/poolrad-decomp/src/OVL17.PAS:398,Fight fields missing.
+ovl17,ovl17:0EC4,LoadMonster,Implemented,PoolMonsterRecord; PoolCompanions,PoolMonsterRecordTests.AMonsterReadsItsFightValues,origin source/poolrad-decomp/src/OVL17.PAS:398,
 ovl17,ovl17:1262,AddMonsterToParty,Partial,PoolCompanions; PoolScriptMachine.AddComputerMember,,origin source/poolrad-decomp/src/OVL17.PAS:488,No combat icon number.
 ovl17,ovl17:1446,AddPartyMember,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL17.PAS:538,Combat icon numbers missing.
 ovl17,ovl17:1602,LoadGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:593,"Party, place, script variables and bytes. Missing: tile set, view mode, wall sets and picture settings. DOS save compatibility is not required."

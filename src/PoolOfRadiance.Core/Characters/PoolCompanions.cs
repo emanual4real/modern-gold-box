@@ -17,12 +17,16 @@ public static class PoolCompanions
     private const byte FixedColors = 0xC4;
     private const int FixedColorPair = 3;
 
-    /// <summary>Rolls the icon colors, the tag and the portrait.</summary>
-    public static void Dress(PoolCharacter monster, IRandom random)
+    /// <summary>What every loaded monster gets: the figure's size by race and random icon colors (LoadMonster).</summary>
+    public static void Color(PoolCharacter monster, IRandom random)
     {
         ArgumentNullException.ThrowIfNull(monster);
         ArgumentNullException.ThrowIfNull(random);
-        monster.IconSize = monster.Race is Race.Dwarf or Race.Gnome or Race.Halfling ? (byte)1 : (byte)2;
+        // OVL17.PAS:421-424: a race of 0, a monster, keeps the record's size.
+        if (monster.Race != Race.Monster)
+        {
+            monster.IconSize = monster.Race is Race.Dwarf or Race.Gnome or Race.Halfling ? (byte)1 : (byte)2;
+        }
         for (var pair = 0; pair < monster.IconColors.Length; pair++)
         {
             if (pair == FixedColorPair)
@@ -33,6 +37,26 @@ public static class PoolCompanions
             var roll = random.Next(1, 6);
             monster.IconColors[pair] = (byte)(roll + ((roll + 8) << 4));
         }
+    }
+
+    /// <summary>
+    /// True when the monster's values are ones a party member can have, which the sheet and a saved game need. A fight
+    /// takes any monster.
+    /// </summary>
+    public static bool CanJoin(PoolCharacter monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return Enum.IsDefined(monster.Race) && monster.Race != Race.Monster && Enum.IsDefined(monster.Classes) &&
+            Enum.IsDefined(monster.Sex) && Enum.IsDefined(monster.Alignment) && monster.IconHead <= 13 &&
+            monster.IconBody <= 31;
+    }
+
+    /// <summary>Rolls the icon colors, the tag and the portrait of a monster that joins the party.</summary>
+    public static void Dress(PoolCharacter monster, IRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        ArgumentNullException.ThrowIfNull(random);
+        Color(monster, random);
         monster.RandomTag = (byte)random.Next(0, 255);
         // SOURCE DEFECT: OVL17.PAS:497-513 writes past its four-entry array for a monster of more than four
         // classes; C# keeps them all.
