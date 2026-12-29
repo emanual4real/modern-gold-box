@@ -149,8 +149,9 @@ Little of it has been compared with the original on screen.
   turn undead (Turn, for clerics), guard, delay, bandage and end their turn
   (End). Use casts the spell of a readied item or scroll, in a fight and out of
   one. A readied item's own effect (rings, gauntlets and the like) now works.
-- In camp the Magic menu's Cast works. A spell that wears off does so silently,
-  without the message the original prints.
+- Cast works from the camp's Magic menu and the area screen. A spell that wears
+  off does so silently, without the message the original prints.
+- What each spell does is listed in [the Pool of Radiance spells](../PoR/spells.md).
 - Casting is new and has not been tried in the game or compared with the
   original.
 - As in the original, a level 1 magic-user's Magic Missile does nothing, and
