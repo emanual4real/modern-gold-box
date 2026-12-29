@@ -37,6 +37,25 @@ public sealed class PoolRestTests
         Assert.Equal(1, clock[GameClockUnit.Day]);
     }
 
+    // Fix is the Krynn games' (camp.pas:RollMemorizedCures, CureStatusEffects): a cleric who is Okay gives its memorized cures.
+    [Fact]
+    public void FixSeesBlindnessAndCursesAndCuresThem()
+    {
+        var member = Member(8, 8);
+        var fix = new PoolFixMember(member);
+        Assert.Equal((false, false, true), (fix.IsBlind, fix.IsCursed, fix.CanCast));
+
+        member.Effects.Add(new Effect(0x21, 0, 0, 0));
+        member.Effects.Add(new Effect(0x24, 0, 0, 0));
+        Assert.Equal((true, true), (fix.IsBlind, fix.IsCursed));
+        fix.CureBlindness();
+        fix.RemoveCurse();
+        Assert.Empty(member.Effects);
+
+        member.Status = CreatureStatus.Unconscious;
+        Assert.False(fix.CanCast);
+    }
+
     // OVL20.PAS:636-655: every so many steps a d100 no higher than the chance breaks up the rest.
     [Theory]
     [InlineData(30, true)]

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Items;
@@ -66,6 +67,16 @@ public sealed class PoolTrainingTests
             PoolTraining.Plan(Member(CharacterClass.Fighter, 1, 2000), 8).Outcome);
         Assert.Equal((PoolTrainingOutcome.Ready, (byte)8),
             PoolTraining.Plan(Member(CharacterClass.Fighter, 1, 2001), 0xFF));
+    }
+
+    // OVL16.PAS:1235-1239: asked before the fee.
+    [Fact]
+    public void OnlyTheConsciousTrain()
+    {
+        var fighter = Member(CharacterClass.Fighter, 1, 2001, gold: 0);
+        fighter.Status = CreatureStatus.Unconscious;
+
+        Assert.Equal(PoolTrainingOutcome.NotConscious, PoolTraining.Plan(fighter, 8).Outcome);
     }
 
     [Fact]

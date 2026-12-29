@@ -131,7 +131,7 @@ machine in phase 3.
 - [x] Combat icon art (`CHEAD`, `CBODY`) for the icon editor, at creation and in camp's Alter, through
       `HeadAndBodyIconArt`, which DKK uses too.
 - [x] Sheet: weapon, armor, encumbrance and the values items change (`RecalcCombatValues`).
-- [ ] Sheet: Haste and Slow on the movement shown. The NPC tag and statuses show.
+- [x] Sheet: Haste and Slow on the movement shown. The NPC tag and statuses show.
 - [x] Party menu after the titles (`PoolOfRadianceFrontEnd`): create, drop, view, add,
       remove, begin and exit.
 - [x] Character files in the port's own format (`PoolCharacterFiles`), on the shared
@@ -161,7 +161,7 @@ machine in phase 3.
       points and a magic-user's new spell. Paladins and rangers stop at level 8 (user, 2026-12-27).
 - [x] Training halls (command 56, screen 0): a script opens the party menu with Train Character, and Begin
       Adventuring goes back. New Phlan's thieves' hall (block 11) was opened from its script; not tried in a window.
-- [ ] Training's conscious check, drained levels and the STING cheat (with states, combat and cheats).
+- [ ] Training's drained levels and the STING cheat (with combat and cheats). Only a conscious character trains.
 - [x] View on the area screen (2026-12-29): the shared sheet and Items, as from camp, with Home and End to choose the
       member (`OVL14.PAS:412`). Synthetic test; not tried in a window.
 - [x] Camp (`PoolOfRadianceCamp`, on the shared `CampScreens`): view, rest, the day's healing, Alter (order, drop, speed,
@@ -172,7 +172,7 @@ machine in phase 3.
       three games share (`EffectListRows.NameOf`). No character can have a listed effect until Cast is ported.
 - [ ] Camp: the Magic menu's Cast (spell effects, phase 5). A cast spell stays memorized (user, 2026-12-29, D1).
 - [x] Camp: Fix (user, 2026-12-27), on the shared `CampFixRules` (`PoolFixMember`). Not yet seen in a window.
-- [ ] Fix's cures of states (death, petrifying, poison, blindness, curses), which scripts can now put them in.
+- [x] Fix's cures of states: blindness and curses. Death, petrifying and poison have no cure spell of PoR's levels; a temple does them.
 - [x] Camp: the camp fire picture (first frame only), the random interruption of rest, and the area's entries before
       a camp and after a broken one.
 - [ ] Difficulty changes nothing in a fight. The original has no difficulty setting; it came with DKK's camp menu, so

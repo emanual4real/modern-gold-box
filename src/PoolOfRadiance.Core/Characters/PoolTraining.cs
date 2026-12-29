@@ -6,6 +6,9 @@ namespace PoolOfRadiance.Core.Characters;
 
 public enum PoolTrainingOutcome
 {
+    /// <summary>OVL16.PAS:1235-1239: the character is not Okay, asked before the fee.</summary>
+    NotConscious,
+
     /// <summary>OVL16.PAS:1236-1242: less than 1000 gold pieces.</summary>
     CannotPay,
 
@@ -19,8 +22,8 @@ public enum PoolTrainingOutcome
 }
 
 /// <summary>OVL16.PAS:1198-1340, TrainCharacter, on the shared <see cref="LevelTrainingRules"/>.</summary>
-// Unimplemented: the refusal of a character who is not conscious (PoR has no states yet), the STING cheat and the
-// return of a drained level's hit points.
+// Unimplemented: the STING cheat and the return of a drained level's hit points (OVL16.PAS:1343-1349; only monsters'
+// draining attacks take a level, phase 5).
 public static class PoolTraining
 {
     public const int Cost = 1000;
@@ -96,6 +99,11 @@ public static class PoolTraining
     public static (PoolTrainingOutcome Outcome, byte Allowed) Plan(PoolCharacter character, byte hall)
     {
         ArgumentNullException.ThrowIfNull(character);
+        if (character.Status != CreatureStatus.Okay)
+        {
+            return (PoolTrainingOutcome.NotConscious, 0);
+        }
+
         if (PoolCoins.GoldValue(character) < Cost)
         {
             return (PoolTrainingOutcome.CannotPay, 0);

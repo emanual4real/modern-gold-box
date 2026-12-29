@@ -72,7 +72,7 @@ public static class PoolTempleRules
         switch (cure)
         {
             case PoolCure.Blindness:
-                Remove(Blind);
+                CureBlindness(character);
                 break;
             case PoolCure.Disease:
                 Remove(Diseases);
@@ -89,24 +89,37 @@ public static class PoolTempleRules
             case PoolCure.Poison:
                 Remove(Poisoned, SlowPoison, SlowPoisonDamage);
                 break;
-            // OVL22.PAS:1461, CastRemoveCurse: the curse, or without one the first cursed item.
             case PoolCure.Curse:
-                if (character.Effects.RemoveAll(effect => effect.Id == BestowCurse) > 0)
-                {
-                    return "is un-cursed";
-                }
-                if (character.Items.FirstOrDefault(item => item.Cursed) is { } cursed)
-                {
-                    cursed.Cursed = false;
-                    return "'s item is un-cursed";
-                }
-                break;
+                return RemoveCurse(character);
             case PoolCure.RaiseDead:
                 Raise(character);
                 break;
             case PoolCure.StoneToFlesh:
                 RevivalRules.StoneToFlesh(character);
                 break;
+        }
+        return null;
+    }
+
+    /// <summary>Takes the blindness off.</summary>
+    public static void CureBlindness(PoolCharacter character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        character.Effects.RemoveAll(effect => effect.Id == Blind);
+    }
+
+    /// <summary>OVL22.PAS:1461, CastRemoveCurse: the curse, or without one the first cursed item. What it says, or null.</summary>
+    public static string? RemoveCurse(PoolCharacter character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (character.Effects.RemoveAll(effect => effect.Id == BestowCurse) > 0)
+        {
+            return "is un-cursed";
+        }
+        if (character.Items.FirstOrDefault(item => item.Cursed) is { } cursed)
+        {
+            cursed.Cursed = false;
+            return "'s item is un-cursed";
         }
         return null;
     }

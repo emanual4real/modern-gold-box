@@ -763,6 +763,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             allowed = plan.Allowed;
             var refusal = plan.Outcome switch
             {
+                PoolTrainingOutcome.NotConscious => TrainingRefusal.Unconscious,
                 PoolTrainingOutcome.CannotPay => TrainingRefusal.CannotPay,
                 PoolTrainingOutcome.ClassNotTrained => TrainingRefusal.ClassNotTrained,
                 PoolTrainingOutcome.NotEnoughExperience => TrainingRefusal.NotEnoughExperience,

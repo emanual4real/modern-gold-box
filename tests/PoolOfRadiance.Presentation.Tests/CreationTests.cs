@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using PoolOfRadiance.Core.Items;
 using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Items;
@@ -35,6 +36,25 @@ public sealed class CreationTests
         Assert.Equal((Race.Dwarf, Sex.Female, ClassCombination.Fighter, Alignment.LawfulGood),
             (host.Character.Race, host.Character.Sex, host.Character.Classes, host.Character.Alignment));
         Assert.Null(host.List(4));
+    }
+
+    // OVL19.PAS:255-259: $2A doubles the movement shown, $27 halves it.
+    [Theory]
+    [InlineData(12)]
+    [InlineData(24, 0x2A)]
+    [InlineData(6, 0x27)]
+    [InlineData(12, 0x2A, 0x27)]
+    public void TheSheetShowsHasteAndSlowInTheMovement(int shown, params int[] effects)
+    {
+        var character = new PoolCharacter();
+        character.Movement = 12;
+        character.Abilities[(int)Ability.Strength] = 10;
+        foreach (var effect in effects)
+        {
+            character.Effects.Add(new Effect((byte)effect, 0, 0, 0));
+        }
+
+        Assert.Equal(shown, PoolOfRadianceSheet.Contents(character, new BaseItemTable([])).Movement);
     }
 
     // OVL19.PAS:267-305.

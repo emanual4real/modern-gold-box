@@ -1,11 +1,13 @@
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
+using PoolOfRadiance.Core.Town;
 
 namespace PoolOfRadiance.Core.Characters;
 
 /// <summary>A Pool of Radiance character as the shared <see cref="CampFixRules"/> see it.</summary>
 // DECIDED (user, 2026-12-27): Fix is the Krynn games'; OVL15.PAS:857-900 has no such command.
-// Unimplemented: the states Fix cures (dead, petrified, poisoned, blind, cursed), which characters cannot be in yet.
+// Of the states Fix cures, only blindness and curses have a cure spell a PoR cleric can memorize: the game's spells stop at
+// level 3, short of Neutralize Poison, Raise Dead and Stone to Flesh. A temple does those.
 public sealed class PoolFixMember(PoolCharacter character) : IFixMember
 {
     // SpellNames' numbers.
@@ -15,7 +17,7 @@ public sealed class PoolFixMember(PoolCharacter character) : IFixMember
 
     public IPartyMember Shown => character;
 
-    public bool CanCast => true;
+    public bool CanCast => character.Status == CreatureStatus.Okay;
 
     public bool WisdomAboveThree => character.Score(Ability.Wisdom) > 3;
 
@@ -55,20 +57,20 @@ public sealed class PoolFixMember(PoolCharacter character) : IFixMember
 
     public bool IsStoned => false;
 
-    public bool IsCursed => false;
+    public bool IsCursed => PoolTempleRules.NotNeeded(character, PoolCure.Curse) is null;
 
     public bool IsPoisoned => false;
 
     public bool IsFeebleminded => false;
 
-    public bool IsBlind => false;
+    public bool IsBlind => PoolTempleRules.NotNeeded(character, PoolCure.Blindness) is null;
 
     public bool Heal(int amount)
     {
         return PoolDamageRules.Heal(character, amount);
     }
 
-    // None of these is reached: no member is in the state it cures.
+    // None of these is reached: the answers above are false.
     public void CureFeeblemindedness()
     {
     }
@@ -85,9 +87,11 @@ public sealed class PoolFixMember(PoolCharacter character) : IFixMember
     {
     }
 
-    public IReadOnlyList<RestNotice> RemoveCurse() => [];
-
-    public void CureBlindness()
+    public IReadOnlyList<RestNotice> RemoveCurse()
     {
+        PoolTempleRules.RemoveCurse(character);
+        return [];
     }
+
+    public void CureBlindness() => PoolTempleRules.CureBlindness(character);
 }
