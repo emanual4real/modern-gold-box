@@ -1,16 +1,15 @@
-using Krynn.Core.Characters;
-using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Magic;
 using Xunit;
 
-namespace Krynn.Core.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 // The handlers of effhndlr.pas that behave the same in CoK and DKK; each test names the lines of both sources. The creature here
 // belongs to neither game. DKK's own tests cover the same handlers through its engine.
-public sealed class KrynnEffectEngineTests
+public sealed class GoldBoxEffectEngineTests
 {
     private sealed class Body : ICombatCharacter
     {
@@ -26,7 +25,7 @@ public sealed class KrynnEffectEngineTests
         public byte IconDimensions => 1;
     }
 
-    private sealed class Subject() : CombatCreature(new Body()), IKrynnEffectSubject
+    private sealed class Subject() : CombatCreature(new Body()), IGoldBoxEffectSubject
     {
         public IReadOnlyList<Effect> Effects { get; set; } = [];
         public byte SpellResistance => 0;
@@ -36,7 +35,8 @@ public sealed class KrynnEffectEngineTests
         public byte MaximumHitPoints => 20;
         public bool OnlyGoesDown => false;
         public bool IsAnimatedMember => Npc == 0xB3;
-        public Race Race { get; set; } = Race.Human;
+        public bool IsElf { get; set; }
+        public bool IsMonster { get; set; }
         public int Alignment { get; set; }
         public byte TypeFlags { get; set; }
         public byte ImmunityFlags { get; set; }
@@ -46,7 +46,7 @@ public sealed class KrynnEffectEngineTests
         public bool AgedSinceFight { get; set; }
         public int HighestLevel { get; set; } = 1;
         public void ForgetPendingSpells() { }
-        public int ClassLevel(CharacterClass characterClass) => characterClass == CharacterClass.Ranger ? 6 : 0;
+        public int RangerLevel => 6;
         public byte Constitution { get; set; } = 10;
         public int FrontArmorClass { get; set; } = 5;
         public int RearArmorClass { get; set; } = 6;
@@ -63,7 +63,7 @@ public sealed class KrynnEffectEngineTests
         public int Next(int minimumInclusive, int maximumInclusive) => values.Dequeue();
     }
 
-    private sealed class Game : IKrynnEffectHost<Subject>, ICombatMessages<Subject>
+    private sealed class Game : IGoldBoxEffectHost<Subject>, ICombatMessages<Subject>
     {
         public List<string> Log { get; } = [];
         public List<Subject> Near { get; } = [];
@@ -104,8 +104,8 @@ public sealed class KrynnEffectEngineTests
         public void Pause() => Log.Add("pause");
     }
 
-    private sealed class Engine(Game game, bool inCombat, KrynnEffectTexts texts, int[] rolls)
-        : KrynnEffectEngine<Subject>(game, Tables, texts, new Rolls(rolls))
+    private sealed class Engine(Game game, bool inCombat, EffectHandlerTexts texts, int[] rolls)
+        : GoldBoxEffectEngine<Subject>(game, Tables, texts, new Rolls(rolls))
     {
         public override bool InCombat => inCombat;
         public override int CurrentAttackRoll { get; set; }
@@ -129,7 +129,7 @@ public sealed class KrynnEffectEngineTests
         },
     };
 
-    private static readonly KrynnEffectTexts HandlerTexts = new()
+    private static readonly EffectHandlerTexts HandlerTexts = new()
     {
         Unaffected = "unaffected", LostSpell = "lost", FullyHealed = "full", PartiallyHealed = "partial", Silenced = "silenced",
         Coughing = "coughing", FightingSnakes = "snakes", GainsItem = "gains", LostImage = "image", AvoidsIt = "avoids",
@@ -141,7 +141,7 @@ public sealed class KrynnEffectEngineTests
     private static Engine Make(Game game, bool inCombat = true, params int[] rolls) =>
         new(game, inCombat, HandlerTexts, rolls) { Messages = game };
 
-    private static Engine Make(Game game, KrynnEffectTexts texts, params int[] rolls) => new(game, true, texts, rolls) { Messages = game };
+    private static Engine Make(Game game, EffectHandlerTexts texts, params int[] rolls) => new(game, true, texts, rolls) { Messages = game };
 
     private static void Run(Engine engine, EffectKind effect, Subject creature, bool removed = false) =>
         engine.CallHandler((byte)effect, creature, EffectEngine<Subject>.Find(creature, (byte)effect), removed);
@@ -357,11 +357,11 @@ public sealed class KrynnEffectEngineTests
 
     // CoK 1880-1885, DKK 1572-1576.
     [Theory]
-    [InlineData(Race.QualinestiElf, false)]
-    [InlineData(Race.HalfElf, true)]
-    public void AGhoulsTouchDoesNotParalyzeElves(Race race, bool held)
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void AGhoulsTouchDoesNotParalyzeElves(bool elf, bool held)
     {
-        var target = new Subject { Race = race };
+        var target = new Subject { IsElf = elf };
 
         Run(Make(new Game()), EffectKind.ParalyzeNonElves, new Subject { Target = target });
 
@@ -388,14 +388,14 @@ public sealed class KrynnEffectEngineTests
 
     // CoK 1973-1980, DKK 1667-1675.
     [Theory]
-    [InlineData(Race.Human, 9, 0, 0)]
-    [InlineData(Race.Human, 9, 1, 8)]
-    [InlineData(Race.Monster, 3, 0, 0)]
-    [InlineData(Race.Monster, 4, 0, 8)]
-    public void OnlyAMagicWeaponOrAStrongMonsterHurts(Race race, int level, int plus, int damage)
+    [InlineData(false, 9, 0, 0)]
+    [InlineData(false, 9, 1, 8)]
+    [InlineData(true, 3, 0, 0)]
+    [InlineData(true, 4, 0, 8)]
+    public void OnlyAMagicWeaponOrAStrongMonsterHurts(bool monster, int level, int plus, int damage)
     {
         var engine = Make(new Game { Weapon = new(plus, 0) });
-        engine.State.CurrentCreature = new Subject { Race = race, HighestLevel = level };
+        engine.State.CurrentCreature = new Subject { IsMonster = monster, HighestLevel = level };
         engine.State.CurrentDamage = 8;
 
         Run(engine, EffectKind.NeedsMagicWeapon, new Subject());

@@ -1,4 +1,4 @@
-namespace Krynn.Core.Combat.Effects;
+namespace ModernGoldBox.Core.Combat.Effects;
 
 /// <summary>A monster's breath weapon: one row of a game's table.</summary>
 /// <param name="ElementMask">GDVars.elementMask while it strikes.</param>

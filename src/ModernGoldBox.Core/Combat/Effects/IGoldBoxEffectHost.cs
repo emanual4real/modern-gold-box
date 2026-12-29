@@ -1,6 +1,6 @@
 using ModernGoldBox.Core.Combat;
 
-namespace Krynn.Core.Combat.Effects;
+namespace ModernGoldBox.Core.Combat.Effects;
 
 /// <summary>The item FindDamagingWeapon returns.</summary>
 /// <param name="Plus">Its magical plus.</param>
@@ -13,8 +13,8 @@ public readonly record struct DamagingWeaponInfo(int Plus, byte WeaponClass);
 public readonly record struct EffectSpellInfo(int Level, byte Targeting);
 
 /// <summary>What the handlers CoK and DKK share ask of the rest of the game, beyond what the engine itself asks.</summary>
-public interface IKrynnEffectHost<TCreature> : IEffectHost<TCreature>
-    where TCreature : CombatCreature, IKrynnEffectSubject
+public interface IGoldBoxEffectHost<TCreature> : IEffectHost<TCreature>
+    where TCreature : CombatCreature, IGoldBoxEffectSubject
 {
     /// <summary>CharHlp.RecalcStats.</summary>
     void RecalcStats(TCreature creature);

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Items;
 using Krynn.Core.Combat.Spells;
 using Krynn.Core.Combat;
@@ -340,9 +341,9 @@ internal sealed class FightAiServices(
     public bool RollSavingThrow(RoundCreature creature, byte modifier) => RollSavingThrow(creature, 0, modifier);
 
     private bool RollSavingThrow(RoundCreature creature, byte saveType, byte modifier) =>
-        ((IKrynnEffectHost<RoundCreature>)this).RollSavingThrow(creature, saveType, modifier);
+        ((IGoldBoxEffectHost<RoundCreature>)this).RollSavingThrow(creature, saveType, modifier);
 
-    TargetFinder<RoundCreature> IKrynnFightHost<RoundCreature>.EffectTargets => Targets;
+    TargetFinder<RoundCreature> IGoldBoxFightHost<RoundCreature>.EffectTargets => Targets;
 
     EffectEngine<RoundCreature> IKrynnFightHost<RoundCreature>.EffectRules => Effects;
 
@@ -421,7 +422,7 @@ internal sealed class FightAiServices(
     byte ITerrainEffectServices<RoundCreature>.UndeadLevel(RoundCreature creature) =>
         unchecked((byte)creature.Character.Combat.LevelUndead);
 
-    void IKrynnEffectHost<RoundCreature>.RecalcStats(RoundCreature creature) => RecalcStats(creature);
+    void IGoldBoxEffectHost<RoundCreature>.RecalcStats(RoundCreature creature) => RecalcStats(creature);
 
     BaseItemTable? IEffectServices.ItemTable => table;
 
@@ -662,7 +663,7 @@ internal sealed class FightAiServices(
     /// <summary>The missile flights made since the screen last asked.</summary>
     public List<MissileFlight> Flights { get; } = [];
 
-    void IKrynnEffectHost<RoundCreature>.ShowImmolation(RoundCreature creature) =>
+    void IGoldBoxEffectHost<RoundCreature>.ShowImmolation(RoundCreature creature) =>
         Fly(MissileFlight.PlanImmolation(creature.X, creature.Y));
 
     void IAttackServices<RoundCreature, Item>.ShowAttack(RoundCreature attacker, RoundCreature defender, int manner, byte shownDamage, bool hit) =>

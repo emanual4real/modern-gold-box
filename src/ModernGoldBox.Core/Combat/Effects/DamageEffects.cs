@@ -1,9 +1,8 @@
-using Krynn.Core.Characters;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Magic;
 
-namespace Krynn.Core.Combat.Effects;
+namespace ModernGoldBox.Core.Combat.Effects;
 
 /// <summary>
 /// The shared handlers that change the damage of a hit, act on the creature hit, or hurt and heal over time (effhndlr.pas of both games).
@@ -14,8 +13,8 @@ internal static class DamageEffects
 {
     private const byte Poisoned = (byte)EffectKind.Poisoned;
 
-    public static void Register<T>(KrynnEffectEngine<T> engine)
-        where T : CombatCreature, IKrynnEffectSubject
+    public static void Register<T>(GoldBoxEffectEngine<T> engine)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         engine.Register((byte)EffectKind.ParalyzingTouch, (e, call) => e.ParalyzeTarget(call.Creature, 100));
         engine.Register((byte)EffectKind.ParalyzeNonElves, ParalyzeNonElves);
@@ -37,10 +36,10 @@ internal static class DamageEffects
     }
 
     // EffGhoulPara (CoK 1880-1885, DKK 1572-1576): a hit that paralyzes a target that is not an elf (race above Qualinesti elf).
-    private static void ParalyzeNonElves<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void ParalyzeNonElves<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
-        if (KrynnEffectEngine<T>.TargetOf(call.Creature) is { } target && target.Race > Race.QualinestiElf)
+        if (GoldBoxEffectEngine<T>.TargetOf(call.Creature) is { } target && !target.IsElf)
         {
             engine.ParalyzeTarget(call.Creature, 100);
         }
@@ -49,8 +48,8 @@ internal static class DamageEffects
     // EffZapAttacker (CoK 2048-2063, DKK 1767-1782): a creature that hits the one with the effect from an adjacent cell takes twice its
     // own damage as magical damage (no save); the damage and element in play are put back afterwards.
     // SOURCE DEFECT: the damage is a Byte, so twice it wraps.
-    private static void ShockAttacker<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void ShockAttacker<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (engine.State.CurrentCreature is not { } attacker || engine.Host.Distance(attacker, call.Creature) >= 2)
         {
@@ -68,19 +67,19 @@ internal static class DamageEffects
 
     // EffRangerDamageBonus (CoK 1982-1987, DKK 1677-1684): against a target of the kind flag $08, the ranger levels are added to the
     // damage.
-    private static void RangerBonusDamage<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void RangerBonusDamage<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (FightTarget(engine, call) is { } target && (target.TypeFlags & 0x08) != 0)
         {
             engine.State.CurrentDamage =
-                unchecked((byte)(engine.State.CurrentDamage + call.Creature.ClassLevel(CharacterClass.Ranger)));
+                unchecked((byte)(engine.State.CurrentDamage + call.Creature.RangerLevel));
         }
     }
 
     // EffTypeDamageBonus (CoK 2076-2082, DKK 1798-1805): 3 more damage against a target of the kind flag $20.
-    private static void BonusDamageVsType<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void BonusDamageVsType<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (FightTarget(engine, call) is { } target && (target.TypeFlags & 0x20) != 0)
         {
@@ -90,8 +89,8 @@ internal static class DamageEffects
 
     // EffDragonlance (CoK 2067-2074), EffDamageEqualsHitPoints (DKK 1788-1796): against a target with flag $01, the damage is the hit
     // points of the creature that has the effect (not the target's).
-    private static void DamageEqualsHitPoints<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void DamageEqualsHitPoints<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (FightTarget(engine, call) is { } target && (target.ImmunityFlags & 0x01) != 0)
         {
@@ -102,8 +101,8 @@ internal static class DamageEffects
     // EffSlowPoisonHit (CoK 879-888, DKK 811-820): each tick puts the effect back for 10 minutes (the lock is set while a slow poison
     // ends) and costs the creature 1 hit point, unless it has only 1 left; the damage is of no element and is not saved against.
     // Unimplemented: the redraw of the party outside combat.
-    private static void SlowPoisonHit<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void SlowPoisonHit<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (engine.AddEffectIfNoLock(call.Creature, (byte)EffectKind.SlowPoisonHit, call.Node?.Strength ?? 0, 10) &&
             call.Creature.HitPoints > 1)
@@ -117,8 +116,8 @@ internal static class DamageEffects
     // it again.
     // DECIDED (user, 2026-12-25, EH-11): DKK's rule in both games: a creature still poisoned collapses and stays poisoned. CoK's source
     // kills it ("dies from poison") and takes the poison away.
-    private static void SlowPoisonEnd<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void SlowPoisonEnd<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (EffectEngine<T>.Find(call.Creature, Poisoned) is not null)
         {
@@ -134,8 +133,8 @@ internal static class DamageEffects
     // 1d6, with no save.
     // DECIDED (user, 2026-12-25, EH-12): both games deal fire damage and show the small burst with its sound, as DKK does, and CoK keeps
     // its "immolates" line. CoK's source sets no element (the last one stays) and shows no burst; DKK's prints nothing.
-    private static void Immolate<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void Immolate<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         var creature = call.Creature;
         engine.State.TargetX = creature.X;
@@ -156,8 +155,8 @@ internal static class DamageEffects
     // EffConRegeneration (CoK 1395-1400, DKK 1192-1197): each tick puts the effect back for 60 minutes and heals 1 hit point, which
     // AnnounceHealStatus (charhlp.pas, CoK 1341-1353, DKK 1353-1363) tells.
     // Unimplemented: the redraw of the party outside combat.
-    private static void ConstitutionRegeneration<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void ConstitutionRegeneration<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         var creature = call.Creature;
         if (engine.AddEffectIfNoLock(creature, (byte)EffectKind.ConstitutionRegeneration, call.Node?.Strength ?? 0, 60) &&
@@ -168,7 +167,7 @@ internal static class DamageEffects
         }
     }
 
-    private static T? FightTarget<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject =>
-        engine.InCombat ? KrynnEffectEngine<T>.TargetOf(call.Creature) : null;
+    private static T? FightTarget<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject =>
+        engine.InCombat ? GoldBoxEffectEngine<T>.TargetOf(call.Creature) : null;
 }

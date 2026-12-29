@@ -4,6 +4,7 @@ using ChampionsOfKrynn.Core.Combat.Shared;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.Combat.Spells;
 using Krynn.Core.Moons;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Combat;
 

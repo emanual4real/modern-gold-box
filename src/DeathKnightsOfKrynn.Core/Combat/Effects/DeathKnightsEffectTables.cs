@@ -1,4 +1,5 @@
 using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
@@ -82,7 +83,7 @@ public static class DeathKnightsEffectTables
     };
 
     /// <summary>The texts of the handlers CoK has too.</summary>
-    public static KrynnEffectTexts HandlerTexts { get; } = new()
+    public static EffectHandlerTexts HandlerTexts { get; } = new()
     {
         Unaffected = CombatMessageText.Unaffected,
         LostSpell = CombatMessageText.LostSpell,

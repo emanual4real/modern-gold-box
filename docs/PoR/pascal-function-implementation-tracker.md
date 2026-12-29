@@ -229,12 +229,12 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 547, Not started: 43, Not
 | RunCombat | Partial | PoolFightSession; CombatLoop.Run | ModernGoldBox; PoolOfRadiance |  | Wired for fights the computer plays. Surprise and both sides; nothing follows the fight yet. |
 | PickNextCombatant | Partial | CombatOrder | ModernGoldBox |  | Wired for fights the computer plays. Ties by the shared coin flips, not a d100. |
 | CombatTurn | Partial | CombatLoop.CreatureAction; PoolFightServices.BeginTurn | ModernGoldBox; PoolOfRadiance |  | No affect hooks. |
-| PlayerTurn | Partial | PoolFightServices; PoolManualActions | PoolOfRadiance |  | Move, View, Aim, Turn, Quick and Done; no Use or Cast. Not compared. |
+| PlayerTurn | Partial | PoolFightServices; PoolManualActions | PoolOfRadiance |  | The shared combat menu; no Use or Cast. Not compared. |
 | CombatMenu | Partial | PoolCombatControl; PoolManualActions | PoolOfRadiance |  | No Use or Cast. |
 | EndCombatRound | Partial | CombatLoop.EndOfRound; PoolFightServices.BandageDying | ModernGoldBox; PoolOfRadiance |  | Wired for fights the computer plays. Rounds pass the game time. No clouds, hooks or Continue Battle. |
 | MoveCharacter | Partial | PoolCombatControl; PoolManualActions; CombatMovement.Step | ModernGoldBox; PoolOfRadiance |  | Shared move menu; not compared on screen. |
 | MeleeAttack | Partial | PoolAttackResolver; PoolManualActions; SweepAttackRules | ModernGoldBox; PoolOfRadiance |  | Sweeps included. |
-| EndTurnMenu | Partial | PoolCombatControl; PoolManualActions | PoolOfRadiance |  | Guard; Delay; Quit; Bandage; Speed; not compared on screen. |
+| EndTurnMenu | Partial | PoolCombatControl; PoolManualActions | PoolOfRadiance |  | In the shared combat menu |
 | BandageDying | Partial | CombatMap.BandageDying; PoolFightServices | ModernGoldBox; PoolOfRadiance |  | Not compared. |
 | GameSpeedMenu | Partial | PoolCombatControl; CombatControl.SpeedMenu | ModernGoldBox; PoolOfRadiance |  | Shared menu words; not compared. |
 | SetQuickCombat | Partial | PoolManualActions; PoolCharacter.QuickFight | PoolOfRadiance |  | Saved with the character. Not compared. |
@@ -302,77 +302,77 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 547, Not started: 43, Not
 | CancelPendingHook | Partial | EffectEngine.NullifyAttack | ModernGoldBox |  | PoR behaviour not compared. |
 | TryAddAffect | Partial | EffectEngine.AddEffect | ModernGoldBox |  | PoR Temple removal guard. |
 | DropFromFight | Partial | CombatMap.CreatureDowned; FightAiServices.Surrender | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| RaiseAttackAndMorale | Partial | RollEffects.Bless | Krynn |  | PoR behaviour not compared. |
-| LowerAttackAndMorale | Partial | RollEffects.Cursed | Krynn |  | PoR behaviour not compared. |
-| BoostAttackAgainstUndead | Partial | DamageEffects.BonusDamageVsType | Krynn |  | PoR adds to hit, not damage; confirm. |
+| RaiseAttackAndMorale | Partial | RollEffects.Bless | ModernGoldBox |  | PoR behaviour not compared. |
+| LowerAttackAndMorale | Partial | RollEffects.Cursed | ModernGoldBox |  | PoR behaviour not compared. |
+| BoostAttackAgainstUndead | Partial | DamageEffects.BonusDamageVsType | ModernGoldBox |  | PoR adds to hit, not damage; confirm. |
 | StartTrainingWithManual | Not started |  |  |  | PoR training manual effect. |
-| BoostFireAttackByTarget | Partial | DamageEffects.BonusDamageVsType | Krynn |  | Confirm. |
+| BoostFireAttackByTarget | Partial | DamageEffects.BonusDamageVsType | ModernGoldBox |  | Confirm. |
 | TrainConstitution | Not started |  |  |  | PoR manual-training constitution gain. |
-| ShiftAttackToSaveVsEvil | Partial | RollEffects.ProtectionFromEvil | Krynn |  | PoR shape differs; confirm. |
-| ShiftAttackToSaveVsGood | Partial | RollEffects.ProtectionFromEvil | Krynn |  | PoR shape differs; confirm. |
-| HalveColdDamage | Partial | ResistanceEffects.ResistCold | Krynn |  | PoR behaviour not compared. |
-| ApplyCharmPerson | Partial | StatusEffects.Charm | Krynn |  | PoR behaviour not compared. |
-| ApplyStrengthAffect | Partial | StrengthEffects.AdjustForNewStrength; RollEffects.SetStrength | Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| ShiftAttackToSaveVsEvil | Partial | RollEffects.ProtectionFromEvil | ModernGoldBox |  | PoR shape differs; confirm. |
+| ShiftAttackToSaveVsGood | Partial | RollEffects.ProtectionFromEvil | ModernGoldBox |  | PoR shape differs; confirm. |
+| HalveColdDamage | Partial | ResistanceEffects.ResistCold | ModernGoldBox |  | PoR behaviour not compared. |
+| ApplyCharmPerson | Partial | StatusEffects.Charm | ModernGoldBox |  | PoR behaviour not compared. |
+| ApplyStrengthAffect | Partial | StrengthEffects.AdjustForNewStrength; RollEffects.SetStrength | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | SetCharismaFromAffect | Partial | AbilityRecalculator; SpellCaster.SpellFriends | Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| SlowPoisonDamage | Partial | DamageEffects.SlowPoisonHit; DamageEffects.SlowPoisonEnd | Krynn |  | PoR behaviour not compared. |
+| SlowPoisonDamage | Partial | DamageEffects.SlowPoisonHit; DamageEffects.SlowPoisonEnd | ModernGoldBox |  | PoR behaviour not compared. |
 | IgnoreAffect | Partial | EffectEngine | ModernGoldBox |  | Empty handler; no class needed beyond not registering one. |
-| RaiseResistanceAndSave | Partial | KrynnEffectEngine.ChangeArmorClass; KrynnEffectEngine.ChangeSaveRoll | Krynn |  | PoR behaviour not compared. |
-| BoostAttackVsKoboldGoblin | Partial | RollEffects.DwarfHitBonus | Krynn |  | Which creatures differs; confirm. |
-| HalveFireDamage | Partial | ResistanceEffects.ResistFire | Krynn |  | PoR behaviour not compared. |
-| ShowSilenceAndStopCasting | Partial | StatusEffects.Silence | Krynn |  | PoR behaviour not compared. |
-| DieIfPoisoned | Partial | DamageEffects.Poisoned; DamageEffects.SlowPoisonEnd | Krynn |  | PoR behaviour not compared. |
-| GiveSpiritualHammer | Partial | SpellEffects.SpiritualHammer; SpiritualHammerService | Krynn; ChampionsOfKrynn |  | PoR behaviour not compared. |
-| InvisibleTargetHardToHit | Partial | RollEffects.Invisible | Krynn |  | PoR behaviour not compared. |
-| BoostAttackVsOrcGoblinHobgoblin | Partial | RollEffects.DwarfHitBonus | Krynn |  | Which creatures differs; confirm. |
-| ImageAbsorbsHit | Partial | SpellEffects.MirrorImage | Krynn |  | PoR behaviour not compared. |
-| ReduceDamageByQuarter | Partial | ResistanceEffects.HalfDamageFromWeaponClass | Krynn |  | Quarter reduction is not an existing handler; confirm. |
-| CoughStopsCasting | Partial | StatusEffects.Coughing | Krynn |  | PoR behaviour not compared. |
-| CollapseAndChangeSide | Partial | StatusEffects.AnimatedNpc; StatusEffects.AnimatedPlayer | Krynn |  | Confirm. |
-| LowerAttackSaveAndResistance | Partial | RollEffects.EvilStenchPenalty | Krynn |  | PoR behaviour not compared. |
+| RaiseResistanceAndSave | Partial | GoldBoxEffectEngine.ChangeArmorClass; GoldBoxEffectEngine.ChangeSaveRoll | ModernGoldBox |  | PoR behaviour not compared. |
+| BoostAttackVsKoboldGoblin | Partial | RollEffects.DwarfHitBonus | ModernGoldBox |  | Which creatures differs; confirm. |
+| HalveFireDamage | Partial | ResistanceEffects.ResistFire | ModernGoldBox |  | PoR behaviour not compared. |
+| ShowSilenceAndStopCasting | Partial | StatusEffects.Silence | ModernGoldBox |  | PoR behaviour not compared. |
+| DieIfPoisoned | Partial | DamageEffects.Poisoned; DamageEffects.SlowPoisonEnd | ModernGoldBox |  | PoR behaviour not compared. |
+| GiveSpiritualHammer | Partial | SpellEffects.SpiritualHammer; SpiritualHammerService | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
+| InvisibleTargetHardToHit | Partial | RollEffects.Invisible | ModernGoldBox |  | PoR behaviour not compared. |
+| BoostAttackVsOrcGoblinHobgoblin | Partial | RollEffects.DwarfHitBonus | ModernGoldBox |  | Which creatures differs; confirm. |
+| ImageAbsorbsHit | Partial | SpellEffects.MirrorImage | ModernGoldBox |  | PoR behaviour not compared. |
+| ReduceDamageByQuarter | Partial | ResistanceEffects.HalfDamageFromWeaponClass | ModernGoldBox |  | Quarter reduction is not an existing handler; confirm. |
+| CoughStopsCasting | Partial | StatusEffects.Coughing | ModernGoldBox |  | PoR behaviour not compared. |
+| CollapseAndChangeSide | Partial | StatusEffects.AnimatedNpc; StatusEffects.AnimatedPlayer | ModernGoldBox |  | Confirm. |
+| LowerAttackSaveAndResistance | Partial | RollEffects.EvilStenchPenalty | ModernGoldBox |  | PoR behaviour not compared. |
 | RunDiseaseHandlers | Partial | ChampionsDamageEffects.DiseaseStrength; ChampionsDamageEffects.DiseaseHitPoints | ChampionsOfKrynn |  | PoR behaviour not compared. |
-| RaiseAttackAndSave | Partial | RollEffects.Prayer | Krynn |  | PoR behaviour not compared. |
-| LowerAttackAndSave | Partial | RollEffects.Prayer; RollEffects.Cursed | Krynn |  | PoR behaviour not compared. |
-| SetAttackMissIfTurnPending | Partial | RollEffects.Blinking | Krynn |  | PoR behaviour not compared. |
-| ApplyHaste | Partial | StatusEffects.Hasted | Krynn |  | PoR behaviour not compared. |
+| RaiseAttackAndSave | Partial | RollEffects.Prayer | ModernGoldBox |  | PoR behaviour not compared. |
+| LowerAttackAndSave | Partial | RollEffects.Prayer; RollEffects.Cursed | ModernGoldBox |  | PoR behaviour not compared. |
+| SetAttackMissIfTurnPending | Partial | RollEffects.Blinking | ModernGoldBox |  | PoR behaviour not compared. |
+| ApplyHaste | Partial | StatusEffects.Hasted | ModernGoldBox |  | PoR behaviour not compared. |
 | ClearCloud | Partial | AreaEffects.CountDownAreaEffects; DispelMagicRules | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
-| AvoidDistantAttack | Partial | ResistanceEffects.ProtectionFromMissiles | Krynn |  | PoR behaviour not compared. |
+| AvoidDistantAttack | Partial | ResistanceEffects.ProtectionFromMissiles | ModernGoldBox |  | PoR behaviour not compared. |
 | FirstSlotItem | Partial | CharacterStats | DeathKnightsOfKrynn |  | Readied-weapon slot lookup; no separate routine. |
-| ProtectFromNormalMissiles | Partial | ResistanceEffects.ProtectionFromMissiles | Krynn |  | PoR behaviour not compared. |
-| ApplySlow | Partial | StatusEffects.Slowed | Krynn |  | PoR behaviour not compared. |
+| ProtectFromNormalMissiles | Partial | ResistanceEffects.ProtectionFromMissiles | ModernGoldBox |  | PoR behaviour not compared. |
+| ApplySlow | Partial | StatusEffects.Slowed | ModernGoldBox |  | PoR behaviour not compared. |
 | WeakenStrength | Partial | ChampionsDamageEffects.DiseaseStrength | ChampionsOfKrynn |  | CoK strength-draining disease; confirm PoR values. |
 | CauseDiseaseAndDamage | Partial | ChampionsDamageEffects.DiseaseHitPoints | ChampionsOfKrynn |  | CoK hit-point disease; confirm PoR values. |
-| LowerAttackVsOgreTrollGiant | Partial | RollEffects.DwarfDefenseBonus | Krynn |  | PoR behaviour not compared. |
-| LowerAttackIfSelectedIsBugbearOrGnoll | Partial | RollEffects.DwarfDefenseBonus | Krynn |  | PoR behaviour not compared. |
-| RaiseOrLowerAttackAndSave | Partial | RollEffects.Prayer | Krynn |  | PoR behaviour not compared. |
+| LowerAttackVsOgreTrollGiant | Partial | RollEffects.DwarfDefenseBonus | ModernGoldBox |  | PoR behaviour not compared. |
+| LowerAttackIfSelectedIsBugbearOrGnoll | Partial | RollEffects.DwarfDefenseBonus | ModernGoldBox |  | PoR behaviour not compared. |
+| RaiseOrLowerAttackAndSave | Partial | RollEffects.Prayer | ModernGoldBox |  | PoR behaviour not compared. |
 | AddHealingBlockAndHeal | Not started |  |  |  | PoR mummy disease healing block. |
-| EndAffectedCombatantTurn | Partial | StatusEffects.EndActions | Krynn |  | PoR behaviour not compared. |
+| EndAffectedCombatantTurn | Partial | StatusEffects.EndActions | ModernGoldBox |  | PoR behaviour not compared. |
 | IgnoreAffect36 | Partial | EffectEngine | ModernGoldBox |  | Empty handler. |
 | IgnoreAffect37 | Partial | EffectEngine | ModernGoldBox |  | Empty handler. |
-| GiveInvisibilityForOneRound | Partial | EffectEngine.AddEffect; RollEffects.Invisible | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
+| GiveInvisibilityForOneRound | Partial | EffectEngine.AddEffect; RollEffects.Invisible | ModernGoldBox |  | PoR behaviour not compared. |
 | ProgressRot | Not started |  |  |  | PoR rot (mummy). |
-| StopMovement | Partial | StatusEffects.EndActions | Krynn |  | PoR behaviour not compared. |
-| GiveRegainHitPointsAffect | Partial | DamageEffects.ConstitutionRegeneration | Krynn |  | PoR behaviour not compared. |
-| ReduceFireDamageByRoll | Partial | ResistanceEffects.ResistFire | Krynn |  | Per-die reduction; confirm. |
+| StopMovement | Partial | StatusEffects.EndActions | ModernGoldBox |  | PoR behaviour not compared. |
+| GiveRegainHitPointsAffect | Partial | DamageEffects.ConstitutionRegeneration | ModernGoldBox |  | PoR behaviour not compared. |
+| ReduceFireDamageByRoll | Partial | ResistanceEffects.ResistFire | ModernGoldBox |  | Per-die reduction; confirm. |
 | AddTrainedOutAndHeal | Not started |  |  |  | PoR trained-out affect. |
-| PoisonAttackTarget | Partial | KrynnEffectEngine.PoisonTarget | Krynn |  | PoR behaviour not compared. |
-| ParalyzeAttackTarget | Partial | KrynnEffectEngine.ParalyzeTarget | Krynn |  | PoR behaviour not compared. |
-| PoisonAttackTargetBonus0 | Partial | KrynnEffectEngine.PoisonTarget | Krynn |  | PoR behaviour not compared. |
-| PoisonAttackTargetBonus4 | Partial | KrynnEffectEngine.PoisonTarget | Krynn |  | PoR behaviour not compared. |
-| PoisonAttackTargetBonus2 | Partial | KrynnEffectEngine.PoisonTarget | Krynn |  | PoR behaviour not compared. |
-| ParalyzeAttackTargetFor2d8 | Partial | KrynnEffectEngine.ParalyzeTarget | Krynn |  | PoR behaviour not compared. |
-| ParalyzeAttackTargetUnlessImmune | Partial | KrynnEffectEngine.ParalyzeTarget; DamageEffects.ParalyzeNonElves | Krynn |  | PoR behaviour not compared. |
-| ParalyzeAttackTargetFor1d9Plus10 | Partial | KrynnEffectEngine.ParalyzeTarget | Krynn |  | PoR behaviour not compared. |
-| PoisonAttackTargetBonusMinus2 | Partial | KrynnEffectEngine.PoisonTarget | Krynn |  | PoR behaviour not compared. |
-| InvisibleTargetCannotBeTargeted | Partial | RollEffects.Invisible; ITargetVeto | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
+| PoisonAttackTarget | Partial | GoldBoxEffectEngine.PoisonTarget | ModernGoldBox |  | PoR behaviour not compared. |
+| ParalyzeAttackTarget | Partial | GoldBoxEffectEngine.ParalyzeTarget | ModernGoldBox |  | PoR behaviour not compared. |
+| PoisonAttackTargetBonus0 | Partial | GoldBoxEffectEngine.PoisonTarget | ModernGoldBox |  | PoR behaviour not compared. |
+| PoisonAttackTargetBonus4 | Partial | GoldBoxEffectEngine.PoisonTarget | ModernGoldBox |  | PoR behaviour not compared. |
+| PoisonAttackTargetBonus2 | Partial | GoldBoxEffectEngine.PoisonTarget | ModernGoldBox |  | PoR behaviour not compared. |
+| ParalyzeAttackTargetFor2d8 | Partial | GoldBoxEffectEngine.ParalyzeTarget | ModernGoldBox |  | PoR behaviour not compared. |
+| ParalyzeAttackTargetUnlessImmune | Partial | GoldBoxEffectEngine.ParalyzeTarget; DamageEffects.ParalyzeNonElves | ModernGoldBox |  | PoR behaviour not compared. |
+| ParalyzeAttackTargetFor1d9Plus10 | Partial | GoldBoxEffectEngine.ParalyzeTarget | ModernGoldBox |  | PoR behaviour not compared. |
+| PoisonAttackTargetBonusMinus2 | Partial | GoldBoxEffectEngine.PoisonTarget | ModernGoldBox |  | PoR behaviour not compared. |
+| InvisibleTargetCannotBeTargeted | Partial | RollEffects.Invisible; ITargetVeto | ModernGoldBox |  | PoR behaviour not compared. |
 | CamouflageGivesInvisibility | Not started |  |  |  | PoR camouflage. |
 | DrainBloodFromCombatant | Not started |  |  |  | PoR blood drain. |
 | StartBloodDrain | Not started |  |  |  | PoR blood drain. |
 | HoldWeakTargetFast | Not started |  |  |  | PoR grab effect. |
 | ReviveOrRetryRevival | Not started |  |  |  | PoR self-revival (troll-like). |
-| FireAttackTargetFor2d10 | Partial | DamageEffects.BonusDamageVsType | Krynn |  | Extra elemental damage on the target; no exact handler. |
-| AcidAttackTargetFor1d4 | Partial | DamageEffects.BonusDamageVsType | Krynn |  | Extra elemental damage on the target; no exact handler. |
-| FrightenSideWithFear | Partial | StatusEffects.FrightenAdjacent; StatusEffects.Fear | Krynn |  | PoR behaviour not compared. |
-| ParalyzeSideWithFear | Partial | StatusEffects.Fear | Krynn |  | PoR behaviour not compared. |
+| FireAttackTargetFor2d10 | Partial | DamageEffects.BonusDamageVsType | ModernGoldBox |  | Extra elemental damage on the target; no exact handler. |
+| AcidAttackTargetFor1d4 | Partial | DamageEffects.BonusDamageVsType | ModernGoldBox |  | Extra elemental damage on the target; no exact handler. |
+| FrightenSideWithFear | Partial | StatusEffects.FrightenAdjacent; StatusEffects.Fear | ModernGoldBox |  | PoR behaviour not compared. |
+| ParalyzeSideWithFear | Partial | StatusEffects.Fear | ModernGoldBox |  | PoR behaviour not compared. |
 | GazeStonesTarget | Partial | SpellCaster.EffGazeCharm | DeathKnightsOfKrynn |  | PoR stoning gaze; only the charm gaze exists. |
 | GazeCharmsTarget | Partial | SpellCaster.EffGazeCharm | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | HighestLevelClass | Partial | CombatAi.HighestLevel | ModernGoldBox |  | PoR behaviour not compared. |
@@ -381,50 +381,50 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 547, Not started: 43, Not
 | DrainAttackTargetTwoLevels | Partial | DrainEffectHandlers.Register | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | CauseRotOnAttackTarget | Not started |  |  |  | PoR rot (mummy). |
 | ForceFirstAttackMiss | Not started |  |  |  | No counterpart found. |
-| DwarfHalflingPoisonSaveBonus | Partial | RollEffects.ConstitutionSaveBonus | Krynn |  | PoR races; confirm. |
+| DwarfHalflingPoisonSaveBonus | Partial | RollEffects.ConstitutionSaveBonus | ModernGoldBox |  | PoR races; confirm. |
 | ImmuneToMagicMissileAndElectricity | Partial | ResistanceEffectHandlers | DeathKnightsOfKrynn |  | Partly covered by electricity immunity. |
-| HalveFireDamageNoSave | Partial | ResistanceEffects.FireShieldHot; ResistanceEffects.ResistFire | Krynn |  | PoR behaviour not compared. |
-| HalveDamageForFirstSlotItem | Partial | ResistanceEffects.HalfDamageFromWeaponClass | Krynn |  | PoR behaviour not compared. |
+| HalveFireDamageNoSave | Partial | ResistanceEffects.FireShieldHot; ResistanceEffects.ResistFire | ModernGoldBox |  | PoR behaviour not compared. |
+| HalveDamageForFirstSlotItem | Partial | ResistanceEffects.HalfDamageFromWeaponClass | ModernGoldBox |  | PoR behaviour not compared. |
 | FallDeadIfInFight | Partial | EffectEngine.KillCreature | ModernGoldBox |  | PoR behaviour not compared. |
-| CancelDamageUnlessMagicSlotItem | Partial | ResistanceEffects.NeedsMagicWeapon | Krynn |  | PoR behaviour not compared. |
-| DwarfGnomeHalflingWandSpellSaveBonus | Partial | RollEffects.ConstitutionSaveBonus | Krynn |  | PoR races; confirm. |
-| RegainHitPoints | Partial | DamageEffects.ConstitutionRegeneration | Krynn |  | PoR behaviour not compared. |
+| CancelDamageUnlessMagicSlotItem | Partial | ResistanceEffects.NeedsMagicWeapon | ModernGoldBox |  | PoR behaviour not compared. |
+| DwarfGnomeHalflingWandSpellSaveBonus | Partial | RollEffects.ConstitutionSaveBonus | ModernGoldBox |  | PoR races; confirm. |
+| RegainHitPoints | Partial | DamageEffects.ConstitutionRegeneration | ModernGoldBox |  | PoR behaviour not compared. |
 | ReviveDyingCharacter | Not started |  |  |  | PoR self-revival; the nearest code is CoK ReviveAsMad, a different effect. |
 | GiveAffectUnlessFireOrAcid | Not started |  |  |  | PoR regeneration start (troll). |
 | GiveRegeneratingUnlessAffected | Not started |  |  |  | PoR regeneration start (troll). |
 | RetryRevivalAtFullHitPoints | Not started |  |  |  | PoR self-revival (troll). |
 | TurnGaseousAndEscape | Not started |  |  |  | PoR vampire gaseous form. |
-| AvoidDistantAttackByChance | Partial | ResistanceEffects.ProtectionFromMissiles | Krynn |  | PoR behaviour not compared. |
+| AvoidDistantAttackByChance | Partial | ResistanceEffects.ProtectionFromMissiles | ModernGoldBox |  | PoR behaviour not compared. |
 | RollMagicResistance | Partial | EffectEngine.CheckSpellResistance | ModernGoldBox |  | PoR behaviour not compared. |
 | CancelHookByHalfChance | Partial | EffectEngine.CheckSpellResistance | ModernGoldBox |  | PoR behaviour not compared. |
 | CancelHookByLowChance | Partial | EffectEngine.CheckSpellResistance | ModernGoldBox |  | PoR behaviour not compared. |
-| ElfResistsCharmAndSleep | Partial | ResistanceEffects.ResistCharmAndSleep | Krynn |  | PoR behaviour not compared. |
-| ImmuneToCharmAndSleep | Partial | ResistanceEffects.CancelCharmAndSleep | Krynn |  | PoR behaviour not compared. |
-| CancelParalysisHook | Partial | ResistanceEffects.Held; EffectEngine.NullifyAttack | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
-| CancelColdDamage | Partial | ResistanceEffects.ImmuneCold | Krynn |  | PoR behaviour not compared. |
-| CancelPoisonAndParalysisHooks | Partial | ResistanceEffects.ImmunePoisonAndHold | Krynn |  | PoR behaviour not compared. |
-| CancelFireDamage | Partial | ResistanceEffects.Fire; EffectEngine.NullifyAttack | ModernGoldBox; Krynn |  | Full fire immunity; confirm. |
-| ReduceFireDamageOnePerDie | Partial | ResistanceEffects.ResistFire | Krynn |  | Per-die reduction; confirm. |
+| ElfResistsCharmAndSleep | Partial | ResistanceEffects.ResistCharmAndSleep | ModernGoldBox |  | PoR behaviour not compared. |
+| ImmuneToCharmAndSleep | Partial | ResistanceEffects.CancelCharmAndSleep | ModernGoldBox |  | PoR behaviour not compared. |
+| CancelParalysisHook | Partial | ResistanceEffects.Held; EffectEngine.NullifyAttack | ModernGoldBox |  | PoR behaviour not compared. |
+| CancelColdDamage | Partial | ResistanceEffects.ImmuneCold | ModernGoldBox |  | PoR behaviour not compared. |
+| CancelPoisonAndParalysisHooks | Partial | ResistanceEffects.ImmunePoisonAndHold | ModernGoldBox |  | PoR behaviour not compared. |
+| CancelFireDamage | Partial | ResistanceEffects.Fire; EffectEngine.NullifyAttack | ModernGoldBox |  | Full fire immunity; confirm. |
+| ReduceFireDamageOnePerDie | Partial | ResistanceEffects.ResistFire | ModernGoldBox |  | Per-die reduction; confirm. |
 | HalveElectricityDamage | Partial | ResistanceEffectHandlers.ResistColdAndElectricityHandler | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| HalveDamageByFirstSlotItemRow | Partial | ResistanceEffects.HalfDamageFromWeaponClass | Krynn |  | PoR behaviour not compared. |
-| HalveDamageForEnchantedSlotItem | Partial | ResistanceEffects.HalfDamageFromWeaponClass | Krynn |  | PoR behaviour not compared. |
+| HalveDamageByFirstSlotItemRow | Partial | ResistanceEffects.HalfDamageFromWeaponClass | ModernGoldBox |  | PoR behaviour not compared. |
+| HalveDamageForEnchantedSlotItem | Partial | ResistanceEffects.HalfDamageFromWeaponClass | ModernGoldBox |  | PoR behaviour not compared. |
 | SetDamageFromHolyWater | Partial | ChampionsRollEffects.HolyWater | ChampionsOfKrynn |  | CoK only. |
-| HalveColdDamageNoSave | Partial | ResistanceEffects.ResistCold | Krynn |  | PoR behaviour not compared. |
-| CancelDamageUnlessEnchantedSlotItem | Partial | ResistanceEffects.NeedsMagicWeapon | Krynn |  | PoR behaviour not compared. |
+| HalveColdDamageNoSave | Partial | ResistanceEffects.ResistCold | ModernGoldBox |  | PoR behaviour not compared. |
+| CancelDamageUnlessEnchantedSlotItem | Partial | ResistanceEffects.NeedsMagicWeapon | ModernGoldBox |  | PoR behaviour not compared. |
 | AvoidDistantAttackForBoulder | Not started |  |  |  | PoR boulder avoidance. |
 | SpitAcidAtTarget | Not started |  |  |  | PoR acid spit. |
 | SetDamageFromOilFlask | Not started |  |  |  | PoR thrown oil damage. |
-| HalveOrCancelDamageForUnenchantedSlotItem | Partial | ResistanceEffects.NeedsMagicWeapon; ResistanceEffects.HalfDamageFromWeaponClass | Krynn |  | PoR behaviour not compared. |
-| HalfElfResistsCharmAndSleep | Partial | ResistanceEffects.ResistCharmAndSleep | Krynn |  | PoR behaviour not compared. |
-| ImmuneToCharmSleepHoldAndPoison | Partial | ResistanceEffects.CancelCharmAndSleep; ResistanceEffects.ImmunePoisonAndHold | Krynn |  | PoR behaviour not compared. |
+| HalveOrCancelDamageForUnenchantedSlotItem | Partial | ResistanceEffects.NeedsMagicWeapon; ResistanceEffects.HalfDamageFromWeaponClass | ModernGoldBox |  | PoR behaviour not compared. |
+| HalfElfResistsCharmAndSleep | Partial | ResistanceEffects.ResistCharmAndSleep | ModernGoldBox |  | PoR behaviour not compared. |
+| ImmuneToCharmSleepHoldAndPoison | Partial | ResistanceEffects.CancelCharmAndSleep; ResistanceEffects.ImmunePoisonAndHold | ModernGoldBox |  | PoR behaviour not compared. |
 | VetoTargetWithMirrorOrWoodenHolySymbol | Not started |  |  |  | PoR vampire warding items. |
 | ApplyItemSecondAffect | Partial | EffectEngine.GrantItemEffect | ModernGoldBox |  | PoR behaviour not compared. |
 | GiveExceptionalStrength | Partial | StrengthEffects.AdjustForNewStrength | DeathKnightsOfKrynn |  | Gauntlets-style item; confirm. |
 | AlignmentBoundWeaponHurtsOthers | Not started |  |  |  | PoR alignment-bound weapon. |
 | RequireGiantStrength | Not started |  |  |  | PoR giant-only item. |
-| EndSpiritualHammerWhenHammerRemoved | Partial | SpiritualHammerService; SpellEffects.SpiritualHammer | Krynn; ChampionsOfKrynn |  | PoR behaviour not compared. |
+| EndSpiritualHammerWhenHammerRemoved | Partial | SpiritualHammerService; SpellEffects.SpiritualHammer | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
 | IgnoreAffectShared | Partial | EffectEngine | ModernGoldBox |  | Empty handler. |
-| InitAffectHandlers | Partial | EffectEngine.Register; KrynnEffectEngine.Register | ModernGoldBox; Krynn |  | PoR needs its own affect id table (about 140 entries). |
+| InitAffectHandlers | Partial | EffectEngine.Register; GoldBoxEffectEngine.Register | ModernGoldBox |  | PoR needs its own affect id table (about 140 entries). |
 | ovl12_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl13
@@ -701,7 +701,7 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 547, Not started: 43, Not
 | ApplySpellToSideUpToLevel | Partial | SpellCaster.CastOneSide | Krynn |  | PoR behaviour not compared. |
 | CastHaste | Partial | SpellCaster.SpellHaste; SpellCaster.HasteSlowLogic | Krynn |  | PoR behaviour not compared. |
 | DamageTargetInCell | Partial | SpellShapes | Krynn |  | PoR behaviour not compared. |
-| CastLineBeam | Partial | SpellShapes; BreathAttacks | Krynn |  | PoR behaviour not compared. |
+| CastLineBeam | Partial | SpellShapes; BreathAttacks | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
 | CastLightningBolt | Partial | SpellCaster.SpellLightningBolt | Krynn |  | PoR behaviour not compared. |
 | CastSlow | Partial | SpellCaster.SpellSlow | Krynn |  | PoR behaviour not compared. |
 | CastRestoration | Partial | SpellCaster.SpellRestoration | Krynn |  | PoR behaviour not compared. |
@@ -715,7 +715,7 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 547, Not started: 43, Not
 | CastMonsterMagicDamage | Partial | SpellCaster.SpellWandOfMagicMissiles | Krynn |  | Monster/item spell 65; confirm. |
 | CastMonsterNoEffect | Partial | SpellCaster.SpellNoEffect | Krynn |  | PoR behaviour not compared. |
 | CastMonsterReadMagic | Partial | SpellCaster.SpellDetection | Krynn |  | PoR behaviour not compared. |
-| MonsterBreath | Partial | BreathAttacks; SpellCaster.EffDragonBreath | Krynn |  | PoR behaviour not compared. |
+| MonsterBreath | Partial | BreathAttacks; SpellCaster.EffDragonBreath | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
 | IsScroll | Partial | ScrollRules; ItemRules.ItemReadable | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ConsumeScrollSpell | Implemented | PoolSpells.ConsumeScrollSpell | PoolOfRadiance | PoolSpellsTests |  |
 | ShowSpellMessage | Partial | CombatMessageRules.PrintCastSpellMessage | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
@@ -1094,7 +1094,7 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 547, Not started: 43, Not
 | RecountCombatSides | Partial | CombatLoop.CountTeams | ModernGoldBox |  | PoR behaviour not compared. |
 | CollectEnemiesInRange | Partial | TargetFinder; GridTargetListBuilder | ModernGoldBox |  | PoR behaviour not compared. |
 | DistanceToTarget | Partial | TargetFinder.Distance | ModernGoldBox |  | PoR behaviour not compared. |
-| EndCombatTurn | Partial | CombatAi.EndActions; StatusEffects.EndActions | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
+| EndCombatTurn | Partial | CombatAi.EndActions; StatusEffects.EndActions | ModernGoldBox |  | PoR behaviour not compared. |
 | GuardTurn | Partial | CombatAi.Guard | ModernGoldBox |  | PoR behaviour not compared. |
 | SpellCasterLevel | Partial | CasterLevelRules; CharacterRules.GetCasterLevel | Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | DrawViewWindows | Partial | ExplorationScreen | PoolOfRadiance |  | Phase 1 walkabout. Not compared on screen. |

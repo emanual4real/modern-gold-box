@@ -89,7 +89,7 @@ onto it, then PoR. Move CoK only after PoR runs, so that one unfinished move doe
 not block the other two games.
 
 E2 needs a seam in the shared engine for what a game adds to a spell or effect
-(today `IKrynnEffectSubject` and `IKrynnFightHost`). Design that seam from PoR's
+(today `IGoldBoxEffectSubject` and `IGoldBoxFightHost`, with the Krynn additions above them). Design that seam from PoR's
 `ovl12`, `ovl22` and `ovl24` before moving any file.
 
 Code already in DKK's combat glue (round state, creature wrapper, battle setup,

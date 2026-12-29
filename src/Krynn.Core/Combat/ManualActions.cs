@@ -2,6 +2,7 @@ using Krynn.Core.Characters;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.Combat.Spells;
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Combat;
 
 namespace Krynn.Core.Combat;
@@ -19,7 +20,7 @@ public abstract class ManualActions<TCreature>(
 
     // What the game answers.
 
-    protected abstract KrynnEffectEngine<TCreature> Engine { get; }
+    protected abstract GoldBoxEffectEngine<TCreature> Engine { get; }
 
     protected abstract SpellCaster<TCreature> Caster { get; }
 

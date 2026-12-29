@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Magic;
 using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Magic;
 
@@ -90,7 +91,7 @@ public static class ChampionsEffectTables
     };
 
     /// <summary>The texts of the handlers DKK has too (effhndlr.pas).</summary>
-    public static KrynnEffectTexts HandlerTexts { get; } = new()
+    public static EffectHandlerTexts HandlerTexts { get; } = new()
     {
         Unaffected = "is unaffected",
         LostSpell = "lost a spell",

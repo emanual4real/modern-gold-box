@@ -7,6 +7,7 @@ using Krynn.Core.Combat;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.Moons;
 using Krynn.Core.SavingThrows;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
@@ -218,7 +219,7 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
         {
             var exploded = explosions[index];
             Cues.CreatureMessage(exploded, "explodes.", true);
-            foreach (var nearby in ((IKrynnEffectHost<CombatantState>)this).BuildTargetList(exploded, 1).Skip(1))
+            foreach (var nearby in ((IGoldBoxEffectHost<CombatantState>)this).BuildTargetList(exploded, 1).Skip(1))
             {
                 if (nearby.Character.Status != CreatureStatus.Exploded)
                 {
@@ -328,33 +329,33 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
     // The engine has printed the message; CbtMap.CreatureDowned prints nothing itself.
     void IEffectHost<CombatantState>.CreatureDowned(CombatantState creature) => Report.Fall(creature, Map);
 
-    void IKrynnEffectHost<CombatantState>.RecalcStats(CombatantState creature) => recalculation.Recalculate(creature.Character);
+    void IGoldBoxEffectHost<CombatantState>.RecalcStats(CombatantState creature) => recalculation.Recalculate(creature.Character);
 
-    byte IKrynnEffectHost<CombatantState>.WeaponPlus(CombatantState creature) =>
+    byte IGoldBoxEffectHost<CombatantState>.WeaponPlus(CombatantState creature) =>
         unchecked((byte)(items.GetReadiedWeapon(creature.Character)?.Plus ?? 0));
 
-    DamagingWeaponInfo? IKrynnEffectHost<CombatantState>.FindDamagingWeapon(CombatantState creature) =>
+    DamagingWeaponInfo? IGoldBoxEffectHost<CombatantState>.FindDamagingWeapon(CombatantState creature) =>
         items.FindDamagingWeapon(creature.Character) is { } weapon
             ? new(weapon.Plus, items.BaseItems.Require(weapon.Type).DefenseFlags)
             : null;
 
-    void IKrynnEffectHost<CombatantState>.ShowImmolation(CombatantState creature) => Fly(new ImmolationFlight(creature));
+    void IGoldBoxEffectHost<CombatantState>.ShowImmolation(CombatantState creature) => Fly(new ImmolationFlight(creature));
 
     // SOURCE DEFECT (C# requirement): with no spell being cast, effhndlr.pas:1582-1583 reads spellTbl[0], outside spellTbl[1..107]
     // (gdconsts.pas:605). C# requires a defined value, so CoK reads a zeroed record: area 0, so a d10 of 1 still reflects.
-    EffectSpellInfo? IKrynnEffectHost<CombatantState>.Spell(byte spell) =>
+    EffectSpellInfo? IGoldBoxEffectHost<CombatantState>.Spell(byte spell) =>
         spell == 0 ? new(0, 0) : Definition(spell) is { } row ? new(row.Level, checked((byte)row.Area)) : null;
 
-    bool IKrynnEffectHost<CombatantState>.HasSpiritualHammer(CombatantState creature) =>
+    bool IGoldBoxEffectHost<CombatantState>.HasSpiritualHammer(CombatantState creature) =>
         SpiritualHammerService.FindItem(creature.Character) is not null;
 
-    void IKrynnEffectHost<CombatantState>.RemoveSpiritualHammer(CombatantState creature) =>
+    void IGoldBoxEffectHost<CombatantState>.RemoveSpiritualHammer(CombatantState creature) =>
         SpiritualHammerService.RemoveItem(creature.Character);
 
-    bool IKrynnEffectHost<CombatantState>.GiveSpiritualHammer(CombatantState creature) =>
+    bool IGoldBoxEffectHost<CombatantState>.GiveSpiritualHammer(CombatantState creature) =>
         SpiritualHammerService.Grant(creature.Character, recalculate: null);
 
-    TargetFinder<CombatantState> IKrynnFightHost<CombatantState>.EffectTargets => Targets;
+    TargetFinder<CombatantState> IGoldBoxFightHost<CombatantState>.EffectTargets => Targets;
 
     EffectEngine<CombatantState> IKrynnFightHost<CombatantState>.EffectRules => Effects;
 

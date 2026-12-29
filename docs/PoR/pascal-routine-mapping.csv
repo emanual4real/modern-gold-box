@@ -196,7 +196,7 @@ ovl12,ovl12:04BA,ApplyStrengthAffect,Partial,StrengthEffects.AdjustForNewStrengt
 ovl12,ovl12:05D6,SetCharismaFromAffect,Partial,AbilityRecalculator; SpellCaster.SpellFriends,,origin source/poolrad-decomp/src/OVL12.PAS:603,PoR behaviour not compared.
 ovl12,ovl12:05EB,SlowPoisonDamage,Partial,DamageEffects.SlowPoisonHit; DamageEffects.SlowPoisonEnd,,origin source/poolrad-decomp/src/OVL12.PAS:614,PoR behaviour not compared.
 ovl12,ovl12:0647,IgnoreAffect,Partial,EffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:627,Empty handler; no class needed beyond not registering one.
-ovl12,ovl12:064E,RaiseResistanceAndSave,Partial,KrynnEffectEngine.ChangeArmorClass; KrynnEffectEngine.ChangeSaveRoll,,origin source/poolrad-decomp/src/OVL12.PAS:634,PoR behaviour not compared.
+ovl12,ovl12:064E,RaiseResistanceAndSave,Partial,GoldBoxEffectEngine.ChangeArmorClass; GoldBoxEffectEngine.ChangeSaveRoll,,origin source/poolrad-decomp/src/OVL12.PAS:634,PoR behaviour not compared.
 ovl12,ovl12:0679,BoostAttackVsKoboldGoblin,Partial,RollEffects.DwarfHitBonus,,origin source/poolrad-decomp/src/OVL12.PAS:647,Which creatures differs; confirm.
 ovl12,ovl12:06E4,HalveFireDamage,Partial,ResistanceEffects.ResistFire,,origin source/poolrad-decomp/src/OVL12.PAS:662,PoR behaviour not compared.
 ovl12,ovl12:070F,ShowSilenceAndStopCasting,Partial,StatusEffects.Silence,,origin source/poolrad-decomp/src/OVL12.PAS:674,PoR behaviour not compared.
@@ -234,15 +234,15 @@ ovl12,ovl12:1452,StopMovement,Partial,StatusEffects.EndActions,,origin source/po
 ovl12,ovl12:1472,GiveRegainHitPointsAffect,Partial,DamageEffects.ConstitutionRegeneration,,origin source/poolrad-decomp/src/OVL12.PAS:1182,PoR behaviour not compared.
 ovl12,ovl12:1490,ReduceFireDamageByRoll,Partial,ResistanceEffects.ResistFire,,origin source/poolrad-decomp/src/OVL12.PAS:1192,Per-die reduction; confirm.
 ovl12,ovl12:14EB,AddTrainedOutAndHeal,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1215,PoR trained-out affect.
-ovl12,ovl12:1545,PoisonAttackTarget,Partial,KrynnEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1230,PoR behaviour not compared.
-ovl12,ovl12:15EB,ParalyzeAttackTarget,Partial,KrynnEffectEngine.ParalyzeTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1247,PoR behaviour not compared.
-ovl12,ovl12:165D,PoisonAttackTargetBonus0,Partial,KrynnEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1259,PoR behaviour not compared.
-ovl12,ovl12:1671,PoisonAttackTargetBonus4,Partial,KrynnEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1266,PoR behaviour not compared.
-ovl12,ovl12:1685,PoisonAttackTargetBonus2,Partial,KrynnEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1273,PoR behaviour not compared.
-ovl12,ovl12:1699,ParalyzeAttackTargetFor2d8,Partial,KrynnEffectEngine.ParalyzeTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1281,PoR behaviour not compared.
-ovl12,ovl12:16BB,ParalyzeAttackTargetUnlessImmune,Partial,KrynnEffectEngine.ParalyzeTarget; DamageEffects.ParalyzeNonElves,,origin source/poolrad-decomp/src/OVL12.PAS:1290,PoR behaviour not compared.
-ovl12,ovl12:16E6,ParalyzeAttackTargetFor1d9Plus10,Partial,KrynnEffectEngine.ParalyzeTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1298,PoR behaviour not compared.
-ovl12,ovl12:170B,PoisonAttackTargetBonusMinus2,Partial,KrynnEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1306,PoR behaviour not compared.
+ovl12,ovl12:1545,PoisonAttackTarget,Partial,GoldBoxEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1230,PoR behaviour not compared.
+ovl12,ovl12:15EB,ParalyzeAttackTarget,Partial,GoldBoxEffectEngine.ParalyzeTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1247,PoR behaviour not compared.
+ovl12,ovl12:165D,PoisonAttackTargetBonus0,Partial,GoldBoxEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1259,PoR behaviour not compared.
+ovl12,ovl12:1671,PoisonAttackTargetBonus4,Partial,GoldBoxEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1266,PoR behaviour not compared.
+ovl12,ovl12:1685,PoisonAttackTargetBonus2,Partial,GoldBoxEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1273,PoR behaviour not compared.
+ovl12,ovl12:1699,ParalyzeAttackTargetFor2d8,Partial,GoldBoxEffectEngine.ParalyzeTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1281,PoR behaviour not compared.
+ovl12,ovl12:16BB,ParalyzeAttackTargetUnlessImmune,Partial,GoldBoxEffectEngine.ParalyzeTarget; DamageEffects.ParalyzeNonElves,,origin source/poolrad-decomp/src/OVL12.PAS:1290,PoR behaviour not compared.
+ovl12,ovl12:16E6,ParalyzeAttackTargetFor1d9Plus10,Partial,GoldBoxEffectEngine.ParalyzeTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1298,PoR behaviour not compared.
+ovl12,ovl12:170B,PoisonAttackTargetBonusMinus2,Partial,GoldBoxEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1306,PoR behaviour not compared.
 ovl12,ovl12:171F,InvisibleTargetCannotBeTargeted,Partial,RollEffects.Invisible; ITargetVeto,,origin source/poolrad-decomp/src/OVL12.PAS:1314,PoR behaviour not compared.
 ovl12,ovl12:1730,CamouflageGivesInvisibility,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1325,PoR camouflage.
 ovl12,ovl12:176F,DrainBloodFromCombatant,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1343,PoR blood drain.
@@ -304,7 +304,7 @@ ovl12,ovl12:30A5,AlignmentBoundWeaponHurtsOthers,Not started,,,origin source/poo
 ovl12,ovl12:3134,RequireGiantStrength,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:2352,PoR giant-only item.
 ovl12,ovl12:317A,EndSpiritualHammerWhenHammerRemoved,Partial,SpiritualHammerService; SpellEffects.SpiritualHammer,,origin source/poolrad-decomp/src/OVL12.PAS:2370,PoR behaviour not compared.
 ovl12,ovl12:319B,IgnoreAffectShared,Partial,EffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2379,Empty handler.
-ovl12,ovl12:31A2,InitAffectHandlers,Partial,EffectEngine.Register; KrynnEffectEngine.Register,,origin source/poolrad-decomp/src/OVL12.PAS:2388,PoR needs its own affect id table (about 140 entries).
+ovl12,ovl12:31A2,InitAffectHandlers,Partial,EffectEngine.Register; GoldBoxEffectEngine.Register,,origin source/poolrad-decomp/src/OVL12.PAS:2388,PoR needs its own affect id table (about 140 entries).
 ovl12,ovl12:38A9,ovl12_init,Not applicable,,,origin source/poolrad-decomp/src/OVL12.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl13,ovl13:0000,StartCombatantRound,Partial,CombatRoundStart; PoolFightServices.RecalcMovement,,origin source/poolrad-decomp/src/OVL13.PAS:160,Wired for fights the computer plays. No movement hooks or second-attack items.
 ovl13,ovl13:0123,ComputeMovement,Partial,PoolFightServices.RecalcMovement,,origin source/poolrad-decomp/src/OVL13.PAS:203,Wired for fights the computer plays. No movement hooks.

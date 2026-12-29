@@ -1,5 +1,6 @@
 using Krynn.Core.Characters;
 using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Combat;
 
 namespace Krynn.Core.Combat.Spells;
@@ -18,7 +19,7 @@ public readonly record struct CastSpellRow(byte Range, byte SaveEffect, byte Sav
 // Unimplemented: the messages every effect prints (the message arguments are not used), the missile animation and sound of
 // ApplyEffectToTargets, and the screens of CastSpell (PrintCastSpellMsg, the "cannot cast here" and abort questions, the facing,
 // sound, icon animation and scatter of the combat cast, ClearMessageWindow, ClearBox) and NoncombatCastTargetMenu.
-public abstract partial class SpellCaster<TCreature>(KrynnEffectEngine<TCreature> engine)
+public abstract partial class SpellCaster<TCreature>(GoldBoxEffectEngine<TCreature> engine)
     where TCreature : CombatCreature, IKrynnEffectSubject
 {
     private const byte Hasted = 39;

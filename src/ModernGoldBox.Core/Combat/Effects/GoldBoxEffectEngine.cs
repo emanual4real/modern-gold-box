@@ -3,10 +3,10 @@ using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Magic;
 
-namespace Krynn.Core.Combat.Effects;
+namespace ModernGoldBox.Core.Combat.Effects;
 
-public delegate void KrynnEffectHandler<TCreature>(KrynnEffectEngine<TCreature> engine, EffectCall<TCreature> call)
-    where TCreature : CombatCreature, IKrynnEffectSubject;
+public delegate void GoldBoxEffectHandler<TCreature>(GoldBoxEffectEngine<TCreature> engine, EffectCall<TCreature> call)
+    where TCreature : CombatCreature, IGoldBoxEffectSubject;
 
 /// <summary>
 /// The effect engine with the handlers that behave the same in CoK and DKK (effhndlr.pas of both games). A game derives from it, gives
@@ -16,13 +16,13 @@ public delegate void KrynnEffectHandler<TCreature>(KrynnEffectEngine<TCreature> 
 /// Both sources were compared statement by statement (docs/krynn/dkk/compare/effhndlr.md). DKK's handlers also ask whether a fight is
 /// on; CoK's do not, because its conditions fire them only in one. Not shared, because the games differ: Disruption (EH-4).
 /// </remarks>
-public abstract class KrynnEffectEngine<TCreature> : EffectEngine<TCreature>
-    where TCreature : CombatCreature, IKrynnEffectSubject
+public abstract class GoldBoxEffectEngine<TCreature> : EffectEngine<TCreature>
+    where TCreature : CombatCreature, IGoldBoxEffectSubject
 {
-    protected KrynnEffectEngine(
-        IKrynnEffectHost<TCreature> host,
+    protected GoldBoxEffectEngine(
+        IGoldBoxEffectHost<TCreature> host,
         EffectTables tables,
-        KrynnEffectTexts texts,
+        EffectHandlerTexts texts,
         IRandom random,
         EffectState<TCreature>? state = null)
         : base(host, tables, random, state)
@@ -37,9 +37,9 @@ public abstract class KrynnEffectEngine<TCreature> : EffectEngine<TCreature>
         SpellEffects.Register(this);
     }
 
-    public new IKrynnEffectHost<TCreature> Host { get; }
+    public new IGoldBoxEffectHost<TCreature> Host { get; }
 
-    public KrynnEffectTexts Texts { get; }
+    public EffectHandlerTexts Texts { get; }
 
     /// <summary>The attack roll the effects change (CoK gAttackRoll, DKK currentAttackRoll).</summary>
     public abstract int CurrentAttackRoll { get; set; }
@@ -50,7 +50,7 @@ public abstract class KrynnEffectEngine<TCreature> : EffectEngine<TCreature>
     /// <summary>Whether effect 93 halves the damage of the weapon: the games mark the kind of weapon in different bytes.</summary>
     public abstract bool IsHalvedByWeaponClass(DamagingWeaponInfo weapon);
 
-    public void Register(byte effectId, KrynnEffectHandler<TCreature> handler) =>
+    public void Register(byte effectId, GoldBoxEffectHandler<TCreature> handler) =>
         base.Register(effectId, (_, call) => handler(this, call));
 
     /// <summary>combat^.target of the creature.</summary>

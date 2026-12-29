@@ -2,13 +2,13 @@ using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Magic;
 
-namespace Krynn.Core.Combat.Effects;
+namespace ModernGoldBox.Core.Combat.Effects;
 
 /// <summary>The shared handlers of spell effects that fight for, shield or arm a creature (effhndlr.pas of both games).</summary>
 internal static class SpellEffects
 {
-    public static void Register<T>(KrynnEffectEngine<T> engine)
-        where T : CombatCreature, IKrynnEffectSubject
+    public static void Register<T>(GoldBoxEffectEngine<T> engine)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         engine.Register((byte)EffectKind.Snakes, SticksToSnakes);
         engine.Register((byte)EffectKind.SpiritualHammer, SpiritualHammer);
@@ -25,8 +25,8 @@ internal static class SpellEffects
     // effect.
     // EffDispelEvil (effhndlr.pas:726-730, DKK), for the effect Dispelling evil: 7 off the attack roll against an attacker of the evil
     // kind ($01). The current character is the attacker, not the creature with the effect.
-    private static void DispellingEvil<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void DispellingEvil<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (!call.Removed && engine.State.CurrentCreature is { } attacker && (attacker.TypeFlags & 0x01) != 0)
         {
@@ -37,10 +37,10 @@ internal static class SpellEffects
     // EffDispelEvilTouch (effhndlr.pas:984-998, DKK): in combat, a touch on a target of the evil kind that fails a type 4 save sends
     // it away (status Gone) and spends both dispel effects.
     // SOURCE DEFECT (C# requirement): the source dereferences a nil target (987-989); C# does nothing for a creature with none.
-    private static void DispelEvilTouch<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void DispelEvilTouch<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
-        if (call.Removed || !engine.InCombat || KrynnEffectEngine<T>.TargetOf(call.Creature) is not { } target)
+        if (call.Removed || !engine.InCombat || GoldBoxEffectEngine<T>.TargetOf(call.Creature) is not { } target)
         {
             return;
         }
@@ -60,8 +60,8 @@ internal static class SpellEffects
 
     // EffSticksToSnakes (CoK 767-782, DKK 711-724): the snakes fight in place of the creature's attacks: each round they use up its
     // attacks left from their strength (the number of snakes), and when none are left the effect ends. Its actions end.
-    private static void SticksToSnakes<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void SticksToSnakes<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         var creature = call.Creature;
         var amount = unchecked((byte)(creature.AttacksLeft1 + creature.AttacksLeft2));
@@ -83,8 +83,8 @@ internal static class SpellEffects
     // SOURCE DEFECT: both sources (DKK 896-905) look for the new hammer in the item list, but the loop steps on to the next item after
     // the match before it ends; the new hammer is appended last, so the search ends on nothing and the hammer is never readied, although
     // the source means to ready it when the weapon hand is empty. Kept as written.
-    private static void SpiritualHammer<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void SpiritualHammer<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         var creature = call.Creature;
         if (call.Removed)
@@ -103,8 +103,8 @@ internal static class SpellEffects
     // cancelled and the effect loses 1 strength, and at 0 the effect ends. A spell aimed at an area never strikes an image.
     // SOURCE DEFECT: in both sources the images are strength div 16 but each image struck takes only 1 off the strength, and below 16
     // the die is d1, so no further image is ever struck and the effect never reaches 0 by this path. Kept as written.
-    private static void MirrorImage<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void MirrorImage<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (call.Node is not { } node ||
             engine.Roll(1, (byte)((node.Strength / 0x10) + 1)) <= 1 ||
@@ -129,8 +129,8 @@ internal static class SpellEffects
     // SOURCE DEFECT (C# requirement): both sources index the spell table by the current spell, which is 0 when no spell is being cast
     // (outside the table). No spell is reflected then. The d10 is still rolled first, as the Pascal does.
     // Unimplemented: the moving icon (CharHlp.BuildIconFacings, CombatAnimateMovingIcon).
-    private static void ReflectSpell<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void ReflectSpell<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         var roll = engine.Roll(1, 10);
         if (engine.Host.Spell(engine.State.CurrentSpellIndex) is not { } spell ||

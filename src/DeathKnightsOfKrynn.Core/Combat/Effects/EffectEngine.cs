@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -14,7 +15,7 @@ public delegate void EffectHandler(EffectEngine engine, EffectCall call);
 
 /// <summary>What DKK's effects ask of the rest of the game, beyond what the shared engines ask.</summary>
 /// <remarks>As an <see cref="IRobeMoonSource"/> it gives the moon phase of a mage's robe order (GDVars.zone0^.ecl[robeOrder + $4CF8]).</remarks>
-public interface IEffectServices : IKrynnEffectHost<RoundCreature>, IRobeMoonSource
+public interface IEffectServices : IGoldBoxEffectHost<RoundCreature>, IRobeMoonSource
 {
     void IEffectHost<RoundCreature>.EndActions(RoundCreature creature) => CombatAi.EndActions(creature);
 
@@ -27,12 +28,12 @@ public interface IEffectServices : IKrynnEffectHost<RoundCreature>, IRobeMoonSou
     /// <summary>GDConsts.spellTable[spell].saveType.</summary>
     byte SpellSaveType(byte spell);
 
-    EffectSpellInfo? IKrynnEffectHost<RoundCreature>.Spell(byte spell) =>
+    EffectSpellInfo? IGoldBoxEffectHost<RoundCreature>.Spell(byte spell) =>
         SpellTable.Get(spell) is { } row ? new EffectSpellInfo(row.Level, row.Targeting) : null;
 
-    bool IKrynnEffectHost<RoundCreature>.HasSpiritualHammer(RoundCreature creature) => creature.Character.Items.Any(IsSpiritualHammer);
+    bool IGoldBoxEffectHost<RoundCreature>.HasSpiritualHammer(RoundCreature creature) => creature.Character.Items.Any(IsSpiritualHammer);
 
-    void IKrynnEffectHost<RoundCreature>.RemoveSpiritualHammer(RoundCreature creature)
+    void IGoldBoxEffectHost<RoundCreature>.RemoveSpiritualHammer(RoundCreature creature)
     {
         if (creature.Character.Items.FirstOrDefault(IsSpiritualHammer) is { } hammer)
         {
@@ -40,7 +41,7 @@ public interface IEffectServices : IKrynnEffectHost<RoundCreature>, IRobeMoonSou
         }
     }
 
-    bool IKrynnEffectHost<RoundCreature>.GiveSpiritualHammer(RoundCreature creature)
+    bool IGoldBoxEffectHost<RoundCreature>.GiveSpiritualHammer(RoundCreature creature)
     {
         if (creature.Character.Items.Count >= 16)
         {
@@ -56,15 +57,15 @@ public interface IEffectServices : IKrynnEffectHost<RoundCreature>, IRobeMoonSou
 }
 
 /// <summary>
-/// The shared <see cref="KrynnEffectEngine{TCreature}"/> with DKK's effect lists (<see cref="DeathKnightsEffectTables"/>), the handlers
+/// The shared <see cref="GoldBoxEffectEngine{TCreature}"/> with DKK's effect lists (<see cref="DeathKnightsEffectTables"/>), the handlers
 /// only DKK has, and the routines that read DKK's own character: RecalcAbility, ToggleItemEffect and YellTaunt.
 /// </summary>
-// Audited 2026-12-23: the handlers are registered by KrynnEffectEngine (those CoK has too) and the *EffectHandlers of this folder.
+// Audited 2026-12-23: the handlers are registered by GoldBoxEffectEngine (those CoK has too) and the *EffectHandlers of this folder.
 // Of the 113 numbered slots of effhndlr.pas:InitEffectHandlers, 24 have no registration here: EffNone (5, 12, 14, 16, 19, 38, 43,
 // 44, 46, 51, 61, 82, 102, 116, 119, 120), EffNoneB (40), EffNoneC (56) or empty procedures (55 EffPoisoned, 91 EffWantsToKill, 109 EffLayOnHandsUsed,
 // 113 Frost Giant Strength, 9 EffMagicalBoots), so there is nothing to port; effect 6 (EffEndActions) was missing and is registered now.
 // Unimplemented: the callers of CallItemHandler (Magic's curse removal).
-public sealed class EffectEngine : KrynnEffectEngine<RoundCreature>
+public sealed class EffectEngine : GoldBoxEffectEngine<RoundCreature>
 {
     private const byte SpiritualHammerEffect = (byte)EffectKind.SpiritualHammer;
 

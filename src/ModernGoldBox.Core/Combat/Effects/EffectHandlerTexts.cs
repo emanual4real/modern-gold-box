@@ -1,7 +1,7 @@
-namespace Krynn.Core.Combat.Effects;
+namespace ModernGoldBox.Core.Combat.Effects;
 
 /// <summary>The texts the shared handlers print. The games word and capitalize some of them differently.</summary>
-public sealed record KrynnEffectTexts
+public sealed record EffectHandlerTexts
 {
     public required string Unaffected { get; init; }
 

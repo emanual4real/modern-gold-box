@@ -1,7 +1,7 @@
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Magic;
 
-namespace Krynn.Core.Combat.Effects;
+namespace ModernGoldBox.Core.Combat.Effects;
 
 /// <summary>
 /// The shared handlers of a creature's condition: helpless, silenced, coughing, charmed, confused, berserk, afraid, hasted and slowed
@@ -20,8 +20,8 @@ internal static class StatusEffects
     private const byte Confused = (byte)EffectKind.Confused;
     private const byte Fear = (byte)EffectKind.Fear;
 
-    public static void Register<T>(KrynnEffectEngine<T> engine)
-        where T : CombatCreature, IKrynnEffectSubject
+    public static void Register<T>(GoldBoxEffectEngine<T> engine)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         // EffHelpless (CoK 734-740, DKK 669-675) and EffEndActions (CoK 1989-1995, DKK 677-683).
         engine.Register((byte)EffectKind.Feebleminded, Feeblemind);
@@ -43,13 +43,13 @@ internal static class StatusEffects
         engine.Register((byte)EffectKind.Slowed, Slowed);
     }
 
-    private static void EndActions<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject => engine.Host.EndActions(call.Creature);
+    private static void EndActions<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject => engine.Host.EndActions(call.Creature);
 
     // EffSilence (CoK 916-922, DKK 846-862): in combat the creature can neither use items nor cast.
     // DECIDED (user, 2026-12-24, EH-1): DKK's rule in both games: a spell it was casting is lost with its actions.
-    private static void Silence<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void Silence<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (!engine.InCombat)
         {
@@ -68,8 +68,8 @@ internal static class StatusEffects
 
     // EffCoughing (CoK 1021-1035, DKK 952-964), in combat: no items and no casting, and the statistics worked out again.
     // DECIDED (user, 2026-12-24, EH-3): DKK's rule in both games: 2 worse armor class front and rear.
-    private static void Coughing<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void Coughing<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (!engine.InCombat)
         {
@@ -78,14 +78,14 @@ internal static class StatusEffects
 
         StopItemsAndCasting(engine, call.Creature, engine.Texts.Coughing);
         engine.Host.RecalcStats(call.Creature);
-        KrynnEffectEngine<T>.ChangeArmorClass(call.Creature, 2, 2);
+        GoldBoxEffectEngine<T>.ChangeArmorClass(call.Creature, 2, 2);
     }
 
     // DECIDED (user, 2026-12-25): DQK's Feeblemind (fxcombat.c:242-262, DQK) in CoK and DKK, which have no handler for it (CoK's
     // effect 68 explodes a downed creature; DKK's EffNone). In a fight, Intelligence and Wisdom become 3, the creature cannot
     // cast, a spell it is casting is lost and so are the slots waiting for rest. It lasts until a Heal.
-    private static void Feeblemind<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void Feeblemind<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (!engine.InCombat || call.Removed)
         {
@@ -107,8 +107,8 @@ internal static class StatusEffects
         creature.ForgetPendingSpells();
     }
 
-    private static void StopItemsAndCasting<T>(KrynnEffectEngine<T> engine, T creature, string message)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void StopItemsAndCasting<T>(GoldBoxEffectEngine<T> engine, T creature, string message)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (creature.CanUseItem)
         {
@@ -122,8 +122,8 @@ internal static class StatusEffects
     // EffCharm (CoK 835-856, DKK 782-803): when it takes hold the creature changes sides (the old side is kept in bit $40 of the
     // strength, the taken-hold mark in $20) and goes on quick-fight, an ordinary creature becoming an animated player; its morale is
     // 100. When it ends the creature goes back. CharHlp.CountTeams is not needed: the teams are counted when asked.
-    private static void Charm<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void Charm<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         var creature = call.Creature;
         if (call.Node is not { } node)
@@ -152,8 +152,8 @@ internal static class StatusEffects
     // EffConfusion (CoK 1070-1108, DKK 1000-1034): in combat, d100: 1-10 the creature panics and flees (the confusion ends and fear, 10
     // minutes, takes hold); 11-60 it loses its actions; 61-80 it goes berserk for a minute on its own side; 81-100 nothing. Then a type
     // 4 save at -2 ends the confusion.
-    private static void Confusion<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void Confusion<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (!engine.InCombat)
         {
@@ -190,8 +190,8 @@ internal static class StatusEffects
 
     // EffBerserk (CoK 1717-1745, DKK 1486-1511): the creature fights on its own, against the nearest creature and for the other side
     // from it; in combat it cannot cast. When it ends the creature is the player's again.
-    private static void BerserkHandler<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void BerserkHandler<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         var creature = call.Creature;
         if (call.Removed)
@@ -212,8 +212,8 @@ internal static class StatusEffects
 
     // EffConfusedBerserk (CoK 1997-2019, DKK 1717-1736): in combat as Berserk (but it may cast); otherwise, and when it ends, the
     // creature goes back to the side in the effect's strength.
-    private static void ConfusedBerserk<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void ConfusedBerserk<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         var creature = call.Creature;
         if (!call.Removed && engine.InCombat)
@@ -234,8 +234,8 @@ internal static class StatusEffects
 
     // EffFear (CoK 2037-2046, DKK 1756-1765): when it ends, a creature the fear made an animated player is its own again and it stops
     // panicking.
-    private static void FearHandler<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void FearHandler<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (call.Removed)
         {
@@ -246,8 +246,8 @@ internal static class StatusEffects
 
     // EffDragonFear (CoK 1599-1622, DKK 1424-1446): every adjacent creature of the other side without fear immunity makes a type 4 save
     // or is terrified: it flees for the rest of the fight.
-    private static void FrightenAdjacent<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void FrightenAdjacent<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         foreach (var target in AdjacentEnemies(engine, call.Creature))
         {
@@ -269,8 +269,8 @@ internal static class StatusEffects
     // penalty yet is affected.
     // SOURCE DEFECT: both sources add the penalty (effect 118) to the creature with the stench, not to the affected target (DKK 1527),
     // though the message names the target; the port keeps that.
-    private static void EvilStench<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void EvilStench<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         const byte Penalty = (byte)EffectKind.EvilStenchPenalty;
         engine.Messages.CreatureMessage(call.Creature, engine.Texts.EvilStench, false);
@@ -286,8 +286,8 @@ internal static class StatusEffects
 
     // EffHasted (CoK 1124-1132, DKK 1050-1062): twice the attack rate and the movement; the first time it ages the creature a year (bit
     // $10 of the strength marks it done). The rates are Bytes and wrap. CoK doubles one multiplier for both rates.
-    private static void Hasted<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void Hasted<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (call.Removed)
         {
@@ -310,8 +310,8 @@ internal static class StatusEffects
     }
 
     // EffSlow (CoK 1240-1243), EffSlowed (DKK 1108-1115): half the attack rate and the movement; not on removal.
-    private static void Slowed<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void Slowed<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (!call.Removed)
         {
@@ -320,12 +320,12 @@ internal static class StatusEffects
         }
     }
 
-    private static IEnumerable<T> AdjacentEnemies<T>(KrynnEffectEngine<T> engine, T creature)
-        where T : CombatCreature, IKrynnEffectSubject =>
+    private static IEnumerable<T> AdjacentEnemies<T>(GoldBoxEffectEngine<T> engine, T creature)
+        where T : CombatCreature, IGoldBoxEffectSubject =>
         engine.Host.BuildTargetList(creature, 1).Skip(1).Where(target => target.Side != creature.Side);
 
     private static void LetComputerPlay<T>(T creature)
-        where T : CombatCreature, IKrynnEffectSubject
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         creature.QuickFight = true;
         if (creature.Npc <= LastPlayerNpc)
@@ -337,7 +337,7 @@ internal static class StatusEffects
     }
 
     private static void GiveBackToPlayer<T>(T creature)
-        where T : CombatCreature, IKrynnEffectSubject
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (creature.Npc == AnimatedPlayer)
         {
@@ -347,14 +347,14 @@ internal static class StatusEffects
     }
 
     private static void GoBerserk<T>(T creature)
-        where T : CombatCreature, IKrynnEffectSubject
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         creature.QuickFight = true;
         creature.Npc = creature.Npc is <= LastPlayerNpc or AnimatedPlayer ? AnimatedPlayer : AnimatedNpc;
     }
 
-    private static void FightTheNearest<T>(KrynnEffectEngine<T> engine, T creature)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void FightTheNearest<T>(GoldBoxEffectEngine<T> engine, T creature)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         creature.Target = null;
         if (engine.Host.BuildTargetList(creature, 255) is { Count: > 1 } list)

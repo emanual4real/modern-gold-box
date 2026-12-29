@@ -5,6 +5,7 @@ using Krynn.Core.Characters;
 using Krynn.Core.Combat;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.Combat.Spells;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
@@ -162,7 +163,7 @@ public sealed class ChampionsManualActions : Krynn.Core.Combat.ManualActions<Com
             : (byte)0;
     }
 
-    protected override KrynnEffectEngine<CombatantState> Engine => fight.Effects;
+    protected override GoldBoxEffectEngine<CombatantState> Engine => fight.Effects;
 
     protected override SpellCaster<CombatantState> Caster => caster;
 
@@ -211,7 +212,7 @@ public sealed class ChampionsManualActions : Krynn.Core.Combat.ManualActions<Com
         fight.Attacks.MakePlayerAttack(attacker, foe);
 
     protected override IEnumerable<CombatantState> BuildTargetList(CombatantState creature, byte range) =>
-        ((IKrynnEffectHost<CombatantState>)fight).BuildTargetList(creature, range);
+        ((IGoldBoxEffectHost<CombatantState>)fight).BuildTargetList(creature, range);
 
     protected override bool CanTargetAllowingAllies(CombatantState creature, CombatantState target) =>
         fight.Targets.CanTarget(creature, target, true);

@@ -1,8 +1,7 @@
-using Krynn.Core.Characters;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Magic;
 
-namespace Krynn.Core.Combat.Effects;
+namespace ModernGoldBox.Core.Combat.Effects;
 
 /// <summary>
 /// The shared handlers that cancel or change the damage or the effect being added (effhndlr.pas of both games), by the element of the
@@ -17,8 +16,8 @@ internal static class ResistanceEffects
     private const byte Cold = 0x02;
     private const byte Breath = 0x20;
 
-    public static void Register<T>(KrynnEffectEngine<T> engine)
-        where T : CombatCreature, IKrynnEffectSubject
+    public static void Register<T>(GoldBoxEffectEngine<T> engine)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         engine.Register((byte)EffectKind.ResistCold, ResistCold);
         engine.Register((byte)EffectKind.ResistFire, ResistFire);
@@ -37,8 +36,8 @@ internal static class ResistanceEffects
     }
 
     // EffResistCold (CoK 827-833, DKK 774-780): against cold half the damage and 3 on the save.
-    private static void ResistCold<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void ResistCold<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if ((engine.State.ElementMask & Cold) != 0)
         {
@@ -48,8 +47,8 @@ internal static class ResistanceEffects
     }
 
     // EffResistFire (CoK 908-914, DKK 838-844): against fire, not on removal, the same.
-    private static void ResistFire<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void ResistFire<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (!call.Removed && (engine.State.ElementMask & Fire) != 0)
         {
@@ -60,8 +59,8 @@ internal static class ResistanceEffects
 
     // EffFireVulnerable (CoK 1308-1314), EffFireShieldHot (DKK 1145-1150): 2 on a save against cold; fire damage doubles when the
     // last save was failed.
-    private static void FireShieldHot<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void FireShieldHot<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if ((engine.State.ElementMask & Cold) != 0)
         {
@@ -76,8 +75,8 @@ internal static class ResistanceEffects
     // EffColdVulnerable (CoK 1316-1322), EffFireShieldCold (DKK 1152-1157): 2 on a save against fire; cold damage doubles.
     // SOURCE DEFECT: CoK effhndlr.pas:1320 and DKK effhndlr.pas:1155 test GDVars.recentlySaved, the game-saved flag, where the hot
     // shield tests the save result.
-    private static void FireShieldCold<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void FireShieldCold<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if ((engine.State.ElementMask & Fire) != 0)
         {
@@ -90,8 +89,8 @@ internal static class ResistanceEffects
     }
 
     // EffHalfElfResistance (CoK 900-906, DKK 830-836) 30%, EffElfResistance (CoK 1922-1928, DKK 1620-1626) 90%.
-    private static void ResistCharmAndSleep<T>(KrynnEffectEngine<T> engine, int chance)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void ResistCharmAndSleep<T>(GoldBoxEffectEngine<T> engine, int chance)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (engine.Roll(1, 100) <= chance)
         {
@@ -100,8 +99,8 @@ internal static class ResistanceEffects
     }
 
     // EffImmuneSleepCharm (CoK 1930-1934, DKK 1628-1632).
-    private static void CancelCharmAndSleep<T>(KrynnEffectEngine<T> engine)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void CancelCharmAndSleep<T>(GoldBoxEffectEngine<T> engine)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         engine.NullifyAttack(Charm);
         engine.NullifyAttack(Sleep);
@@ -109,8 +108,8 @@ internal static class ResistanceEffects
 
     // EffImmuneParalysisPoison (CoK 1946-1951, DKK 1644-1649): poison and hold are nullified, and a save against poison (type 0) is a
     // sure one.
-    private static void ImmunePoisonAndHold<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void ImmunePoisonAndHold<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         engine.NullifyAttack((byte)EffectKind.Poisoned);
         engine.NullifyAttack(Held);
@@ -121,8 +120,8 @@ internal static class ResistanceEffects
     }
 
     // EffImmuneCold (CoK 1941-1944, DKK 1639-1642).
-    private static void ImmuneCold<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void ImmuneCold<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if ((engine.State.ElementMask & Cold) != 0)
         {
@@ -131,8 +130,8 @@ internal static class ResistanceEffects
     }
 
     // EffImmuneBreath (CoK 1624-1630, DKK 1448-1454): a breath attack does nothing.
-    private static void ImmuneBreath<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void ImmuneBreath<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if ((engine.State.ElementMask & Breath) != 0)
         {
@@ -142,8 +141,8 @@ internal static class ResistanceEffects
     }
 
     // EffHalfPierceBash (CoK 1899-1905), EffHalfDamageFromWeaponClass (DKK 1597-1603): half damage from some kinds of weapon.
-    private static void HalfDamageFromWeaponClass<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void HalfDamageFromWeaponClass<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (CurrentWeapon(engine) is { } weapon && engine.IsHalvedByWeaponClass(weapon))
         {
@@ -153,12 +152,12 @@ internal static class ResistanceEffects
 
     // EffNeedMagicWeapon (CoK 1973-1980), EffWeaponResistance (DKK 1667-1675): damage from a weapon with no plus is nothing, unless the
     // attacker (the current character) is a monster of level 4 or more.
-    private static void NeedsMagicWeapon<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void NeedsMagicWeapon<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (engine.State.CurrentCreature is { } attacker &&
             CurrentWeapon(engine) is null or { Plus: 0 } &&
-            (attacker.Race < Race.Monster || attacker.HighestLevel < 4))
+            (!attacker.IsMonster || attacker.HighestLevel < 4))
         {
             engine.State.CurrentDamage = 0;
         }
@@ -168,8 +167,8 @@ internal static class ResistanceEffects
     // beyond an adjacent cell with a weapon of no plus misses. The d100 against 100 is still rolled.
     // SOURCE DEFECT: CoK effhndlr.pas:1215 takes the hit back from the first form even for a second-form hit.
     // Unimplemented: Dec(GDVars.hitsMade[1]); nothing in either source reads it after RollAttacks resets it.
-    private static void ProtectionFromMissiles<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
-        where T : CombatCreature, IKrynnEffectSubject
+    private static void ProtectionFromMissiles<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IGoldBoxEffectSubject
     {
         if (engine.InCombat &&
             CurrentWeapon(engine) is { Plus: 0 } &&
@@ -182,7 +181,7 @@ internal static class ResistanceEffects
         }
     }
 
-    private static DamagingWeaponInfo? CurrentWeapon<T>(KrynnEffectEngine<T> engine)
-        where T : CombatCreature, IKrynnEffectSubject =>
+    private static DamagingWeaponInfo? CurrentWeapon<T>(GoldBoxEffectEngine<T> engine)
+        where T : CombatCreature, IGoldBoxEffectSubject =>
         engine.State.CurrentCreature is { } attacker ? engine.Host.FindDamagingWeapon(attacker) : null;
 }

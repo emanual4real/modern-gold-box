@@ -1,6 +1,7 @@
 using ModernGoldBox.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
 using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Combat.Effects;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
 

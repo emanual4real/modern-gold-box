@@ -1,4 +1,5 @@
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Magic;
 using Krynn.Core.Characters;
 using Krynn.Core.Deities;

@@ -1,4 +1,5 @@
 using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Combat;
 
 namespace Krynn.Core.Combat.Spells;
@@ -11,7 +12,7 @@ namespace Krynn.Core.Combat.Spells;
 // Unimplemented: the messages ("Camp Only Spell", "Begins Casting", "Already been targeted", "Cannot target yourself"), the arena redraws and
 // the combat interface of a manual cast, and the table of effect-on-cell-redraw (CbtMap.RedrawArenaCell).
 public abstract class CombatSpellActions<TCreature>(
-    KrynnEffectEngine<TCreature> engine, SpellCaster<TCreature> caster, ISpellShapes shapes)
+    GoldBoxEffectEngine<TCreature> engine, SpellCaster<TCreature> caster, ISpellShapes shapes)
     where TCreature : CombatCreature, IKrynnEffectSubject
 {
     // What the game answers.

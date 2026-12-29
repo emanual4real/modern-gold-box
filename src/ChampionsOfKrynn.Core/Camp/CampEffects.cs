@@ -7,6 +7,7 @@ using Krynn.Core.Characters;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.Moons;
 using Krynn.Core.SavingThrows;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
@@ -18,7 +19,7 @@ namespace ChampionsOfKrynn.Core.Camp;
 /// The shared effect engine over the party outside a fight, which ends the effects that run out on the camp clock
 /// (gametime.pas:85-159 TimeOutEffects). There is no arena: a creature has no neighbours and no target.
 /// </summary>
-internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantState>, ICombatMessages<CombatantState>, IRandom
+internal sealed class CampEffects : IChampionsFight, IGoldBoxEffectHost<CombatantState>, ICombatMessages<CombatantState>, IRandom
 {
     // GDConsts.soundIds[1] (gdconsts.pas:465-466), CreatureDowned's sound.
     private const ushort CreatureDownedSound = 5;
@@ -452,34 +453,34 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
         }
     }
 
-    byte IKrynnEffectHost<CombatantState>.WeaponPlus(CombatantState creature) =>
+    byte IGoldBoxEffectHost<CombatantState>.WeaponPlus(CombatantState creature) =>
         unchecked((byte)(ReadiedWeapon(creature)?.Plus ?? 0));
 
-    DamagingWeaponInfo? IKrynnEffectHost<CombatantState>.FindDamagingWeapon(CombatantState creature) => null;
+    DamagingWeaponInfo? IGoldBoxEffectHost<CombatantState>.FindDamagingWeapon(CombatantState creature) => null;
 
-    IReadOnlyList<CombatantState> IKrynnEffectHost<CombatantState>.BuildTargetList(CombatantState seeker, byte range) => [seeker];
+    IReadOnlyList<CombatantState> IGoldBoxEffectHost<CombatantState>.BuildTargetList(CombatantState seeker, byte range) => [seeker];
 
-    bool IKrynnEffectHost<CombatantState>.RollSavingThrow(CombatantState creature, byte saveType, byte modifier) =>
+    bool IGoldBoxEffectHost<CombatantState>.RollSavingThrow(CombatantState creature, byte saveType, byte modifier) =>
         EffectSavingThrows.Roll(engine, creature, creature.Character, saveType, modifier, RobeMoon);
 
-    byte IKrynnEffectHost<CombatantState>.Distance(CombatantState creature, CombatantState? target) => byte.MaxValue;
+    byte IGoldBoxEffectHost<CombatantState>.Distance(CombatantState creature, CombatantState? target) => byte.MaxValue;
 
-    void IKrynnEffectHost<CombatantState>.ShowImmolation(CombatantState creature)
+    void IGoldBoxEffectHost<CombatantState>.ShowImmolation(CombatantState creature)
     {
     }
 
     // SOURCE DEFECT (C# requirement): effhndlr.pas:1582-1583 reads spellTbl[currentSpell] with no spell being cast; C# reads a zeroed
     // record, as ChampionsFight does.
-    EffectSpellInfo? IKrynnEffectHost<CombatantState>.Spell(byte spell) => spell == 0
+    EffectSpellInfo? IGoldBoxEffectHost<CombatantState>.Spell(byte spell) => spell == 0
         ? new(0, 0)
         : KnownSpellDefinitions.Find(new SpellId((SpellKind)spell)) is { } row ? new(row.Level, checked((byte)row.Area)) : null;
 
-    bool IKrynnEffectHost<CombatantState>.HasSpiritualHammer(CombatantState creature) =>
+    bool IGoldBoxEffectHost<CombatantState>.HasSpiritualHammer(CombatantState creature) =>
         SpiritualHammerService.FindItem(creature.Character) is not null;
 
-    void IKrynnEffectHost<CombatantState>.RemoveSpiritualHammer(CombatantState creature) =>
+    void IGoldBoxEffectHost<CombatantState>.RemoveSpiritualHammer(CombatantState creature) =>
         SpiritualHammerService.RemoveItem(creature.Character);
 
-    bool IKrynnEffectHost<CombatantState>.GiveSpiritualHammer(CombatantState creature) =>
+    bool IGoldBoxEffectHost<CombatantState>.GiveSpiritualHammer(CombatantState creature) =>
         SpiritualHammerService.Grant(creature.Character, Recalculation);
 }

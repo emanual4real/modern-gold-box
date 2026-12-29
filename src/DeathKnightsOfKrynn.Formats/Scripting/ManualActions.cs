@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -126,7 +127,7 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
     /// <summary>combat.pas:ClearTarget for a creature of a fight, with no player's turn under way.</summary>
     public static void SetQuickFight(RoundCreature creature) => CombatRules.ClearTarget(creature);
 
-    protected override Krynn.Core.Combat.Effects.KrynnEffectEngine<RoundCreature> Engine => fight.Effects;
+    protected override ModernGoldBox.Core.Combat.Effects.GoldBoxEffectEngine<RoundCreature> Engine => fight.Effects;
 
     protected override Krynn.Core.Combat.Spells.SpellCaster<RoundCreature> Caster => fight.Caster;
 
@@ -184,7 +185,7 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
 
     protected override bool MakeManualAttack(RoundCreature attacker, RoundCreature foe) => fight.MakeManualAttack(attacker, foe);
 
-    protected override IEnumerable<RoundCreature> BuildTargetList(RoundCreature creature, byte range) => ((Krynn.Core.Combat.Effects.IKrynnEffectHost<RoundCreature>)fight).BuildTargetList(creature, range);
+    protected override IEnumerable<RoundCreature> BuildTargetList(RoundCreature creature, byte range) => ((ModernGoldBox.Core.Combat.Effects.IGoldBoxEffectHost<RoundCreature>)fight).BuildTargetList(creature, range);
 
     protected override bool CanTargetAllowingAllies(RoundCreature creature, RoundCreature target) =>
         fight.CanTargetAllowingAllies(creature, target);
