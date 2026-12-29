@@ -141,6 +141,12 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
     /// </summary>
     public ushort LayOnHandsWait { get; set; }
 
+    /// <summary>+$74: the levels monsters have drained.</summary>
+    public byte DrainedLevels { get; set; }
+
+    /// <summary>+$75: the hit points that went with them.</summary>
+    public byte LostHitPoints { get; set; }
+
     // Unimplemented: the states that make a character an opponent, and training readiness.
     bool IPartyMember.InPlay => Status is CreatureStatus.Okay or CreatureStatus.Animated;
 

@@ -129,7 +129,7 @@ ovl08,ovl08:0000,EndCombat,Partial,SteppedFight.Step,,origin source/poolrad-deco
 ovl08,ovl08:007A,RunCombat,Partial,PoolFightSession; CombatLoop.Run,,origin source/poolrad-decomp/src/OVL08.PAS:73,Wired for fights the computer plays. Surprise and both sides; nothing follows the fight yet.
 ovl08,ovl08:0131,PickNextCombatant,Partial,CombatOrder,,origin source/poolrad-decomp/src/OVL08.PAS:109,"Wired for fights the computer plays. Ties by the shared coin flips, not a d100."
 ovl08,ovl08:01F6,CombatTurn,Partial,CombatLoop.CreatureAction; PoolFightServices.BeginTurn,,origin source/poolrad-decomp/src/OVL08.PAS:139,No affect hooks.
-ovl08,ovl08:031A,PlayerTurn,Partial,PoolFightServices; PoolManualActions,,origin source/poolrad-decomp/src/OVL08.PAS:172,"The shared combat menu; no Use or Cast. Not compared.", Aim, Quick and Done; no View, Use, Cast or Turn.
+ovl08,ovl08:031A,PlayerTurn,Partial,PoolFightServices; PoolManualActions,,origin source/poolrad-decomp/src/OVL08.PAS:172,The shared combat menu; no Use or Cast. Not compared., Aim, Quick and Done; no View, Use, Cast or Turn.
 ovl08,ovl08:0666,CombatMenu,Partial,PoolCombatControl; PoolManualActions,,origin source/poolrad-decomp/src/OVL08.PAS:282,No Use or Cast., Aim, Quick and Done.
 ovl08,ovl08:0880,EndCombatRound,Partial,CombatLoop.EndOfRound; PoolFightServices.BandageDying,,origin source/poolrad-decomp/src/OVL08.PAS:312,"Wired for fights the computer plays. Rounds pass the game time. No clouds, hooks or Continue Battle."
 ovl08,ovl08:09DF,MoveCharacter,Partial,PoolCombatControl; PoolManualActions; CombatMovement.Step,,origin source/poolrad-decomp/src/OVL08.PAS:350,Shared move menu; not compared on screen.
@@ -179,131 +179,131 @@ ovl10,ovl10:1E31,StartBattle,Partial,PoolBattleSetup; PoolBattleScreen.Show,,ori
 ovl10,ovl10:1F8D,ovl10_init,Not applicable,,,origin source/poolrad-decomp/src/OVL10.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl11,ovl11:002D,StartGame,Partial,GameCatalog; GameComposer; DkkSession,,origin source/poolrad-decomp/src/OVL11.PAS:46,Host start-up; PoR has no game module.
 ovl11,ovl11:0615,ovl11_init,Not applicable,,,origin source/poolrad-decomp/src/OVL11.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl12,ovl12:0000,CancelPendingHook,Partial,EffectEngine.NullifyAttack,,origin source/poolrad-decomp/src/OVL12.PAS:326,PoR behaviour not compared.
-ovl12,ovl12:001F,TryAddAffect,Partial,EffectEngine.AddEffect,,origin source/poolrad-decomp/src/OVL12.PAS:338,PoR Temple removal guard.
-ovl12,ovl12:0058,DropFromFight,Partial,CombatMap.CreatureDowned; FightAiServices.Surrender,,origin source/poolrad-decomp/src/OVL12.PAS:355,PoR behaviour not compared.
-ovl12,ovl12:010D,RaiseAttackAndMorale,Partial,RollEffects.Bless,,origin source/poolrad-decomp/src/OVL12.PAS:378,PoR behaviour not compared.
-ovl12,ovl12:011D,LowerAttackAndMorale,Partial,RollEffects.Cursed,,origin source/poolrad-decomp/src/OVL12.PAS:386,PoR behaviour not compared.
-ovl12,ovl12:013B,BoostAttackAgainstUndead,Partial,DamageEffects.BonusDamageVsType,,origin source/poolrad-decomp/src/OVL12.PAS:399,"PoR adds to hit, not damage; confirm."
-ovl12,ovl12:017F,StartTrainingWithManual,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:414,PoR training manual effect.
-ovl12,ovl12:01C3,BoostFireAttackByTarget,Partial,DamageEffects.BonusDamageVsType,,origin source/poolrad-decomp/src/OVL12.PAS:425,Confirm.
-ovl12,ovl12:0233,TrainConstitution,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:448,PoR manual-training constitution gain.
-ovl12,ovl12:0377,ShiftAttackToSaveVsEvil,Partial,RollEffects.ProtectionFromEvil,,origin source/poolrad-decomp/src/OVL12.PAS:485,PoR shape differs; confirm.
-ovl12,ovl12:03AC,ShiftAttackToSaveVsGood,Partial,RollEffects.ProtectionFromEvil,,origin source/poolrad-decomp/src/OVL12.PAS:498,PoR shape differs; confirm.
-ovl12,ovl12:03E1,HalveColdDamage,Partial,ResistanceEffects.ResistCold,,origin source/poolrad-decomp/src/OVL12.PAS:511,PoR behaviour not compared.
-ovl12,ovl12:0400,ApplyCharmPerson,Partial,StatusEffects.Charm,,origin source/poolrad-decomp/src/OVL12.PAS:527,PoR behaviour not compared.
-ovl12,ovl12:04BA,ApplyStrengthAffect,Partial,StrengthEffects.AdjustForNewStrength; RollEffects.SetStrength,,origin source/poolrad-decomp/src/OVL12.PAS:560,PoR behaviour not compared.
-ovl12,ovl12:05D6,SetCharismaFromAffect,Partial,AbilityRecalculator; SpellCaster.SpellFriends,,origin source/poolrad-decomp/src/OVL12.PAS:603,PoR behaviour not compared.
-ovl12,ovl12:05EB,SlowPoisonDamage,Partial,DamageEffects.SlowPoisonHit; DamageEffects.SlowPoisonEnd,,origin source/poolrad-decomp/src/OVL12.PAS:614,PoR behaviour not compared.
-ovl12,ovl12:0647,IgnoreAffect,Partial,EffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:627,Empty handler; no class needed beyond not registering one.
-ovl12,ovl12:064E,RaiseResistanceAndSave,Partial,GoldBoxEffectEngine.ChangeArmorClass; GoldBoxEffectEngine.ChangeSaveRoll,,origin source/poolrad-decomp/src/OVL12.PAS:634,PoR behaviour not compared.
-ovl12,ovl12:0679,BoostAttackVsKoboldGoblin,Partial,RollEffects.DwarfHitBonus,,origin source/poolrad-decomp/src/OVL12.PAS:647,Which creatures differs; confirm.
-ovl12,ovl12:06E4,HalveFireDamage,Partial,ResistanceEffects.ResistFire,,origin source/poolrad-decomp/src/OVL12.PAS:662,PoR behaviour not compared.
-ovl12,ovl12:070F,ShowSilenceAndStopCasting,Partial,StatusEffects.Silence,,origin source/poolrad-decomp/src/OVL12.PAS:674,PoR behaviour not compared.
-ovl12,ovl12:0775,DieIfPoisoned,Partial,DamageEffects.Poisoned; DamageEffects.SlowPoisonEnd,,origin source/poolrad-decomp/src/OVL12.PAS:686,PoR behaviour not compared.
-ovl12,ovl12:07E0,GiveSpiritualHammer,Partial,SpellEffects.SpiritualHammer; SpiritualHammerService,,origin source/poolrad-decomp/src/OVL12.PAS:703,PoR behaviour not compared.
-ovl12,ovl12:0918,InvisibleTargetHardToHit,Partial,RollEffects.Invisible,,origin source/poolrad-decomp/src/OVL12.PAS:745,PoR behaviour not compared.
-ovl12,ovl12:0947,BoostAttackVsOrcGoblinHobgoblin,Partial,RollEffects.DwarfHitBonus,,origin source/poolrad-decomp/src/OVL12.PAS:758,Which creatures differs; confirm.
-ovl12,ovl12:09C0,ImageAbsorbsHit,Partial,SpellEffects.MirrorImage,,origin source/poolrad-decomp/src/OVL12.PAS:774,PoR behaviour not compared.
-ovl12,ovl12:0A3D,ReduceDamageByQuarter,Partial,ResistanceEffects.HalfDamageFromWeaponClass,,origin source/poolrad-decomp/src/OVL12.PAS:789,Quarter reduction is not an existing handler; confirm.
-ovl12,ovl12:0A65,CoughStopsCasting,Partial,StatusEffects.Coughing,,origin source/poolrad-decomp/src/OVL12.PAS:800,PoR behaviour not compared.
-ovl12,ovl12:0B1B,CollapseAndChangeSide,Partial,StatusEffects.AnimatedNpc; StatusEffects.AnimatedPlayer,,origin source/poolrad-decomp/src/OVL12.PAS:825,Confirm.
-ovl12,ovl12:0BAC,LowerAttackSaveAndResistance,Partial,RollEffects.EvilStenchPenalty,,origin source/poolrad-decomp/src/OVL12.PAS:843,PoR behaviour not compared.
-ovl12,ovl12:0BCF,RunDiseaseHandlers,Partial,ChampionsDamageEffects.DiseaseStrength; ChampionsDamageEffects.DiseaseHitPoints,,origin source/poolrad-decomp/src/OVL12.PAS:854,PoR behaviour not compared.
-ovl12,ovl12:0C06,RaiseAttackAndSave,Partial,RollEffects.Prayer,,origin source/poolrad-decomp/src/OVL12.PAS:862,PoR behaviour not compared.
-ovl12,ovl12:0C15,LowerAttackAndSave,Partial,RollEffects.Prayer; RollEffects.Cursed,,origin source/poolrad-decomp/src/OVL12.PAS:870,PoR behaviour not compared.
-ovl12,ovl12:0C26,SetAttackMissIfTurnPending,Partial,RollEffects.Blinking,,origin source/poolrad-decomp/src/OVL12.PAS:880,PoR behaviour not compared.
-ovl12,ovl12:0C4B,ApplyHaste,Partial,StatusEffects.Hasted,,origin source/poolrad-decomp/src/OVL12.PAS:895,PoR behaviour not compared.
+ovl12,ovl12:0000,CancelPendingHook,Partial,EffectEngine.NullifyAttack,,origin source/poolrad-decomp/src/OVL12.PAS:326,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:001F,TryAddAffect,Partial,EffectEngine.AddEffectIfNoLock,,origin source/poolrad-decomp/src/OVL12.PAS:338,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0058,DropFromFight,Partial,EffectEngine.KillCreature,,origin source/poolrad-decomp/src/OVL12.PAS:355,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:010D,RaiseAttackAndMorale,Partial,RollEffects.Bless,,origin source/poolrad-decomp/src/OVL12.PAS:378,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:011D,LowerAttackAndMorale,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:386,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:013B,BoostAttackAgainstUndead,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:399,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:017F,StartTrainingWithManual,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:414,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:01C3,BoostFireAttackByTarget,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:425,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0233,TrainConstitution,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:448,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0377,ShiftAttackToSaveVsEvil,Partial,RollEffects.ProtectionFromEvil,,origin source/poolrad-decomp/src/OVL12.PAS:485,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:03AC,ShiftAttackToSaveVsGood,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:498,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:03E1,HalveColdDamage,Partial,ResistanceEffects.ResistCold,,origin source/poolrad-decomp/src/OVL12.PAS:511,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0400,ApplyCharmPerson,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:527,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:04BA,ApplyStrengthAffect,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:560,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:05D6,SetCharismaFromAffect,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:603,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:05EB,SlowPoisonDamage,Partial,DamageEffects.SlowPoisonHit,,origin source/poolrad-decomp/src/OVL12.PAS:614,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0647,IgnoreAffect,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:627,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:064E,RaiseResistanceAndSave,Partial,RollEffects.Shield,,origin source/poolrad-decomp/src/OVL12.PAS:634,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0679,BoostAttackVsKoboldGoblin,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:647,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:06E4,HalveFireDamage,Partial,ResistanceEffects.ResistFire,,origin source/poolrad-decomp/src/OVL12.PAS:662,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:070F,ShowSilenceAndStopCasting,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:674,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0775,DieIfPoisoned,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:686,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:07E0,GiveSpiritualHammer,Partial,SpellEffects.SpiritualHammer,,origin source/poolrad-decomp/src/OVL12.PAS:703,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0918,InvisibleTargetHardToHit,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:745,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0947,BoostAttackVsOrcGoblinHobgoblin,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:758,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:09C0,ImageAbsorbsHit,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:774,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0A3D,ReduceDamageByQuarter,Partial,DamageEffects (Enfeeble),,origin source/poolrad-decomp/src/OVL12.PAS:789,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0A65,CoughStopsCasting,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:800,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0B1B,CollapseAndChangeSide,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:825,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0BAC,LowerAttackSaveAndResistance,Partial,RollEffects.Blind,,origin source/poolrad-decomp/src/OVL12.PAS:843,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0BCF,RunDiseaseHandlers,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:854,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0C06,RaiseAttackAndSave,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:862,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0C15,LowerAttackAndSave,Partial,RollEffects.Cursed,,origin source/poolrad-decomp/src/OVL12.PAS:870,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0C26,SetAttackMissIfTurnPending,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:880,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:0C4B,ApplyHaste,Partial,StatusEffects.Hasted,,origin source/poolrad-decomp/src/OVL12.PAS:895,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:0CC3,ClearCloud,Partial,AreaEffects.CountDownAreaEffects; DispelMagicRules,,origin source/poolrad-decomp/src/OVL12.PAS:911,PoR behaviour not compared.
-ovl12,ovl12:0FAC,AvoidDistantAttack,Partial,ResistanceEffects.ProtectionFromMissiles,,origin source/poolrad-decomp/src/OVL12.PAS:970,PoR behaviour not compared.
-ovl12,ovl12:101D,FirstSlotItem,Partial,CharacterStats,,origin source/poolrad-decomp/src/OVL12.PAS:986,Readied-weapon slot lookup; no separate routine.
-ovl12,ovl12:1086,ProtectFromNormalMissiles,Partial,ResistanceEffects.ProtectionFromMissiles,,origin source/poolrad-decomp/src/OVL12.PAS:1003,PoR behaviour not compared.
-ovl12,ovl12:10C1,ApplySlow,Partial,StatusEffects.Slowed,,origin source/poolrad-decomp/src/OVL12.PAS:1012,PoR behaviour not compared.
-ovl12,ovl12:10DE,WeakenStrength,Partial,ChampionsDamageEffects.DiseaseStrength,,origin source/poolrad-decomp/src/OVL12.PAS:1022,CoK strength-draining disease; confirm PoR values.
-ovl12,ovl12:1168,CauseDiseaseAndDamage,Partial,ChampionsDamageEffects.DiseaseHitPoints,,origin source/poolrad-decomp/src/OVL12.PAS:1040,CoK hit-point disease; confirm PoR values.
-ovl12,ovl12:11F9,LowerAttackVsOgreTrollGiant,Partial,RollEffects.DwarfDefenseBonus,,origin source/poolrad-decomp/src/OVL12.PAS:1063,PoR behaviour not compared.
-ovl12,ovl12:1276,LowerAttackIfSelectedIsBugbearOrGnoll,Partial,RollEffects.DwarfDefenseBonus,,origin source/poolrad-decomp/src/OVL12.PAS:1077,PoR behaviour not compared.
-ovl12,ovl12:12B2,RaiseOrLowerAttackAndSave,Partial,RollEffects.Prayer,,origin source/poolrad-decomp/src/OVL12.PAS:1087,PoR behaviour not compared.
-ovl12,ovl12:12FB,AddHealingBlockAndHeal,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1106,PoR mummy disease healing block.
-ovl12,ovl12:133F,EndAffectedCombatantTurn,Partial,StatusEffects.EndActions,,origin source/poolrad-decomp/src/OVL12.PAS:1116,PoR behaviour not compared.
-ovl12,ovl12:1355,IgnoreAffect36,Partial,EffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1123,Empty handler.
-ovl12,ovl12:135C,IgnoreAffect37,Partial,EffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1129,Empty handler.
-ovl12,ovl12:1363,GiveInvisibilityForOneRound,Partial,EffectEngine.AddEffect; RollEffects.Invisible,,origin source/poolrad-decomp/src/OVL12.PAS:1138,PoR behaviour not compared.
-ovl12,ovl12:1399,ProgressRot,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1151,PoR rot (mummy).
-ovl12,ovl12:1452,StopMovement,Partial,StatusEffects.EndActions,,origin source/poolrad-decomp/src/OVL12.PAS:1173,PoR behaviour not compared.
-ovl12,ovl12:1472,GiveRegainHitPointsAffect,Partial,DamageEffects.ConstitutionRegeneration,,origin source/poolrad-decomp/src/OVL12.PAS:1182,PoR behaviour not compared.
-ovl12,ovl12:1490,ReduceFireDamageByRoll,Partial,ResistanceEffects.ResistFire,,origin source/poolrad-decomp/src/OVL12.PAS:1192,Per-die reduction; confirm.
-ovl12,ovl12:14EB,AddTrainedOutAndHeal,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1215,PoR trained-out affect.
-ovl12,ovl12:1545,PoisonAttackTarget,Partial,GoldBoxEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1230,PoR behaviour not compared.
-ovl12,ovl12:15EB,ParalyzeAttackTarget,Partial,GoldBoxEffectEngine.ParalyzeTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1247,PoR behaviour not compared.
-ovl12,ovl12:165D,PoisonAttackTargetBonus0,Partial,GoldBoxEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1259,PoR behaviour not compared.
-ovl12,ovl12:1671,PoisonAttackTargetBonus4,Partial,GoldBoxEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1266,PoR behaviour not compared.
-ovl12,ovl12:1685,PoisonAttackTargetBonus2,Partial,GoldBoxEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1273,PoR behaviour not compared.
-ovl12,ovl12:1699,ParalyzeAttackTargetFor2d8,Partial,GoldBoxEffectEngine.ParalyzeTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1281,PoR behaviour not compared.
-ovl12,ovl12:16BB,ParalyzeAttackTargetUnlessImmune,Partial,GoldBoxEffectEngine.ParalyzeTarget; DamageEffects.ParalyzeNonElves,,origin source/poolrad-decomp/src/OVL12.PAS:1290,PoR behaviour not compared.
-ovl12,ovl12:16E6,ParalyzeAttackTargetFor1d9Plus10,Partial,GoldBoxEffectEngine.ParalyzeTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1298,PoR behaviour not compared.
-ovl12,ovl12:170B,PoisonAttackTargetBonusMinus2,Partial,GoldBoxEffectEngine.PoisonTarget,,origin source/poolrad-decomp/src/OVL12.PAS:1306,PoR behaviour not compared.
-ovl12,ovl12:171F,InvisibleTargetCannotBeTargeted,Partial,RollEffects.Invisible; ITargetVeto,,origin source/poolrad-decomp/src/OVL12.PAS:1314,PoR behaviour not compared.
-ovl12,ovl12:1730,CamouflageGivesInvisibility,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1325,PoR camouflage.
-ovl12,ovl12:176F,DrainBloodFromCombatant,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1343,PoR blood drain.
-ovl12,ovl12:18B5,StartBloodDrain,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1378,PoR blood drain.
-ovl12,ovl12:1935,HoldWeakTargetFast,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1392,PoR grab effect.
-ovl12,ovl12:19D9,ReviveOrRetryRevival,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1407,PoR self-revival (troll-like).
-ovl12,ovl12:1A19,FireAttackTargetFor2d10,Partial,DamageEffects.BonusDamageVsType,,origin source/poolrad-decomp/src/OVL12.PAS:1418,Extra elemental damage on the target; no exact handler.
-ovl12,ovl12:1A4C,AcidAttackTargetFor1d4,Partial,DamageEffects.BonusDamageVsType,,origin source/poolrad-decomp/src/OVL12.PAS:1426,Extra elemental damage on the target; no exact handler.
-ovl12,ovl12:1AAA,FrightenSideWithFear,Partial,StatusEffects.FrightenAdjacent; StatusEffects.Fear,,origin source/poolrad-decomp/src/OVL12.PAS:1438,PoR behaviour not compared.
-ovl12,ovl12:1BA8,ParalyzeSideWithFear,Partial,StatusEffects.Fear,,origin source/poolrad-decomp/src/OVL12.PAS:1466,PoR behaviour not compared.
-ovl12,ovl12:1CAD,GazeStonesTarget,Partial,SpellCaster.EffGazeCharm,,origin source/poolrad-decomp/src/OVL12.PAS:1499,PoR stoning gaze; only the charm gaze exists.
-ovl12,ovl12:1E77,GazeCharmsTarget,Partial,SpellCaster.EffGazeCharm,,origin source/poolrad-decomp/src/OVL12.PAS:1541,PoR behaviour not compared.
-ovl12,ovl12:2002,HighestLevelClass,Partial,CombatAi.HighestLevel,,origin source/poolrad-decomp/src/OVL12.PAS:1597,PoR behaviour not compared.
-ovl12,ovl12:2122,DrainLevels,Partial,DrainEffectHandlers.DrainLevels,,origin source/poolrad-decomp/src/OVL12.PAS:1581,PoR behaviour not compared.
-ovl12,ovl12:23A4,DrainAttackTargetLevel,Partial,DrainEffectHandlers.Register,,origin source/poolrad-decomp/src/OVL12.PAS:1677,PoR behaviour not compared.
-ovl12,ovl12:23C2,DrainAttackTargetTwoLevels,Partial,DrainEffectHandlers.Register,,origin source/poolrad-decomp/src/OVL12.PAS:1684,PoR behaviour not compared.
-ovl12,ovl12:23EC,CauseRotOnAttackTarget,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1695,PoR rot (mummy).
-ovl12,ovl12:2490,ForceFirstAttackMiss,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1711,No counterpart found.
-ovl12,ovl12:24D9,DwarfHalflingPoisonSaveBonus,Partial,RollEffects.ConstitutionSaveBonus,,origin source/poolrad-decomp/src/OVL12.PAS:1727,PoR races; confirm.
-ovl12,ovl12:2556,ImmuneToMagicMissileAndElectricity,Partial,ResistanceEffectHandlers,,origin source/poolrad-decomp/src/OVL12.PAS:1751,Partly covered by electricity immunity.
-ovl12,ovl12:25A2,HalveFireDamageNoSave,Partial,ResistanceEffects.FireShieldHot; ResistanceEffects.ResistFire,,origin source/poolrad-decomp/src/OVL12.PAS:1764,PoR behaviour not compared.
-ovl12,ovl12:25BC,HalveDamageForFirstSlotItem,Partial,ResistanceEffects.HalfDamageFromWeaponClass,,origin source/poolrad-decomp/src/OVL12.PAS:1776,PoR behaviour not compared.
-ovl12,ovl12:2610,FallDeadIfInFight,Partial,EffectEngine.KillCreature,,origin source/poolrad-decomp/src/OVL12.PAS:1789,PoR behaviour not compared.
-ovl12,ovl12:264B,CancelDamageUnlessMagicSlotItem,Partial,ResistanceEffects.NeedsMagicWeapon,,origin source/poolrad-decomp/src/OVL12.PAS:1799,PoR behaviour not compared.
-ovl12,ovl12:268A,DwarfGnomeHalflingWandSpellSaveBonus,Partial,RollEffects.ConstitutionSaveBonus,,origin source/poolrad-decomp/src/OVL12.PAS:1813,PoR races; confirm.
-ovl12,ovl12:2700,RegainHitPoints,Partial,DamageEffects.ConstitutionRegeneration,,origin source/poolrad-decomp/src/OVL12.PAS:1834,PoR behaviour not compared.
-ovl12,ovl12:2730,ReviveDyingCharacter,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1846,"PoR self-revival; the nearest code is CoK ReviveAsMad, a different effect."
-ovl12,ovl12:27D9,GiveAffectUnlessFireOrAcid,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1867,PoR regeneration start (troll).
-ovl12,ovl12:2814,GiveRegeneratingUnlessAffected,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1878,PoR regeneration start (troll).
-ovl12,ovl12:2866,RetryRevivalAtFullHitPoints,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1890,PoR self-revival (troll).
-ovl12,ovl12:28BF,TurnGaseousAndEscape,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:1901,PoR vampire gaseous form.
-ovl12,ovl12:2901,AvoidDistantAttackByChance,Partial,ResistanceEffects.ProtectionFromMissiles,,origin source/poolrad-decomp/src/OVL12.PAS:1910,PoR behaviour not compared.
-ovl12,ovl12:2915,RollMagicResistance,Partial,EffectEngine.CheckSpellResistance,,origin source/poolrad-decomp/src/OVL12.PAS:1924,PoR behaviour not compared.
-ovl12,ovl12:2976,CancelHookByHalfChance,Partial,EffectEngine.CheckSpellResistance,,origin source/poolrad-decomp/src/OVL12.PAS:1939,PoR behaviour not compared.
-ovl12,ovl12:2984,CancelHookByLowChance,Partial,EffectEngine.CheckSpellResistance,,origin source/poolrad-decomp/src/OVL12.PAS:1946,PoR behaviour not compared.
-ovl12,ovl12:2992,ElfResistsCharmAndSleep,Partial,ResistanceEffects.ResistCharmAndSleep,,origin source/poolrad-decomp/src/OVL12.PAS:1953,PoR behaviour not compared.
-ovl12,ovl12:29B6,ImmuneToCharmAndSleep,Partial,ResistanceEffects.CancelCharmAndSleep,,origin source/poolrad-decomp/src/OVL12.PAS:1964,PoR behaviour not compared.
-ovl12,ovl12:29CB,CancelParalysisHook,Partial,ResistanceEffects.Held; EffectEngine.NullifyAttack,,origin source/poolrad-decomp/src/OVL12.PAS:1973,PoR behaviour not compared.
-ovl12,ovl12:29D9,CancelColdDamage,Partial,ResistanceEffects.ImmuneCold,,origin source/poolrad-decomp/src/OVL12.PAS:1981,PoR behaviour not compared.
-ovl12,ovl12:29F0,CancelPoisonAndParalysisHooks,Partial,ResistanceEffects.ImmunePoisonAndHold,,origin source/poolrad-decomp/src/OVL12.PAS:1991,PoR behaviour not compared.
-ovl12,ovl12:2A11,CancelFireDamage,Partial,ResistanceEffects.Fire; EffectEngine.NullifyAttack,,origin source/poolrad-decomp/src/OVL12.PAS:2002,Full fire immunity; confirm.
-ovl12,ovl12:2A28,ReduceFireDamageOnePerDie,Partial,ResistanceEffects.ResistFire,,origin source/poolrad-decomp/src/OVL12.PAS:2012,Per-die reduction; confirm.
-ovl12,ovl12:2A6D,HalveElectricityDamage,Partial,ResistanceEffectHandlers.ResistColdAndElectricityHandler,,origin source/poolrad-decomp/src/OVL12.PAS:2028,PoR behaviour not compared.
-ovl12,ovl12:2A87,HalveDamageByFirstSlotItemRow,Partial,ResistanceEffects.HalfDamageFromWeaponClass,,origin source/poolrad-decomp/src/OVL12.PAS:2038,PoR behaviour not compared.
-ovl12,ovl12:2AE6,HalveDamageForEnchantedSlotItem,Partial,ResistanceEffects.HalfDamageFromWeaponClass,,origin source/poolrad-decomp/src/OVL12.PAS:2051,PoR behaviour not compared.
-ovl12,ovl12:2B20,SetDamageFromHolyWater,Partial,ChampionsRollEffects.HolyWater,,origin source/poolrad-decomp/src/OVL12.PAS:2066,CoK only.
-ovl12,ovl12:2B63,HalveColdDamageNoSave,Partial,ResistanceEffects.ResistCold,,origin source/poolrad-decomp/src/OVL12.PAS:2079,PoR behaviour not compared.
-ovl12,ovl12:2B7D,CancelDamageUnlessEnchantedSlotItem,Partial,ResistanceEffects.NeedsMagicWeapon,,origin source/poolrad-decomp/src/OVL12.PAS:2090,PoR behaviour not compared.
-ovl12,ovl12:2BC8,AvoidDistantAttackForBoulder,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:2105,PoR boulder avoidance.
-ovl12,ovl12:2C1C,SpitAcidAtTarget,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:2125,PoR acid spit.
-ovl12,ovl12:2D38,SetDamageFromOilFlask,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:2151,PoR thrown oil damage.
-ovl12,ovl12:2D88,HalveOrCancelDamageForUnenchantedSlotItem,Partial,ResistanceEffects.NeedsMagicWeapon; ResistanceEffects.HalfDamageFromWeaponClass,,origin source/poolrad-decomp/src/OVL12.PAS:2168,PoR behaviour not compared.
-ovl12,ovl12:2DE4,HalfElfResistsCharmAndSleep,Partial,ResistanceEffects.ResistCharmAndSleep,,origin source/poolrad-decomp/src/OVL12.PAS:2186,PoR behaviour not compared.
-ovl12,ovl12:2E08,ImmuneToCharmSleepHoldAndPoison,Partial,ResistanceEffects.CancelCharmAndSleep; ResistanceEffects.ImmunePoisonAndHold,,origin source/poolrad-decomp/src/OVL12.PAS:2200,PoR behaviour not compared.
-ovl12,ovl12:2E37,VetoTargetWithMirrorOrWoodenHolySymbol,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:2216,PoR vampire warding items.
+ovl12,ovl12:0FAC,AvoidDistantAttack,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:970,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:101D,FirstSlotItem,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:986,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1086,ProtectFromNormalMissiles,Partial,ResistanceEffects.ProtectionFromMissiles,,origin source/poolrad-decomp/src/OVL12.PAS:1003,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:10C1,ApplySlow,Partial,StatusEffects.Slowed,,origin source/poolrad-decomp/src/OVL12.PAS:1012,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:10DE,WeakenStrength,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1022,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1168,CauseDiseaseAndDamage,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1040,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:11F9,LowerAttackVsOgreTrollGiant,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1063,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1276,LowerAttackIfSelectedIsBugbearOrGnoll,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1077,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:12B2,RaiseOrLowerAttackAndSave,Partial,RollEffects.Prayer,,origin source/poolrad-decomp/src/OVL12.PAS:1087,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:12FB,AddHealingBlockAndHeal,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1106,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:133F,EndAffectedCombatantTurn,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1116,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1355,IgnoreAffect36,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1123,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:135C,IgnoreAffect37,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1129,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1363,GiveInvisibilityForOneRound,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1138,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1399,ProgressRot,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1151,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1452,StopMovement,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1173,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1472,GiveRegainHitPointsAffect,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1182,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1490,ReduceFireDamageByRoll,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1192,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:14EB,AddTrainedOutAndHeal,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1215,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1545,PoisonAttackTarget,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1230,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:15EB,ParalyzeAttackTarget,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1247,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:165D,PoisonAttackTargetBonus0,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1259,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1671,PoisonAttackTargetBonus4,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1266,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1685,PoisonAttackTargetBonus2,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1273,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1699,ParalyzeAttackTargetFor2d8,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1281,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:16BB,ParalyzeAttackTargetUnlessImmune,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1290,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:16E6,ParalyzeAttackTargetFor1d9Plus10,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1298,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:170B,PoisonAttackTargetBonusMinus2,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1306,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:171F,InvisibleTargetCannotBeTargeted,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1314,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1730,CamouflageGivesInvisibility,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1325,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:176F,DrainBloodFromCombatant,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1343,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:18B5,StartBloodDrain,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1378,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1935,HoldWeakTargetFast,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1392,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:19D9,ReviveOrRetryRevival,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1407,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1A19,FireAttackTargetFor2d10,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1418,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1A4C,AcidAttackTargetFor1d4,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1426,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1AAA,FrightenSideWithFear,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1438,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1BA8,ParalyzeSideWithFear,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1466,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1CAD,GazeStonesTarget,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1499,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1E77,GazeCharmsTarget,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1541,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2002,HighestLevelClass,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1597,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2122,DrainLevels,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1581,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:23A4,DrainAttackTargetLevel,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1677,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:23C2,DrainAttackTargetTwoLevels,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1684,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:23EC,CauseRotOnAttackTarget,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1695,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2490,ForceFirstAttackMiss,Partial,RollEffects.Displaced,,origin source/poolrad-decomp/src/OVL12.PAS:1711,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:24D9,DwarfHalflingPoisonSaveBonus,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1727,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2556,ImmuneToMagicMissileAndElectricity,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1751,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:25A2,HalveFireDamageNoSave,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1764,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:25BC,HalveDamageForFirstSlotItem,Partial,ResistanceEffects.HalfDamageFromWeaponClass,,origin source/poolrad-decomp/src/OVL12.PAS:1776,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2610,FallDeadIfInFight,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1789,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:264B,CancelDamageUnlessMagicSlotItem,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1799,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:268A,DwarfGnomeHalflingWandSpellSaveBonus,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1813,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2700,RegainHitPoints,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1834,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2730,ReviveDyingCharacter,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1846,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:27D9,GiveAffectUnlessFireOrAcid,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1867,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2814,GiveRegeneratingUnlessAffected,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1878,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2866,RetryRevivalAtFullHitPoints,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1890,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:28BF,TurnGaseousAndEscape,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1901,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2901,AvoidDistantAttackByChance,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1910,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2915,RollMagicResistance,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1924,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2976,CancelHookByHalfChance,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1939,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2984,CancelHookByLowChance,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1946,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2992,ElfResistsCharmAndSleep,Partial,ResistanceEffects.ResistCharmAndSleep,,origin source/poolrad-decomp/src/OVL12.PAS:1953,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:29B6,ImmuneToCharmAndSleep,Partial,ResistanceEffects.CancelCharmAndSleep,,origin source/poolrad-decomp/src/OVL12.PAS:1964,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:29CB,CancelParalysisHook,Partial,ResistanceEffects (ImmuneHold),,origin source/poolrad-decomp/src/OVL12.PAS:1973,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:29D9,CancelColdDamage,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1981,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:29F0,CancelPoisonAndParalysisHooks,Partial,ResistanceEffects.ImmunePoisonAndHold,,origin source/poolrad-decomp/src/OVL12.PAS:1991,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2A11,CancelFireDamage,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2002,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2A28,ReduceFireDamageOnePerDie,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2012,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2A6D,HalveElectricityDamage,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2028,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2A87,HalveDamageByFirstSlotItemRow,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2038,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2AE6,HalveDamageForEnchantedSlotItem,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2051,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2B20,SetDamageFromHolyWater,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2066,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2B63,HalveColdDamageNoSave,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2079,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2B7D,CancelDamageUnlessEnchantedSlotItem,Partial,ResistanceEffects.NeedsMagicWeapon,,origin source/poolrad-decomp/src/OVL12.PAS:2090,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2BC8,AvoidDistantAttackForBoulder,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2105,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2C1C,SpitAcidAtTarget,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2125,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2D38,SetDamageFromOilFlask,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2151,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2D88,HalveOrCancelDamageForUnenchantedSlotItem,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2168,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2DE4,HalfElfResistsCharmAndSleep,Partial,ResistanceEffects.ResistCharmAndSleep,,origin source/poolrad-decomp/src/OVL12.PAS:2186,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2E08,ImmuneToCharmSleepHoldAndPoison,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2200,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2E37,VetoTargetWithMirrorOrWoodenHolySymbol,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2216,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:2EDA,ApplyItemSecondAffect,Partial,EffectEngine.GrantItemEffect,,origin source/poolrad-decomp/src/OVL12.PAS:2241,PoR behaviour not compared.
 ovl12,ovl12:2F57,GiveExceptionalStrength,Partial,StrengthEffects.AdjustForNewStrength,,origin source/poolrad-decomp/src/OVL12.PAS:2268,Gauntlets-style item; confirm.
 ovl12,ovl12:30A5,AlignmentBoundWeaponHurtsOthers,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:2327,PoR alignment-bound weapon.
 ovl12,ovl12:3134,RequireGiantStrength,Not started,,,origin source/poolrad-decomp/src/OVL12.PAS:2352,PoR giant-only item.
 ovl12,ovl12:317A,EndSpiritualHammerWhenHammerRemoved,Partial,SpiritualHammerService; SpellEffects.SpiritualHammer,,origin source/poolrad-decomp/src/OVL12.PAS:2370,PoR behaviour not compared.
-ovl12,ovl12:319B,IgnoreAffectShared,Partial,EffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2379,Empty handler.
+ovl12,ovl12:319B,IgnoreAffectShared,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2379,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:31A2,InitAffectHandlers,Partial,EffectEngine.Register; GoldBoxEffectEngine.Register,,origin source/poolrad-decomp/src/OVL12.PAS:2388,PoR needs its own affect id table (about 140 entries).
 ovl12,ovl12:38A9,ovl12_init,Not applicable,,,origin source/poolrad-decomp/src/OVL12.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl13,ovl13:0000,StartCombatantRound,Partial,CombatRoundStart; PoolFightServices.RecalcMovement,,origin source/poolrad-decomp/src/OVL13.PAS:160,Wired for fights the computer plays. No movement hooks or second-attack items.
@@ -343,7 +343,7 @@ ovl13,ovl13:3558,RunAimTargets,Partial,CombatControl.AimMenu; PoolCombatControl,
 ovl13,ovl13:37E4,ChooseCombatTarget,Partial,TargetFinder.AcquireTarget,,origin source/poolrad-decomp/src/OVL13.PAS:1969,PoR behaviour not compared.
 ovl13,ovl13:39D2,RakeAttack,Not started,,,origin source/poolrad-decomp/src/OVL13.PAS:2036,PoR affect $49 (rake); no handler in C#.
 ovl13,ovl13:3A86,ForcedAttack,Not started,,,origin source/poolrad-decomp/src/OVL13.PAS:2063,PoR affect $4A; no handler in C#.
-ovl13,ovl13:3B93,GodsIntervene,Implemented,PoolManualActions.VictoryCheat; CombatControl,PoolFightTests; ExplorationScreenTests,origin source/poolrad-decomp/src/OVL13.PAS:2102,"Developer mode in place of the STING command line (decided 2026-12-29)."
+ovl13,ovl13:3B93,GodsIntervene,Implemented,PoolManualActions.VictoryCheat; CombatControl,PoolFightTests; ExplorationScreenTests,origin source/poolrad-decomp/src/OVL13.PAS:2102,Developer mode in place of the STING command line (decided 2026-12-29).
 ovl13,ovl13:3C6D,ovl13_init,Not applicable,,,origin source/poolrad-decomp/src/OVL13.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl14,ovl14:0000,ClearIconBits,Implemented,PartyExploration.DoorMenu,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:27,The port overlays the door kinds instead of changing the map.
 ovl14,ovl14:0109,SetIconBits,Implemented,PartyExploration.TryDoor,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:43,The port overlays the door kinds instead of changing the map.

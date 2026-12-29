@@ -14,6 +14,9 @@ public sealed class PoolCreature(PoolCharacter character) : CombatCreature(chara
 
     public PoolCharacter Member => (PoolCharacter)Character;
 
+    /// <summary>+$10D: it still takes part in the fight, which the status holds.</summary>
+    public bool InPlay => Member.Status is CreatureStatus.Okay or CreatureStatus.Animated;
+
     /// <summary>The effect that aged the creature has not yet been reckoned with.</summary>
     public bool AgedSinceFight { get; set; }
 
@@ -39,7 +42,7 @@ public sealed class PoolCreature(PoolCharacter character) : CombatCreature(chara
     // OVL12.PAS:214-231: whether the creature still takes part (Flag10D), which the status holds.
     bool IHealable.InPlay
     {
-        get => Member.Status is CreatureStatus.Okay or CreatureStatus.Animated;
+        get => InPlay;
         set { }
     }
 

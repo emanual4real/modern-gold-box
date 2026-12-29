@@ -58,7 +58,7 @@ public sealed class PoolCharacterFiles(string directory)
             [.. c.MemorizedSpells.Select(held => held.Spell | (held.Pending ? PendingSpell : 0))], c.RestHours, c.Head, c.Body, c.IconHead, c.IconBody, Numbers(c.IconColors), c.Npc, c.HirelingShare,
             c.BaseDamageRolls, c.BaseDamageModifier, c.UsesStrength, c.SecondaryAttacks, c.SecondaryDamageRolls,
             c.SecondaryDamageSides, c.SecondaryDamageModifier, c.CreatureType, c.Side, c.ExperienceValue,
-            c.ExperiencePerHitPoint, c.Status, c.QuickFight);
+            c.ExperiencePerHitPoint, c.Status, c.QuickFight, c.DrainedLevels, c.LostHitPoints);
 
     public static PoolCharacter Decode(byte[] data)
     {
@@ -95,7 +95,8 @@ public sealed class PoolCharacterFiles(string directory)
             SecondaryAttacks = r.SecondaryAttacks, SecondaryDamageRolls = r.SecondaryDamageRolls,
             SecondaryDamageSides = r.SecondaryDamageSides, SecondaryDamageModifier = r.SecondaryDamageModifier,
             CreatureType = r.CreatureType, Side = r.Side, ExperienceValue = r.ExperienceValue,
-            ExperiencePerHitPoint = r.ExperiencePerHitPoint, Status = r.Status
+            ExperiencePerHitPoint = r.ExperiencePerHitPoint, Status = r.Status,
+            DrainedLevels = r.DrainedLevels, LostHitPoints = r.LostHitPoints
         };
         // The tables are indexed by these, so each has a limit.
         Fill(c.Abilities, r.Abilities, 19);
@@ -184,5 +185,6 @@ public sealed class PoolCharacterFiles(string directory)
         bool UsesStrength = true, byte SecondaryAttacks = 0, byte SecondaryDamageRolls = 0,
         byte SecondaryDamageSides = 0, sbyte SecondaryDamageModifier = 0, byte CreatureType = 0, byte Side = 0,
         ushort ExperienceValue = 0, byte ExperiencePerHitPoint = 0,
-        CreatureStatus Status = CreatureStatus.Okay, bool QuickFight = false);
+        CreatureStatus Status = CreatureStatus.Okay, bool QuickFight = false,
+        byte DrainedLevels = 0, byte LostHitPoints = 0);
 }
