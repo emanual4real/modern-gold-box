@@ -7,8 +7,6 @@ using PoolOfRadiance.Core.Magic;
 namespace PoolOfRadiance.Core.Combat;
 
 /// <summary>The handlers of the conditions, attacks and abilities of the game's own.</summary>
-// Unimplemented: affects $49 and $4A, the rake and
-// the forced attack (OVL13.PAS, RakeAttack and ForcedAttack), with the monsters' abilities; the item affects from $80.
 public sealed partial class PoolEffectEngine
 {
     private const byte AnimatedPlayer = 0xB3;

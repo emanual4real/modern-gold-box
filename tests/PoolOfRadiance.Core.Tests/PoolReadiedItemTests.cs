@@ -85,4 +85,18 @@ public sealed class PoolReadiedItemTests
         Assert.False(sword.Equipped);
         Assert.Equal(25, member.CurrentHitPoints);
     }
+
+    // EndSpiritualHammerWhenHammerRemoved ($89): putting the hammer away ends the spell ($17).
+    [Fact]
+    public void PuttingTheHammerAwayEndsItsSpell()
+    {
+        var (member, camp) = Wearer();
+        member.Effects.Add(new ModernGoldBox.Core.Characters.Effect(PoolOfRadiance.Core.Combat.PoolEffectTables.Id(0x17), 10, 0, 0));
+        var hammer = Worn(0x89);
+
+        Ready(member, camp, hammer);
+        Assert.Equal(1, Count(member, 0x17));
+        Ready(member, camp, hammer, putAway: true);
+        Assert.Equal(0, Count(member, 0x17));
+    }
 }
