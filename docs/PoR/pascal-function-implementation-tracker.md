@@ -89,7 +89,7 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | ArithmeticCommand | Implemented | ScriptInterpreter | ModernGoldBox | ScriptInterpreterTests; PoolScriptMachineTests |  |
 | RandomCommand | Implemented | ScriptInterpreter | ModernGoldBox | ScriptInterpreterTests |  |
 | StoreCommand | Implemented | ScriptInterpreter | ModernGoldBox | ScriptInterpreterTests; PoolScriptMachineTests |  |
-| SelectCharacterCommand | Implemented | PoolScriptMachine.SelectCharacter | PoolOfRadiance | PoolScriptMachineTests.ASelectedMemberIsSelectedUntilTheScriptEnds; PoolScriptMachineTests.AMemberMarkedAsGoneIsRemoved | Command 10. |
+| SelectCharacterCommand | Implemented | PoolScriptMachine.SelectCharacter | PoolOfRadiance | PoolScriptMachineTests.ASelectedMemberIsSelectedUntilTheScriptEnds; PoolScriptMachineTests.AMemberMarkedAsGoneIsRemoved; PoolScriptMachineTests.AScriptSelectsAMonsterByItsPlaceAfterTheMembers | Command 10. |
 | ShowEncounterCommand | Implemented | PoolScriptMachine; ExplorationScreen | PoolOfRadiance | PoolScriptMachineTests |  |
 | AddEncounterGroupCommand | Partial | PoolScriptMachine | PoolOfRadiance |  | Loads the monsters; their picture waits for the battle screen. |
 | ApproachEncounterCommand | Implemented | PoolScriptMachine; ExplorationScreen | PoolOfRadiance | PoolScriptMachineTests |  |
@@ -113,7 +113,7 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | ScanPartyCommand | Implemented | PoolScriptMachine.ScanParty; ScriptPartyRules | ModernGoldBox; PoolOfRadiance | PoolScriptMachineTests.ThePartyIsScanned | Command 30. |
 | CheckPartyHasRangerCommand | Implemented | PoolScriptMachine | PoolOfRadiance | PoolScriptMachineTests.ThePartysStrengthAndRangerAreAsked | Command 34. |
 | RollSurpriseCommand | Implemented | PoolScriptMachine; ScriptPartyRules | ModernGoldBox; PoolOfRadiance | ScriptPartyRulesTests.TwoDiceSayWhoIsSurprised | Command 35. |
-| RunAreaEventCommand | Partial | PoolScriptMachine; PoolBattleScreen | PoolOfRadiance |  | Shop; temple; found treasure and dungeon fights; no land-map fights or duels. |
+| RunAreaEventCommand | Partial | PoolScriptMachine; PoolBattleScreen | PoolOfRadiance |  | Shop; temple; found treasure, dungeon fights and duels; no land-map fights. |
 | SelectCaseCommand | Implemented | ScriptInterpreter | ModernGoldBox | ScriptInterpreterTests |  |
 | AddLootCommand | Implemented | PoolScriptMachine | PoolOfRadiance | PoolScriptMachineTests.RandomTreasureIsRolled |  |
 | LoseMoneyAndItemsCommand | Implemented | PoolScriptMachine.LoseMoneyAndItems | PoolOfRadiance | PoolScriptMachineTests.MoneyAndItemsAreLost | Command 40. |
@@ -129,7 +129,7 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | ChoosePartyMemberCommand | Implemented | PoolScriptMachine; ScriptPlayer | ModernGoldBox; PoolOfRadiance | PoolScriptMachineTests.APartyMemberIsAskedFor; ExplorationScreenTests.AScriptAsksForAPartyMember | Up and Down choose, not Home and End. |
 | AddComputerMemberCommand | Implemented | PoolScriptMachine.AddComputerMember | PoolOfRadiance | PoolScriptMachineTests.AComputerMemberJoins; PoolScriptMachineTests.AFullPartyTakesNobodyAndTheSelectedMemberBecomesComputerRun | Command 54. |
 | FindMemorizedSpellCommand | Not applicable |  |  |  | The source writes to truncated addresses, so it has no effect. |
-| EngineActionCommand | Partial | PoolScriptMachine | PoolOfRadiance |  | Missing: the sound (phase 6) and the duels (phase 4). |
+| EngineActionCommand | Partial | PoolScriptMachine | PoolOfRadiance |  | Missing: the sound (phase 6). |
 | RunCamp | Implemented | ExplorationScreen.ReadyToCamp; PoolOfRadianceFrontEnd | PoolOfRadiance | ExplorationScreenTests |  |
 | ShowSpecialScreenCommand | Implemented | PoolScriptMachine.SpecialScreen; ExplorationScreen | PoolOfRadiance | PoolScriptCommandTests |  |
 | DrawGlyphRunCommand | Implemented | PoolScriptMachine; ExplorationScreen.DrawGlyphs | PoolOfRadiance | PoolScriptCommandTests |  |
@@ -160,17 +160,17 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
-| ComputeBattleExperience | Partial | PoolAftermath; PoolTreasureRewards.Experience | PoolOfRadiance |  | No duels. |
+| ComputeBattleExperience | Partial | PoolAftermath; PoolTreasureRewards.Experience | PoolOfRadiance |  | Duels included. PoR behaviour not compared. |
 | AwardExperience | Implemented | PoolTreasureRewards.Award | PoolOfRadiance | PoolTreasureRewardsTests.ExperienceDependsOnTheClass |  |
-| SettleBattleOutcome | Partial | PoolAftermath; AftermathRules | ModernGoldBox; PoolOfRadiance |  | No duels. |
-| ShowBattleResult | Partial | PoolOfRadianceFrontEnd | PoolOfRadiance |  | No duel messages. |
+| SettleBattleOutcome | Partial | PoolAftermath; AftermathRules | ModernGoldBox; PoolOfRadiance |  | Duels included. Not compared. |
+| ShowBattleResult | Partial | PoolOfRadianceFrontEnd | PoolOfRadiance |  | Duel messages included. Not tried in a window. |
 | ChooseLootItem | Partial | TreasureScreen | ModernGoldBox |  | PoR behaviour not compared. |
 | TakeLootItems | Partial | TreasureScreen; PoolInventory.Give | ModernGoldBox; PoolOfRadiance |  | Not tried in a window. |
 | TakeTreasure | Partial | TreasureScreen | ModernGoldBox |  | Not tried in a window. |
 | TreasureMenu | Partial | TreasureScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | No Detect. |
 | RemoveBattleCombatants | Implemented | PoolScriptMachine; PoolAftermath; AftermathRules | ModernGoldBox; PoolOfRadiance | PoolAftermathTests.AWinLootsTheMonstersAndRestoresTheFallen | Monsters are held apart from the party list. |
 | TakeHirelingShares | Implemented | HirelingShareRules; PoolTreasureRewards.TakeShares | ModernGoldBox; PoolOfRadiance | HirelingShareRulesTests; PoolTreasureRewardsTests.ACompanionHidesItsShare |  |
-| EndBattle | Partial | PoolScriptMachine; PoolOfRadianceFrontEnd | PoolOfRadiance |  | No duels. |
+| EndBattle | Partial | PoolScriptMachine; PoolOfRadianceFrontEnd | PoolOfRadiance |  | Duels included. Not compared. |
 | ovl05_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl06
@@ -199,8 +199,8 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | SixBitChar | Partial | EclScriptCodec | ModernGoldBox |  | Packed-string decoding. |
 | MemRegion | Implemented | PoolScriptMemory | PoolOfRadiance | PoolScriptMachineTests |  |
 | PartyIndexOf | Implemented | PoolScriptMemory | PoolOfRadiance | PoolScriptMachineTests.ASelectedMemberIsSelectedUntilTheScriptEnds | Words $6DB1 and $6DB4. |
-| GetCharacterVar | Partial | PoolScriptMemory | PoolOfRadiance |  | Missing: quick fight. |
-| SetCharacterVar | Partial | PoolScriptMemory | PoolOfRadiance |  | Missing: quick fight, and taking a member out of play without a status. |
+| GetCharacterVar | Partial | PoolScriptMemory | PoolOfRadiance |  | Not compared. |
+| SetCharacterVar | Partial | PoolScriptMemory | PoolOfRadiance |  | Missing: taking a member out of play without a status. |
 | WriteVmWord | Partial | PoolScriptMemory | PoolOfRadiance |  | Missing: the selected character fields, the sound code, view codes and the words at $B8 and $B9. |
 | ReadVmWord | Partial | PoolScriptMemory | PoolOfRadiance |  | Missing: the selected character fields and the words at $B1, $FB and $FC. |
 | WriteVmString | Partial | PoolScriptMemory | PoolOfRadiance |  | Missing: the selected character name at $6B00. |
@@ -213,7 +213,7 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | CompareWords | Implemented | ScriptInterpreter; ScriptComparison | ModernGoldBox | ScriptInterpreterTests |  |
 | ScriptGosub | Implemented | ScriptInterpreter | ModernGoldBox | ScriptInterpreterTests |  |
 | StepPartyForward | Implemented | PoolScriptMachine | PoolOfRadiance | PoolScriptCommandTests |  |
-| SetupDuel | Partial | PostCombatExperienceCalculator.CalculateDuelShare | ChampionsOfKrynn |  | Only the duel reward exists (CoK); duel setup is not ported. |
+| SetupDuel | Partial | PoolScriptMachine.StartDuel | PoolOfRadiance |  | No duelist combat icon number. Not compared. |
 | ScaleMoney | Implemented | PoolScriptMachine.LoseMoneyAndItems | PoolOfRadiance | PoolScriptMachineTests.MoneyAndItemsAreLost | Exact integer arithmetic. |
 | LoseItems | Implemented | PoolScriptMachine.LoseItems | PoolOfRadiance | PoolScriptMachineTests.AHeavyItemAndThoseAfterItAreHarderToLose | Command 40. |
 | SkipCommand | Implemented | ScriptInterpreter; PoolOfRadianceEcl.SkipLayout | ModernGoldBox; PoolOfRadiance | ScriptInterpreterTests; PoolScriptMachineTests | Command 54 and 12 skip counts are the source defect. |
@@ -231,13 +231,13 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | CombatTurn | Partial | CombatLoop.CreatureAction; PoolFightServices.BeginTurn | ModernGoldBox; PoolOfRadiance |  | Wired for fights the computer plays. No affect hooks, cursor or status pane. |
 | PlayerTurn | Partial | PoolFightServices; PoolManualActions | PoolOfRadiance |  | Only Move |
 | CombatMenu | Partial | PoolCombatControl; PoolManualActions | PoolOfRadiance |  | Only Move |
-| EndCombatRound | Partial | CombatLoop.EndOfRound; PoolFightServices.BandageDying | ModernGoldBox; PoolOfRadiance |  | Wired for fights the computer plays. No clock, clouds, hooks or Continue Battle. |
+| EndCombatRound | Partial | CombatLoop.EndOfRound; PoolFightServices.BandageDying | ModernGoldBox; PoolOfRadiance |  | Wired for fights the computer plays. Rounds pass the game time. No clouds, hooks or Continue Battle. |
 | MoveCharacter | Partial | PoolCombatControl; PoolManualActions; CombatMovement.Step | ModernGoldBox; PoolOfRadiance |  | Shared move menu; not compared on screen. |
 | MeleeAttack | Partial | PoolAttackResolver; PoolManualActions; SweepAttackRules | ModernGoldBox; PoolOfRadiance |  | Sweeps included. |
 | EndTurnMenu | Partial | PoolCombatControl; PoolManualActions | PoolOfRadiance |  | Guard; Delay; Quit; Bandage; Speed; not compared on screen. |
 | BandageDying | Partial | CombatMap.BandageDying; PoolFightServices | ModernGoldBox; PoolOfRadiance |  | Not compared. |
 | GameSpeedMenu | Partial | PoolCombatControl; CombatControl.SpeedMenu | ModernGoldBox; PoolOfRadiance |  | Shared menu words; not compared. |
-| SetQuickCombat | Partial | PoolManualActions; PoolCharacter.QuickFight | PoolOfRadiance |  | The flag is not saved. |
+| SetQuickCombat | Partial | PoolManualActions; PoolCharacter.QuickFight | PoolOfRadiance |  | Saved with the character. Not compared. |
 | ovl08_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl09
@@ -458,7 +458,7 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | ShowAttackAnimation | Partial | PoolMissile; CombatView | ModernGoldBox; PoolOfRadiance |  | No sounds. |
 | UpdateMonsterMorale | Partial | PoolFightServices.UpdateHostileHpPercent | PoolOfRadiance |  | Wired for fights the computer plays. |
 | FastestEnemyMovement | Partial | FightAiServices.HighestEnemyMovement | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| ConfirmAttackTarget | Partial | PoolCombatControl; CombatControl; PoolManualActions | ModernGoldBox; PoolOfRadiance |  | Shared question; attacking an ally starts no brawl. |
+| ConfirmAttackTarget | Partial | PoolCombatControl; CombatControl; PoolManualActions.NoteAllyAttacked | ModernGoldBox; PoolOfRadiance |  | Shared question; attacking an ally starts the brawl. Not compared. |
 | ShowAimPrompt | Partial | CombatControl.AimPrompt; PoolCombatControl | ModernGoldBox; PoolOfRadiance |  | Shared prompt; not compared. |
 | ResolveAimedAttack | Partial | ManualActions; CombatControl.Attack | ModernGoldBox |  | PoR behaviour not compared. |
 | RunAimCursor | Partial | CombatControl.ManualCursor; PoolCombatControl | ModernGoldBox; PoolOfRadiance |  | Shared cursor; not compared. |
@@ -486,7 +486,7 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | ClampPartyPosition | Implemented | PartyExploration.StepLeavesMap; ExplorationScreen | PoolOfRadiance | ExplorationScreenTests |  |
 | MoveParty | Partial | PartyExploration.Forward | PoolOfRadiance |  | Missing: the step sound. |
 | CheckMapCell | Implemented | LandMap.Step; ExplorationScreen | PoolOfRadiance | LandMapTests |  |
-| HandleWildernessKeys | Partial | ExplorationScreen.PressKey; PartyExploration | PoolOfRadiance |  | Both views. Missing: Cast and View (phase 2) and the step sound. |
+| HandleWildernessKeys | Partial | ExplorationScreen.PressKey; PartyExploration | PoolOfRadiance |  | Both views, with View. Missing: Cast and the step sound. |
 | DoWildernessMenu | Partial | ExplorationScreen.StepForward; ExplorationScreen.March | PoolOfRadiance |  | Missing: the sound on a failed step. |
 | ovl14_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
@@ -528,7 +528,7 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | DropCharacter | Partial | PartyMenuScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | Shared screen. |
 | ShowStat | Implemented | CharacterModifyScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance | CreationTests | Shared screen. |
 | ModifyCharacter | Implemented | PoolModification; CharacterModifyScreen; AbilityStepRules | ModernGoldBox; PoolOfRadiance | PoolModificationTests; CreationTests | Clicking a field does nothing. |
-| TrainCharacter | Partial | PoolTraining; TrainingScreen; LevelTrainingRules | ModernGoldBox; PoolOfRadiance |  | No conscious check, drained levels or STING cheat. |
+| TrainCharacter | Partial | PoolTraining; TrainingScreen; LevelTrainingRules | ModernGoldBox; PoolOfRadiance |  | Missing: drained levels and the STING cheat. |
 | AddSavedCharacters | Partial | PartyMenuScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | No NPCs or combat icons yet. |
 | RemoveSelectedCharacter | Partial | PartyMenuScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | Shared screen; icons not ported. |
 | ChooseHeadAndBody | Implemented | CharacterCreationScreen; PortraitRules | ModernGoldBox; PoolOfRadiance | PortraitRulesTests; CharacterCreationScreenTests; CreationTests | Shared creation screen. |
@@ -574,9 +574,9 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
-| ShowCharacterSheet | Partial | PoolOfRadianceSheet; CharacterSheetPanel; PoolOfRadiancePortrait | ModernGoldBox; PoolOfRadiance |  | DKK's layout around the portrait (user). The statuses but Okay are missing. |
+| ShowCharacterSheet | Partial | PoolOfRadianceSheet; CharacterSheetPanel; PoolOfRadiancePortrait | ModernGoldBox; PoolOfRadiance |  | DKK's layout around the portrait (user). |
 | ShowCharacterMoney | Partial | PoolOfRadianceSheet; CharacterSheetPanel | ModernGoldBox; PoolOfRadiance |  | DKK's layout (user). Item, encumbrance and combat-value lines missing. |
-| ShowCombatStats | Partial | PoolOfRadianceSheet; CharacterSheetPanel | ModernGoldBox; PoolOfRadiance |  | DKK's layout (user). Haste and Slow do not change the movement shown. |
+| ShowCombatStats | Partial | PoolOfRadianceSheet; CharacterSheetPanel | ModernGoldBox; PoolOfRadiance |  | DKK's layout (user). Haste and Slow change the movement shown. Not compared. |
 | ShowAbilityScore | Partial | PoolOfRadianceSheet; CharacterSheetPanel | ModernGoldBox; PoolOfRadiance |  | DKK's layout (user). Item, encumbrance and combat-value lines missing. |
 | ViewSelectedCharacter | Partial | CharacterViewScreen | ModernGoldBox |  | PoR behaviour not compared. |
 | CanGiveUpItem | Partial | ItemsScreen; ItemStackRules.CheckRemoval | ModernGoldBox |  | Shared screen with DKK words. |
@@ -694,7 +694,7 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | CastCauseDisease | Partial | ChampionsSpellCaster.SpellCauseDisease | ChampionsOfKrynn |  | CoK only. |
 | CastDispelMagic | Partial | SpellCaster.SpellDispelMagic; DispelMagicRules | Krynn |  | PoR behaviour not compared. |
 | CastPrayer | Partial | SpellCaster.SpellPrayer | Krynn |  | PoR behaviour not compared. |
-| CastRemoveCurse | Partial | PoolTempleRules | PoolOfRadiance |  | Temple only. |
+| CastRemoveCurse | Partial | PoolTempleRules | PoolOfRadiance |  | Temple and Fix; not the cast spell. |
 | CastBestowCurse | Partial | SpellCaster.SpellBestowCurse | Krynn |  | PoR behaviour not compared. |
 | CastBlink | Partial | SpellCaster.SpellBlink | Krynn |  | PoR behaviour not compared. |
 | CastFireball | Partial | SpellCaster.SpellFireball | Krynn |  | PoR behaviour not compared. |
