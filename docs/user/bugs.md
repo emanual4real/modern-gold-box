@@ -152,7 +152,7 @@ Little of it has been compared with the original on screen.
 - In camp the Magic menu's Cast works. A spell that wears off does so silently,
   without the message the original prints.
 - Casting is new and has not been tried in the game or compared with the
-  original. Spell bolts and lines are not drawn.
+  original.
 - As in the original, a level 1 magic-user's Magic Missile does nothing, and
   Dispel Magic affects only the first of the targets you pick.
 - The fight's menus and turning messages are worded as in the Krynn games, equal
@@ -161,9 +161,8 @@ Little of it has been compared with the original on screen.
 - After a fight the game waits for a key before it shows the result. Experience,
   treasure and what happens next have not been compared with the original.
 - Monsters' special attacks and defenses (poison, paralysis, level drain, gazes,
-  regeneration and the like) are new and have not been compared with the
-  original. Rakes and held-victim attacks do not happen yet, gazes and spat acid
-  are not drawn, and there are no fight sounds.
+  regeneration, rakes and the like) are new and have not been compared with the
+  original. There are no fight sounds.
 - Shooting, throwing and the weapons the computer readies are new and have not
   been compared with the original.
 - The maps of the land and the fights on them are new and have not been played or
@@ -171,9 +170,9 @@ Little of it has been compared with the original on screen.
 - Shops and temples are new and have not been tried against the original.
 - New Phlan's events and duels run, but have not been tried in the game or
   compared with the original.
-- In camp, the Magic menu cannot yet cast. The camp fire does not move.
-- A viewed character's spells are not shown, and items cannot be used yet. New
-  characters have no items until they buy or find some.
+- The camp fire does not move.
+- A viewed character's spells are not shown. New characters have no items until
+  they buy or find some.
 - Training halls and inns are new and have not been tried against the original.
   So are the companions who join you.
 - Paladins cannot cure disease yet, and once one has laid on hands they cannot do

@@ -525,9 +525,13 @@ public sealed class PoolFightTests
         var mage = Mage("Ann", 51);
         var orc = Monster("orc", 60);
 
-        CastAtTheOrc(mage, orc);
+        var session = CastAtTheOrc(mage, orc);
 
         Assert.True(orc.CurrentHitPoints < 60);
+        // OVL22.PAS:575 and 1693: the cast's picture (slot 18) flies to the aim, then the beam's (slot 19) goes on.
+        var flown = session.TakeFlights().Select(flight => flight.Frames[0].Cell).Distinct().ToList();
+        Assert.Contains((byte)18, flown);
+        Assert.Contains((byte)19, flown);
     }
 
     private static PoolFightSession Play(PoolCharacter[] party, PoolCharacter[] monsters, int seed)

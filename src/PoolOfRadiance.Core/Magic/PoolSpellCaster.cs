@@ -51,6 +51,9 @@ public sealed partial class PoolSpellCaster : SpellCaster<PoolCreature>
         RegisterGameSpells();
     }
 
+    /// <summary>Shows a spell's flight; unset in camp, where nothing flies.</summary>
+    public Action<FlightPath?>? Flew { get; set; }
+
     /// <summary>Pool of Radiance's number of a shared spell number, 0 when it has none.</summary>
     public static byte Number(byte spell) => PoolMagicIds.SpellNumber((SpellKind)spell) ?? 0;
 
@@ -88,20 +91,22 @@ public sealed partial class PoolSpellCaster : SpellCaster<PoolCreature>
     // OVL22.PAS:2064-2084, ShowSpellMessage.
     protected override void AnnounceCast(byte spell)
     {
-        // OVL22.PAS:564: nothing is said of an item's spell.
-        if (effects.State.UsingItem)
+        // OVL22.PAS:545: nothing is said of an item's spell.
+        if (!effects.State.UsingItem)
         {
-            return;
+            effects.Messages.CreatureMessage(Caster, "Casts a Spell", true);
+            effects.Messages.SpellLine($"Spell:{SpellNames.All.ElementAtOrDefault(Number(spell))}");
         }
 
-        effects.Messages.CreatureMessage(Caster, "Casts a Spell", true);
-        effects.Messages.SpellLine($"Spell:{SpellNames.All.ElementAtOrDefault(Number(spell))}");
+        // OVL22.PAS:558-575: the cast flies to the point aimed at.
+        FlyCast(State.TargetX, State.TargetY);
     }
 
-    // Unimplemented: the bolts.
-    protected override void ShowNextBolt(byte spell, PoolCreature caster, PoolCreature target)
-    {
-    }
+    private void FlyCast(int toX, int toY) => Flew?.Invoke(PoolMissile.Ray(18, 4, 30, Caster.X, Caster.Y, toX, toY));
+
+    // OVL22.PAS:928-938: each target after the first gets a bolt of its own.
+    protected override void ShowNextBolt(byte spell, PoolCreature caster, PoolCreature target) =>
+        FlyCast(target.X, target.Y);
 
     // OVL22.PAS, CastHoldPerson: larger than a man, or neither a character nor a humanoid.
     protected override bool ResistsHold(PoolCreature creature) =>

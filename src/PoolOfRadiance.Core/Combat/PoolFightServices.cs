@@ -51,6 +51,7 @@ internal sealed partial class PoolFightServices :
             fight.Arena,
             (x, y) => fight.Map.GetArenaContents(x, y).CreatureSlot,
             (x, y, range) => [.. CreaturesNear(x, y, range).Select(creature => (byte)(IndexOf(creature) + 1))]);
+        caster.Flew = Fly;
         caster.Shapes = shapes;
         caster.Map = fight.Map;
         caster.ConsiderTerrainEffects = ApplyCloud;
@@ -627,7 +628,12 @@ internal sealed partial class PoolFightServices :
 
     public void AnimateMissile(PoolCreature attacker, PoolCreature defender, Item weapon)
     {
-        if (PoolMissile.Plan(weapon.Type, attacker, defender) is { } flight)
+        Fly(PoolMissile.Plan(weapon.Type, attacker, defender));
+    }
+
+    private void Fly(FlightPath? flight)
+    {
+        if (flight is not null)
         {
             Flights.Add(flight);
             Present?.Invoke();

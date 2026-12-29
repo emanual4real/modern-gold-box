@@ -253,8 +253,8 @@ ovl12,ovl12:1A19,FireAttackTargetFor2d10,Partial,PoolEffectEngine,,origin source
 ovl12,ovl12:1A4C,AcidAttackTargetFor1d4,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1426,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:1AAA,FrightenSideWithFear,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1438,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:1BA8,ParalyzeSideWithFear,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1466,Handler ported; no fight raises the effects yet.
-ovl12,ovl12:1CAD,GazeStonesTarget,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1499,Handler ported; no fight raises the effects yet.
-ovl12,ovl12:1E77,GazeCharmsTarget,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1541,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:1CAD,GazeStonesTarget,Implemented,PoolEffectEngine,PoolEffectEngineTests,origin source/poolrad-decomp/src/OVL12.PAS:1499,
+ovl12,ovl12:1E77,GazeCharmsTarget,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1541,Runs in fights; no test yet.
 ovl12,ovl12:2002,HighestLevelClass,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1597,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:2122,DrainLevels,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1581,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:23A4,DrainAttackTargetLevel,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:1677,Handler ported; no fight raises the effects yet.
@@ -292,7 +292,7 @@ ovl12,ovl12:2B20,SetDamageFromHolyWater,Partial,PoolEffectEngine,,origin source/
 ovl12,ovl12:2B63,HalveColdDamageNoSave,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2079,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:2B7D,CancelDamageUnlessEnchantedSlotItem,Partial,ResistanceEffects.NeedsMagicWeapon,,origin source/poolrad-decomp/src/OVL12.PAS:2090,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:2BC8,AvoidDistantAttackForBoulder,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2105,Handler ported; no fight raises the effects yet.
-ovl12,ovl12:2C1C,SpitAcidAtTarget,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2125,Handler ported; no fight raises the effects yet.
+ovl12,ovl12:2C1C,SpitAcidAtTarget,Implemented,PoolEffectEngine,PoolEffectEngineTests,origin source/poolrad-decomp/src/OVL12.PAS:2125,
 ovl12,ovl12:2D38,SetDamageFromOilFlask,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2151,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:2D88,HalveOrCancelDamageForUnenchantedSlotItem,Partial,PoolEffectEngine,,origin source/poolrad-decomp/src/OVL12.PAS:2168,Handler ported; no fight raises the effects yet.
 ovl12,ovl12:2DE4,HalfElfResistsCharmAndSleep,Partial,ResistanceEffects.ResistCharmAndSleep,,origin source/poolrad-decomp/src/OVL12.PAS:2186,Handler ported; no fight raises the effects yet.
@@ -531,7 +531,7 @@ ovl22,ovl22:266B,CastFireball,Partial,PoolSpellCaster.RegisterGameSpells,,origin
 ovl22,ovl22:2764,ApplySpellToSideUpToLevel,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1551,Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and, where the spell table allows, in camp.
 ovl22,ovl22:2892,CastHaste,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1579,Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and, where the spell table allows, in camp.
 ovl22,ovl22:28BC,DamageTargetInCell,Partial,PoolSpellCaster.Strike,,origin source/poolrad-decomp/src/OVL22.PAS:1592,Ported for fights; the bolts and lines are not drawn.
-ovl22,ovl22:295B,CastLineBeam,Partial,PoolSpellCaster.Beam,,origin source/poolrad-decomp/src/OVL22.PAS:1641,Ported for fights; the bolts and lines are not drawn.
+ovl22,ovl22:295B,CastLineBeam,Partial,PoolSpellCaster.Beam,,origin source/poolrad-decomp/src/OVL22.PAS:1641,Ported and drawn in fights; the turns at walls have no test.
 ovl22,ovl22:2BB7,CastLightningBolt,Partial,PoolSpellCaster.CastLightningBolt,,origin source/poolrad-decomp/src/OVL22.PAS:1729,Ported for fights; the bolts and lines are not drawn.
 ovl22,ovl22:2C09,CastSlow,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1748,Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and, where the spell table allows, in camp.
 ovl22,ovl22:2C43,CastRestoration,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1766,Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and, where the spell table allows, in camp.

@@ -10,6 +10,10 @@ public static class PoolMissile
     /// <summary>The item kind whose own picture flies as it attacks, ammunition or none.</summary>
     public const byte OwnShot = 0x2F;
 
+    /// <summary>An effect picture that spins along a line: a cast, a gaze, a spit or a stretch of a beam.</summary>
+    public static FlightPath? Ray(byte cell, int pictures, int pace, int fromX, int fromY, int toX, int toY) =>
+        FlightPath.Between([.. FlightPath.Spinning(cell).Take(pictures)], pace, [], fromX, fromY, toX, toY, null);
+
     /// <summary>The flight between two creatures, or null when they are too close for one.</summary>
     public static FlightPath? Plan(byte itemType, PoolCreature attacker, PoolCreature defender)
     {

@@ -1,6 +1,7 @@
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Combat.Spells;
+using PoolOfRadiance.Core.Combat;
 
 namespace PoolOfRadiance.Core.Magic;
 
@@ -66,6 +67,7 @@ public sealed partial class PoolSpellCaster
             bool blocked;
             do
             {
+                var from = line.Current;
                 if (line.Current != line.End)
                 {
                     bool stepped;
@@ -84,6 +86,8 @@ public sealed partial class PoolSpellCaster
                     length = 0;
                 }
 
+                // OVL22.PAS:1693: each stretch of the beam flies before it strikes.
+                Flew?.Invoke(PoolMissile.Ray(19, 4, 50, from.X, from.Y, line.Current.X, line.Current.Y));
                 blocked = Strike(line.Current.X, line.Current.Y, damage);
                 if (blocked)
                 {

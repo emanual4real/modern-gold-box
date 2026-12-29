@@ -308,7 +308,7 @@ machine in phase 3.
 - [x] Phase 5, the spell rules: the spell table (DS:31FA) and the `OVL22.PAS` handlers on the shared casting core
       (`PoolSpellCaster`).
 - [x] Phase 5, casting in a fight: the player's Cast and the computer's choice (`PoolCombatSpells`), on the shared
-      casting classes. Not yet done: the spell bolts.
+      casting classes.
 - [x] Phase 5, the clouds and lines: Stinking Cloud, Lightning Bolt and the monsters' beam; effects run out, with
       their end handlers, as a fight's rounds pass. `MonsterBreath` (OVL22) is never called, so it is not ported.
 - [x] Phase 5, items and scrolls: Use in a fight, in camp and on the road (`PoolItemUse`), and the computer's use of
@@ -317,7 +317,8 @@ machine in phase 3.
 - [x] Phase 5, the effects of readied items (`PoolEffectEngine.ItemReadied`), from the items list and from the
       computer's choice of weapon.
 - [x] Phase 5: the rake and forced attacks (`OVL13.PAS`).
-- [ ] Phase 5: the lines of gazes and acid, and the effects on the saving throws scripts ask for.
+- [x] Phase 5: the bolts of casts, the lightning beam, gazes and spat acid (`PoolMissile.Ray`).
+- [ ] Phase 5: the effects on the saving throws scripts ask for.
 - [ ] Phase 6: combat sounds (also as a shot leaves and arrives).
 
 See [PLAN.md](./PLAN.md), section 5. Decision D5 is open, and D4 waits for the end of the port.

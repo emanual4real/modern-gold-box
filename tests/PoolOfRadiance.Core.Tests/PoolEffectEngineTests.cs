@@ -82,7 +82,8 @@ public sealed class PoolEffectEngineTests
 
         public void Leave(PoolCreature creature) => Log.Add("leaves");
         public bool CanGazeAt(PoolCreature creature, PoolCreature target) => true;
-        public void ShowRay(PoolCreature from, PoolCreature to, bool acid) { }
+        public void ShowRay(PoolCreature from, PoolCreature to, bool acid) =>
+            Log.Add($"ray {from.Member.Name} {to.Member.Name}{(acid ? " acid" : "")}");
 
         public void CreatureMessage(PoolCreature creature, string text, bool pause) => Log.Add(text);
         public void NameAnimation(PoolCreature creature, bool effect, string text) => Log.Add(text);
@@ -167,6 +168,53 @@ public sealed class PoolEffectEngineTests
         Assert.False(Has(creature, 0x4A));
         Assert.False(Has(foe, 0x3A));
         Assert.Single(fight.Attacks);
+    }
+
+    // OVL12.PAS:1499-1529, GazeStonesTarget: a failed stone save stones; a mirror (name $76) turns a reflectable gaze back.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AStoningGazeIsTurnedBackByAMirror(bool mirror)
+    {
+        var fight = new Fight();
+        var creature = fight.Add(CombatSide.Enemy, "BASILISK");
+        var foe = fight.Add(name: "ANN");
+        creature.Target = foe;
+        Give(creature, 0x53);
+        Give(creature, 0x7F);
+        if (mirror)
+        {
+            foe.Member.Items.Add(Weapon(lastName: 0x76));
+        }
+
+        Run(Engine(fight), 0x53, creature);
+
+        Assert.Equal(mirror ? CreatureStatus.Stoned : CreatureStatus.Okay, creature.Member.Status);
+        Assert.Equal(mirror ? CreatureStatus.Okay : CreatureStatus.Stoned, foe.Member.Status);
+        Assert.Contains("ray BASILISK ANN", fight.Log);
+        Assert.Equal(mirror, fight.Log.Contains("ray ANN BASILISK"));
+    }
+
+    // OVL12.PAS:2125-2145, SpitAcidAtTarget: on 25 or less of 1d100, within 3, for 8d4, once.
+    [Theory]
+    [InlineData(25, 1, true)]
+    [InlineData(26, 1, false)]
+    [InlineData(25, 4, false)]
+    public void AcidIsSpatOnce(int roll, byte distance, bool spits)
+    {
+        var fight = new Fight { Apart = distance };
+        var creature = fight.Add(CombatSide.Enemy, "BEETLE");
+        var foe = fight.Add(name: "ANN");
+        creature.Target = foe;
+        Give(creature, 0x79);
+        Give(creature, 0x50);
+
+        Run(Engine(fight, roll), 0x79, creature);
+
+        Assert.Equal(spits ? 22 : 30, foe.Member.CurrentHitPoints);
+        Assert.Equal(spits, fight.Log.Contains("ray BEETLE ANN acid"));
+        Assert.Equal(!spits, Has(creature, 0x79));
+        Assert.Equal(!spits, Has(creature, 0x50));
     }
 
     // OVL12.PAS, RaiseAttackAndMorale and LowerAttackAndMorale: 5 morale and 1 on the roll; morale stops at 0.

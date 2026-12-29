@@ -145,8 +145,10 @@ internal sealed partial class PoolFightServices : IPoolEffectHost
         return targets.CanTarget(creature, target, false) && movement.WalkLine(creature, target, ref distance);
     }
 
-    // Unimplemented: the lines of the gazes and the acid.
+    // OVL12.PAS:1507-1509 (the gazes) and 2135-2137 (the spit).
     public void ShowRay(PoolCreature from, PoolCreature to, bool acid)
     {
+        var (cell, pictures, pace) = acid ? ((byte)23, 1, 30) : ((byte)18, 4, 45);
+        Fly(PoolMissile.Ray(cell, pictures, pace, from.X, from.Y, to.X, to.Y));
     }
 }
