@@ -672,26 +672,22 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         }
     }
 
-    // OVL03.PAS:AddLootCommand (1300-1425): seven kinds of coin, then a block of the tile set's ITEM archive whose items
-    // join the treasure, each before the others.
-    // Unimplemented: the random treasure of block numbers $80 to $FE (BuildTreasureItem).
+    // OVL03.PAS:AddLootCommand (1300-1425): seven kinds of coin, then the items: a block of the tile set's ITEM archive, or
+    // from $80 the number of random items above $80. Each item joins the treasure before the others.
     private void LayOutTreasure(IReadOnlyList<EclOperand> operands)
     {
-        var block = (byte)Value(operands[7]);
-        if (block is >= RandomTreasure and not NoItems)
-        {
-            throw new NotSupportedException("Random treasure is not ported.");
-        }
         for (var kind = 0; kind < 7; kind++)
         {
             Treasure.Money[kind] = Value(operands[kind]);
         }
+        var block = (byte)Value(operands[7]);
         if (block == NoItems)
         {
             return;
         }
-        var items = ItemBlocks(Memory.TileSet, block)
-            ?? throw new InvalidDataException($"Item block {block} is missing.");
+        var items = block >= RandomTreasure
+            ? PoolRandomTreasure.Roll(block - RandomTreasure, random)
+            : ItemBlocks(Memory.TileSet, block) ?? throw new InvalidDataException($"Item block {block} is missing.");
         foreach (var item in items)
         {
             Treasure.Items.Insert(0, item);

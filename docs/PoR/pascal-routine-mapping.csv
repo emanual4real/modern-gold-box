@@ -40,7 +40,7 @@ ovl03,ovl03:1629,CheckPartyHasRangerCommand,Implemented,PoolScriptMachine,PoolSc
 ovl03,ovl03:16C9,RollSurpriseCommand,Implemented,PoolScriptMachine; ScriptPartyRules,ScriptPartyRulesTests.TwoDiceSayWhoIsSurprised,origin source/poolrad-decomp/src/OVL03.PAS:1161,Command 35.
 ovl03,ovl03:179B,RunAreaEventCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:1204,Shop; temple and found treasure. No fight.
 ovl03,ovl03:18F8,SelectCaseCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:1256,
-ovl03,ovl03:19B0,AddLootCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:1302,No random treasure.
+ovl03,ovl03:19B0,AddLootCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.RandomTreasureIsRolled,origin source/poolrad-decomp/src/OVL03.PAS:1302,
 ovl03,ovl03:1DB1,LoseMoneyAndItemsCommand,Implemented,PoolScriptMachine.LoseMoneyAndItems,PoolScriptMachineTests.MoneyAndItemsAreLost,origin source/poolrad-decomp/src/OVL03.PAS:1432,Command 40.
 ovl03,ovl03:1EF8,EncounterActionCommand,Partial,ScriptMachine.Command; EclEncounterMenu,,origin source/poolrad-decomp/src/OVL03.PAS:1483,PoR behaviour not compared.
 ovl03,ovl03:25CB,ChooseAttitudeCommand,Partial,EclVirtualMachine.Parlay; ScriptMenuText,,origin source/poolrad-decomp/src/OVL03.PAS:1689,PoR behaviour not compared.
@@ -473,8 +473,8 @@ ovl21,ovl21:0A88,TakeFromPool,Partial,PartyMoneyRules.Take; PoolMoneyHolder,,ori
 ovl21,ovl21:0B93,MoneyKindOfLine,Partial,MoneyRules.ParseMoneyType; MoneyTypeParser,,origin source/poolrad-decomp/src/OVL21.PAS:378,PoR behaviour not compared.
 ovl21,ovl21:0CEB,TakeMoney,Partial,TreasureScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL21.PAS:430,No PoR test drives it.
 ovl21,ovl21:0F7E,TreasureLeft,Partial,PoolTreasure,,origin source/poolrad-decomp/src/OVL21.PAS:499,Money only; the treasure menu is not ported.
-ovl21,ovl21:0FD2,RollItemBonus,Partial,RandomItemGenerator.Plus,,origin source/poolrad-decomp/src/OVL21.PAS:512,PoR behaviour not compared.
-ovl21,ovl21:1010,BuildTreasureItem,Partial,RandomItemGenerator.Generate,,origin source/poolrad-decomp/src/OVL21.PAS:531,PoR item tables differ.
+ovl21,ovl21:0FD2,RollItemBonus,Implemented,PoolRandomTreasure.Build,PoolRandomTreasureTests.ArmsGetABonus,origin source/poolrad-decomp/src/OVL21.PAS:512,
+ovl21,ovl21:1010,BuildTreasureItem,Implemented,PoolRandomTreasure.Build,PoolRandomTreasureTests.ArmsGetABonus,origin source/poolrad-decomp/src/OVL21.PAS:531,
 ovl21,ovl21:19B2,AppraiseGems,Partial,PoolShopRules; AppraisalValues; ShopTempleScreen,,origin source/poolrad-decomp/src/OVL21.PAS:762,No test drives the jewelry.
 ovl21,ovl21:2256,ovl21_init,Not applicable,,,origin source/poolrad-decomp/src/OVL21.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl22,ovl22:008A,PickSpellFromMenu,Partial,SpellListMenu; ChampionsFightSpellList; SpellList,,origin source/poolrad-decomp/src/OVL22.PAS:106,PoR behaviour not compared. CoK screens and the DKK list model; no shared screen.

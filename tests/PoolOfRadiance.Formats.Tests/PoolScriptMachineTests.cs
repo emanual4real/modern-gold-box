@@ -180,6 +180,23 @@ public sealed class PoolScriptMachineTests
         Assert.Equal((9L, 0, 1), (machine.Treasure.Money[3], (int)machine.Memory[(ushort)request], (int)machine.Memory[0x6DCA]));
     }
 
+    // OVL03.PAS:1360-1403: from $80 the block number counts random items. The highest dice make a kind 'E' from the row
+    // at $81.
+    [Fact]
+    public void RandomTreasureIsRolled()
+    {
+        var machine = new PoolScriptMachine(new Highest());
+        machine.Load(Block(
+        [
+            39, .. Byte(0), .. Byte(0), .. Byte(0), .. Byte(0), .. Byte(0), .. Byte(0), .. Byte(0), .. Byte(0x82),
+            0x00,
+        ]));
+
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
+
+        Assert.Equal([0x45, 0x45], machine.Treasure.Items.Select(item => (int)item.Type));
+    }
+
     // OVL03.PAS:ClearEncounterCommand (command 28) frees the treasure.
     [Fact]
     public void ClearingTheEncounterClearsTheTreasure()

@@ -191,8 +191,9 @@ machine in phase 3.
       identify, appraise, pool, share, take and the nine cures (`PoolShopRules`, `PoolTempleRules`). Payment and bought
       stacks follow the Krynn games ([decisions](../decisions.md)). New Phlan's temple and weapon shop were opened from
       its scripts and checked on rendered screens; not tried in a window.
-- [ ] Command 36 with monsters (a fight), and command 39's random treasure (`BuildTreasureItem`; seven scripts use
-      it, none in New Phlan).
+- [x] Command 39's random treasure (`PoolRandomTreasure`; used outside New Phlan only). Synthetic tests; the item
+      names checked with the game's item table.
+- [ ] Command 36 with monsters (a fight).
 - [ ] Raise Dead and Stone to Flesh, which wait for character states. No vault (Deposit) yet.
 - [x] Special screens (56): the party menu and the camp (the inn's).
 - [x] Computer members (54): the monster record, items and effects (`PoolMonsterRecord`), its portrait and colors

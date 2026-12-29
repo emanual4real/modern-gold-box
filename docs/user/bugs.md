@@ -162,6 +162,8 @@ Little of it has been compared with the original on screen.
 - Paladins cannot cure disease yet, and once one has laid on hands they cannot do
   so again until enough time has passed by walking or resting.
 - Items cannot be used, and the magic effects of readied items do nothing yet.
+- As in the original, one in five random magic javelins is a garbled item, much
+  too heavy and nearly worthless.
 - Locked doors cannot be bashed, picked or knocked open.
 - A few places outside New Phlan can be reached, such as Sokal Keep, but most of
   their events stop with "Not ported yet", and you cannot travel across the land.
