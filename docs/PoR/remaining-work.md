@@ -237,8 +237,8 @@ machine in phase 3.
 - [x] View in a fight (2026-12-29): the shared sheet and Items, with no Trade, and the panel's weapon. Alt-M (Magic
       on/off), Alt-Q and the space bar are the shared control's. Synthetic tests; not tried in a window.
 - [x] The original's cheat in a fight (Alt-X, `OVL13.PAS:2095-2130`), in developer mode (decided 2026-12-29).
-- [ ] Lay on Hands (a port addition from the Krynn games) is not offered from View in a fight, as in DKK
-      (`viewchar.pas:1179-1185`). Whether PoR alone should offer it there is the user's decision.
+- [x] Lay on Hands (a port addition from the Krynn games) stays out of View in a fight, as in DKK
+      (`viewchar.pas:1179-1185`; decided 2026-12-29).
 - [x] After a fight (`PoolAftermath`): experience and loot from the monsters, the fallen getting up, a party that fled
       leaving behind whoever did not run, a destroyed party, the treasure menu, and the script going on with its outcome.
       Synthetic tests, and every monster record's fight settled outside the game; not tried in a window.
