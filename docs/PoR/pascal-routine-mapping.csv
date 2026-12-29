@@ -154,28 +154,28 @@ ovl09,ovl09:10D7,CheckMorale,Partial,CombatAi.CheckMorale,,origin source/poolrad
 ovl09,ovl09:128D,ScoreItem,Partial,WeaponAndArmorRules,,origin source/poolrad-decomp/src/OVL09.PAS:764,PoR behaviour not compared.
 ovl09,ovl09:13CA,UseBestItem,Partial,WeaponAndArmorRules; WeaponAndArmorEquipper; CreatureEquipment,,origin source/poolrad-decomp/src/OVL09.PAS:819,PoR behaviour not compared.
 ovl09,ovl09:1922,ovl09_init,Not applicable,,,origin source/poolrad-decomp/src/OVL09.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl10,ovl10:0000,ScatterRareTiles,Partial,DungeonArenaBuilder.DecorateCell; DungeonArenaBuilder.Roll,,origin source/poolrad-decomp/src/OVL10.PAS:78,PoR behaviour not compared.
+ovl10,ovl10:0000,ScatterRareTiles,Partial,PoolDungeonArena,,origin source/poolrad-decomp/src/OVL10.PAS:78,The wilderness builder that also calls it is not ported.
 ovl10,ovl10:012B,WallSideKind,Partial,DungeonArenaBuilder.GetWallKind,,origin source/poolrad-decomp/src/OVL10.PAS:116,PoR behaviour not compared.
-ovl10,ovl10:01AD,PassageKind,Partial,DungeonArenaBuilder.WallBetween,,origin source/poolrad-decomp/src/OVL10.PAS:107,PoR behaviour not compared.
+ovl10,ovl10:01AD,PassageKind,Implemented,DungeonArenaBuilder.WallBetween,PoolBattleSetupTests.ADungeonArenaDrawsTheWallsBesideTheParty,origin source/poolrad-decomp/src/OVL10.PAS:107,
 ovl10,ovl10:0221,SetDungeonCell,Partial,DungeonArenaBuilder.PlotCell,,origin source/poolrad-decomp/src/OVL10.PAS:156,PoR behaviour not compared.
 ovl10,ovl10:02BA,DrawFloorAndWest,Partial,DungeonArenaBuilder.DrawFloorWestWall,,origin source/poolrad-decomp/src/OVL10.PAS:169,PoR behaviour not compared.
 ovl10,ovl10:0377,DrawNorthSide,Partial,DungeonArenaBuilder.DrawNorthWall,,origin source/poolrad-decomp/src/OVL10.PAS:192,PoR behaviour not compared.
 ovl10,ovl10:040F,DrawNorthWestCorner,Partial,DungeonArenaBuilder.FillCornerNorthWest,,origin source/poolrad-decomp/src/OVL10.PAS:222,PoR behaviour not compared.
 ovl10,ovl10:0615,DrawNorthEastCorner,Partial,DungeonArenaBuilder.FillCornerNorthEast,,origin source/poolrad-decomp/src/OVL10.PAS:310,PoR behaviour not compared.
-ovl10,ovl10:0810,BuildDungeonMap,Partial,DungeonArenaBuilder.Build; GeoDungeonArenaSource,,origin source/poolrad-decomp/src/OVL10.PAS:145,PoR behaviour not compared.
+ovl10,ovl10:0810,BuildDungeonMap,Implemented,PoolDungeonArena; DungeonArenaBuilder,PoolBattleSetupTests.ADungeonArenaDrawsTheWallsBesideTheParty,origin source/poolrad-decomp/src/OVL10.PAS:145,
 ovl10,ovl10:08A4,BlockTerrainFlags,Not started,,,origin source/poolrad-decomp/src/OVL10.PAS:412,PoR wilderness block table.
 ovl10,ovl10:0B97,PlaceBridge,Not started,,,origin source/poolrad-decomp/src/OVL10.PAS:467,PoR wilderness bridge.
 ovl10,ovl10:0BDE,PlaceRiver,Partial,WildernessArenaBuilder.PlaceRiver; WildernessArenaGenerator,,origin source/poolrad-decomp/src/OVL10.PAS:457,PoR chances and terrain flags differ.
 ovl10,ovl10:0D13,PlaceTallFeatures,Partial,WildernessArenaBuilder.PlaceTrees; WildernessFeatureBands,,origin source/poolrad-decomp/src/OVL10.PAS:508,PoR behaviour not compared.
 ovl10,ovl10:0E9E,ScatterTerrainFeatures,Partial,WildernessArenaBuilder.ScatterFeatures; WildernessFeatureBands,,origin source/poolrad-decomp/src/OVL10.PAS:544,PoR behaviour not compared.
 ovl10,ovl10:11B4,BuildWildernessMap,Partial,WildernessArenaBuilder.Build; WildernessArenaGenerator,,origin source/poolrad-decomp/src/OVL10.PAS:610,PoR behaviour not compared.
-ovl10,ovl10:1244,CreateCombatMap,Partial,CombatStart; DungeonArenaBuilder; WildernessArenaBuilder,,origin source/poolrad-decomp/src/OVL10.PAS:631,PoR behaviour not compared.
-ovl10,ovl10:12E1,PrepareCombatants,Partial,CombatStart; CombatLoop.PrepareFight,,origin source/poolrad-decomp/src/OVL10.PAS:654,PoR behaviour not compared.
-ovl10,ovl10:1403,IsBeyondGrid,Partial,PlacementSearch.QuadFullyOff,,origin source/poolrad-decomp/src/OVL10.PAS:682,PoR behaviour not compared.
-ovl10,ovl10:1434,TryPlaceAt,Partial,CombatPlacement; PlacementSearch,,origin source/poolrad-decomp/src/OVL10.PAS:697,PoR behaviour not compared.
-ovl10,ovl10:1577,FindStartCell,Partial,PlacementSearch.Find,,origin source/poolrad-decomp/src/OVL10.PAS:730,PoR behaviour not compared.
-ovl10,ovl10:19F5,PlaceAllCombatants,Partial,CombatPlacement,,origin source/poolrad-decomp/src/OVL10.PAS:856,PoR behaviour not compared.
-ovl10,ovl10:1E31,StartBattle,Partial,CombatStart; CombatLoop.FightStart,,origin source/poolrad-decomp/src/OVL10.PAS:958,PoR behaviour not compared.
+ovl10,ovl10:1244,CreateCombatMap,Partial,PoolDungeonArena,,origin source/poolrad-decomp/src/OVL10.PAS:631,Dungeon only; no wilderness map and no tile pictures.
+ovl10,ovl10:12E1,PrepareCombatants,Implemented,PoolBattleSetup; CombatEntryRules,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:654,
+ovl10,ovl10:1403,IsBeyondGrid,Implemented,PlacementSearch.QuadFullyOff,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:682,
+ovl10,ovl10:1434,TryPlaceAt,Implemented,CombatPlacement,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:697,
+ovl10,ovl10:1577,FindStartCell,Implemented,PlacementSearch,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:730,
+ovl10,ovl10:19F5,PlaceAllCombatants,Implemented,CombatPlacement; PoolBattleSetup,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:856,
+ovl10,ovl10:1E31,StartBattle,Partial,PoolBattleSetup,,origin source/poolrad-decomp/src/OVL10.PAS:958,"No screen, start-of-fight effects or monster morale."
 ovl10,ovl10:1F8D,ovl10_init,Not applicable,,,origin source/poolrad-decomp/src/OVL10.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl11,ovl11:002D,StartGame,Partial,GameCatalog; GameComposer; DkkSession,,origin source/poolrad-decomp/src/OVL11.PAS:46,Host start-up; PoR has no game module.
 ovl11,ovl11:0615,ovl11_init,Not applicable,,,origin source/poolrad-decomp/src/OVL11.PAS,Unit initialisation part; C# has no unit initialisation.

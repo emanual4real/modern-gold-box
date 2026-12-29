@@ -14,16 +14,21 @@ namespace ModernGoldBox.Core;
 /// the east is open and the east neighbour's wall is open: CoK 1, DKK 7 (CS-7).
 /// </param>
 /// <param name="IsFloor">True for the stored id of open floor, the cells a feature may replace.</param>
+/// <param name="NorthEastWallOpenTile">
+/// The north-east corner tile when the north is open, the wall above is solid, the east is open and the east neighbour's
+/// wall is open: the Krynn games 7, Pool of Radiance 3 (OVL10.PAS, DrawNorthEastCorner).
+/// </param>
 public sealed record DungeonArenaProfile(
     byte FillTerrain,
     byte NorthWestDoorPassageTile,
     byte NorthEastDoorOpenTile,
-    Func<byte, bool> IsFloor);
+    Func<byte, bool> IsFloor,
+    byte NorthEastWallOpenTile = 7);
 
 /// <summary>
 /// Builds the 50 by 25 combat arena of a dungeon: the 13 by 5 map cells around
 /// the party, each drawn into a skewed six-by-five block from its four classified
-/// edges, then terrain features. Both Krynn games build it the same way
+/// edges, then terrain features. Pool of Radiance and both Krynn games build it the same way
 /// (CoK combatst.pas:336-495, DKK combatst.pas:77-278) apart from the
 /// <see cref="DungeonArenaProfile"/>.
 /// </summary>
@@ -408,7 +413,7 @@ public sealed class DungeonArenaBuilder
                 _ => east == WallOpen
                     ? eastNeighborWall != WallOpen
                         ? (byte)11
-                        : (byte)7
+                        : profile.NorthEastWallOpenTile
                     : (byte)3,
             };
         }

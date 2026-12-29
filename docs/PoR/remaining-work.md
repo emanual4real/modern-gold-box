@@ -198,8 +198,13 @@ machine in phase 3.
 - [x] Add monsters (11) records each group, and clear (28) drops them.
 - [x] Command 11 loads its monsters (`PoolMonsterRecord`), with the fight fields. All 172 records of the game data read
       (`DataProbe`). Bare-handed damage and Strength bonuses follow the record, for companions too.
-- [ ] Command 36 with monsters (a fight): the battle setup (`PrepareCombatants`) and the CPIC pictures. PoR's character
-      must implement the shared `ICombatCharacter`.
+- [x] Battle setup in a dungeon (`PoolBattleSetup`): the arena on the shared `DungeonArenaBuilder`, PoR's terrain table
+      and `ICombatPolicy`, and both sides placed by the shared `CombatPlacement`. Synthetic tests; not yet run by a script.
+- [ ] The battle screen on the shared `CombatView`, with the CPIC, `DUNGCOM` and `RANDCOM` pictures, and command 36
+      starting the fight.
+- [ ] Before fights are played: the shared `CombatMap` takes terrain 28 and 29 as clouds; they are ground in PoR (its
+      cloud is 30), so it must read `ICombatPolicy.SpecialTerrains`.
+- [ ] The wilderness arena (`BuildWildernessMap`), with the maps of the land.
 - [ ] Raise Dead and Stone to Flesh, which wait for character states. No vault (Deposit) yet.
 - [x] Special screens (56): the party menu and the camp (the inn's).
 - [x] Computer members (54): the monster record, items and effects (`PoolMonsterRecord`), its portrait and colors

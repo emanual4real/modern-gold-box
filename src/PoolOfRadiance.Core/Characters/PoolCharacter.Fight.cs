@@ -1,7 +1,10 @@
+using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Combat;
+
 namespace PoolOfRadiance.Core.Characters;
 
 /// <summary>The fields a fight reads, which a monster's record sets (POOLVARS.PAS, TCharacter).</summary>
-public sealed partial class PoolCharacter
+public sealed partial class PoolCharacter : ICombatCharacter
 {
     // OVL16.PAS:843-845: a created character hits bare-handed for one die of two sides and takes Strength bonuses.
 
@@ -35,4 +38,24 @@ public sealed partial class PoolCharacter
 
     /// <summary>+$BA: the experience for each hit point rolled.</summary>
     public byte ExperiencePerHitPoint { get; set; }
+
+    /// <summary>+$10C: the health status.</summary>
+    // Unimplemented: the record's status and save files keeping it; nothing changes it before fights are played.
+    public CreatureStatus Status { get; set; }
+
+    bool ICombatCharacter.InPlay => Status == CreatureStatus.Okay;
+
+    int ICombatCharacter.CurrentHitPoints => CurrentHitPoints;
+
+    int ICombatCharacter.MaximumHitPoints => MaximumHitPoints;
+
+    byte ICombatCharacter.Dexterity => Score(Ability.Dexterity);
+
+    byte ICombatCharacter.SecondaryAttackRate => SecondaryAttacks;
+
+    // RES12.PAS:758-762: a fighter who is not a monster sweeps by level.
+    byte ICombatCharacter.AttackLevel =>
+        Race != Race.Monster && Level(CharacterClass.Fighter) > 0 ? Level(CharacterClass.Fighter) : (byte)1;
+
+    byte ICombatCharacter.IconDimensions => CombatSize;
 }

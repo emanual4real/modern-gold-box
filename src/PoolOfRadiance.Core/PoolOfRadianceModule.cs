@@ -17,5 +17,7 @@ public sealed class PoolOfRadianceModule : IGameModule
 
     public void Register(GameServices services)
     {
+        ArgumentNullException.ThrowIfNull(services);
+        services.Register<ModernGoldBox.Core.Combat.ICombatPolicy>(new Combat.PoolCombatPolicy());
     }
 }
