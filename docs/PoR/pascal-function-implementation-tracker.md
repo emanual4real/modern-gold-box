@@ -741,7 +741,7 @@ Routines: 824. Verified: 0, Implemented: 340, Partial: 381, Not started: 17, Not
 | RunAffectHook | Partial | EffectEngine.TriggerEffect | ModernGoldBox |  | PoR behaviour not compared. |
 | RunAffectHooks | Partial | EffectEngine.Trigger | ModernGoldBox |  | PoR hook-to-affect lists differ. |
 | ApplyCloudTile | Partial | PoolFightServices.ApplyCloud | PoolOfRadiance |  | Ported for fights; the bolts and lines are not drawn. |
-| RollBeatsResistance | Partial | PoolDamageRules.Hits | PoolOfRadiance |  | Missing: the target effects. |
+| RollBeatsResistance | Partial | PoolDamageRules.Hits | PoolOfRadiance |  | Target effects included. The natural 1 and 20 are not tested. |
 | RollToHit | Partial | AttackRules.RollToHit | ModernGoldBox |  | Wired for fights the computer plays. No hooks. |
 | SavingThrow | Implemented | PoolEffectRules.RollSavingThrow; PoolDamageRules.Saves | PoolOfRadiance | PoolCampMagicTests |  |
 | RollDice | Partial | DiceRoller.Roll; TurboPascalRandom | ModernGoldBox |  | PoR behaviour not compared. |

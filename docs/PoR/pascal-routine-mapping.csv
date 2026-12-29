@@ -561,7 +561,7 @@ ovl24,ovl24:0026,RemoveAffect,Partial,EffectEngine.RemoveEffect,,origin source/p
 ovl24,ovl24:0160,RunAffectHook,Partial,EffectEngine.TriggerEffect,,origin source/poolrad-decomp/src/OVL24.PAS:99,PoR behaviour not compared.
 ovl24,ovl24:02FA,RunAffectHooks,Partial,EffectEngine.Trigger,,origin source/poolrad-decomp/src/OVL24.PAS:145,PoR hook-to-affect lists differ.
 ovl24,ovl24:0AE7,ApplyCloudTile,Partial,PoolFightServices.ApplyCloud,,origin source/poolrad-decomp/src/OVL24.PAS:354,Ported for fights; the bolts and lines are not drawn.
-ovl24,ovl24:0C4F,RollBeatsResistance,Partial,PoolDamageRules.Hits,,origin source/poolrad-decomp/src/OVL24.PAS:389,Missing: the target effects.
+ovl24,ovl24:0C4F,RollBeatsResistance,Partial,PoolDamageRules.Hits,,origin source/poolrad-decomp/src/OVL24.PAS:389,Target effects included. The natural 1 and 20 are not tested.
 ovl24,ovl24:0CB7,RollToHit,Partial,AttackRules.RollToHit,,origin source/poolrad-decomp/src/OVL24.PAS:408,Wired for fights the computer plays. No hooks.
 ovl24,ovl24:0D63,SavingThrow,Implemented,PoolEffectRules.RollSavingThrow; PoolDamageRules.Saves,PoolCampMagicTests,origin source/poolrad-decomp/src/OVL24.PAS:434,
 ovl24,ovl24:0DE3,RollDice,Partial,DiceRoller.Roll; TurboPascalRandom,,origin source/poolrad-decomp/src/OVL24.PAS:454,PoR behaviour not compared.
