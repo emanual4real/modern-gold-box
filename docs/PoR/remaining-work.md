@@ -155,7 +155,8 @@ machine in phase 3.
 - [x] Pool, share, take and appraisal, in shops and temples.
 - [x] Found treasure (command 36 with no shop, temple or monsters): the companions' shares (`HirelingShareRules`,
       shared with CoK), the experience and the treasure menu on the shared `TreasureScreen`. Not tried in a window.
-- [ ] The treasure menu after a fight (phase 4), and its Detect (phase 5).
+- [x] The treasure menu after a fight (`PoolAftermath`). Not tried in a window.
+- [ ] The treasure menu's Detect (phase 5).
 - [x] Training (`PoolTraining`, on the shared `LevelTrainingRules` and `TrainingScreen`): fees, race limits, hit
       points and a magic-user's new spell. Paladins and rangers stop at level 8 (user, 2026-12-27).
 - [x] Training halls (command 56, screen 0): a script opens the party menu with Train Character, and Begin

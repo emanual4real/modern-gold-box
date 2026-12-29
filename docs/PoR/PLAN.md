@@ -2,8 +2,8 @@
 
 This is the plan for adding *Pool of Radiance* (PoR) to Modern Gold Box with as
 little new code as possible. Proposed on 2026-12-27. Status on 2026-12-29: phase 0 is done, phases 1 to 3 are
-mostly done, phase 4 has its battle setup and battlefield screen but no fighting, and phases 5 to 7 have not
-started. Open items are in [remaining-work.md](./remaining-work.md).
+mostly done, phase 4 is partly done (dungeon fights can be fought and settled, without missiles or monsters'
+special attacks), and phases 5 to 7 have not started. Open items are in [remaining-work.md](./remaining-work.md).
 
 The source is the decompilation in `origin source/poolrad-decomp/`. Start with
 its `docs/design/WHITEPAPER.md`, then `src/`. Routine-by-routine state is in
