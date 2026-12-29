@@ -105,20 +105,43 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
     private bool viewingFight;
 
+    // In a fight, told the item to use; null when none may be used.
+    private Action<int>? useInFight;
+
+    private CastScreen? itemCast;
+
     /// <summary>
     /// The area screen's and a fight's View: the selected member's sheet and items (OVL19.PAS), as from camp.
     /// </summary>
     /// <param name="fighting">In a fight nothing is traded (OVL19.PAS:352, 462-464).</param>
+    /// <param name="use">In a fight, told the item to use, with the screens closed; null when none may be used.</param>
+    /// <param name="itemsFirst">Opens the item list at once (the fight's Use).</param>
     // The port's Lay on Hands, from the Krynn games (OVL19.PAS:312-374 has none), is not offered in a fight.
-    public void View(IndexedCanvas canvas, bool fighting = false)
+    public void View(IndexedCanvas canvas, bool fighting = false, Action<int>? use = null, bool itemsFirst = false)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         viewingFight = fighting;
         Viewing = true;
         current = Math.Clamp(current, 0, party.Count - 1);
-        view = new CharacterViewScreen(text, new ViewHost(this));
-        view.Open(canvas);
+        useInFight = use;
+        if (itemsFirst)
+        {
+            items = new ItemsScreen(text, roster, new ItemsHost(this));
+            items.Open(canvas);
+        }
+        else
+        {
+            view = new CharacterViewScreen(text, new ViewHost(this));
+            view.Open(canvas);
+        }
         Pump(canvas);
+    }
+
+    private void EndView()
+    {
+        Viewing = false;
+        viewingFight = false;
+        useInFight = null;
     }
 
     /// <summary>The host has made a new area screen.</summary>
@@ -163,6 +186,10 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         else if (modify is not null)
         {
             modify.PressKey(canvas, key, extended);
+        }
+        else if (itemCast is not null)
+        {
+            itemCast.PressKey(canvas, key, extended);
         }
         else if (items is not null)
         {
@@ -215,6 +242,10 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         {
             modify.PressClick(canvas, column, row);
         }
+        else if (itemCast is not null)
+        {
+            itemCast.PressClick(canvas, column, row);
+        }
         else if (items is not null)
         {
             items.PressClick(canvas, column, row, new MenuClickContext { Interface = ViewingState });
@@ -263,6 +294,10 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         else if (modify is not null)
         {
             modify.Advance(canvas, elapsedMilliseconds);
+        }
+        else if (itemCast is not null)
+        {
+            itemCast.Advance(canvas, elapsedMilliseconds);
         }
         else if (items is not null)
         {
@@ -313,10 +348,47 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                 creation = null;
                 menu.Continue();
             }
+            else if (itemCast is { WantsInterface: true })
+            {
+                // OVL22.PAS:487: the view again, with the party to choose from.
+                canvas.Clear();
+                PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
+                roster.DisplayParty(canvas, party, current, ViewingState, false);
+                itemCast.InterfaceRedrawn(canvas);
+            }
+            else if (itemCast is { IsOpen: true })
+            {
+                return;
+            }
+            else if (itemCast is not null)
+            {
+                itemCast = null;
+                DrawSheet(canvas);
+                items!.Continue(canvas);
+            }
             else if (items is { Request: ItemsRequest.Closed })
             {
                 items = null;
-                view!.Continue(canvas);
+                if (view is not null)
+                {
+                    view.Continue(canvas);
+                }
+                else
+                {
+                    EndView();
+                }
+            }
+            else if (items is { Request: ItemsRequest.Use } && useInFight is { } use)
+            {
+                var chosen = items.UseItem;
+                items = null;
+                view = null;
+                EndView();
+                use(chosen);
+            }
+            else if (items is { Request: ItemsRequest.Use })
+            {
+                StartItemCast(canvas, party[current].Items[items.UseItem]);
             }
             else if (items is { Request: ItemsRequest.Redraw })
             {
@@ -365,8 +437,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                 }
                 else if (Viewing)
                 {
-                    Viewing = false;
-                    viewingFight = false;
+                    EndView();
                 }
                 else if (camp is null)
                 {
@@ -691,9 +762,12 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public byte TextDelay => end.TextDelay;
 
-        // Unimplemented: Use, which needs the spells and effects (phase 5).
-        // OVL19.PAS:447-458: a non-player character's things are not traded or sold.
-        public ItemsOffer Offer => new(MayUse: false, MayTrade: !Member.IsNonPlayer && !end.viewingFight);
+        // OVL19.PAS:437-458: items are used in camp, on the road and by a fighter who may, never where no magic works; a
+        // non-player character's things are not traded or sold.
+        public ItemsOffer Offer => new(
+            MayUse: Member.Status is CreatureStatus.Okay && !end.NoCasting && end.town is null && end.loot is null &&
+                (!end.viewingFight || end.useInFight is not null),
+            MayTrade: !Member.IsNonPlayer && !end.viewingFight);
 
         // Unimplemented: the mark on magic items, which needs Detect Magic (phase 5).
         public IReadOnlyList<string> Rows =>
@@ -705,7 +779,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public bool IsReadable(int item) => Member.Items[item].ScrollSpells is not null;
 
-        public bool IsUsable(int item) => false;
+        public bool IsUsable(int item) => PoolItemUse.IsUsable(Member.Items[item]);
 
         public void DrawListFrame(IndexedCanvas canvas) =>
             PoolOfRadianceFrame.Window(canvas, end.graphics, 1, 1, 38, 22);

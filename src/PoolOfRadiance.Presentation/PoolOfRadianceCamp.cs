@@ -3,10 +3,12 @@ using ModernGoldBox.Core;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Magic;
+using PoolOfRadiance.Core.Items;
 using PoolOfRadiance.Core.Magic;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
+using ModernGoldBox.Core.Items;
 
 namespace PoolOfRadiance.Presentation;
 
@@ -335,25 +337,9 @@ public sealed partial class PoolOfRadianceFrontEnd
         private readonly List<byte> listed = [];
 
         // The memorized spells by level, on the shared list.
-        public IReadOnlyList<VerticalMenuRow>? List()
-        {
-            var lines = SpellListLines.Grouped(
-                end.party[end.current].MemorizedSpells.Where(slot => slot.Spell != 0 && !slot.Pending).Select(slot => slot.Spell),
-                spell => spell, spell => (byte)PoolSpells.Level(spell));
-            listed.Clear();
-            List<VerticalMenuRow> rows = [];
-            foreach (var line in lines)
-            {
-                if (line.IsHeading)
-                {
-                    rows.Add(new(SpellListLines.LevelLabels[line.Level], Heading: true));
-                    continue;
-                }
-                listed.Add(line.Entry);
-                rows.Add(new(SpellListLines.SpellText(false, SpellNames.All[line.Entry], line.Count)));
-            }
-            return rows.Count == 0 ? null : rows;
-        }
+        public IReadOnlyList<VerticalMenuRow>? List() => SpellRows(
+            end.party[end.current].MemorizedSpells.Where(slot => slot.Spell != 0 && !slot.Pending).Select(slot => slot.Spell),
+            listed);
 
         public void DrawListFrame(IndexedCanvas canvas) => DrawDisplayFrame(canvas);
 
@@ -363,8 +349,26 @@ public sealed partial class PoolOfRadianceFrontEnd
             end.roster.DisplayParty(canvas, end.party, member < 0 ? end.current : member, InterfaceState.Camping, false);
     }
 
-    // One chosen spell, cast by the current member.
-    private sealed class Attempt(PoolOfRadianceFrontEnd end, byte spell) : ICastSpell
+    // The spells by level under their headings, those listed kept in the rows' order; null for none.
+    private static IReadOnlyList<VerticalMenuRow>? SpellRows(IEnumerable<byte> spells, List<byte> listed)
+    {
+        listed.Clear();
+        List<VerticalMenuRow> rows = [];
+        foreach (var line in SpellListLines.Grouped(spells, spell => spell, spell => (byte)PoolSpells.Level(spell)))
+        {
+            if (line.IsHeading)
+            {
+                rows.Add(new(SpellListLines.LevelLabels[line.Level], Heading: true));
+                continue;
+            }
+            listed.Add(line.Entry);
+            rows.Add(new(SpellListLines.SpellText(false, SpellNames.All[line.Entry], line.Count)));
+        }
+        return rows.Count == 0 ? null : rows;
+    }
+
+    // One chosen spell, cast by the current member: a memorized one, or an item's or scroll's.
+    private sealed class Attempt(PoolOfRadianceFrontEnd end, byte spell, Item? item = null) : ICastSpell
     {
         public string Name => SpellNames.All[spell];
 
@@ -384,10 +388,68 @@ public sealed partial class PoolOfRadianceFrontEnd
         // PORT DEFECT: OVL22.PAS:533 says a combat-only spell "is a combat-only spell..."; the shared screen, "Can't be cast here...".
         public void Lose() => end.Spells.Lose(end.current, spell);
 
-        public bool UseAnyway() => false;
+        public bool UseAnyway()
+        {
+            Spend();
+            return true;
+        }
 
-        public CastOutcome Cast(IReadOnlyList<int> targets, int? flame) => new(
-            true, [.. end.Spells.Cast(end.current, spell, targets).Select(line => ((IPartyMember)line.Who, line.Text))]);
+        public CastOutcome Cast(IReadOnlyList<int> targets, int? flame)
+        {
+            var messages = end.Spells.Cast(end.current, spell, targets, fromItem: item is not null);
+            Spend();
+            return new(true, [.. messages.Select(line => ((IPartyMember)line.Who, line.Text))]);
+        }
+
+        private void Spend()
+        {
+            if (item is not null)
+            {
+                PoolItemUse.Spend(end.party[end.current], item, spell);
+            }
+        }
+    }
+
+    // OVL19.PAS:738-830, UseItem outside a fight, on the shared CastScreen: a scroll's spell is picked from its list.
+    // PORT DEFECT: OVL19.PAS:765-780 shows "uses an item" and the item's line before an item's spell; the shared screen does not.
+    private sealed class ItemCastHost(PoolOfRadianceFrontEnd end, Item item) : ICastScreenHost
+    {
+        private readonly List<byte> listed = [];
+
+        public IReadOnlyList<IPartyMember> Party => end.party;
+
+        public int CasterIndex => end.current;
+
+        public byte TextDelay => end.TextDelay;
+
+        public InterfaceState Interface => end.ViewingState;
+
+        public string? Refusal() => null;
+
+        public IReadOnlyList<VerticalMenuRow>? List() =>
+            SpellRows(PoolItemUse.Spells(end.party[end.current], item, end.baseItems), listed);
+
+        public void DrawListFrame(IndexedCanvas canvas) =>
+            PoolOfRadianceFrame.Window(canvas, end.graphics, 1, 1, 38, 22);
+
+        public ICastSpell Pick(int entry) => new Attempt(end, listed[entry], item);
+
+        public void ShowTarget(IndexedCanvas canvas, int member) =>
+            end.roster.DisplayParty(canvas, end.party, member < 0 ? end.current : member, Interface, false);
+    }
+
+    // Starts an item's or a scroll's cast from the item list.
+    private void StartItemCast(IndexedCanvas canvas, Item item)
+    {
+        itemCast = new CastScreen(text, roster, new ItemCastHost(this, item));
+        if (item.ScrollSpells is not null)
+        {
+            itemCast.OpenScroll(canvas);
+        }
+        else
+        {
+            itemCast.OpenSpell(canvas, new Attempt(this, PoolItemUse.Spell(item), item), fromItem: true);
+        }
     }
 
     // OVL15.PAS:336-500, MemorizeSpells and ScribeScrolls, on the shared SpellPreparationScreen.
@@ -396,10 +458,6 @@ public sealed partial class PoolOfRadianceFrontEnd
     private sealed class PreparationHost(PoolOfRadianceFrontEnd end) : ISpellPreparationHost
     {
         private const byte LightGreen = 10;
-        // OVL22.PAS:451-471: the Read Magic effect and a cleric's scroll show a scroll's hidden spells.
-        private const byte ReadMagic = (byte)EffectKind.ReadMagic;
-        private const byte ClericScrollSlot = 0x0C;
-
         private readonly List<byte> entries = [];
 
         private PoolCharacter Current => end.party[end.current];
@@ -453,12 +511,7 @@ public sealed partial class PoolOfRadianceFrontEnd
                 {
                     continue;
                 }
-                if (Current.Effects.Any(effect => effect.Id == ReadMagic) ||
-                    (Current.Level(CharacterClass.Cleric) > 0 && end.baseItems[item.Type].Slot == ClericScrollSlot))
-                {
-                    item.UnidentifiedMask = 0;
-                }
-                if (item.UnidentifiedMask != 0)
+                if (!PoolItemUse.Reveal(Current, item, end.baseItems))
                 {
                     continue;
                 }

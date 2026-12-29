@@ -147,7 +147,8 @@ Little of it has been compared with the original on screen.
 - In a fight your characters can Move, View their sheet and ready items, Aim,
   Cast, hand themselves to the computer (Quick; the space bar takes them back),
   turn undead (Turn, for clerics), guard, delay, bandage and end their turn
-  (End). Use is not offered.
+  (End). Use casts the spell of a readied item or scroll, in a fight and out of
+  one. An item's own lasting effect (worn rings and the like) does nothing yet.
 - In camp the Magic menu's Cast works. A spell that wears off does so silently,
   without the message the original prints.
 - Casting is new and has not been tried in the game or compared with the

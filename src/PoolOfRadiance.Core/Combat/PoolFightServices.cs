@@ -94,6 +94,8 @@ internal sealed partial class PoolFightServices :
 
     internal bool NoCasting => settings.NoCasting;
 
+    internal BaseItemTable Items => items;
+
     internal CombatMovement<PoolCreature> Movement => movement;
 
     internal TargetFinder<PoolCreature> Targets => targets;
@@ -324,7 +326,14 @@ internal sealed partial class PoolFightServices :
     // OVL09.PAS:127-139 and OVL08.PAS:282-305: a cleric.
     public bool CanTurnUndead(PoolCreature creature) => Character(creature).Level(CharacterClass.Cleric) > 0;
 
-    public IReadOnlyList<byte> ItemSpells(PoolCreature creature) => [];
+    // OVL09.PAS:205-260, UseMagicItem: the readied items, not scrolls, by the spell each casts.
+    public IReadOnlyList<byte> ItemSpells(PoolCreature creature) => NoCasting
+        ? []
+        : [.. creature.Member.Items.Select(item =>
+            item.Equipped && PoolItemUse.Spell(item) is var spell and > 0 ? PoolSpellCaster.Spell(spell) : (byte)0)];
+
+    // The numbers above are already the spells the items cast.
+    public byte JudgedItemSpell(byte spell) => spell;
 
     public bool HasSpells(PoolCreature creature) => PoolCombatSpells.Memorized(creature).Count > 0;
 
@@ -403,10 +412,18 @@ internal sealed partial class PoolFightServices :
         return [.. targets.TargetIndices.OfType<PoolCreature>()];
     }
 
-    public bool AcceptsItemSpell(PoolCreature creature, byte spell, byte minimumPriority) => false;
+    public bool AcceptsItemSpell(PoolCreature creature, byte spell, byte minimumPriority)
+    {
+        effects.State.CurrentCreature = creature;
+        return Spells.Accepted(creature, spell, minimumPriority);
+    }
 
     public void UseItem(PoolCreature creature, int itemIndex)
     {
+        var item = creature.Member.Items[itemIndex];
+        var number = PoolItemUse.Spell(item);
+        Cues.CreatureMessage(creature, "uses an item", true);
+        Spells.UseItem(creature, PoolSpellCaster.Spell(number), () => PoolItemUse.Spend(creature.Member, item, number));
     }
 
     public byte PickCastableSpell(PoolCreature creature) => Spells.PickSpell(creature);

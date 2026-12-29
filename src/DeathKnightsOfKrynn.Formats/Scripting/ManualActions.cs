@@ -70,16 +70,7 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
     /// </summary>
     public CastStep UseItem(RoundCreature creature, int itemIndex, byte spell, IReadOnlyList<CastAnswer> answers)
     {
-        var next = 0;
-        var spells = fight.Spells;
-        var state = fight.Effects.State;
-        state.CurrentCreature = creature;
-        spells.ManualAim = (_, ground) => next < answers.Count
-            ? answers[next++].Aim
-            : throw new NeedAnswer(new CastStep(CastStatus.NeedAim, ground));
-        spells.ConfirmAbort = () => next < answers.Count
-            ? answers[next++].Yes
-            : throw new NeedAnswer(new CastStep(CastStatus.NeedAbort, false));
+        fight.Effects.State.CurrentCreature = creature;
         // Fire Shield's menu is asked whole before the cast begins (see FlameAsked): the player's answer is the flame (0 hot, 1 cold) or -1 for
         // an abort already confirmed, which the spell takes as one answer to its menu and to its abort question.
         fight.Caster.FlameChoice = () => answers.Count > 0 ? answers[0].Flame : -1;
@@ -88,35 +79,15 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
         {
             return new CastStep(CastStatus.NeedFlame, false);
         }
-        state.UsingItem = true;
-        try
+        var step = CastFromItem(
+            creature, spell, answers, creature.Character.Combat.QuickFight != 0, (SpellTable.Get(spell) ?? default).CombatOk != 0,
+            () => ItemUseRules.Spend(creature.Character, itemIndex, spell));
+        if (step.Status == CastStatus.Done)
         {
-            var quick = creature.Character.Combat.QuickFight != 0;
-            var done = fight.Caster.CastSpell(
-                spell, true, quick, () => spells.SelectCombatTargets(spell, quick), () => spells.ConfirmAbort(), () => { }, () => false);
-            if ((SpellTable.Get(spell) ?? default).CombatOk != 0)
-            {
-                done = CombatAi.EndActions(creature);
-            }
-            TurnOver = done;
-            if (done)
-            {
-                ItemUseRules.Spend(creature.Character, itemIndex, spell);
-            }
+            // combat.pas:350: CbtActs.RecalcAttacksLeft(cr) after the item menu.
+            fight.RecalcAttacksLeft(creature);
         }
-        catch (NeedAnswer need)
-        {
-            return need.Step;
-        }
-        finally
-        {
-            state.UsingItem = false;
-            spells.ManualAim = null;
-            spells.ConfirmAbort = null;
-        }
-        // combat.pas:350: CbtActs.RecalcAttacksLeft(cr) after the item menu.
-        fight.RecalcAttacksLeft(creature);
-        return new CastStep(CastStatus.Done, false);
+        return step;
     }
 
     /// <summary>combat.pas:ManualControl, View (#10, 333-336): after the character sheet, CbtActs.RecalcAttacksLeft(cr).</summary>

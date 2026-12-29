@@ -311,7 +311,10 @@ machine in phase 3.
       casting classes. Not yet done: the spell bolts.
 - [x] Phase 5, the clouds and lines: Stinking Cloud, Lightning Bolt and the monsters' beam; effects run out, with
       their end handlers, as a fight's rounds pass. `MonsterBreath` (OVL22) is never called, so it is not ported.
-- [ ] Phase 5: Use in a fight and in camp, scrolls, the effects of readied items, the rake and forced attacks
+- [x] Phase 5, items and scrolls: Use in a fight, in camp and on the road (`PoolItemUse`), and the computer's use of
+      its readied items. The Krynn games' cast-from-an-item code moved into `CastingManualActions`, which all three use.
+      Not yet done: the "uses an item" line outside a fight.
+- [ ] Phase 5: the effects of readied items, the rake and forced attacks
       (`OVL13.PAS`), the lines of gazes and acid, and the effects on the saving throws scripts ask for.
 - [ ] Phase 6: combat sounds (also as a shot leaves and arrives).
 

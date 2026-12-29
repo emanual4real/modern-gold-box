@@ -88,6 +88,12 @@ public sealed partial class PoolSpellCaster : SpellCaster<PoolCreature>
     // OVL22.PAS:2064-2084, ShowSpellMessage.
     protected override void AnnounceCast(byte spell)
     {
+        // OVL22.PAS:564: nothing is said of an item's spell.
+        if (effects.State.UsingItem)
+        {
+            return;
+        }
+
         effects.Messages.CreatureMessage(Caster, "Casts a Spell", true);
         effects.Messages.SpellLine($"Spell:{SpellNames.All.ElementAtOrDefault(Number(spell))}");
     }

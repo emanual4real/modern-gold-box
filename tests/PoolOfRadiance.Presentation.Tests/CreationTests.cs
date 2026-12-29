@@ -504,6 +504,23 @@ public sealed class CreationTests
         Assert.True(member.Items[0].Equipped);
         member.Items.Clear();
 
+        // Items, Use on a readied scroll of Bless: it is picked, cast on the party and gone from the scroll.
+        var scroll = new Item(
+            "scroll", 1, [0, 0xD2, 0], 0, 0, true, 0, false, 1, 0, 0, 0, 0, 0, [new(1, false)]);
+        member.Items.Add(scroll);
+        front.View(canvas);
+        Type("IU\r");
+        for (var update = 0; update < 10; update++)
+        {
+            front.Advance(canvas, 60_000);
+        }
+        Assert.Contains(member.Effects, effect => effect.Id == (byte)EffectKind.Bless);
+        // Its last spell takes the scroll with it, and a member with no items is back at the sheet.
+        Assert.Empty(member.Items);
+        Type("E");
+        Assert.False(front.Viewing);
+        member.Effects.Clear();
+
         member.SpellSlots[0][0] = 1;
         member.KnownSpells[1] = true;
         front.Encamp(canvas, new NoView());

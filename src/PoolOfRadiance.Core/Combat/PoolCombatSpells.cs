@@ -141,7 +141,7 @@ internal sealed class PoolCombatSpells : CombatSpellActions<PoolCreature>
             .Select(held => PoolSpellCaster.Spell(held.Spell))];
 
     // OVL09.PAS:150-203, SpellAccepted.
-    private bool Accepted(PoolCreature creature, byte spell, int priority)
+    public bool Accepted(PoolCreature creature, byte spell, int priority)
     {
         var row = Row(spell);
         if (!Castable(spell) || row.Priority < priority)

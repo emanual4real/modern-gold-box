@@ -139,6 +139,12 @@ public sealed class ExplorationScreen : IPoolCampView
     /// <summary>View was chosen: the host shows the selected member's sheet, then draws this screen again.</summary>
     public bool ViewRequested { get; set; }
 
+    /// <summary>In a fight whose viewer may use an item: told which; else null.</summary>
+    public Action<int>? ViewUse => battle is { ViewMayUse: true } shown ? shown.UseViewed : null;
+
+    /// <summary>The fight's Use asked for the view.</summary>
+    public bool ViewItemsFirst => battle?.ViewItemsFirst ?? false;
+
     /// <summary>
     /// A script opened a shop or temple; the host runs it and calls <see cref="EndVisit"/>.
     /// </summary>

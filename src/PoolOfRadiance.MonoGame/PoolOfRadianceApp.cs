@@ -250,7 +250,7 @@ public static class PoolOfRadianceApp
                 else if (screen.ViewRequested)
                 {
                     screen.ViewRequested = false;
-                    front.View(canvas, screen.BattleShown);
+                    front.View(canvas, screen.BattleShown, screen.ViewUse, screen.ViewItemsFirst);
                 }
                 else if (screen.VisitRequested is { } visit)
                 {

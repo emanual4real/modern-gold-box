@@ -143,7 +143,7 @@ ovl09,ovl09:000F,QuickTurn,Partial,PoolComputerTurn; CombatAi.Control,,origin so
 ovl09,ovl09:0203,TryTurnUndead,Implemented,CombatAi.TurnUndeadAi; PoolFightServices,PoolFightTests.AComputersClericTurnsUndeadOnce,origin source/poolrad-decomp/src/OVL09.PAS:127,
 ovl09,ovl09:0255,DifferentSideInArea,Partial,ComputerSpells.Rate,,origin source/poolrad-decomp/src/OVL09.PAS:161,Paired by effect; confirm. PoR rejects a spell whose area holds a combatant of another side; the Krynn games rate targets instead.
 ovl09,ovl09:02EB,SpellAccepted,Partial,PoolCombatSpells.Accepted,,origin source/poolrad-decomp/src/OVL09.PAS:150,Casting in a fight on the shared classes; spell bolts and the casting ban are not ported.
-ovl09,ovl09:03E4,UseMagicItem,Partial,CombatAi.SelectItemToUse; CombatAi.UseItem,,origin source/poolrad-decomp/src/OVL09.PAS:205,PoR behaviour not compared.
+ovl09,ovl09:03E4,UseMagicItem,Implemented,CombatAi.SelectItemToUse; PoolFightServices.UseItem,PoolFightTests,origin source/poolrad-decomp/src/OVL09.PAS:205,
 ovl09,ovl09:0545,CastMemorizedSpell,Partial,PoolCombatSpells.PickSpell,,origin source/poolrad-decomp/src/OVL09.PAS:273,Casting in a fight on the shared classes; spell bolts and the casting ban are not ported.
 ovl09,ovl09:0675,CanAffordStep,Partial,CombatAi.AiCanStep,,origin source/poolrad-decomp/src/OVL09.PAS:340,Wired for fights the computer plays. No clouds.
 ovl09,ovl09:07F2,MoveStep,Partial,CombatAi.AiMoveStep; PoolComputerTurn,,origin source/poolrad-decomp/src/OVL09.PAS:390,Wired for fights the computer plays.
@@ -425,12 +425,12 @@ ovl19,ovl19:0608,ShowCombatStats,Partial,PoolOfRadianceSheet; CharacterSheetPane
 ovl19,ovl19:0901,ShowAbilityScore,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:267,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
 ovl19,ovl19:0AB3,ViewSelectedCharacter,Partial,CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:312,"Area screen, camp and fights. Spells not offered."
 ovl19,ovl19:0D70,CanGiveUpItem,Partial,ItemsScreen; ItemStackRules.CheckRemoval,,origin source/poolrad-decomp/src/OVL19.PAS:379,Shared screen with DKK words.
-ovl19,ovl19:0EF8,RunItemMenu,Partial,PoolOfRadianceFrontEnd.ItemsHost; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:413,"Use, Sell and Id not offered yet."
+ovl19,ovl19:0EF8,RunItemMenu,Partial,PoolOfRadianceFrontEnd.ItemsHost; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:413,"Sell and Id not offered yet."
 ovl19,ovl19:14D0,ReadyItem,Partial,PoolInventory.ToggleReady; ReadyRules,,origin source/poolrad-decomp/src/OVL19.PAS:547,Item effects not ported (phase 5).
 ovl19,ovl19:1734,TradeItem,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL19.PAS:631,Combat values not recalculated.
 ovl19,ovl19:17ED,HalveItem,Implemented,PoolInventory.Halve,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:657,
 ovl19,ovl19:189D,JoinItem,Implemented,PoolInventory.Join,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:687,
-ovl19,ovl19:1A8A,UseItem,Partial,ItemUseRules; ItemUseService,,origin source/poolrad-decomp/src/OVL19.PAS:738,PoR behaviour not compared.
+ovl19,ovl19:1A8A,UseItem,Partial,PoolItemUse; PoolManualActions.UseItem; PoolOfRadianceFrontEnd.StartItemCast,,origin source/poolrad-decomp/src/OVL19.PAS:738,No item line outside a fight.
 ovl19,ovl19:1CEE,SellItem,Partial,PoolShopRules.Sell; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:818,No test drives it from the screen.
 ovl19,ovl19:1F52,IdentifyItem,Partial,PoolShopRules.Pay; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:882,No test drives it from the screen.
 ovl19,ovl19:2156,TradeMoney,Partial,CharacterViewScreen; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL19.PAS:954,Shared screen with DKK words; no PoR test drives it.
@@ -546,7 +546,7 @@ ovl22,ovl22:3058,CastMonsterMagicDamage,Partial,PoolSpellCaster.RegisterGameSpel
 ovl22,ovl22:3092,CastMonsterNoEffect,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1946,Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and, where the spell table allows, in camp.
 ovl22,ovl22:30A2,CastMonsterReadMagic,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:1954,Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and, where the spell table allows, in camp.
 ovl22,ovl22:30D9,MonsterBreath,Not applicable,,,origin source/poolrad-decomp/src/OVL22.PAS:1971,"InitSpellHandlers stores its address, which no routine of the image reads (POOLVARS.PAS:2953)."
-ovl22,ovl22:323D,IsScroll,Partial,ScrollRules; ItemRules.ItemReadable,,origin source/poolrad-decomp/src/OVL22.PAS:2018,PoR behaviour not compared.
+ovl22,ovl22:323D,IsScroll,Partial,PoolItemUse.IsUsable,,origin source/poolrad-decomp/src/OVL22.PAS:2018,Told by the scroll spells the item file gives and not by the item slot.
 ovl22,ovl22:328A,ConsumeScrollSpell,Implemented,PoolSpells.ConsumeScrollSpell,PoolSpellsTests,origin source/poolrad-decomp/src/OVL22.PAS:2037,
 ovl22,ovl22:331A,ShowSpellMessage,Partial,PoolSpellCaster.AnnounceCast,,origin source/poolrad-decomp/src/OVL22.PAS:2067,Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and, where the spell table allows, in camp.
 ovl22,ovl22:3413,InitSpellHandlers,Partial,PoolSpellCaster.RegisterGameSpells,,origin source/poolrad-decomp/src/OVL22.PAS:2100,Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and, where the spell table allows, in camp.

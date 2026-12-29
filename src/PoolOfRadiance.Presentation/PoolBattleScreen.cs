@@ -53,6 +53,17 @@ public sealed class PoolBattleScreen
     /// </summary>
     public PoolCharacter? ViewRequest { get; private set; }
 
+    /// <summary>The member of <see cref="ViewRequest"/> may use an item now.</summary>
+    public bool ViewMayUse { get; private set; }
+
+    /// <summary>The fight's Use asked: the host opens the item list at once.</summary>
+    public bool ViewItemsFirst { get; private set; }
+
+    private int? usedItem;
+
+    /// <summary>An item of the member's was chosen to be used, before <see cref="CloseView"/>.</summary>
+    public void UseViewed(int item) => usedItem = item;
+
     /// <summary>The sheet is closed: the arena is drawn again and the turn goes on.</summary>
     public void CloseView(IndexedCanvas canvas)
     {
@@ -65,12 +76,17 @@ public sealed class PoolBattleScreen
         }
     }
 
-    private IEnumerable<bool> Sheet(PoolCharacter character)
+    private IEnumerable<bool> Sheet(PoolCharacter character, bool mayUse, Action<int> use, bool itemsFirst)
     {
-        ViewRequest = character;
+        (ViewRequest, ViewMayUse, ViewItemsFirst, usedItem) = (character, mayUse, itemsFirst, null);
         while (ViewRequest is not null)
         {
             yield return true;
+        }
+
+        if (usedItem is { } item)
+        {
+            use(item);
         }
     }
 
@@ -162,7 +178,8 @@ public sealed class PoolBattleScreen
         control = new(text, panel, new HorizontalMenuView(text, new HorizontalMenu()), view, fight, gameSpeed);
         control.Attach(work);
         control.DeveloperUnlocked = DeveloperUnlocked;
-        control.ViewSheet = (creature, _, _) => Sheet((PoolCharacter)creature.Character);
+        control.ViewSheet = (creature, mayUse, use) => Sheet((PoolCharacter)creature.Character, mayUse, use, itemsFirst: false);
+        control.PickItem = (creature, mayUse, use) => Sheet((PoolCharacter)creature.Character, mayUse, use, itemsFirst: true);
         control.TextDelayChanged = delay =>
         {
             cues.TextDelay = delay;

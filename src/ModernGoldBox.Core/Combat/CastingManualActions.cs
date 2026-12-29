@@ -100,6 +100,55 @@ public abstract class CastingManualActions<TCreature>(
         return new CastStep(CastStatus.Done, false);
     }
 
+    /// <summary>
+    /// viewchar.pas:UseItem once the spell is picked and the creature may cast, for a game's UseItem: the spell is cast
+    /// through the item (not spent while the cast is only asking), and a used item is spent. Answers as in <see cref="Cast"/>.
+    /// </summary>
+    /// <param name="quick">The creature is under the computer, so no abort is asked.</param>
+    /// <param name="endsTurn">A combat spell: the use ends the creature's actions whether or not the cast went.</param>
+    protected CastStep CastFromItem(
+        TCreature creature, byte spell, IReadOnlyList<CastAnswer> answers, bool quick, bool endsTurn, Action spend)
+    {
+        var next = 0;
+        var spells = Spells;
+        var state = Engine.State;
+        state.CurrentCreature = creature;
+        spells.ManualAim = (_, ground) => next < answers.Count
+            ? answers[next++].Aim
+            : throw new NeedAnswer(new CastStep(CastStatus.NeedAim, ground));
+        spells.ConfirmAbort = () => next < answers.Count
+            ? answers[next++].Yes
+            : throw new NeedAnswer(new CastStep(CastStatus.NeedAbort, false));
+        state.UsingItem = true;
+        try
+        {
+            var done = Caster.CastSpell(
+                spell, true, quick, () => spells.SelectCombatTargets(spell, quick), () => spells.ConfirmAbort(), () => { }, () => false);
+            if (endsTurn)
+            {
+                done = CombatAi<TCreature>.EndActions(creature);
+            }
+
+            TurnOver = done;
+            if (done)
+            {
+                spend();
+            }
+        }
+        catch (NeedAnswer need)
+        {
+            return need.Step;
+        }
+        finally
+        {
+            state.UsingItem = false;
+            spells.ManualAim = null;
+            spells.ConfirmAbort = null;
+        }
+
+        return new CastStep(CastStatus.Done, false);
+    }
+
     /// <summary>cbtacts.pas:1203-1206: a spell that cannot be cast in combat is refused ("Camp Only Spell").</summary>
     public bool CanCastInCombat(byte spell) => UsableInCombat(spell);
 }

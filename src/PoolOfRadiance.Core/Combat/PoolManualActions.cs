@@ -3,6 +3,7 @@ using ModernGoldBox.Core;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Combat.Spells;
+using PoolOfRadiance.Core.Items;
 using PoolOfRadiance.Core.Magic;
 using PoolOfRadiance.Core.Characters;
 
@@ -26,7 +27,6 @@ public enum PoolCombatWord
 /// The player's commands (OVL08.PAS:PlayerTurn, MoveCharacter, EndTurnMenu and OVL13.PAS:RunAimTargets) on the shared
 /// <see cref="ManualActions{TCreature}"/>.
 /// </summary>
-// Unimplemented: Use, so it is not offered.
 public sealed class PoolManualActions : CastingManualActions<PoolCreature>, ICombatCommands<PoolCreature>
 {
     private readonly PoolFightServices fight;
@@ -136,14 +136,23 @@ public sealed class PoolManualActions : CastingManualActions<PoolCreature>, ICom
 
     protected override void SpendSpell(PoolCreature creature, byte spell) => fight.RemoveSpell(creature, spell);
 
-    public bool MayUseItems(PoolCreature creature) => false;
+    // OVL19.PAS:437-446, RunItemMenu.
+    public bool MayUseItems(PoolCreature creature) => !fight.NoCasting && creature.CanUseItem;
 
-    public IReadOnlyList<byte> ItemSpells(PoolCreature creature, int itemIndex) => [];
+    public IReadOnlyList<byte> ItemSpells(PoolCreature creature, int itemIndex) =>
+        [.. PoolItemUse.Spells(creature.Member, creature.Member.Items[itemIndex], fight.Items).Select(PoolSpellCaster.Spell)];
 
-    public bool MayCastFromItem(PoolCreature creature, int itemIndex) => false;
+    // A scroll is readied only by a class that can read it.
+    public bool MayCastFromItem(PoolCreature creature, int itemIndex) => true;
 
-    public CastStep UseItem(PoolCreature creature, int itemIndex, byte spell, IReadOnlyList<CastAnswer> answers) =>
-        new(CastStatus.Done, false);
+    public CastStep UseItem(PoolCreature creature, int itemIndex, byte spell, IReadOnlyList<CastAnswer> answers)
+    {
+        var item = creature.Member.Items[itemIndex];
+        return CastFromItem(
+            creature, spell, answers, creature.Member.QuickFight,
+            PoolSpellTable.Row(PoolSpellCaster.Number(spell)).UsedIn != 0,
+            () => PoolItemUse.Spend(creature.Member, item, PoolSpellCaster.Number(spell)));
+    }
 
     protected override bool MakeManualAttack(PoolCreature attacker, PoolCreature foe) =>
         fight.MakePlayerAttack(attacker, foe);

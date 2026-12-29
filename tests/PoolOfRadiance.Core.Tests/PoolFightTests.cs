@@ -432,6 +432,67 @@ public sealed class PoolFightTests
         return session;
     }
 
+    // Cursed, so the computer cannot put it away for a better weapon (every item of these tests' table is one).
+    private static Item Wand(byte spell, byte charges) =>
+        new("wand", 1, [0, 0, 0], 0, 0, true, 0, true, 1, 0, 0, charges, spell, 0, null);
+
+    // OVL09.PAS:205-260, UseMagicItem: the computer uses a readied item's spell, which costs a charge.
+    [Fact]
+    public void TheComputerUsesItsItems()
+    {
+        var fighter = Fighter("Ann", 60);
+        fighter.QuickFight = true;
+        fighter.Items.Add(Wand(15, 9));
+        var orc = Monster("orc", 60);
+        var session = Session([fighter], [orc], 1, new(0, 0, 0, 0, 50, 0));
+
+        var turns = 0;
+        while (fighter.Items[0].Charges == 9 && session.Step())
+        {
+            Assert.True(++turns < 2000, "The item is never used.");
+        }
+
+        Assert.Equal(8, fighter.Items[0].Charges);
+        var cues = session.TakeCues();
+        Assert.Contains(cues, cue => cue.Text == "uses an item");
+        Assert.DoesNotContain(cues, cue => cue.Text == "Casts a Spell");
+    }
+
+    // OVL19.PAS:738-830, UseItem in a fight: the spell goes out, the turn ends and the last charge takes the item.
+    [Fact]
+    public void ThePlayerUsesAnItem()
+    {
+        var fighter = Fighter("Ann", 60);
+        fighter.Items.Add(Wand(19, 1));
+        var used = false;
+        var turnOver = false;
+        var player = new Player((creature, actions) =>
+        {
+            if (used)
+            {
+                actions.End(creature);
+                return;
+            }
+
+            Assert.True(actions.MayUseItems(creature));
+            var spells = actions.ItemSpells(creature, 0);
+            Assert.Equal([PoolSpellCaster.Spell(19)], spells);
+            actions.UseItem(creature, 0, spells[0], []);
+            (used, turnOver) = (true, actions.TurnOver);
+        });
+        var session = Session([fighter], [Monster("orc", 60)], 1, new(0, 0, 0, 0, 50, 0));
+        session.Manual = player;
+
+        for (var turn = 0; turn < 40 && !used; turn++)
+        {
+            session.Step();
+        }
+
+        Assert.True(turnOver);
+        Assert.Empty(fighter.Items);
+        Assert.NotNull(PoolEffectEngine.Affect(session.Fight.Creatures[0], 0x11));
+    }
+
     // OVL22.PAS, CastStinkingCloud and ApplyCloudTile: the cloud paints its cells, those inside cough or choke, and
     // the caster's effect clears it when it ends.
     [Fact]

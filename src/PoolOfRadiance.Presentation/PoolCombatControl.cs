@@ -4,6 +4,7 @@ using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Combat;
+using PoolOfRadiance.Core.Items;
 using PoolOfRadiance.Core.Magic;
 
 namespace PoolOfRadiance.Presentation;
@@ -13,7 +14,6 @@ namespace PoolOfRadiance.Presentation;
 // (OVL08.PAS:376-377 has none), and the speed menu's words are 'Faster Slower' (OVL08.PAS:510-530, 'Slower Faster').
 // DECIDED (user, 2026-12-29): the player's turning shows the shared words, "is destroyed" and "nothing happens" (OVL13.PAS:731, 751,
 // 'Is destroyed' and 'Nothing Happens...'), and one after another once all are decided.
-// Unimplemented: Use and Cast.
 public sealed class PoolCombatControl(
     CanvasText text, PartyRosterPanel panel, HorizontalMenuView menu, PoolCombatView view, PoolFight fight, byte textDelay)
     : CombatControl<PoolCreature>(text, panel, menu, view, fight, textDelay), IPoolManualControl
@@ -38,9 +38,12 @@ public sealed class PoolCombatControl(
     protected override string SpellName(byte spell) =>
         SpellNames.All.ElementAtOrDefault(PoolSpellCaster.Number(spell)) ?? string.Empty;
 
-    protected override IReadOnlyList<string> CarriedItemNames(PoolCreature creature) => [];
+    protected override IReadOnlyList<string> CarriedItemNames(PoolCreature creature) =>
+        [.. creature.Member.Items.Select(item => PoolItemNames.Build(item, readiedColumn: false, detectMagic: false))];
 
-    protected override bool ItemReadable(PoolCreature creature, int itemIndex) => false;
+    protected override bool ItemReadable(PoolCreature creature, int itemIndex) =>
+        creature.Member.Items[itemIndex].ScrollSpells is not null;
 
-    protected override string UsedItemName(PoolCreature creature, int itemIndex) => string.Empty;
+    protected override string UsedItemName(PoolCreature creature, int itemIndex) =>
+        PoolItemNames.Build(creature.Member.Items[itemIndex], readiedColumn: false, detectMagic: false);
 }

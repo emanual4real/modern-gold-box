@@ -36,14 +36,16 @@ public sealed class PoolCampMagic : IPoolEffectHost, IPoolSpellHost, ICombatMess
     /// invisibility ends and the handler runs. Gives the messages it made, in order.
     /// </summary>
     /// <param name="number">Pool of Radiance's number of the spell.</param>
-    public IReadOnlyList<(PoolCharacter Who, string Text)> Cast(int casterIndex, byte number, IReadOnlyList<int> targets)
+    /// <param name="fromItem">The spell is an item's or a scroll's: nothing is forgotten, and the caller spends the item.</param>
+    public IReadOnlyList<(PoolCharacter Who, string Text)> Cast(
+        int casterIndex, byte number, IReadOnlyList<int> targets, bool fromItem = false)
     {
         ArgumentNullException.ThrowIfNull(targets);
         messages = [];
         var creatures = Creatures;
         var self = creatures[casterIndex];
         effects.State.CurrentCreature = self;
-        effects.State.UsingItem = false;
+        effects.State.UsingItem = fromItem;
         effects.State.SpellTargets.Clear();
         foreach (var target in targets)
         {
@@ -54,6 +56,7 @@ public sealed class PoolCampMagic : IPoolEffectHost, IPoolSpellHost, ICombatMess
         caster.CastSpell(
             spell, false, false, () => targets.Count > 0, () => false,
             () => PoolEffectRules.ForgetSpell(self.Member, spell), () => false);
+        effects.State.UsingItem = false;
         return messages;
     }
 

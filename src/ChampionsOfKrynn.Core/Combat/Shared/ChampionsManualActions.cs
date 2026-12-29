@@ -81,48 +81,17 @@ public sealed class ChampionsManualActions : Krynn.Core.Combat.ManualActions<Com
     /// </summary>
     public CastStep UseItem(CombatantState creature, int itemIndex, byte spell, IReadOnlyList<CastAnswer> answers)
     {
-        var next = 0;
-        var spells = ai.Spells;
-        var state = fight.Effects.State;
         var item = creature.Character.Inventory[itemIndex];
-        state.CurrentCreature = creature;
-        spells.ManualAim = (_, ground) => next < answers.Count
-            ? answers[next++].Aim
-            : throw new NeedAnswer(new CastStep(CastStatus.NeedAim, ground));
-        spells.ConfirmAbort = () => next < answers.Count
-            ? answers[next++].Yes
-            : throw new NeedAnswer(new CastStep(CastStatus.NeedAbort, false));
-        state.UsingItem = true;
-        try
+        var step = CastFromItem(
+            creature, spell, answers, creature.Character.Runtime.QuickFight != 0, UsableInCombat(spell),
+            () => itemUse.CompleteSuccessfulUse(creature.Character, item, new SpellId((SpellKind)spell)));
+        if (step.Status == CastStatus.Done)
         {
-            var quick = creature.Character.Runtime.QuickFight != 0;
-            var done = caster.CastSpell(
-                spell, true, quick, () => spells.SelectCombatTargets(spell, quick), () => spells.ConfirmAbort(), () => { }, () => false);
-            if (UsableInCombat(spell))
-            {
-                done = CombatAi<CombatantState>.EndActions(creature);
-            }
-
-            TurnOver = done;
-            if (done)
-            {
-                itemUse.CompleteSuccessfulUse(creature.Character, item, new SpellId((SpellKind)spell));
-            }
-        }
-        catch (NeedAnswer need)
-        {
-            return need.Step;
-        }
-        finally
-        {
-            state.UsingItem = false;
-            spells.ManualAim = null;
-            spells.ConfirmAbort = null;
+            // combat.pas:ManualControl: CbtActs.RecalcAttacksLeft after the item menu.
+            fight.RecalcAttacksLeft(creature);
         }
 
-        // combat.pas:ManualControl: CbtActs.RecalcAttacksLeft after the item menu.
-        fight.RecalcAttacksLeft(creature);
-        return new CastStep(CastStatus.Done, false);
+        return step;
     }
 
     /// <summary>combat.pas:ManualControl, View: after the character sheet, CbtActs.RecalcAttacksLeft.</summary>
