@@ -12,10 +12,13 @@ namespace PoolOfRadiance.Core.Combat;
 /// <param name="Removed">The monsters no longer in play (word 712).</param>
 /// <param name="LeftBehind">The members a party that fled leaves behind.</param>
 public sealed record PoolBattleResult(
-    bool Destroyed, bool Fled, bool Looted, long Experience, int Removed, IReadOnlyList<PoolCharacter> LeftBehind);
+    bool Destroyed, bool Fled, bool Looted, long Experience, int Removed, IReadOnlyList<PoolCharacter> LeftBehind)
+{
+    /// <summary>Whether the duelist won, or null for a fight that was no duel.</summary>
+    public bool? DuelWon { get; init; }
+}
 
 /// <summary>Settles a fight (OVL05.PAS:ComputeBattleExperience, SettleBattleOutcome and RemoveBattleCombatants).</summary>
-// Unimplemented: duels (DuelMode), which no ported command starts.
 public static class PoolAftermath
 {
     // OVL05.PAS:59-60.
@@ -84,6 +87,51 @@ public static class PoolAftermath
         }
 
         return new(destroyed, tally.Fled, looted, experience, removed, leftBehind);
+    }
+
+    // OVL05.PAS:XpPerLevel: what a duel against a copy of oneself is worth, for each of the duelist's highest level.
+    private const int ExperiencePerDuelistLevel = 100;
+
+    /// <summary>
+    /// Settles a duel (OVL05.PAS, DuelMode): nobody is destroyed or left behind, a winning duelist alone gets the
+    /// experience, and a dying one is left unconscious.
+    /// </summary>
+    /// <param name="partySize">The members in the party, who divide the experience although one fought (OVL05.PAS:222).</param>
+    /// <param name="fixedExperience">The duel was against a copy: the experience is by level and nothing is looted.</param>
+    // OVL05.PAS:296-310: a duelist who fled keeps that status.
+    public static PoolBattleResult SettleDuel(
+        PoolCharacter duelist,
+        int partySize,
+        IReadOnlyList<PoolCharacter> monsters,
+        PoolTreasure treasure,
+        bool noItemLoot,
+        bool fixedExperience,
+        IRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(duelist);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(treasure);
+        ArgumentNullException.ThrowIfNull(random);
+
+        var removed = AftermathRules.CountRemoved(
+            monsters.Select(monster => (monster.Status, monster.Status == CreatureStatus.Okay))).Defeated;
+        var looted = false;
+        var defeated = fixedExperience ? 0 : Loot(monsters, treasure, noItemLoot, random, out looted);
+        var won = duelist.Status == CreatureStatus.Okay;
+        long experience = 0;
+        if (won)
+        {
+            experience = fixedExperience
+                ? duelist.HighestLevel * ExperiencePerDuelistLevel
+                : PoolTreasureRewards.Experience(treasure, Math.Max(1, partySize), defeated);
+            PoolTreasureRewards.Award(duelist, experience);
+        }
+        else if (duelist.Status == CreatureStatus.Dying)
+        {
+            duelist.Status = CreatureStatus.Unconscious;
+        }
+
+        return new(false, false, looted, experience, removed, []) { DuelWon = won };
     }
 
     // OVL05.PAS:92-130: every monster that did not get away, standing or not, gives its money, its experience and its items.

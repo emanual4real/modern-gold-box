@@ -566,6 +566,33 @@ public sealed class PoolScriptMachineTests
         Assert.False(run.MoveNext());
     }
 
+    // OVL07.PAS:926-990 and OVL05.PAS:DuelMode: word $8000 pits the selected member alone against a copy called ROLF;
+    // winning is worth 100 for each of their highest level, to them only.
+    [Fact]
+    public void ADuelIsFoughtAgainstACopyAndPaysTheDuelist()
+    {
+        var party = new Party("ONE", "TWO") { Selected = 1 };
+        party.Members[1].HighestLevel = 3;
+        var machine = WithMonsters();
+        machine.Memory.Party = party;
+        machine.Load(Block([45, .. Word(0x8000), 36, 0x00]));
+        using var run = machine.Run(PoolScriptEntry.Step).GetEnumerator();
+        Assert.True(run.MoveNext());
+        var battle = Assert.IsType<BattleEvent>(run.Current);
+        Assert.True(battle.Duel);
+        Assert.Same(party.Members[1], Assert.Single(battle.Party));
+        var copy = Assert.Single(Assert.Single(battle.Groups).Members);
+        Assert.Equal(("ROLF", 1, 0xB2), (copy.Name, (int)copy.Side, (int)copy.Npc));
+        battle.Fought = true;
+
+        Assert.True(run.MoveNext());
+
+        var found = Assert.IsType<TreasureFoundEvent>(run.Current);
+        Assert.Equal((true, 300L), (found.Battle!.DuelWon!.Value, found.Battle.Experience));
+        Assert.Equal((0, 300), ((int)party.Members[0].Experience, (int)party.Members[1].Experience));
+        Assert.Equal(2, party.Members.Count);
+    }
+
     // OVL03.PAS:1204-1232: with monsters added, command 36 is a fight. A host that cannot fight it stops the script.
     [Fact]
     public void AFightNotFoughtStopsTheScript()

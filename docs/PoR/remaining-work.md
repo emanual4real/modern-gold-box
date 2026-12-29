@@ -265,13 +265,16 @@ machine in phase 3.
       (`PoolCompanions`), the "(NPC)" tag, and no trading, selling or pooled money for it. All six the scripts add were
       loaded from the game data, saved and read back; not tried in a window.
 - [ ] A computer member in a fight: morale and the monsters' side (kind $18) (phase 4).
-- [ ] New Phlan's fights are fought and the script goes on; check its events again (phase 4).
+- [x] New Phlan's events checked again (2026-12-29): 800 random walks outside the game reach every square with no
+      unimplemented command or error. Not tried in a window or compared with the original.
+- [x] Duels (`OVL07.PAS:926-990`, `PoolAftermath.SettleDuel`): the selected member alone, against a copy called ROLF where
+      the script asks, with the duel's experience and result. Synthetic test; not tried in a window.
 - [x] The ending narrative (command 56, screen 8, `PoolEnding`). Not tried with the game data.
 - [x] Typed answers from the keyboard, with Backspace and punctuation (`ScriptPlayer.TakesText`). Not tried in a window.
 - [x] Damage the party (46), on `ScriptDamageCommand`, which DKK uses too. Members go down, are killed or are
       revived by the shared rules, their status is saved, and a destroyed party ends the game.
 - [x] Clear the picture window (61) and glyph runs (60). Not tried with the game data.
-- [x] Engine actions (45): step the party and the wall probe. The sound waits for phase 6 and the duels for phase 4.
+- [x] Engine actions (45): step the party and the wall probe. The sound waits for phase 6.
 - [x] A step off the map tells the step script (word 725) and comes in at the other side (`OVL14.PAS:235-300`).
   - Command 31 has no handler in the original either.
   - Command 33's third operand is the land map's tile set, which the map loads when first drawn.

@@ -156,8 +156,8 @@ Little of it has been compared with the original on screen.
 - The maps of the land are new and have not been played or compared with the
   original. A fight there stops the script.
 - Shops and temples are new and have not been tried against the original.
-- Many of New Phlan's events are not finished: they stop partway, some with "Not
-  ported yet".
+- New Phlan's events and duels run, but have not been tried in the game or
+  compared with the original.
 - In camp, the Magic menu cannot yet cast, so Display never has an effect to
   list. Memorized spells can't be used yet. The camp fire does not move.
 - The difficulty chosen in camp changes nothing in a fight yet.

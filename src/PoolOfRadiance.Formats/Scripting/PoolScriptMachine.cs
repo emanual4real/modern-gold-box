@@ -45,6 +45,9 @@ public sealed record BattleEvent(
     /// <summary>Who is surprised: bit 0 the party, bit 1 the monsters (word $6DCB).</summary>
     public byte SurpriseSides { get; init; }
 
+    /// <summary>A duel: <see cref="Party"/> holds the duelist alone.</summary>
+    public bool Duel { get; init; }
+
     /// <summary>Set by the host once the fight is over, before the script goes on.</summary>
     public bool Fought { get; set; }
 
@@ -106,6 +109,8 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     // OVL05.PAS:28-36: the battle's outcome, the combatants removed, no item loot, fixed experience, and three words
     // of unknown meaning.
     private const ushort BattleOutcomeAddress = 0x6DC7, RemovedCountAddress = 0x6DC8;
+    // OVL07.PAS:947-959: the copy is run by the computer, with CPIC block $B as its figure.
+    private const byte DuelCopyNpc = 0xB2, DuelCopyPicture = 0x0B;
     private const ushort NoItemLootAddress = 0x6DE3, FixedExperienceAddress = 0x6DE6;
     private const ushort PartyDestroyedOutcome = 0x80, PartyFledOutcome = 0x81;
 
@@ -141,6 +146,8 @@ public sealed class PoolScriptMachine : ScriptInterpreter
 
     private MonsterEvent? encounter;
     private readonly List<EncounterGroup> monsters = [];
+    // OVL07.PAS:SetupDuel, DuelMode: the member who fights the coming fight alone.
+    private PoolCharacter? duelist;
     private (byte[] Block, byte Number)? start;
 
     /// <summary>Game variable 242: the block of the script that is running.</summary>
@@ -237,6 +244,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         Memory[ScriptBlockAddress] = number;
         monsters.Clear();
         Memory.Monster = null;
+        duelist = null;
         BlockStarted = false;
         reselectPending = false;
     }
@@ -269,6 +277,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         Treasure.Clear();
         monsters.Clear();
         Memory.Monster = null;
+        duelist = null;
         Block = (byte)Memory[ScriptBlockAddress];
         blockTileSet = Memory.TileSet;
         BlockStarted = false;
@@ -458,6 +467,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             case 28:
                 monsters.Clear();
                 Memory.Monster = null;
+                duelist = null;
                 Treasure.Clear();
                 return null;
             // OVL03.PAS:ShowCloseUpCommand (560-595): a picture, or 255 for none.
@@ -501,7 +511,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                 return new WallSetsEvent(WallSets((byte)Value(operands[0]), (byte)Value(operands[1]), (byte)Value(operands[2])));
             // OVL03.PAS:EngineActionCommand (2027-2075): the operand's word picks an action, and a word that names none
             // does nothing.
-            // Unimplemented: the sound ($BA03, phase 6) and the duels ($8000, $8001, phase 4).
+            // Unimplemented: the sound ($BA03, phase 6).
             case 45 when operands[0].Value == 0x2C90:
                 return new PictureEvent(255);
             case 45 when operands[0].Value == 0xC01E:
@@ -513,7 +523,10 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                     Memory.WallAhead = WallAt(Memory.Column, Memory.Row, Memory.Facing);
                 }
                 return null;
-            case 45 when operands[0].Value is not (0x8000 or 0x8001):
+            case 45 when operands[0].Value is 0x8000 or 0x8001:
+                StartDuel(withCopy: operands[0].Value == 0x8000);
+                return null;
+            case 45:
                 return null;
             case 60:
                 return new GlyphRunEvent(Glyphs(operands[0].Value), glyphsInPicture);
@@ -766,6 +779,30 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         }), picture));
     }
 
+    // OVL07.PAS:926-990, SetupDuel: only the selected member fights, against a copy of themself where the script asks,
+    // which is then worth experience by level (word 742).
+    private void StartDuel(bool withCopy)
+    {
+        if (Memory.Character is not { } selected)
+        {
+            return;
+        }
+        duelist = selected;
+        Memory[FixedExperienceAddress] = (ushort)(withCopy ? 1 : 0);
+        if (!withCopy)
+        {
+            return;
+        }
+        var copy = selected.Clone();
+        copy.Name = "ROLF";
+        copy.Side = 1;
+        copy.Npc = DuelCopyNpc;
+        copy.Effects.Clear();
+        // Each item goes to the front of the copy's list.
+        copy.Items.Reverse();
+        monsters.Add(new([copy], DuelCopyPicture));
+    }
+
     // OVL17.PAS:398-400: a set without the number ends the game.
     private PoolCharacter LoadMonster(byte number) =>
         Monsters(Memory.TileSet, number) ??
@@ -1005,8 +1042,10 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         if (monsters.Count > 0)
         {
             var battle = new BattleEvent(
-                [.. Members], [.. monsters], Memory[StepsAheadAddress], Memory[MoraleAddress], Memory.TileSet, (byte)Block)
+                duelist is null ? [.. Members] : [duelist], [.. monsters], Memory[StepsAheadAddress], Memory[MoraleAddress],
+                Memory.TileSet, (byte)Block)
             {
+                Duel = duelist is not null,
                 PartyHitBonus = unchecked((sbyte)Memory[PartyHitBonusAddress]),
                 MonsterHitBonus = unchecked((sbyte)Memory[MonsterHitBonusAddress]),
                 PartyMovementBonus = unchecked((byte)Memory[PartyMovementAddress]),
@@ -1054,9 +1093,13 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         {
             Treasure.Items.Insert(0, item);
         }
-        var result = PoolAftermath.Settle(
-            Members, [.. battle.Groups.SelectMany(group => group.Members)], Treasure,
-            Memory[NoItemLootAddress] == 1, Memory[FixedExperienceAddress] == 1, random);
+        List<PoolCharacter> fought = [.. battle.Groups.SelectMany(group => group.Members)];
+        var noItemLoot = Memory[NoItemLootAddress] == 1;
+        var fixedExperience = Memory[FixedExperienceAddress] == 1;
+        var result = battle.Duel
+            ? PoolAftermath.SettleDuel(battle.Party[0], Members.Count, fought, Treasure, noItemLoot, fixedExperience, random)
+            : PoolAftermath.Settle(Members, fought, Treasure, noItemLoot, fixedExperience, random);
+        duelist = null;
         EndBattle();
         Memory[RemovedCountAddress] = (ushort)result.Removed;
         // Searching stays; the rest of word 714 goes.
@@ -1079,7 +1122,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         }
         if (party is { Members.Count: > 0 })
         {
-            party.Selected = 0;
+            party.Selected = battle.Duel ? Math.Max(0, party.Members.ToList().IndexOf(battle.Party[0])) : 0;
         }
         return new TreasureFoundEvent(result);
     }

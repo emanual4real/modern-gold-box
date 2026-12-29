@@ -40,6 +40,8 @@ public sealed partial class PoolOfRadianceFrontEnd
         }
         var headline = battle switch
         {
+            { DuelWon: true } => "You have won the duel.",
+            { DuelWon: false } => "You have lost the duel.",
             { Looted: true } => "The party has won.",
             { Fled: true } => "The party has fled.",
             _ => TreasureFound,
@@ -63,7 +65,7 @@ public sealed partial class PoolOfRadianceFrontEnd
         notices.Enqueue(target =>
         {
             text.DisplayString(target, 1, 3, 10, 0, headline);
-            text.DisplayString(target, 1, 5, 10, 0, $"Each character receives {experience}");
+            text.DisplayString(target, 1, 5, 10, 0, (battle?.DuelWon is null ? "Each character receives " : "The duelist receives ") + experience);
             text.DisplayString(target, 1, 7, 10, 0, "experience points.");
         });
         loot = new TreasureScreen(text, InterfaceState.Loot, new TakeHost(this, loot: true));
