@@ -499,8 +499,8 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 568, Not started: 21, Not
 | CancelScribing | Implemented | SpellStorageRules.ResetScribe | ModernGoldBox | PoolSpellsTests |  |
 | CancelPartyStudy | Implemented | PoolSpells.CancelStudy | PoolOfRadiance | PoolSpellsTests |  |
 | SpellSlotsLeft | Implemented | PoolSpells.SlotsLeft | PoolOfRadiance | PoolSpellsTests |  |
-| MayUseMagic | Partial | SpellPreparationScreen | ModernGoldBox |  | No character states or no-casting area yet. |
-| CastSpells | Partial | CastScreen.Open | ModernGoldBox |  | PoR behaviour not compared. |
+| MayUseMagic | Partial | PoolOfRadianceFrontEnd.MayUseMagic | PoolOfRadiance |  | Not covered by a test. |
+| CastSpells | Partial | CastScreen.Open; PoolCampMagic.Cast | ModernGoldBox; PoolOfRadiance |  | PoR behaviour not compared. |
 | ShowSpellSlotsLeft | Partial | PoolOfRadianceFrontEnd | PoolOfRadiance |  | Not seen in a window. |
 | RestParty | Partial | RestScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | Not seen in a window. |
 | SortMemorizedSpells | Implemented | SpellStorageRules.Sort | ModernGoldBox | PoolSpellsTests |  |
@@ -653,73 +653,73 @@ Routines: 824. Verified: 0, Implemented: 149, Partial: 568, Not started: 21, Not
 | AddScrollSpells | Partial | PoolOfRadianceFrontEnd | PoolOfRadiance |  | Only for the Scribe lists. |
 | BuildSpellList | Partial | PoolOfRadianceFrontEnd; PoolTraining.LearnableSpells | PoolOfRadiance |  | The memorized and single-scroll lists wait for Cast and Use. |
 | SpellAreaSize | Partial | PoolCombatSpells.Reach | PoolOfRadiance |  | Casting in a fight on the shared classes; spell bolts and the casting ban are not ported. |
-| SpellAffectDuration | Partial | PoolSpellCaster.Duration | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| ApplySpellToTargets | Partial | PoolSpellCaster | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| ChooseSpellTargets | Partial | SpellCaster.SelectTargets; CombatSpellActions.SelectCombatTargets | ModernGoldBox |  | PoR behaviour not compared. |
-| CastChosenSpell | Partial | PoolSpellCaster | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| ApplySpellToSide | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastBless | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastCurse | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastCureLightWounds | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastCauseLightWounds | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastDetectionSpell | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastProtection | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastResistCold | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastBurningHands | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastCharmPerson | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastEnlarge | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastReduce | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastFriends | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastMagicMissile | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastShield | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastShockingGrasp | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastSleep | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastHoldPerson | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastResistFire | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastSilence | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastSlowPoison | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastSnakeCharm | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastSpiritualHammer | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastInvisibility | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastKnock | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastMirrorImage | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastRayOfEnfeeblement | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
+| SpellAffectDuration | Partial | PoolSpellCaster.Duration | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| ApplySpellToTargets | Partial | PoolSpellCaster | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| ChooseSpellTargets | Partial | CastScreen; CombatSpellActions.SelectCombatTargets | ModernGoldBox |  | PoR behaviour not compared. |
+| CastChosenSpell | Partial | PoolSpellCaster | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| ApplySpellToSide | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastBless | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastCurse | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastCureLightWounds | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastCauseLightWounds | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastDetectionSpell | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastProtection | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastResistCold | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastBurningHands | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastCharmPerson | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastEnlarge | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastReduce | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastFriends | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastMagicMissile | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastShield | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastShockingGrasp | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastSleep | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastHoldPerson | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastResistFire | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastSilence | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastSlowPoison | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastSnakeCharm | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastSpiritualHammer | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastInvisibility | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastKnock | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastMirrorImage | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastRayOfEnfeeblement | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
 | CastStinkingCloud | Partial | PoolSpellCaster.CastStinkingCloud | PoolOfRadiance |  | Ported for fights; the bolts and lines are not drawn. |
-| CastStrength | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastAnimateDead | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastCureBlindness | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastCauseBlindness | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CureDiseaseAffects | Partial | PoolSpellCaster.CureDisease | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastCureDisease | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastCauseDisease | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastDispelMagic | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastPrayer | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastRemoveCurse | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastBestowCurse | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastBlink | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastFireball | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| ApplySpellToSideUpToLevel | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastHaste | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
+| CastStrength | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastAnimateDead | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastCureBlindness | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastCauseBlindness | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CureDiseaseAffects | Partial | PoolSpellCaster.CureDisease | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastCureDisease | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastCauseDisease | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastDispelMagic | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastPrayer | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastRemoveCurse | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastBestowCurse | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastBlink | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastFireball | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| ApplySpellToSideUpToLevel | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastHaste | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
 | DamageTargetInCell | Partial | PoolSpellCaster.Strike | PoolOfRadiance |  | Ported for fights; the bolts and lines are not drawn. |
 | CastLineBeam | Partial | PoolSpellCaster.Beam | PoolOfRadiance |  | Ported for fights; the bolts and lines are not drawn. |
 | CastLightningBolt | Partial | PoolSpellCaster.CastLightningBolt | PoolOfRadiance |  | Ported for fights; the bolts and lines are not drawn. |
-| CastSlow | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastRestoration | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastMonsterHaste | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastMonsterHeal | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastMonsterStrength | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
+| CastSlow | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastRestoration | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastMonsterHaste | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastMonsterHeal | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastMonsterStrength | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
 | CastMonsterBeam | Partial | PoolSpellCaster.CastMonsterBeam | PoolOfRadiance |  | Ported for fights; the bolts and lines are not drawn. |
-| CastMonsterParalyze | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastMonsterHealWounds | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastMonsterInvisibility | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastMonsterMagicDamage | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastMonsterNoEffect | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| CastMonsterReadMagic | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
+| CastMonsterParalyze | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastMonsterHealWounds | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastMonsterInvisibility | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastMonsterMagicDamage | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastMonsterNoEffect | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| CastMonsterReadMagic | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
 | MonsterBreath | Not applicable |  |  |  | InitSpellHandlers stores its address, which no routine of the image reads (POOLVARS.PAS:2953). |
 | IsScroll | Partial | ScrollRules; ItemRules.ItemReadable | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ConsumeScrollSpell | Implemented | PoolSpells.ConsumeScrollSpell | PoolOfRadiance | PoolSpellsTests |  |
-| ShowSpellMessage | Partial | PoolSpellCaster.AnnounceCast | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
-| InitSpellHandlers | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight; not yet from the camp. |
+| ShowSpellMessage | Partial | PoolSpellCaster.AnnounceCast | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
+| InitSpellHandlers | Partial | PoolSpellCaster.RegisterGameSpells | PoolOfRadiance |  | Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and |
 | ovl22_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl23

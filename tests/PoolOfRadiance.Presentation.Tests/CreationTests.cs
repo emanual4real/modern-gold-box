@@ -518,6 +518,15 @@ public sealed class CreationTests
             front.Advance(canvas, 1000);
         }
         Assert.Equal(new StoredSpell(1, false), member.MemorizedSpells[^1]);
+
+        // Cast, on the Magic menu still up: Bless takes the whole party, and waits for the next rest to be cast again.
+        Type("C\r");
+        for (var update = 0; update < 10; update++)
+        {
+            front.Advance(canvas, 60_000);
+        }
+        Assert.Equal(new StoredSpell(1, true), member.MemorizedSpells[^1]);
+        Assert.Contains(member.Effects, effect => effect.Id == (byte)EffectKind.Bless);
         Type("E");
 
         // Rest: pick days, add one, rest until the camp menu is back.

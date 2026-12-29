@@ -37,6 +37,8 @@ public sealed class ExplorationScreen : IPoolCampView
     private const byte CampPicture = 0x1D, LootPicture = 1;
     // GameVars2 word 725: the step would leave the map.
     private const ushort MapEdgeAddress = 0x6DD5;
+    // POOLVARS.PAS:646, VarNoCasting: no magic works in the area.
+    private const ushort NoCastingAddress = 0x49E5;
     // Game words 240 and 241: the square before the command, which scripts send the party back to.
     private const ushort PreviousColumnAddress = 0x49F0, PreviousRowAddress = 0x49F1;
     // POOLVARS.PAS:1076, WallViewIdTable: two equal groups of eight.
@@ -902,6 +904,7 @@ public sealed class ExplorationScreen : IPoolCampView
                 {
                     SpeedChanged = SpeedChanged,
                     DeveloperUnlocked = DeveloperUnlocked,
+                    NoCasting = scripts is not null && scripts.Memory[NoCastingAddress] > 0,
                 };
                 battle.Show(canvas, fight, BattleGround(), (MapFacing)Party.Facing, items, random, gameSpeed());
                 fighting = fight;

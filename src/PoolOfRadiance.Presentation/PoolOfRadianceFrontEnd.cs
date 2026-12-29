@@ -63,7 +63,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         this.baseItems = baseItems;
         this.saves = saves;
         this.exploration = exploration;
-        exploration.MinutesPassed = minutes => PoolRest.PassMinutes(party, minutes);
+        exploration.MinutesPassed = minutes => Spells.PassMinutes(minutes);
         roster = new PartyRosterPanel(text);
         sheet = new CharacterSheetPanel(text, roster, CharacterSheetLayout.PortraitRight);
         menu = new PartyMenuScreen(text, InterfaceState.MainMenu, roster, new MenuHost(this));

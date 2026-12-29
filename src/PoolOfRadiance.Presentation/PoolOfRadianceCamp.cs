@@ -3,6 +3,7 @@ using ModernGoldBox.Core;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Magic;
+using PoolOfRadiance.Core.Magic;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
@@ -29,16 +30,26 @@ public interface IPoolCampView
 /// </summary>
 // DECIDED (user, 2026-12-27): the Krynn games' camp menu. OVL15.PAS:857-900 has no Fix, its Alter menu has Pics
 // (lines 809-855, the monster pictures and portraits switches) and no difficulty Level.
-// Unimplemented: the Magic menu's Cast.
 public sealed partial class PoolOfRadianceFrontEnd
 {
-    private const string NotPorted = "Not ported yet.";
-
     private readonly RestTime restTime = new();
     private readonly RestProgress restProgress = new();
     private PoolRestingParty? resting;
     private CampScreens? camp;
     private IPoolCampView? campView;
+    private PoolCampMagic? campMagic;
+
+    // The spells and effects of the party outside a fight.
+    private PoolCampMagic Spells => campMagic ??= new PoolCampMagic(party, baseItems, random);
+
+    // Script word $49E5 (POOLVARS.PAS:646, VarNoCasting): no magic works in this area.
+    private bool NoCasting => scripts is not null && scripts.Memory[NoCastingAddress] > 0;
+
+    private const ushort NoCastingAddress = 0x49E5;
+
+    // OVL15.PAS:204-230, MayUseMagic: the current member's state.
+    private string? MayUseMagic(string activity) =>
+        party[current] is { Status: CreatureStatus.Okay } ? null : $"is in no condition to {activity}";
 
     /// <summary>The difficulty, 1 (Novice) to 5 (Champion).</summary>
     // DECIDED (user, 2026-12-27): a port addition from DKK (gameinit.pas:130 starts at 3).
@@ -76,7 +87,7 @@ public sealed partial class PoolOfRadianceFrontEnd
             scripts is null
                 ? null
                 : () => (scripts.Memory[RestStepsAddress], scripts.Memory[RestChanceAddress]),
-            random);
+            random, minutes => Spells.PassMinutes(minutes));
         resting.Camp();
         PoolSpells.CancelStudy(party);
         camp = new CampScreens(text, new HorizontalMenuView(text, new HorizontalMenu()), roster, new CampState(this), new CampHost(this));
@@ -262,7 +273,6 @@ public sealed partial class PoolOfRadianceFrontEnd
             end.restProgress.Begin();
         }
 
-        // Unimplemented: the areas where no magic works (OVL15.PAS:214, the no-casting variable), with the scripts.
         public bool BeginFix()
         {
             if (end.party.Count == 0)
@@ -272,7 +282,8 @@ public sealed partial class PoolOfRadianceFrontEnd
             var dice = new DiceRoller(end.random);
             fix = new CampFixRules([.. end.party.Select(member => new PoolFixMember(member))], end.restTime,
                 (count, sides) => dice.Roll((byte)count, (byte)sides));
-            return fix.Begin(antiMagic: false);
+            // DECIDED (user, 2026-12-27): the Krynn games' Fix, which casts nothing where no magic works.
+            return fix.Begin(end.NoCasting);
         }
 
         public void BeginFixRest()
@@ -317,17 +328,66 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         public InterfaceState Interface => InterfaceState.Camping;
 
-        public string? Refusal() => NotPorted;
+        // OVL15.PAS:232-262, CastSpells.
+        public string? Refusal() =>
+            end.NoCasting ? "cannot cast spells in this area" : end.MayUseMagic("cast any spells");
 
-        public IReadOnlyList<VerticalMenuRow>? List() => null;
+        private readonly List<byte> listed = [];
+
+        // The memorized spells by level, on the shared list.
+        public IReadOnlyList<VerticalMenuRow>? List()
+        {
+            var lines = SpellListLines.Grouped(
+                end.party[end.current].MemorizedSpells.Where(slot => slot.Spell != 0 && !slot.Pending).Select(slot => slot.Spell),
+                spell => spell, spell => (byte)PoolSpells.Level(spell));
+            listed.Clear();
+            List<VerticalMenuRow> rows = [];
+            foreach (var line in lines)
+            {
+                if (line.IsHeading)
+                {
+                    rows.Add(new(SpellListLines.LevelLabels[line.Level], Heading: true));
+                    continue;
+                }
+                listed.Add(line.Entry);
+                rows.Add(new(SpellListLines.SpellText(false, SpellNames.All[line.Entry], line.Count)));
+            }
+            return rows.Count == 0 ? null : rows;
+        }
 
         public void DrawListFrame(IndexedCanvas canvas) => DrawDisplayFrame(canvas);
 
-        public ICastSpell Pick(int entry) => throw new InvalidOperationException("There is no spell list.");
+        public ICastSpell Pick(int entry) => new Attempt(end, listed[entry]);
 
-        public void ShowTarget(IndexedCanvas canvas, int member)
+        public void ShowTarget(IndexedCanvas canvas, int member) =>
+            end.roster.DisplayParty(canvas, end.party, member < 0 ? end.current : member, InterfaceState.Camping, false);
+    }
+
+    // One chosen spell, cast by the current member.
+    private sealed class Attempt(PoolOfRadianceFrontEnd end, byte spell) : ICastSpell
+    {
+        public string Name => SpellNames.All[spell];
+
+        // OVL22.PAS:459-512, ChooseSpellTargets outside a fight.
+        public CastTargeting Targeting => PoolSpellTable.Row(spell).CampTarget switch
         {
-        }
+            1 => CastTargeting.Caster,
+            2 => CastTargeting.OneMember,
+            4 => CastTargeting.Party,
+            _ => CastTargeting.CombatOnly,
+        };
+
+        public bool AsksFlame => false;
+
+        public bool Miscasts() => false;
+
+        // PORT DEFECT: OVL22.PAS:533 says a combat-only spell "is a combat-only spell..."; the shared screen, "Can't be cast here...".
+        public void Lose() => end.Spells.Lose(end.current, spell);
+
+        public bool UseAnyway() => false;
+
+        public CastOutcome Cast(IReadOnlyList<int> targets, int? flame) => new(
+            true, [.. end.Spells.Cast(end.current, spell, targets).Select(line => ((IPartyMember)line.Who, line.Text))]);
     }
 
     // OVL15.PAS:336-500, MemorizeSpells and ScribeScrolls, on the shared SpellPreparationScreen.
@@ -348,10 +408,9 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         public byte TextDelay => end.TextDelay;
 
-        // Unimplemented: the refusals of OVL15.PAS:204-230, for the states a character cannot yet be in.
-        public string? MemorizeRefusal() => null;
+        public string? MemorizeRefusal() => end.MayUseMagic("memorize spells");
 
-        public string? ScribeRefusal() => null;
+        public string? ScribeRefusal() => end.MayUseMagic("scribe any scrolls");
 
         public IReadOnlyList<VerticalMenuRow>? List(SpellPreparationList list)
         {

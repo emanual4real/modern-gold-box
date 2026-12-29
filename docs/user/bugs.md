@@ -147,7 +147,9 @@ Little of it has been compared with the original on screen.
 - In a fight your characters can Move, View their sheet and ready items, Aim,
   Cast, hand themselves to the computer (Quick; the space bar takes them back),
   turn undead (Turn, for clerics), guard, delay, bandage and end their turn
-  (End). Use is not offered. You cannot cast outside a fight yet.
+  (End). Use is not offered.
+- In camp the Magic menu's Cast works. A spell that wears off does so silently,
+  without the message the original prints.
 - Casting is new and has not been tried in the game or compared with the
   original. Spell bolts and lines are not drawn.
 - As in the original, a level 1 magic-user's Magic Missile does nothing, and

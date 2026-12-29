@@ -32,6 +32,9 @@ public sealed class PoolBattleScreen
     /// <summary>Alt-X, the victory cheat, works only here.</summary>
     public bool DeveloperUnlocked { get; init; }
 
+    /// <summary>No magic works where the fight is.</summary>
+    public bool NoCasting { get; init; }
+
     public PoolBattleScreen(PoolOfRadianceGraphics graphics, CanvasText text)
     {
         ArgumentNullException.ThrowIfNull(graphics);
@@ -140,7 +143,7 @@ public sealed class PoolBattleScreen
 
         var settings = new PoolFightSettings(
             battle.PartyHitBonus, battle.MonsterHitBonus, battle.PartyMovementBonus, battle.SurpriseSides,
-            (byte)Math.Min(battle.Morale, byte.MaxValue), (int)facing, ground.Map is not null);
+            (byte)Math.Min(battle.Morale, byte.MaxValue), (int)facing, ground.Map is not null, NoCasting);
         session = new(setup, [.. battle.Party], settings, items, random);
         work = new(canvas.Width, canvas.Height);
         var fight = session.Fight;

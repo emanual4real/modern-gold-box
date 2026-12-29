@@ -46,8 +46,6 @@ public static class PoolRest
     /// <summary>One character's minutes; <paramref name="expire"/> takes off an effect that has run out.</summary>
     // SOURCE DEFECT: OVL20.PAS:98-200, as in the Krynn games: when an effect after the first runs out, the walk resumes
     // at the first, which loses the step again. Kept (<see cref="EffectAging.Age{TNode}"/>).
-    // Unimplemented: outside a fight an effect's end does nothing but remove it (RemoveAffect runs its handler), with
-    // camp casting.
     public static void Age(PoolCharacter member, int minutes, Action<Effect> expire)
     {
         ArgumentNullException.ThrowIfNull(member);
@@ -84,9 +82,11 @@ public static class PoolRest
 /// The area script's words for a random interruption: the five-minute steps between rolls (0 for never) and the percent
 /// chance (OVL20.PAS:636-655).
 /// </param>
+/// <param name="pass">Passes the minutes, ending effects as <see cref="Magic.PoolCampMagic.PassMinutes"/> does; with none
+/// an effect that runs out is only taken off.</param>
 public sealed class PoolRestingParty(
     IReadOnlyList<PoolCharacter> party, RestTime time, Func<GameClock> clock,
-    Func<(int Period, int Percent)>? interruption = null, IRandom? random = null) : IRestingParty
+    Func<(int Period, int Percent)>? interruption = null, IRandom? random = null, Action<int>? pass = null) : IRestingParty
 {
     private int healingSteps;
 
@@ -106,7 +106,14 @@ public sealed class PoolRestingParty(
     public void AdvanceClock()
     {
         clock().Advance(GameClockUnit.Minute, 5);
-        PoolRest.PassMinutes(party, 5);
+        if (pass is null)
+        {
+            PoolRest.PassMinutes(party, 5);
+        }
+        else
+        {
+            pass(5);
+        }
     }
 
     public bool CountHealingStep()

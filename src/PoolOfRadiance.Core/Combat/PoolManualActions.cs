@@ -47,8 +47,9 @@ public sealed class PoolManualActions : CastingManualActions<PoolCreature>, ICom
 
         choices.Add(PoolCombatWord.Aim);
 
-        // Unimplemented: the script's ban on casting (VarNoCasting) also hides Cast.
-        if (creature.CanCast && PoolCombatSpells.Memorized(creature).Count > 0)
+        // SOURCE DEFECT: OVL08.PAS:296 hides the player's Cast where no magic works, and OVL09.PAS:270-275, the computer's
+        // casting, does not ask; kept.
+        if (!fight.NoCasting && creature.CanCast && PoolCombatSpells.Memorized(creature).Count > 0)
         {
             choices.Add(PoolCombatWord.Cast);
         }

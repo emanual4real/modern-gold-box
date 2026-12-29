@@ -92,6 +92,8 @@ internal sealed partial class PoolFightServices :
 
     internal PoolFight Fight => fight;
 
+    internal bool NoCasting => settings.NoCasting;
+
     internal CombatMovement<PoolCreature> Movement => movement;
 
     internal TargetFinder<PoolCreature> Targets => targets;

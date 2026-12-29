@@ -171,7 +171,9 @@ machine in phase 3.
       and finishes the spells (`PoolSpells`, `PoolRestingParty`). Not yet seen in a window.
 - [x] Camp: the Magic menu's Display (`PoolEffectList`, on the shared list). Effects are named by the rule all
       three games share (`EffectListRows.NameOf`). No character can have a listed effect until Cast is ported.
-- [ ] Camp: the Magic menu's Cast (spell effects, phase 5). A cast spell stays memorized (user, 2026-12-29, D1).
+- [x] Camp: the Magic menu's Cast, on the shared `CastScreen` and the fights' spell caster (`PoolCampMagic`). A cast
+      spell stays memorized (user, 2026-12-29, D1). Effects that run out in camp or on the road end as they do in a
+      fight. Not yet done: the messages such an end makes are not shown.
 - [x] Camp: Fix (user, 2026-12-27), on the shared `CampFixRules` (`PoolFixMember`). Not yet seen in a window.
 - [x] Fix's cures of states: blindness and curses. Death, petrifying and poison have no cure spell of PoR's levels; a temple does them.
 - [x] Camp: the camp fire picture (first frame only), the random interruption of rest, and the area's entries before
@@ -306,11 +308,11 @@ machine in phase 3.
 - [x] Phase 5, the spell rules: the spell table (DS:31FA) and the `OVL22.PAS` handlers on the shared casting core
       (`PoolSpellCaster`).
 - [x] Phase 5, casting in a fight: the player's Cast and the computer's choice (`PoolCombatSpells`), on the shared
-      casting classes. Not yet done: the spell bolts, and the script's ban on casting (VarNoCasting).
+      casting classes. Not yet done: the spell bolts.
 - [x] Phase 5, the clouds and lines: Stinking Cloud, Lightning Bolt and the monsters' beam; effects run out, with
       their end handlers, as a fight's rounds pass. `MonsterBreath` (OVL22) is never called, so it is not ported.
-- [ ] Phase 5: Cast and Use in a fight and in camp, scrolls, the effects of readied items, the rake and forced attacks
-      (`OVL13.PAS`), clouds, the lines of gazes and acid, and the effects on the saving throws scripts ask for.
+- [ ] Phase 5: Use in a fight and in camp, scrolls, the effects of readied items, the rake and forced attacks
+      (`OVL13.PAS`), the lines of gazes and acid, and the effects on the saving throws scripts ask for.
 - [ ] Phase 6: combat sounds (also as a shot leaves and arrives).
 
 See [PLAN.md](./PLAN.md), section 5. Decision D5 is open, and D4 waits for the end of the port.
