@@ -228,7 +228,7 @@ public sealed partial class PoolOfRadianceFrontEnd
         {
             TreasureCommand.Take => HasCoins || HasItems,
             TreasureCommand.Share => HasCoins,
-            TreasureCommand.Detect => false,
+            TreasureCommand.Detect => HasItems && end.TreasureDetect() is not null,
             _ => true,
         };
 

@@ -259,11 +259,22 @@ public sealed class CreationTests
         scripts.Treasure.Items.Add(new Item("", 0, [36, 0, 0], 1, 0, false, 0, false, 1, 0, 15, 0, 0, 0, null));
         scripts.Treasure.Items.Add(new Item("", 0, [36, 0, 0], 0, 0, false, 0, false, 1, 0, 15, 0, 0, 0, null));
 
+        // OVL05.PAS:495-525: Detect casts the current member's Detect Magic and comes back to the treasure.
+        member.MemorizedSpells[0] = new(11, false);
         var area = new NoView();
         front.FindTreasure(canvas, area);
         Assert.True(front.Visiting);
         // Enter on the result; Take, Items, the first one, out of the list and the Take menu; Exit, and do not go back.
-        Type("\rTIT\u001bEEN");
+        Type("\rD");
+        // The casting's messages time out.
+        for (var i = 0; i < 5; i++)
+        {
+            front.Advance(canvas, 60_000);
+        }
+        Assert.True(front.Visiting);
+        Assert.DoesNotContain(member.MemorizedSpells, slot => slot.Spell == 11 && !slot.Pending);
+        Assert.Contains(member.Effects, effect => effect.Id == PoolEffectTables.Id(5));
+        Type("TIT\u001bEEN");
         // OVL05.PAS: the menu is over the loot screen (view mode 6), not the area's view.
         Assert.True(area.LootDrawn > 0);
 

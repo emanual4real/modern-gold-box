@@ -1,4 +1,4 @@
-using Krynn.Core.Treasure;
+using ModernGoldBox.Core.Treasure;
 using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;

@@ -374,7 +374,12 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             else if (itemCast is not null)
             {
                 itemCast = null;
-                if (items is not null)
+                if (loot is not null)
+                {
+                    DrawTown(canvas);
+                    loot.Continue(canvas);
+                }
+                else if (items is not null)
                 {
                     DrawSheet(canvas);
                     items.Continue(canvas);

@@ -1,4 +1,4 @@
-using Krynn.Core.Treasure;
+using ModernGoldBox.Core.Treasure;
 using ModernGoldBox.Presentation.Menus;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;

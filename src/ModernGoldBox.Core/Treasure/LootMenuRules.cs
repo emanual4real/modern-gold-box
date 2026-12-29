@@ -1,6 +1,6 @@
-namespace Krynn.Core.Treasure;
+namespace ModernGoldBox.Core.Treasure;
 
-/// <summary>The words of the treasure menu, in the order both games list them.</summary>
+/// <summary>The words of the treasure menu, in the order the games list them.</summary>
 public enum LootChoice : byte
 {
     View,
@@ -11,7 +11,7 @@ public enum LootChoice : byte
     Exit,
 }
 
-/// <summary>postcbt.pas:LootMenu (CoK 443-517, DKK 402-480): what the treasure menu offers.</summary>
+/// <summary>postcbt.pas:LootMenu (CoK 443-517, DKK 402-480) and PoR's OVL05.PAS:493-525: what the treasure menu offers.</summary>
 public static class LootMenuRules
 {
     /// <summary>The Detect Magic spells by their source number: cleric, mage, druid and gift.</summary>

@@ -1,8 +1,7 @@
-using Krynn.Core.Combat;
-using Krynn.Core.Treasure;
+using ModernGoldBox.Core.Treasure;
 using Xunit;
 
-namespace Krynn.Core.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 public sealed class LootMenuRulesTests
 {

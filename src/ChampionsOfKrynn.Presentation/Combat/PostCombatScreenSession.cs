@@ -1,4 +1,4 @@
-using Krynn.Core.Treasure;
+using ModernGoldBox.Core.Treasure;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;

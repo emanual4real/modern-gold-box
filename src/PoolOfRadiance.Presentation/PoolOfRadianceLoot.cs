@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Treasure;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Combat;
@@ -22,7 +23,6 @@ public sealed partial class PoolOfRadianceFrontEnd
     /// The party has found treasure, or won or fled a fight (OVL05.PAS:315-353, ShowBattleResult): the experience, then
     /// the treasure menu. A fight's experience has already been given.
     /// </summary>
-    // Unimplemented: Detect, which casts Detect Magic (phase 5).
     public void FindTreasure(IndexedCanvas canvas, IPoolCampView view, PoolBattleResult? battle = null)
     {
         ArgumentNullException.ThrowIfNull(canvas);
@@ -102,6 +102,10 @@ public sealed partial class PoolOfRadianceFrontEnd
         loot!.Open(canvas);
     }
 
+    // OVL05.PAS:495-510: Detect Magic among the current member's memorized spells, whatever that member's state.
+    private byte? TreasureDetect() => LootMenuRules.DetectSpell(
+        party[current].MemorizedSpells.Select(slot => (slot.Spell, slot.Pending)), inPlay: true);
+
     // A notice waits for Enter, which the click is.
     private void LootClick(IndexedCanvas canvas, int column, int row)
     {
@@ -125,6 +129,11 @@ public sealed partial class PoolOfRadianceFrontEnd
             case TreasureRequest.View:
                 view = new CharacterViewScreen(text, new ViewHost(this));
                 view.Open(canvas);
+                return false;
+            case TreasureRequest.Detect:
+                // OVL05.PAS:495-525: the current member casts the Detect Magic the menu found.
+                itemCast = new CastScreen(text, roster, new CampHost(this, InterfaceState.Loot));
+                itemCast.OpenSpell(canvas, new Attempt(this, TreasureDetect()!.Value), fromItem: false);
                 return false;
             case TreasureRequest.Redraw:
                 DrawTown(canvas);
