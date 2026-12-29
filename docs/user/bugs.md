@@ -146,8 +146,8 @@ Little of it has been compared with the original on screen.
 
 - No casting yet. In a fight your characters can Move, View their sheet and ready
   items, Aim, hand themselves to the computer (Quick; the space bar takes them
-  back), turn undead (Turn, for clerics) and end their turn (Done). Use and Cast
-  are not offered.
+  back), turn undead (Turn, for clerics), guard, delay, bandage and end their
+  turn (End). Use and Cast are not offered.
 - The fight's menus and turning messages are worded as in the Krynn games, equal
   initiatives are settled by coin flips, and the space bar takes a Quick
   character back from their next turn, not partway through one.

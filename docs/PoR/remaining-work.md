@@ -231,8 +231,8 @@ machine in phase 3.
       `AttackResolver`, `CombatMoveReactions`, `CombatCuePlayer`): rounds, initiative, moves, melee, free attacks,
       morale, flight and surrender, dying and bandaging line. Synthetic tests, and every monster record of the game
       data fought once outside the game; not tried in a window or compared with the original.
-- [x] Manual control (`PoolManualActions`, `PoolCombatControl` on the shared `CombatControl`): Move, Aim, Quick and Done
-      (Guard, Delay, Quit, Bandage, Speed), the flee and attack-ally questions, 'Continue Battle:', and space taking back
+- [x] Manual control (`PoolManualActions`, `PoolCombatControl` on the shared `CombatControl`): the shared menu (user,
+      2026-12-29), the flee and attack-ally questions, 'Continue Battle:', and space taking back
       the computer's members. Synthetic tests, and every monster record played with random input outside the game; not
       tried in a window or compared with the original.
 - [x] View in a fight (2026-12-29): the shared sheet and Items, with no Trade, and the panel's weapon. Alt-M (Magic

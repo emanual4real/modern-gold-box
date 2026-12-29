@@ -180,6 +180,8 @@ original wording, so some describe the code as it was on that date.
   (`chargen.pas:237-243`) work in developer mode, as Alt-X does.
 - Fixed 2026-12-29: PoR's added ranger uses the items a fighter does. No mask in `ITEMS` has the ranger's bit, so a
   ranger could ready nothing.
+- Decided 2026-12-29 (user): PoR's fights use the Krynn games' one-line combat menu. Replaces `OVL08.PAS:282-305` and
+  `449-482` (a `Done` word with a second menu: Guard Delay Quit Bandage Speed Exit).
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

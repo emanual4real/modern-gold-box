@@ -13,10 +13,10 @@ public interface IPoolManualControl
     IEnumerable<bool> ContinueBattle(Action<bool> answer);
 }
 
-/// <summary>The words of the combat menu (OVL08.PAS:CombatMenu), in the order <c>CommandChoices</c> numbers them.</summary>
+/// <summary>The commands as <c>CommandChoices</c> numbers them: the places of the shared menu's words.</summary>
 public enum PoolCombatWord
 {
-    Move, View, Aim, Use, Cast, Turn, Quick, Done,
+    Move, Aim, Use, Cast, Turn, Guard, Quick, Delay, Bandage, Yell, View, Speed, End,
 }
 
 /// <summary>
@@ -31,32 +31,38 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
     internal PoolManualActions(PoolFightServices fight, CombatLoop<CombatCreature> loop)
         : base(loop, fight.Fight.Creatures, fight.Fight.Arena.Policy, fight) => this.fight = fight;
 
-    // OVL08.PAS:282-305.
+    // OVL08.PAS:282-305, and EndTurnMenu's Guard and Bandage (449-482).
+    // DECIDED (user, 2026-12-29): the Krynn games' one menu. OVL08.PAS:282-305 ends with Done, which asks a second menu
+    // (449-482: Guard Delay Quit Bandage Speed Exit); its Quit is End here.
     public IReadOnlyList<int> CommandChoices(CombatCreature creature)
     {
-        List<int> choices = [];
+        List<PoolCombatWord> choices = [];
         if (creature.Movement > 0)
         {
-            choices.Add((int)PoolCombatWord.Move);
+            choices.Add(PoolCombatWord.Move);
         }
 
-        choices.Add((int)PoolCombatWord.View);
-        choices.Add((int)PoolCombatWord.Aim);
+        choices.Add(PoolCombatWord.Aim);
         if (CanTurnUndead(creature))
         {
-            choices.Add((int)PoolCombatWord.Turn);
+            choices.Add(PoolCombatWord.Turn);
         }
 
-        choices.AddRange([(int)PoolCombatWord.Quick, (int)PoolCombatWord.Done]);
-        return choices;
+        // OVL08.PAS:456: no Guard with a weapon that cannot strike in melee.
+        if (!fight.HasRangedWeapon(creature) || fight.HasThrowableWeapon(creature))
+        {
+            choices.Add(PoolCombatWord.Guard);
+        }
+
+        choices.AddRange([PoolCombatWord.Quick, PoolCombatWord.Delay]);
+        if (fight.Fight.Map.BandageDying(false))
+        {
+            choices.Add(PoolCombatWord.Bandage);
+        }
+
+        choices.AddRange([PoolCombatWord.View, PoolCombatWord.Speed, PoolCombatWord.End]);
+        return [.. choices.Select(word => (int)word)];
     }
-
-    /// <summary>OVL08.PAS:449-482: what the Done menu offers, as its Guard and Bandage words are conditional.</summary>
-    public bool CanBandage => fight.Fight.Map.BandageDying(false);
-
-    /// <summary>OVL08.PAS:456: no Guard with a weapon that cannot strike in melee.</summary>
-    public bool CanGuard(CombatCreature creature) =>
-        !fight.HasRangedWeapon(creature) || fight.HasThrowableWeapon(creature);
 
     // RES12.PAS:DrawCharacterPanel, 574-600: the readied weapon's line.
     public string? WeaponName(CombatCreature creature) => fight.WeaponName(creature);

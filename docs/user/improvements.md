@@ -147,6 +147,8 @@ How this version differs, for the better, from the original games.
 - The mouse works as in the *Krynn* games: click the view to walk and turn, a
   name to choose that member, or a word on the menu.
 - The area map draws only the squares you have walked, and saved games keep them.
+- The combat menu is the *Krynn* games' one menu; the original kept Guard,
+  Delay, Quit, Bandage and Speed behind a Done word.
 - Text and pauses are paced by the camp's Speed setting as in *Death Knights of
   Krynn*. A new game starts at speed 4.
 - Knock opens a locked door and stays memorized. It is offered only when it is

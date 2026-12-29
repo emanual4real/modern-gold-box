@@ -129,12 +129,12 @@ ovl08,ovl08:0000,EndCombat,Partial,SteppedFight.Step,,origin source/poolrad-deco
 ovl08,ovl08:007A,RunCombat,Partial,PoolFightSession; CombatLoop.Run,,origin source/poolrad-decomp/src/OVL08.PAS:73,Wired for fights the computer plays. Surprise and both sides; nothing follows the fight yet.
 ovl08,ovl08:0131,PickNextCombatant,Partial,CombatOrder,,origin source/poolrad-decomp/src/OVL08.PAS:109,"Wired for fights the computer plays. Ties by the shared coin flips, not a d100."
 ovl08,ovl08:01F6,CombatTurn,Partial,CombatLoop.CreatureAction; PoolFightServices.BeginTurn,,origin source/poolrad-decomp/src/OVL08.PAS:139,No affect hooks.
-ovl08,ovl08:031A,PlayerTurn,Partial,PoolFightServices; PoolManualActions,,origin source/poolrad-decomp/src/OVL08.PAS:172,"Move, View, Aim, Turn, Quick and Done; no Use or Cast. Not compared.", Aim, Quick and Done; no View, Use, Cast or Turn.
+ovl08,ovl08:031A,PlayerTurn,Partial,PoolFightServices; PoolManualActions,,origin source/poolrad-decomp/src/OVL08.PAS:172,"The shared combat menu; no Use or Cast. Not compared.", Aim, Quick and Done; no View, Use, Cast or Turn.
 ovl08,ovl08:0666,CombatMenu,Partial,PoolCombatControl; PoolManualActions,,origin source/poolrad-decomp/src/OVL08.PAS:282,No Use or Cast., Aim, Quick and Done.
 ovl08,ovl08:0880,EndCombatRound,Partial,CombatLoop.EndOfRound; PoolFightServices.BandageDying,,origin source/poolrad-decomp/src/OVL08.PAS:312,"Wired for fights the computer plays. Rounds pass the game time. No clouds, hooks or Continue Battle."
 ovl08,ovl08:09DF,MoveCharacter,Partial,PoolCombatControl; PoolManualActions; CombatMovement.Step,,origin source/poolrad-decomp/src/OVL08.PAS:350,Shared move menu; not compared on screen.
 ovl08,ovl08:0D45,MeleeAttack,Partial,PoolAttackResolver; PoolManualActions; SweepAttackRules,,origin source/poolrad-decomp/src/OVL08.PAS:429,Sweeps included.
-ovl08,ovl08:0E45,EndTurnMenu,Partial,PoolCombatControl; PoolManualActions,,origin source/poolrad-decomp/src/OVL08.PAS:449,Guard; Delay; Quit; Bandage; Speed; not compared on screen.
+ovl08,ovl08:0E45,EndTurnMenu,Partial,PoolCombatControl; PoolManualActions,,origin source/poolrad-decomp/src/OVL08.PAS:449,In the shared combat menu, Quit as End (decided 2026-12-29); not compared on screen.
 ovl08,ovl08:0FFF,BandageDying,Partial,CombatMap.BandageDying; PoolFightServices,,origin source/poolrad-decomp/src/OVL08.PAS:484,Not compared.
 ovl08,ovl08:10F6,GameSpeedMenu,Partial,PoolCombatControl; CombatControl.SpeedMenu,,origin source/poolrad-decomp/src/OVL08.PAS:510,Shared menu words; not compared.
 ovl08,ovl08:122B,SetQuickCombat,Partial,PoolManualActions; PoolCharacter.QuickFight,,origin source/poolrad-decomp/src/OVL08.PAS:533,Saved with the character. Not compared.
