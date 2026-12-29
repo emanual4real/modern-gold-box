@@ -22,7 +22,6 @@ public sealed record PoolFightSettings(
 /// </summary>
 // DECIDED (user, 2026-12-29): OVL08.PAS:109-137 settles equal initiatives by a d100 as each turn is picked; the shared CombatOrder
 // settles them by coin flips as the round starts.
-// Unimplemented: the rake and forced attacks (phase 5).
 public sealed class PoolFightSession : SteppedFight
 {
     private readonly PoolFightServices services;

@@ -166,6 +166,17 @@ internal sealed partial class PoolFightServices :
     // RunAffectHooks. The damage of a blow is the attack's, which its effects change (OVL13.PAS:225-236).
     public void TriggerEffects(PoolCreature creature, int condition)
     {
+        // The count of an attack's first-form hits (OVL13.PAS:816 and 878), which the rake asks: it starts over as
+        // the defender is readied for the attack (RunAffectHooks 11).
+        if (condition == EffectCondition.DefenderArmorClass)
+        {
+            FirstFormHits = 0;
+        }
+        else if (condition == EffectCondition.FirstFormHit)
+        {
+            FirstFormHits++;
+        }
+
         if (condition is EffectCondition.WeaponDamageAttacker or EffectCondition.WeaponDamageDefender)
         {
             if (condition == EffectCondition.WeaponDamageAttacker)

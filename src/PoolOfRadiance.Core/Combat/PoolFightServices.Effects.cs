@@ -109,6 +109,36 @@ internal sealed partial class PoolFightServices : IPoolEffectHost
         EndActions(creature);
     }
 
+    public int FirstFormHits { get; private set; }
+
+    public void AttackWithForm(
+        PoolCreature attacker, PoolCreature target, int form, byte rolls, byte sides, byte count, bool fromBehind)
+    {
+        var member = attacker.Member;
+        var held = form == 1
+            ? (member.Combat.DamageRolls, member.Combat.DamageSides)
+            : (member.SecondaryDamageRolls, member.SecondaryDamageSides);
+        Arm(member, form, rolls, sides);
+        (attacker.AttacksLeft1, attacker.AttacksLeft2) = form == 1 ? (count, (byte)0) : ((byte)0, count);
+        attacker.AttackForm = (byte)form;
+        attacks.MakeAttack(attacker, target, fromBehind, null);
+        Arm(member, form, held.Item1, held.Item2);
+        (attacker.AttacksLeft1, attacker.AttacksLeft2) = (0, 0);
+        EndActions(attacker);
+    }
+
+    private static void Arm(PoolCharacter member, int form, byte rolls, byte sides)
+    {
+        if (form == 1)
+        {
+            (member.Combat.DamageRolls, member.Combat.DamageSides) = (rolls, sides);
+        }
+        else
+        {
+            (member.SecondaryDamageRolls, member.SecondaryDamageSides) = (rolls, sides);
+        }
+    }
+
     public bool CanGazeAt(PoolCreature creature, PoolCreature target)
     {
         ushort distance = byte.MaxValue;

@@ -39,6 +39,14 @@ public interface IPoolEffectHost : IGoldBoxEffectHost<PoolCreature>
     /// <summary>Shows a gaze or a jet of acid from one creature to another.</summary>
     void ShowRay(PoolCreature from, PoolCreature to, bool acid);
 
+    /// <summary>
+    /// PerformAttack with one attack form alone (1 or 2), armed with these dice, and the attacker's turn over.
+    /// </summary>
+    void AttackWithForm(PoolCreature attacker, PoolCreature target, int form, byte rolls, byte sides, byte attacks, bool fromBehind);
+
+    /// <summary>The first form's hits of the attack in hand (AttackSlotRolls[1]).</summary>
+    int FirstFormHits { get; }
+
     /// <summary>The cloud that its caster's effect names ends.</summary>
     void ClearCloud(PoolCreature owner, byte data);
 }

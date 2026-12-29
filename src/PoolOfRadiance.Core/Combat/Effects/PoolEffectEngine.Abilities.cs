@@ -17,8 +17,8 @@ public sealed partial class PoolEffectEngine
     private void RegisterAbilities()
     {
         // OVL12.PAS, IgnoreAffectShared and the empty handlers.
-        foreach (var number in new byte[] { 0x05, 0x0D, 0x10, 0x13, 0x18, 0x1B, 0x36, 0x37, 0x3C, 0x3F, 0x49,
-            0x4A, 0x5C, 0x7F })
+        foreach (var number in new byte[] { 0x05, 0x0D, 0x10, 0x13, 0x18, 0x1B, 0x36, 0x37, 0x3C, 0x3F, 0x5C,
+            0x7F })
         {
             On(number, (_, _, _) => { });
         }
@@ -132,6 +132,8 @@ public sealed partial class PoolEffectEngine
         });
         On(0x45, (creature, _, _) => ParalyzeTarget(creature, (ushort)(Roll(1, 9) + 10)));
 
+        On(0x49, (creature, _, _) => Rake(creature));
+        On(0x4A, ForcedAttack);
         On(0x4B, DrainBlood);
         On(0x4C, (creature, _, _) =>
         {
@@ -439,6 +441,44 @@ public sealed partial class PoolEffectEngine
         else
         {
             KillCreature(creature, CreatureStatus.Gone, "Dies rots away");
+        }
+    }
+
+    // OVL13.PAS:2036-2051, RakeAttack: with both of the first form's attacks home, two more of 2d4.
+    private void Rake(PoolCreature creature)
+    {
+        if (host.FirstFormHits == 2 && creature.Target is PoolCreature { InPlay: true } target)
+        {
+            Say(creature, "Rakes...");
+            host.AttackWithForm(creature, target, 2, 2, 4, 2, false);
+        }
+    }
+
+    // OVL13.PAS:2063-2091, ForcedAttack: the holder strikes the held one, from behind, until either is out of the fight.
+    private void ForcedAttack(PoolCreature creature, Effect? node, bool removed)
+    {
+        if (node is null || host.CreatureAt(node.Strength) is not { } target)
+        {
+            return;
+        }
+
+        var held = PoolEffectTables.Id(0x4A);
+        if (removed || !creature.InPlay || !target.InPlay)
+        {
+            RemoveEffect(target, PoolEffectTables.Id(0x3A));
+            if (!removed)
+            {
+                node.OnRemove = 0;
+                RemoveEffect(creature, held, node);
+            }
+
+            return;
+        }
+
+        host.AttackWithForm(creature, target, 1, 3, 4, 1, true);
+        if (!target.InPlay)
+        {
+            RemoveEffect(creature, held, node);
         }
     }
 

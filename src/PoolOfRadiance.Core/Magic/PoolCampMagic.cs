@@ -197,6 +197,14 @@ public sealed class PoolCampMagic : IPoolEffectHost, IPoolSpellHost, ICombatMess
     {
     }
 
+    // There is no fight to attack in.
+    public int FirstFormHits => 0;
+
+    public void AttackWithForm(
+        PoolCreature attacker, PoolCreature target, int form, byte rolls, byte sides, byte attacks, bool fromBehind)
+    {
+    }
+
     public void ClearCloud(PoolCreature owner, byte data)
     {
     }

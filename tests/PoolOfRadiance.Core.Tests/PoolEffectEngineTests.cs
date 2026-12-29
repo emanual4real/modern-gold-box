@@ -30,6 +30,14 @@ public sealed class PoolEffectEngineTests
         public List<string> Log { get; } = [];
         public List<PoolCreature> Creatures { get; } = [];
         public bool Saves { get; set; }
+
+        public int FirstFormHits { get; set; }
+
+        public List<(PoolCreature Target, int Form, int Rolls, int Sides, int Attacks, bool FromBehind)> Attacks { get; } = [];
+
+        public void AttackWithForm(
+            PoolCreature attacker, PoolCreature target, int form, byte rolls, byte sides, byte attacks, bool fromBehind) =>
+            Attacks.Add((target, form, rolls, sides, attacks, fromBehind));
         public byte Apart { get; set; } = 1;
         public Item? Weapon { get; set; }
         public byte Level { get; set; } = 11;
@@ -118,6 +126,48 @@ public sealed class PoolEffectEngineTests
 
     private static Item Weapon(sbyte plus = 0, byte type = 1, byte lastName = 0) =>
         new("", type, [0, 0, lastName], plus, 0, true, 0, false, 0, 1, 0, 0, 0, 0, null);
+
+    // OVL13.PAS:2036-2051, RakeAttack: two of 2d4 when both of the first attacks hit.
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(2, 1)]
+    public void ACatRakesAfterBothClaws(int hits, int rakes)
+    {
+        var fight = new Fight { FirstFormHits = hits };
+        var creature = fight.Add();
+        var foe = fight.Add(CombatSide.Enemy);
+        creature.Target = foe;
+        Give(creature, 0x49);
+
+        Run(Engine(fight), 0x49, creature);
+
+        Assert.Equal(rakes, fight.Attacks.Count);
+        Assert.All(fight.Attacks, attack => Assert.Equal((foe, 2, 2, 4, 2, false), attack));
+    }
+
+    // OVL13.PAS:2063-2091, ForcedAttack: one of 3d4 from behind at the one it holds; let go when the holder falls.
+    [Fact]
+    public void AHolderStrikesItsCaptiveUntilItFalls()
+    {
+        var fight = new Fight();
+        var creature = fight.Add();
+        var foe = fight.Add(CombatSide.Enemy);
+        Give(creature, 0x4A, data: fight.IndexOf(foe), onRemove: 1);
+        Give(foe, 0x3A);
+        var engine = Engine(fight);
+
+        Run(engine, 0x4A, creature);
+
+        Assert.Equal((foe, 1, 3, 4, 1, true), Assert.Single(fight.Attacks));
+        Assert.True(Has(creature, 0x4A));
+
+        creature.Member.Status = CreatureStatus.Dead;
+        Run(engine, 0x4A, creature);
+
+        Assert.False(Has(creature, 0x4A));
+        Assert.False(Has(foe, 0x3A));
+        Assert.Single(fight.Attacks);
+    }
 
     // OVL12.PAS, RaiseAttackAndMorale and LowerAttackAndMorale: 5 morale and 1 on the roll; morale stops at 0.
     [Theory]
