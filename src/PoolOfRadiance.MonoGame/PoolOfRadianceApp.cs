@@ -231,7 +231,7 @@ public static class PoolOfRadianceApp
                 {
                     screen.PressKey(canvas, character, extended);
                     if (screen.CampRequested || screen.VisitRequested is not null || screen.TrainingRequested is not null ||
-                        screen.TreasureRequested || screen.ViewRequested)
+                        screen.TreasureRequested || screen.ViewRequested || screen.CastRequested)
                     {
                         break;
                     }
@@ -246,6 +246,11 @@ public static class PoolOfRadianceApp
                 {
                     screen.CampRequested = false;
                     front.Encamp(canvas, screen);
+                }
+                else if (screen.CastRequested)
+                {
+                    screen.CastRequested = false;
+                    front.Cast(canvas);
                 }
                 else if (screen.ViewRequested)
                 {

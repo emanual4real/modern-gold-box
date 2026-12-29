@@ -56,17 +56,15 @@ public sealed class ExplorationScreenTests
     }
 
     [Fact]
-    public void ACommandNotPortedSaysSoForASecond()
+    public void CastAsksTheHostForTheCastingScreen()
     {
         var canvas = new IndexedCanvas(320, 200);
         var screen = Screen();
         screen.Draw(canvas);
 
         screen.PressKey(canvas, 'C', extended: false);
-        Assert.Equal("Not ported yet.", screen.Message);
-        screen.Advance(canvas, 1000);
-
-        Assert.Null(screen.Message);
+        // OVL14.PAS:366-368.
+        Assert.True(screen.CastRequested);
     }
 
     // OVL03.PAS:RunWilderness (2341-2380): the step entry runs before the command and the search entry after it.

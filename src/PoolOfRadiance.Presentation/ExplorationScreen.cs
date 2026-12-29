@@ -139,6 +139,9 @@ public sealed class ExplorationScreen : IPoolCampView
     /// <summary>View was chosen: the host shows the selected member's sheet, then draws this screen again.</summary>
     public bool ViewRequested { get; set; }
 
+    /// <summary>Cast was chosen; the host opens the casting screen and clears this.</summary>
+    public bool CastRequested { get; set; }
+
     /// <summary>In a fight whose viewer may use an item: told which; else null.</summary>
     public Action<int>? ViewUse => battle is { ViewMayUse: true } shown ? shown.UseViewed : null;
 
@@ -560,6 +563,11 @@ public sealed class ExplorationScreen : IPoolCampView
                 AreaMapShown = !AreaMapShown;
                 Redraw(canvas, null);
                 break;
+            // OVL14.PAS:366-368 and 434: the camp's casting.
+            case 1:
+                CastRequested = true;
+                Redraw(canvas, null);
+                break;
             case 2:
                 ViewRequested = true;
                 Redraw(canvas, null);
@@ -577,8 +585,7 @@ public sealed class ExplorationScreen : IPoolCampView
                 Command(canvas, () => Turn(Party.Look), look: true);
                 break;
             default:
-                // Unimplemented: Cast (phase 5).
-                Redraw(canvas, "Not ported yet.");
+                Redraw(canvas, null);
                 break;
         }
     }

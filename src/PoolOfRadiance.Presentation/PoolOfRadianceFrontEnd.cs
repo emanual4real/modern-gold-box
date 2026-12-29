@@ -137,6 +137,17 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         Pump(canvas);
     }
 
+    /// <summary>The area screen's Cast: the selected member casts, as in camp (OVL14.PAS:366-368).</summary>
+    public void Cast(IndexedCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        Viewing = true;
+        current = Math.Clamp(current, 0, party.Count - 1);
+        itemCast = new CastScreen(text, roster, new CampHost(this, ViewingState));
+        itemCast.Open(canvas);
+        Pump(canvas);
+    }
+
     private void EndView()
     {
         Viewing = false;
@@ -363,8 +374,15 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             else if (itemCast is not null)
             {
                 itemCast = null;
-                DrawSheet(canvas);
-                items!.Continue(canvas);
+                if (items is not null)
+                {
+                    DrawSheet(canvas);
+                    items.Continue(canvas);
+                }
+                else
+                {
+                    EndView();
+                }
             }
             else if (items is { Request: ItemsRequest.Closed })
             {

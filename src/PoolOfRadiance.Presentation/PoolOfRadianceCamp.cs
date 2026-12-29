@@ -237,7 +237,8 @@ public sealed partial class PoolOfRadianceFrontEnd
         }
     }
 
-    private sealed class CampHost(PoolOfRadianceFrontEnd end) : ICampScreensHost, IRestScreenHost, ICastScreenHost
+    private sealed class CampHost(PoolOfRadianceFrontEnd end, InterfaceState view = InterfaceState.Camping)
+        : ICampScreensHost, IRestScreenHost, ICastScreenHost
     {
         private CastScreen? cast;
         private CampFixRules? fix;
@@ -328,7 +329,7 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         public int CasterIndex => end.current;
 
-        public InterfaceState Interface => InterfaceState.Camping;
+        public InterfaceState Interface => view;
 
         // OVL15.PAS:232-262, CastSpells.
         public string? Refusal() =>
@@ -346,7 +347,7 @@ public sealed partial class PoolOfRadianceFrontEnd
         public ICastSpell Pick(int entry) => new Attempt(end, listed[entry]);
 
         public void ShowTarget(IndexedCanvas canvas, int member) =>
-            end.roster.DisplayParty(canvas, end.party, member < 0 ? end.current : member, InterfaceState.Camping, false);
+            end.roster.DisplayParty(canvas, end.party, member < 0 ? end.current : member, view, false);
     }
 
     // The spells by level under their headings, those listed kept in the rows' order; null for none.

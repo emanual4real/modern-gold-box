@@ -504,6 +504,16 @@ public sealed class CreationTests
         Assert.True(member.Items[0].Equipped);
         member.Items.Clear();
 
+        // OVL14.PAS:366-368: the area screen's Cast opens the camp's casting, and Escape leaves it.
+        front.Cast(canvas);
+        Assert.True(front.Viewing);
+        for (var update = 0; update < 3; update++)
+        {
+            front.Advance(canvas, 60_000);
+        }
+        front.PressKey(canvas, (char)27, extended: false);
+        Assert.False(front.Viewing);
+
         // Items, Use on a readied scroll of Bless: it is picked, cast on the party and gone from the scroll.
         var scroll = new Item(
             "scroll", 1, [0, 0xD2, 0], 0, 0, true, 0, false, 1, 0, 0, 0, 0, 0, [new(1, false)]);
