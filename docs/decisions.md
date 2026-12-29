@@ -148,6 +148,21 @@ original wording, so some describe the code as it was on that date.
   other keys do nothing. In CoK's source (`viewchar.pas:1088-1108`) another key chooses the first member; PoR's
   (`OVL19.PAS:1172-1204`) takes Home and End.
 
+## Pool of Radiance plan questions
+
+- Decided 2026-12-29 (user, D1 of `docs/PoR/PLAN.md`): PoR has the same mouse controls and the same message pacing as the
+  Krynn games, and its area map shows the explored squares. This replaces PoR's own behaviour in all three.
+- Decided 2026-12-29 (user, D3): CoK moves to the shared script machine after PoR runs.
+- Decided 2026-12-29 (user, D1): a PoR spell stays memorized after it is cast, as in the Krynn games, so the next rest
+  memorizes it again.
+- Decided 2026-12-29 (user, D6): PoR loads no original saves or character files, and moves no party to a sequel; there is
+  none in this project for now.
+- Accepted 2026-12-29 (user), PoR keeps these differences from its source: Enter chooses the highlighted word in script
+  and encounter menus; Up and Down choose the member a script asks for; Modify Character works the rolled hit points out
+  from the maximum; copies of a spell are counted on one line; a camp a script asks for opens after the command's other
+  script entries.
+- Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
+
 ## Not decided
 
 - No source is available here for most later games, so how to port them, and in

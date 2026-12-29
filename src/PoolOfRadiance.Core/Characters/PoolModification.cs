@@ -85,7 +85,7 @@ public static class PoolModification
     }
 
     /// <summary>Keep: the hit points without the Constitution bonus are worked out from the maximum.</summary>
-    // PORT DEFECT: OVL16.PAS:949-1180 leaves the rolled hit points (+$B1) as they were; the port follows the maximum, as
+    // DECIDED (user, 2026-12-29): OVL16.PAS:949-1180 leaves the rolled hit points (+$B1) as they were; the port follows the maximum, as
     // the Krynn games do.
     // SOURCE DEFECT: the thief skills are not worked out again for a new dexterity until the character joins a party or
     // trains. Kept.

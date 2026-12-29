@@ -510,7 +510,7 @@ public sealed class ExplorationScreen : IPoolCampView
                 player.Hold();
                 break;
             // The script has ended; the host makes camp as for the Encamp command.
-            // PORT DEFECT: OVL03.PAS:2111-2116 camps at once; the port camps when the rest of the player's command (its
+            // DECIDED (user, 2026-12-29): OVL03.PAS:2111-2116 camps at once; the port camps when the rest of the player's command (its
             // other script entries) is over.
             case CampVisitEvent:
                 CampRequested = true;

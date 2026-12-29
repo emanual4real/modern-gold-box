@@ -150,8 +150,6 @@ Little of it has been compared with the original on screen.
   die or be turned to stone.
 - Many of New Phlan's events are not finished: they stop partway, some with "Not
   ported yet".
-- The continue and yes or no prompts highlight a word that Enter chooses, as in
-  the Krynn games.
 - In camp, the Magic menu cannot yet cast, so Display never has an effect to
   list. Memorized spells can't be used yet. There is no camp picture, and nothing
   interrupts a rest.

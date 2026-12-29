@@ -144,8 +144,10 @@ How this version differs, for the better, from the original games.
 
 ## Pool of Radiance (early)
 
-- In camp, the Up and Down arrows choose a party member, as in *Death Knights of
-  Krynn*. The original used Home and End.
+- In camp, and when an event asks for a party member, the Up and Down arrows
+  choose one, as in *Death Knights of Krynn*. The original used Home and End.
+- In the menus of events and encounters, Enter chooses the highlighted word, as
+  in the Krynn games.
 - Memorize and Scribe use the *Krynn* games' screens. Copies of a spell are
   counted on one line, and only a scroll's spell can be marked for scribing.
 - Camp has the Fix command and a difficulty Level, from the *Krynn* games. Fix

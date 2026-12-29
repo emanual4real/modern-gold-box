@@ -292,7 +292,7 @@ public sealed partial class PoolOfRadianceFrontEnd
     }
 
     // OVL15.PAS:336-500, MemorizeSpells and ScribeScrolls, on the shared SpellPreparationScreen.
-    // PORT DEFECT: OVL22.PAS:301-445 lists every copy of a spell on its own line; the port counts them on one, as DKK
+    // DECIDED (user, 2026-12-29): OVL22.PAS:301-445 lists every copy of a spell on its own line; the port counts them on one, as DKK
     // does, in the memorized and known lists.
     private sealed class PreparationHost(PoolOfRadianceFrontEnd end) : ISpellPreparationHost
     {

@@ -353,7 +353,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
                 LoseMoneyAndItems((byte)Value(operands[0]), (byte)Value(operands[1]));
                 return null;
             // OVL03.PAS:ChoosePartyMemberCommand (1935-1943).
-            // PORT DEFECT: the shared prompt chooses the member by Up and Down; RES12.PAS:1706 (SelectPartyMember) uses
+            // DECIDED (user, 2026-12-29): the shared prompt chooses the member by Up and Down; RES12.PAS:1706 (SelectPartyMember) uses
             // Home and End.
             case 57:
                 return new WhoEvent(IsString(operands[0]) ? Strings[0] : Value(operands[0]).ToString());
@@ -396,7 +396,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             case 21:
                 return new MenuEvent(Vertical: true, prompt, Strings[..(operands.Count - FixedOperands(21))]);
             // OVL03.PAS:AskMenuCommand (908-953): a lone continue prompt is reworded.
-            // PORT DEFECT: the shared menu highlights a word and Enter chooses it; in OVL07.PAS:AskMenu (806-837) Enter
+            // DECIDED (user, 2026-12-29): the shared menu highlights a word and Enter chooses it; in OVL07.PAS:AskMenu (806-837) Enter
             // answers only a menu of one word.
             case 43:
                 var words = Strings[..(operands.Count - FixedOperands(43))];
@@ -497,7 +497,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
 
     // OVL03.PAS:EncounterActionCommand (1483-1665): the monsters are seen, and the party chooses until the script has
     // its outcome.
-    // PORT DEFECT: as in every script menu, Enter chooses the highlighted word; this menu refuses Enter (OVL03.PAS:1555).
+    // DECIDED (user, 2026-12-29): as in every script menu, Enter chooses the highlighted word; this menu refuses Enter (OVL03.PAS:1555).
     private IEnumerable<ScriptEvent> RunEncounterMenu(EclInstruction instruction)
     {
         var operands = instruction.Operands;

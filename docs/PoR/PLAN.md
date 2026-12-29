@@ -184,13 +184,14 @@ smoke checklist; PoR's overrides and data get a full check.
 
 ## 7. Decisions needed
 
-Each has a proposed default. D2 is decided; the others are not.
+Each has a proposed default. D1 to D3 and D6 are decided (see [decisions](../decisions.md)); D4 waits for the end of the port;
+D5 is open.
 
 | # | Question | Proposed default | Needed by |
 |---|---|---|---|
-| D1 | Modern features from CoK and DKK (mouse, message pacing, area map showing explored squares, Fix, cast spells stay chosen) | Yes to all, asked one by one where PoR behaves differently | Phases 1 to 3 |
+| D1 | Modern features from CoK and DKK (mouse, message pacing, area map showing explored squares, Fix, cast spells stay chosen) | **Mouse, message pacing and explored-squares area map: yes** (user, 2026-12-29). Fix is in. Cast spells stay memorized | Phases 1 to 3 |
 | D2 | A new `ModernGoldBox.Scripting` project for the shared script machine | **Yes** (user, 2026-12-28) | Phase 3 |
-| D3 | Move CoK to the shared script machine | After PoR runs | Phase 3 |
-| D4 | Code wheel | Leave it out | Phase 6 |
+| D3 | Move CoK to the shared script machine | **After PoR runs** (user, 2026-12-29) | Phase 3 |
+| D4 | Code wheel | Leave it out. **Decide at the end of the port** (user, 2026-12-29) | Phase 6 |
 | D5 | Where PoR differs from a shared rule that looks like an improvement (for example AI target choice or area spells) | Ask case by case, newer behavior proposed | Phases 4 and 5 |
-| D6 | Loading original PoR saves, or moving a party to a later game | Neither | Phase 2 |
+| D6 | Loading original PoR saves, or moving a party to a later game | **Neither** (user, 2026-12-29) | Phase 2 |

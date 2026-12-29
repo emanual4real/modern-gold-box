@@ -91,7 +91,9 @@ synthetic scripts.
 - [ ] Locked doors: Bash, Pick and Knock need characters (phase 2).
 - [x] Title keys follow DKK's rule (user, 2026-12-27): a key skips to the credits,
       which wait for a key.
-- [ ] Mouse (decision D1).
+- [ ] Mouse, as in the Krynn games (user, 2026-12-29, D1).
+- [ ] Message pacing, as in the Krynn games (D1): check which messages already follow it.
+- [ ] The area map shows the explored squares, as in the Krynn games (D1).
 - [ ] The frame drawer is PoR's own (`ExplorationScreen.DrawWindow`); compare it
       with DKK's frames for sharing (the rest of E6).
 
@@ -153,7 +155,7 @@ machine in phase 3.
       and finishes the spells (`PoolSpells`, `PoolRestingParty`). Not yet seen in a window.
 - [x] Camp: the Magic menu's Display (`PoolEffectList`, on the shared list). Effects are named by the rule all
       three games share (`EffectListRows.NameOf`). No character can have a listed effect until Cast is ported.
-- [ ] Camp: the Magic menu's Cast (spell effects, phase 5).
+- [ ] Camp: the Magic menu's Cast (spell effects, phase 5). A cast spell stays memorized (user, 2026-12-29, D1).
 - [x] Camp: Fix (user, 2026-12-27), on the shared `CampFixRules` (`PoolFixMember`). Not yet seen in a window.
 - [ ] Fix's cures of states (death, petrifying, poison, blindness, curses), which characters cannot be in yet.
 - [ ] Camp: the camp picture, and the random interruption of rest (scripts, phase 3).
@@ -229,8 +231,8 @@ machine in phase 3.
   - [ ] 33's third operand: the combat tile set outside the wall view.
   - Command 31 has no handler in the original either.
 - [ ] Journal references.
-- [ ] CoK's `EclVirtualMachine` moves after PoR runs (decision D3, open).
+- [ ] CoK's `EclVirtualMachine` moves after PoR runs (user, 2026-12-29, D3).
 
 ## Later phases
 
-See [PLAN.md](./PLAN.md), section 5. Decisions D1 and D3 to D6 are still open.
+See [PLAN.md](./PLAN.md), section 5. Decision D5 is open, and D4 waits for the end of the port.

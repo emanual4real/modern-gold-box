@@ -10,7 +10,7 @@ namespace PoolOfRadiance.Formats.Characters;
 /// <summary>
 /// Pool of Radiance's characters on disk, <c>NAME.por-character.json</c>, in the shared <see cref="SaveEnvelope"/>.
 /// </summary>
-// PORT DEFECT: OVL17.PAS:236 (SaveCharacter) writes .CHA, .ITM and .SPC files; the port writes one JSON file of its own
+// DECIDED (user, 2026-12-29): OVL17.PAS:236 (SaveCharacter) writes .CHA, .ITM and .SPC files; the port writes one JSON file of its own
 // and reads no original ones (docs/PoR/PLAN.md, D6).
 public sealed class PoolCharacterFiles(string directory)
 {

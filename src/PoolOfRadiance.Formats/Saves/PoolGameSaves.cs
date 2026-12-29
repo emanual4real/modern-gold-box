@@ -19,7 +19,7 @@ public sealed record PoolGameSave(
 /// Pool of Radiance's saved games, <c>slotA.por-save.json</c> to <c>slotJ.por-save.json</c>, in the shared
 /// <see cref="SaveEnvelope"/>.
 /// </summary>
-// PORT DEFECT: OVL17.PAS:704-790 (SaveGame) writes savgam<letter>.dat and CHRDAT<letter><n> files; the port writes one
+// DECIDED (user, 2026-12-29): OVL17.PAS:704-790 (SaveGame) writes savgam<letter>.dat and CHRDAT<letter><n> files; the port writes one
 // JSON file of its own and reads no original ones (docs/PoR/PLAN.md, D6).
 // Unimplemented: the tile set, the view mode, the wall sets and the picture settings the source saves with them (phase 3).
 // The party is always in New Phlan.
