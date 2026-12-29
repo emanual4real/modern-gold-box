@@ -82,7 +82,7 @@ ovl05,ovl05:0916,ShowBattleResult,Partial,PoolOfRadianceFrontEnd,,origin source/
 ovl05,ovl05:0B14,ChooseLootItem,Partial,TreasureScreen,,origin source/poolrad-decomp/src/OVL05.PAS:358,PoR behaviour not compared.
 ovl05,ovl05:0C06,TakeLootItems,Partial,TreasureScreen; PoolInventory.Give,,origin source/poolrad-decomp/src/OVL05.PAS:382,Not tried in a window.
 ovl05,ovl05:0D38,TakeTreasure,Partial,TreasureScreen,,origin source/poolrad-decomp/src/OVL05.PAS:429,Not tried in a window.
-ovl05,ovl05:0ECD,TreasureMenu,Partial,TreasureScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL05.PAS:475,No Detect.
+ovl05,ovl05:0ECD,TreasureMenu,Partial,TreasureScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL05.PAS:475,Detect included. Not tried in a window.
 ovl05,ovl05:11AC,RemoveBattleCombatants,Implemented,PoolScriptMachine; PoolAftermath; AftermathRules,PoolAftermathTests.AWinLootsTheMonstersAndRestoresTheFallen,origin source/poolrad-decomp/src/OVL05.PAS:560,Monsters are held apart from the party list.
 ovl05,ovl05:12E8,TakeHirelingShares,Implemented,HirelingShareRules; PoolTreasureRewards.TakeShares,HirelingShareRulesTests; PoolTreasureRewardsTests.ACompanionHidesItsShare,origin source/poolrad-decomp/src/OVL05.PAS:596,
 ovl05,ovl05:1527,EndBattle,Partial,PoolScriptMachine; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL05.PAS:656,Duels included. Not compared.
@@ -388,7 +388,7 @@ ovl16,ovl16:056C,CreateCharacter,Partial,CharacterGenerator; PoolOfRadianceCreat
 ovl16,ovl16:1F37,DropCharacter,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:917,Shared screen.
 ovl16,ovl16:2033,ShowStat,Implemented,CharacterModifyScreen; PoolOfRadianceFrontEnd,CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:985,Shared screen.
 ovl16,ovl16:209F,ModifyCharacter,Implemented,PoolModification; CharacterModifyScreen; AbilityStepRules,PoolModificationTests; CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:949,Clicking a field does nothing.
-ovl16,ovl16:29AE,TrainCharacter,Partial,PoolTraining; TrainingScreen; LevelTrainingRules,,origin source/poolrad-decomp/src/OVL16.PAS:1198,Missing: drained levels.
+ovl16,ovl16:29AE,TrainCharacter,Partial,PoolTraining; TrainingScreen; LevelTrainingRules,,origin source/poolrad-decomp/src/OVL16.PAS:1198,Drained levels included. Not every branch is tested.
 ovl16,ovl16:306D,AddSavedCharacters,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1393,No NPCs or combat icons yet.
 ovl16,ovl16:3291,RemoveSelectedCharacter,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1469,Shared screen; icons not ported.
 ovl16,ovl16:33E7,ChooseHeadAndBody,Implemented,CharacterCreationScreen; PortraitRules,PortraitRulesTests; CharacterCreationScreenTests; CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:1510,Shared creation screen.
@@ -423,7 +423,7 @@ ovl19,ovl19:004A,ShowCharacterSheet,Partial,PoolOfRadianceSheet; CharacterSheetP
 ovl19,ovl19:050D,ShowCharacterMoney,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:179,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
 ovl19,ovl19:0608,ShowCombatStats,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:212,DKK's layout (user). Haste and Slow change the movement shown. Not compared.
 ovl19,ovl19:0901,ShowAbilityScore,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:267,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
-ovl19,ovl19:0AB3,ViewSelectedCharacter,Partial,CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:312,"Area screen, camp and fights. Spells not offered."
+ovl19,ovl19:0AB3,ViewSelectedCharacter,Partial,CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:312,"Area screen, camp and fights, with Spells. Not every branch is tested."
 ovl19,ovl19:0D70,CanGiveUpItem,Partial,ItemsScreen; ItemStackRules.CheckRemoval,,origin source/poolrad-decomp/src/OVL19.PAS:379,Shared screen with DKK words.
 ovl19,ovl19:0EF8,RunItemMenu,Partial,PoolOfRadianceFrontEnd.ItemsHost; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:413,"Sell and Id not offered yet."
 ovl19,ovl19:14D0,ReadyItem,Partial,PoolInventory.ToggleReady; ReadyRules; PoolEffectEngine.ItemReadied,,origin source/poolrad-decomp/src/OVL19.PAS:547,PoR behaviour not compared.
@@ -775,7 +775,7 @@ res12,00BA:0000,ApplyWeaponBonuses,Implemented,PoolCombatValues; WeaponBonusRule
 res12,00BA:01FB,SetArmourMovement,Implemented,PoolCombatValues; CarryingRules,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:313,
 res12,00BA:0282,AddReadiedItemBonus,Implemented,ArmorClassBonuses,PoolCombatValuesTests; ArmorClassBonusesTests,origin source/poolrad-decomp/src/RES12.PAS:338,
 res12,00BA:03A0,CapMovementByLoad,Implemented,CarryingRules.EncumbranceMovement,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:382,
-res12,00BA:0442,FormatItemLine,Partial,PoolItemNames.Build,,origin source/poolrad-decomp/src/RES12.PAS:417,Magic mark waits for Detect Magic.
+res12,00BA:0442,FormatItemLine,Partial,PoolItemNames.Build,,origin source/poolrad-decomp/src/RES12.PAS:417,Magic mark included. Not every branch is tested.
 res12,00BA:0767,DrawPartyRoster,Partial,ExplorationScreen; PartyRosterPanel,,origin source/poolrad-decomp/src/RES12.PAS:485,Phase 1 walkabout. Not compared on screen.
 res12,00BA:08EF,DrawArmourClass,Partial,PartyRosterPanel.PrintArmorClass,,origin source/poolrad-decomp/src/RES12.PAS:533,PoR behaviour not compared.
 res12,00BA:0973,DrawHitPoints,Partial,PartyRosterPanel.PrintHitPoints,,origin source/poolrad-decomp/src/RES12.PAS:548,PoR behaviour not compared.

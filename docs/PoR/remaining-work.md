@@ -156,12 +156,12 @@ machine in phase 3.
 - [x] Found treasure (command 36 with no shop, temple or monsters): the companions' shares (`HirelingShareRules`,
       shared with CoK), the experience and the treasure menu on the shared `TreasureScreen`. Not tried in a window.
 - [x] The treasure menu after a fight (`PoolAftermath`). Not tried in a window.
-- [ ] The treasure menu's Detect (phase 5).
+- [x] The treasure menu's Detect (phase 5).
 - [x] Training (`PoolTraining`, on the shared `LevelTrainingRules` and `TrainingScreen`): fees, race limits, hit
       points and a magic-user's new spell. Paladins and rangers stop at level 8 (user, 2026-12-27).
 - [x] Training halls (command 56, screen 0): a script opens the party menu with Train Character, and Begin
       Adventuring goes back. New Phlan's thieves' hall (block 11) was opened from its script; not tried in a window.
-- [ ] Training's drained levels (with the monsters' draining attacks, phase 5).
+- [x] Training's drained levels (phase 5).
 - [x] The training cheat (J in the party menu, `OVL16.PAS:305-310`), in developer mode (decided 2026-12-29).
 - [x] View on the area screen (2026-12-29): the shared sheet and Items, as from camp, with Home and End to choose the
       member (`OVL14.PAS:412`). Synthetic test; not tried in a window.
@@ -323,6 +323,7 @@ machine in phase 3.
 - [x] Phase 5: a test from `OVL22.PAS` for every spell.
 - [x] Phase 5: Cast from the area screen and the world map (`OVL14.PAS`).
 - [x] Phase 5: the player's [spells.md](./spells.md).
+- [x] Phase 5: View's Spells, the magic-item mark under Detect Magic, and the battle-start effects' test.
 - [ ] Phase 6: combat sounds (also as a shot leaves and arrives).
 
 See [PLAN.md](./PLAN.md), section 5. Decision D5 is open, and D4 waits for the end of the port.

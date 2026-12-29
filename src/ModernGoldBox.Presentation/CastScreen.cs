@@ -128,6 +128,7 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
     private int lastTarget = -1;
     private int target;
     private IReadOnlyList<VerticalMenuRow>? rows;
+    private bool viewOnly;
     private int index;
     private int top;
     private int? picked;
@@ -159,6 +160,9 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
     /// viewchar.pas:UseItem on a scroll: the host's <see cref="ICastScreenHost.List"/> once, the reading check, and the cast.
     /// </summary>
     public void OpenScroll(IndexedCanvas canvas) => Start(canvas, ScrollFlow(canvas));
+
+    /// <summary>The memorized spells to look at, until Exit (PoR OVL19.PAS:332-376, the View menu's Spells).</summary>
+    public void OpenMemorized(IndexedCanvas canvas) => Start(canvas, MemorizedFlow(canvas));
 
     /// <summary>camp.pas:NoncombatCastMenu: the memorized spells, again after each cast, until Exit.</summary>
     public void Open(IndexedCanvas canvas) => Start(canvas, CastFlow(canvas));
@@ -250,6 +254,7 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
         ListShown = false;
         InterfaceShown = false;
         Done = false;
+        viewOnly = false;
         flow = steps.GetEnumerator();
         Resume();
     }
@@ -321,7 +326,9 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
     {
         menu.Menu.EnableChoices(0);
         menu.Menu.SelectedChoice = 1;
-        var result = List.Open(canvas, ChooseSpellQuery, CastWord, rows!, 1, 5, 38, 22, true, 0, top, index, redraw);
+        var result = List.Open(
+            canvas, viewOnly ? "" : ChooseSpellQuery, viewOnly ? "" : CastWord, rows!, 1, 5, 38, 22, true,
+            viewOnly ? -1 : 0, top, index, redraw);
         wait = result is null ? Wait.List : Wait.None;
     }
 
@@ -396,6 +403,24 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
             }
         }
         NeedsRedraw = needsRedraw;
+    }
+
+    private IEnumerable<bool> MemorizedFlow(IndexedCanvas canvas)
+    {
+        rows = host.List();
+        if (rows is null)
+        {
+            yield break;
+        }
+        viewOnly = true;
+        NeedsRedraw = true;
+        index = 0;
+        top = 0;
+        DrawList(canvas, MemoryTitle);
+        if (wait == Wait.List)
+        {
+            yield return true;
+        }
     }
 
     private void DrawList(IndexedCanvas canvas, string title)

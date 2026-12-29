@@ -172,8 +172,7 @@ Little of it has been compared with the original on screen.
 - New Phlan's events and duels run, but have not been tried in the game or
   compared with the original.
 - The camp fire does not move.
-- A viewed character's spells are not shown. New characters have no items until
-  they buy or find some.
+- New characters have no items until they buy or find some.
 - Training halls and inns are new and have not been tried against the original.
   So are the companions who join you.
 - Paladins cannot cure disease yet, and once one has laid on hands they cannot do

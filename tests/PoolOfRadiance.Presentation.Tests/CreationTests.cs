@@ -515,6 +515,18 @@ public sealed class CreationTests
         Assert.True(member.Items[0].Equipped);
         member.Items.Clear();
 
+        // OVL19.PAS:332-376: View's Spells lists what is memorized; Escape returns to the sheet.
+        member.MemorizedSpells[0] = new(3, false);
+        front.View(canvas);
+        Type("S");
+        Assert.True(front.Viewing);
+        front.PressKey(canvas, (char)27, extended: false);
+        Assert.True(front.Viewing);
+        front.PressKey(canvas, 'E', extended: false);
+        Assert.False(front.Viewing);
+        Assert.Contains(member.MemorizedSpells, slot => slot.Spell == 3);
+        member.MemorizedSpells[0] = default;
+
         // OVL14.PAS:366-368: the area screen's Cast opens the camp's casting, and Escape leaves it.
         front.Cast(canvas);
         Assert.True(front.Viewing);

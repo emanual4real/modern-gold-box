@@ -167,7 +167,7 @@ Routines: 824. Verified: 0, Implemented: 340, Partial: 381, Not started: 17, Not
 | ChooseLootItem | Partial | TreasureScreen | ModernGoldBox |  | PoR behaviour not compared. |
 | TakeLootItems | Partial | TreasureScreen; PoolInventory.Give | ModernGoldBox; PoolOfRadiance |  | Not tried in a window. |
 | TakeTreasure | Partial | TreasureScreen | ModernGoldBox |  | Not tried in a window. |
-| TreasureMenu | Partial | TreasureScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | No Detect. |
+| TreasureMenu | Partial | TreasureScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | Detect included. Not tried in a window. |
 | RemoveBattleCombatants | Implemented | PoolScriptMachine; PoolAftermath; AftermathRules | ModernGoldBox; PoolOfRadiance | PoolAftermathTests.AWinLootsTheMonstersAndRestoresTheFallen | Monsters are held apart from the party list. |
 | TakeHirelingShares | Implemented | HirelingShareRules; PoolTreasureRewards.TakeShares | ModernGoldBox; PoolOfRadiance | HirelingShareRulesTests; PoolTreasureRewardsTests.ACompanionHidesItsShare |  |
 | EndBattle | Partial | PoolScriptMachine; PoolOfRadianceFrontEnd | PoolOfRadiance |  | Duels included. Not compared. |
@@ -528,7 +528,7 @@ Routines: 824. Verified: 0, Implemented: 340, Partial: 381, Not started: 17, Not
 | DropCharacter | Partial | PartyMenuScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | Shared screen. |
 | ShowStat | Implemented | CharacterModifyScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance | CreationTests | Shared screen. |
 | ModifyCharacter | Implemented | PoolModification; CharacterModifyScreen; AbilityStepRules | ModernGoldBox; PoolOfRadiance | PoolModificationTests; CreationTests | Clicking a field does nothing. |
-| TrainCharacter | Partial | PoolTraining; TrainingScreen; LevelTrainingRules | ModernGoldBox; PoolOfRadiance |  | Missing: drained levels. |
+| TrainCharacter | Partial | PoolTraining; TrainingScreen; LevelTrainingRules | ModernGoldBox; PoolOfRadiance |  | Drained levels included. Not every branch is tested. |
 | AddSavedCharacters | Partial | PartyMenuScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | No NPCs or combat icons yet. |
 | RemoveSelectedCharacter | Partial | PartyMenuScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | Shared screen; icons not ported. |
 | ChooseHeadAndBody | Implemented | CharacterCreationScreen; PortraitRules | ModernGoldBox; PoolOfRadiance | PortraitRulesTests; CharacterCreationScreenTests; CreationTests | Shared creation screen. |
@@ -578,7 +578,7 @@ Routines: 824. Verified: 0, Implemented: 340, Partial: 381, Not started: 17, Not
 | ShowCharacterMoney | Partial | PoolOfRadianceSheet; CharacterSheetPanel | ModernGoldBox; PoolOfRadiance |  | DKK's layout (user). Item, encumbrance and combat-value lines missing. |
 | ShowCombatStats | Partial | PoolOfRadianceSheet; CharacterSheetPanel | ModernGoldBox; PoolOfRadiance |  | DKK's layout (user). Haste and Slow change the movement shown. Not compared. |
 | ShowAbilityScore | Partial | PoolOfRadianceSheet; CharacterSheetPanel | ModernGoldBox; PoolOfRadiance |  | DKK's layout (user). Item, encumbrance and combat-value lines missing. |
-| ViewSelectedCharacter | Partial | CharacterViewScreen | ModernGoldBox |  | Area screen, camp and fights. Spells not offered. |
+| ViewSelectedCharacter | Partial | CharacterViewScreen | ModernGoldBox |  | Area screen, camp and fights, with Spells. Not every branch is tested. |
 | CanGiveUpItem | Partial | ItemsScreen; ItemStackRules.CheckRemoval | ModernGoldBox |  | Shared screen with DKK words. |
 | RunItemMenu | Partial | PoolOfRadianceFrontEnd.ItemsHost; ItemsScreen | ModernGoldBox; PoolOfRadiance |  | Sell and Id not offered yet. |
 | ReadyItem | Partial | PoolInventory.ToggleReady; ReadyRules; PoolEffectEngine.ItemReadied | ModernGoldBox; PoolOfRadiance |  | PoR behaviour not compared. |
@@ -1060,7 +1060,7 @@ Routines: 824. Verified: 0, Implemented: 340, Partial: 381, Not started: 17, Not
 | SetArmourMovement | Implemented | PoolCombatValues; CarryingRules | ModernGoldBox; PoolOfRadiance | PoolCombatValuesTests |  |
 | AddReadiedItemBonus | Implemented | ArmorClassBonuses | ModernGoldBox | PoolCombatValuesTests; ArmorClassBonusesTests |  |
 | CapMovementByLoad | Implemented | CarryingRules.EncumbranceMovement | ModernGoldBox | PoolCombatValuesTests |  |
-| FormatItemLine | Partial | PoolItemNames.Build | PoolOfRadiance |  | Magic mark waits for Detect Magic. |
+| FormatItemLine | Partial | PoolItemNames.Build | PoolOfRadiance |  | Magic mark included. Not every branch is tested. |
 | DrawPartyRoster | Partial | ExplorationScreen; PartyRosterPanel | ModernGoldBox; PoolOfRadiance |  | Phase 1 walkabout. Not compared on screen. |
 | DrawArmourClass | Partial | PartyRosterPanel.PrintArmorClass | ModernGoldBox |  | PoR behaviour not compared. |
 | DrawHitPoints | Partial | PartyRosterPanel.PrintHitPoints | ModernGoldBox |  | PoR behaviour not compared. |

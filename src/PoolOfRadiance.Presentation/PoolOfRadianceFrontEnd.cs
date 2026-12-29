@@ -374,7 +374,11 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             else if (itemCast is not null)
             {
                 itemCast = null;
-                if (loot is not null)
+                if (view is not null && items is null)
+                {
+                    view.Continue(canvas);
+                }
+                else if (loot is not null && items is null)
                 {
                     DrawTown(canvas);
                     loot.Continue(canvas);
@@ -444,6 +448,12 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             {
                 items = new ItemsScreen(text, roster, new ItemsHost(this));
                 items.Open(canvas);
+            }
+            else if (view is { Request: CharacterViewRequest.Spells })
+            {
+                // OVL19.PAS:366: the memorized spells, then the sheet again.
+                itemCast = new CastScreen(text, roster, new CampHost(this, ViewingState));
+                itemCast.OpenMemorized(canvas);
             }
             else if (view is { Request: CharacterViewRequest.Closed })
             {
@@ -953,7 +963,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         public byte TextDelay => end.TextDelay;
 
         public ViewCharacterOffer Offer => new(
-            HasItems: Member.Items.Count > 0, HasSpells: false, HasMoney: Member.Coins.Any(amount => amount > 0),
+            HasItems: Member.Items.Count > 0, HasSpells: Member.MemorizedSpells.Any(slot => slot.Spell != 0), HasMoney: Member.Coins.Any(amount => amount > 0),
             MayTrade: end.party.Count > 1 && !Member.IsNonPlayer && !end.viewingFight, InVault: false,
             // Unimplemented: Cure Disease, which waits for the game's diseases.
             CanHeal: !end.viewingFight && PaladinRules.CanLayOnHands(
