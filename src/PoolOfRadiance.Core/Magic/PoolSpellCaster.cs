@@ -24,13 +24,15 @@ public interface IPoolSpellHost
 
     /// <summary>PlaceCombatant: stands a corpse back on the arena; false when its place is taken.</summary>
     bool Place(PoolCreature creature);
+
+    /// <summary>Keeps a new cloud, and gives the data of the caster's effect that will end it.</summary>
+    byte TrackCloud(PoolCreature owner, SpellCloud<PoolCreature> cloud, byte level);
 }
 
 /// <summary>
 /// OVL22.PAS: the spells, on the shared casting core. Spells are known here by their shared numbers, as the effects know
 /// them; <see cref="PoolSpellTable"/> keeps Pool of Radiance's.
 /// </summary>
-// Unimplemented: Stinking Cloud (34), Lightning Bolt (51) and the monsters' beam (60), with the clouds and the lines.
 public sealed partial class PoolSpellCaster : SpellCaster<PoolCreature>
 {
     // POOLVARS.PAS:759-769, TCharacter.CreatureType.

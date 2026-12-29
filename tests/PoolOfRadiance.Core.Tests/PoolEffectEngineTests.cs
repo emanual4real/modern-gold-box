@@ -87,6 +87,9 @@ public sealed class PoolEffectEngineTests
         public bool IsNextToEnemy(PoolCreature creature) => creature.Member.Name == "BESET";
         public bool Place(PoolCreature creature) => Room;
 
+        public void ClearCloud(PoolCreature owner, byte data) => Log.Add($"clear {data}");
+        public byte TrackCloud(PoolCreature owner, SpellCloud<PoolCreature> cloud, byte level) => level;
+
         public PoolCreature Add(CombatSide side = CombatSide.Player, string name = "ONE", byte hitPoints = 30)
         {
             var member = new PoolCharacter

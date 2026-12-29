@@ -304,9 +304,11 @@ machine in phase 3.
 - [x] Phase 5, the effect engine: the affect hooks and handlers (`OVL12.PAS`, `OVL24.PAS`) on the shared engine, raised
       in fights (2026-12-29).
 - [x] Phase 5, the spell rules: the spell table (DS:31FA) and the `OVL22.PAS` handlers on the shared casting core
-      (`PoolSpellCaster`), except Stinking Cloud, Lightning Bolt and the monsters' beam.
+      (`PoolSpellCaster`).
 - [x] Phase 5, casting in a fight: the player's Cast and the computer's choice (`PoolCombatSpells`), on the shared
       casting classes. Not yet done: the spell bolts, and the script's ban on casting (VarNoCasting).
+- [x] Phase 5, the clouds and lines: Stinking Cloud, Lightning Bolt and the monsters' beam; effects run out, with
+      their end handlers, as a fight's rounds pass. `MonsterBreath` (OVL22) is never called, so it is not ported.
 - [ ] Phase 5: Cast and Use in a fight and in camp, scrolls, the effects of readied items, the rake and forced attacks
       (`OVL13.PAS`), clouds, the lines of gazes and acid, and the effects on the saving throws scripts ask for.
 - [ ] Phase 6: combat sounds (also as a shot leaves and arrives).

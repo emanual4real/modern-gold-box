@@ -29,12 +29,7 @@ internal sealed class PoolCombatSpells : CombatSpellActions<PoolCreature>
         CureTarget = FindNearbyTarget;
     }
 
-    // Unimplemented: Stinking Cloud, Lightning Bolt and the monsters' beam, which are not offered.
-    public static bool Castable(byte spell)
-    {
-        var number = PoolSpellCaster.Number(spell);
-        return number is not (34 or 51 or 60) && PoolSpellTable.Row(number).UsedIn != 0;
-    }
+    public static bool Castable(byte spell) => Row(spell).UsedIn != 0;
 
     /// <summary>OVL22.PAS:342-362, SpellAreaSize: how far the spell reaches from the current caster.</summary>
     public byte Reach(byte spell)

@@ -203,6 +203,9 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
         MinutesPassed?.Invoke(minutes);
     }
 
+    /// <summary>The rounds of a fight, a minute each, during which the fight itself aged the party.</summary>
+    public void PassFight(int rounds) => Clock.Advance(GameClockUnit.Minute, rounds);
+
     public StepResult Forward()
     {
         var kind = DoorKind(Column, Row, Facing);

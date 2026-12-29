@@ -397,6 +397,78 @@ public sealed class PoolFightTests
         Assert.True(mage.MemorizedSpells[0].Pending);
     }
 
+    // The mage casts the spell at the orc, on a later turn too when it takes time, and the session is returned.
+    private static PoolFightSession CastAtTheOrc(PoolCharacter mage, PoolCharacter orc)
+    {
+        var begun = false;
+        var done = false;
+        PoolFightSession? session = null;
+        var player = new Player((creature, actions) =>
+        {
+            if (done || creature.Member != mage)
+            {
+                actions.End(creature);
+                return;
+            }
+
+            var foe = session!.Fight.Creatures.Single(other => other.Member == orc);
+            var answer = new ModernGoldBox.Core.Combat.ManualActions<PoolCreature>.CastAnswer(
+                new AimResult<PoolCreature>(foe, foe.X, foe.Y), false);
+            var spell = begun ? (byte)0 : actions.CastableSpells(creature)[0];
+            Assert.Equal(
+                ModernGoldBox.Core.Combat.ManualActions<PoolCreature>.CastStatus.Done,
+                actions.Cast(creature, spell, [answer]).Status);
+            begun = true;
+            done = creature.SpellCast == 0;
+        });
+        session = Session([mage], [orc], 1, new(0, 0, 0, 0, 50, 0));
+        session.Manual = player;
+        for (var turn = 0; turn < 40 && !done; turn++)
+        {
+            session.Step();
+        }
+
+        Assert.True(done);
+        return session;
+    }
+
+    // OVL22.PAS, CastStinkingCloud and ApplyCloudTile: the cloud paints its cells, those inside cough or choke, and
+    // the caster's effect clears it when it ends.
+    [Fact]
+    public void AStinkingCloudCatchesThoseInsideAndClears()
+    {
+        var mage = Mage("Ann", 34);
+        var orc = Monster("orc", 60);
+
+        var session = CastAtTheOrc(mage, orc);
+
+        var cloud = Assert.Single(session.Fight.Clouds);
+        Assert.Equal((byte)30, session.Fight.Map.GetArenaContents(cloud.X, cloud.Y).Terrain);
+        var foe = session.Fight.Creatures.Single(other => other.Member == orc);
+        Assert.True(PoolEffectEngine.Affect(foe, 0x1E) is not null || PoolEffectEngine.Affect(foe, 0x1F) is not null);
+
+        // Five rounds later the caster's effect has run out.
+        var rounds = session.Fight.RoundsPassed;
+        for (var turn = 0; turn < 200 && session.Fight.RoundsPassed < rounds + 7; turn++)
+        {
+            session.Step();
+        }
+
+        Assert.Empty(session.Fight.Clouds);
+    }
+
+    // OVL22.PAS, CastLightningBolt: a die a level, to the one aimed at.
+    [Fact]
+    public void ALightningBoltStrikesTheAimedCell()
+    {
+        var mage = Mage("Ann", 51);
+        var orc = Monster("orc", 60);
+
+        CastAtTheOrc(mage, orc);
+
+        Assert.True(orc.CurrentHitPoints < 60);
+    }
+
     private static PoolFightSession Play(PoolCharacter[] party, PoolCharacter[] monsters, int seed)
     {
         var session = Session(party, monsters, seed, new(0, 0, 0, 0, 50, 0));

@@ -149,9 +149,7 @@ Little of it has been compared with the original on screen.
   turn undead (Turn, for clerics), guard, delay, bandage and end their turn
   (End). Use is not offered. You cannot cast outside a fight yet.
 - Casting is new and has not been tried in the game or compared with the
-  original. Stinking Cloud and Lightning Bolt cannot be cast yet (they are
-  listed but refused, and the computer leaves them alone), and spell bolts are
-  not drawn.
+  original. Spell bolts and lines are not drawn.
 - As in the original, a level 1 magic-user's Magic Missile does nothing, and
   Dispel Magic affects only the first of the targets you pick.
 - The fight's menus and turning messages are worded as in the Krynn games, equal

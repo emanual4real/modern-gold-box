@@ -38,4 +38,7 @@ public interface IPoolEffectHost : IGoldBoxEffectHost<PoolCreature>
 
     /// <summary>Shows a gaze or a jet of acid from one creature to another.</summary>
     void ShowRay(PoolCreature from, PoolCreature to, bool acid);
+
+    /// <summary>The cloud that its caster's effect names ends.</summary>
+    void ClearCloud(PoolCreature owner, byte data);
 }

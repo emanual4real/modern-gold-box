@@ -52,6 +52,8 @@ internal sealed partial class PoolFightServices :
             (x, y) => fight.Map.GetArenaContents(x, y).CreatureSlot,
             (x, y, range) => [.. CreaturesNear(x, y, range).Select(creature => (byte)(IndexOf(creature) + 1))]);
         caster.Shapes = shapes;
+        caster.Map = fight.Map;
+        caster.ConsiderTerrainEffects = ApplyCloud;
         Spells = new(this, caster, shapes, random) { DelayTurn = creature => Loop.DelayToEnd(creature) };
         // Unimplemented: the combat sounds.
         // OVL13.PAS:322.
@@ -104,7 +106,7 @@ internal sealed partial class PoolFightServices :
 
     // The loop.
 
-    // Unimplemented: the clouds (ApplyCloudTile), which only spells make.
+    // OVL13.PAS:167: a cloud does not stop casting; the cough and the nausea it leaves do.
     public bool InStinkingCloud(PoolCreature creature) => false;
 
     // OVL13.PAS:532-574, RefreshAttacks: a ranged weapon with something to shoot has its own rate, no more than its
@@ -223,7 +225,15 @@ internal sealed partial class PoolFightServices :
         Cues.ClearWindow();
     }
 
-    public void AdvanceRound() => fight.RoundsPassed++;
+    // OVL08.PAS:318, AdvanceGameClock(1, 1): a minute passes, and effects run out.
+    public void AdvanceRound()
+    {
+        fight.RoundsPassed++;
+        foreach (var creature in fight.Creatures)
+        {
+            PoolRest.Age(creature.Member, 1, node => effects.RemoveEffect(creature, node.Id, node));
+        }
+    }
 
     public void CountDownAreaEffects()
     {
@@ -249,9 +259,7 @@ internal sealed partial class PoolFightServices :
         }
     }
 
-    public void ConsiderTerrainEffects(PoolCreature creature)
-    {
-    }
+    public void ConsiderTerrainEffects(PoolCreature creature) => ApplyCloud(creature);
 
     // OVL08.PAS:334.
     public bool BandageDying()
@@ -515,9 +523,7 @@ internal sealed partial class PoolFightServices :
 
     public void MoveCreature(PoolCreature creature) => reactions.MoveCreature(creature);
 
-    public void ConsiderTerrainEffectsAfterStep(PoolCreature creature)
-    {
-    }
+    public void ConsiderTerrainEffectsAfterStep(PoolCreature creature) => ApplyCloud(creature);
 
     public void TriggerMonsterSpecial(PoolCreature creature) => effects.Trigger(EffectCondition.MonsterSpecial, creature);
 

@@ -35,25 +35,34 @@ public static class PoolRest
     /// OVL20.PAS:AdvanceAffectDurations: the lay-on-hands wait and the timed effects lose the minutes, the effects on the
     /// shared <see cref="EffectAging"/>.
     /// </summary>
-    // SOURCE DEFECT: OVL20.PAS:98-200, as in the Krynn games: when an effect after the first runs out, the walk resumes
-    // at the first, which loses the step again. Kept (<see cref="EffectAging.Age{TNode}"/>).
-    // Unimplemented: what an effect's end does (RemoveAffect runs its handler), with the effects (phase 5).
     public static void PassMinutes(IEnumerable<PoolCharacter> party, int minutes)
     {
         foreach (var member in party)
         {
-            member.LayOnHandsWait = (ushort)Math.Max(0, member.LayOnHandsWait - minutes);
-            var effects = new Aging(member.Effects);
-            for (var left = minutes; left > 0; left -= MaximumStep)
-            {
-                EffectAging.Age(effects, (byte)Math.Min(left, MaximumStep));
-            }
+            Age(member, minutes, node => member.Effects.Remove(node));
         }
     }
 
-    private sealed class Aging(List<Effect> effects) : IAgingEffects<Effect>
+    /// <summary>One character's minutes; <paramref name="expire"/> takes off an effect that has run out.</summary>
+    // SOURCE DEFECT: OVL20.PAS:98-200, as in the Krynn games: when an effect after the first runs out, the walk resumes
+    // at the first, which loses the step again. Kept (<see cref="EffectAging.Age{TNode}"/>).
+    // Unimplemented: outside a fight an effect's end does nothing but remove it (RemoveAffect runs its handler), with
+    // camp casting.
+    public static void Age(PoolCharacter member, int minutes, Action<Effect> expire)
     {
-        public IReadOnlyList<Effect> Nodes => effects;
+        ArgumentNullException.ThrowIfNull(member);
+        member.LayOnHandsWait = (ushort)Math.Max(0, member.LayOnHandsWait - minutes);
+        var effects = new Aging(member, expire);
+        for (var left = minutes; left > 0; left -= MaximumStep)
+        {
+            EffectAging.Age(effects, (byte)Math.Min(left, MaximumStep));
+        }
+    }
+
+    // The list is read anew each time: removing an effect may put another list in its place.
+    private sealed class Aging(PoolCharacter member, Action<Effect> expire) : IAgingEffects<Effect>
+    {
+        public IReadOnlyList<Effect> Nodes => member.Effects;
 
         public int Duration(Effect node) => node.Duration;
 
@@ -63,7 +72,7 @@ public static class PoolRest
             return node;
         }
 
-        public void Expire(Effect node) => effects.Remove(node);
+        public void Expire(Effect node) => expire(node);
     }
 }
 

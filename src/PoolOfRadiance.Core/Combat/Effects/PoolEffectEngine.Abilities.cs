@@ -7,7 +7,7 @@ using PoolOfRadiance.Core.Magic;
 namespace PoolOfRadiance.Core.Combat;
 
 /// <summary>The handlers of the conditions, attacks and abilities of the game's own.</summary>
-// Unimplemented: affect $28, the clearing of a cloud (ClearCloud), with the clouds; affects $49 and $4A, the rake and
+// Unimplemented: affects $49 and $4A, the rake and
 // the forced attack (OVL13.PAS, RakeAttack and ForcedAttack), with the monsters' abilities; the item affects from $80.
 public sealed partial class PoolEffectEngine
 {
@@ -17,11 +17,13 @@ public sealed partial class PoolEffectEngine
     private void RegisterAbilities()
     {
         // OVL12.PAS, IgnoreAffectShared and the empty handlers.
-        foreach (var number in new byte[] { 0x05, 0x0D, 0x10, 0x13, 0x18, 0x1B, 0x28, 0x36, 0x37, 0x3C, 0x3F, 0x49,
+        foreach (var number in new byte[] { 0x05, 0x0D, 0x10, 0x13, 0x18, 0x1B, 0x36, 0x37, 0x3C, 0x3F, 0x49,
             0x4A, 0x5C, 0x7F })
         {
             On(number, (_, _, _) => { });
         }
+
+        On(0x28, (creature, node, _) => host.ClearCloud(creature, node?.Strength ?? 0));
 
         On(0x04, (creature, _, _) =>
         {

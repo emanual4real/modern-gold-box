@@ -24,6 +24,7 @@ public sealed partial class PoolSpellCaster
     private const byte Poisoned = 0x37;
     private const byte MummyRot = 0x39;
     private const byte Revival = 0x4E;
+    private const byte CloudEffect = 0x28;
 
     // OVL22.PAS, InitSpellHandlers, by Pool of Radiance's numbers.
     protected override void RegisterGameSpells()
@@ -55,6 +56,7 @@ public sealed partial class PoolSpellCaster
         Say("Knock-Knock", 31);
         On(32, () => ResolveCurrent(effects.Roll(1, 4), "is duplicated"));
         Say("is weakened", 33);
+        On(34, CastStinkingCloud);
         On(35, CastStrength);
         On(36, CastAnimateDead);
         On(37, SpellCureBlindness);
@@ -69,6 +71,8 @@ public sealed partial class PoolSpellCaster
         Say("is blinking", 45);
         On(47, SpellFireball);
         On(64, SpellFireball);
+        On(51, CastLightningBolt);
+        On(60, CastMonsterBeam);
         On(48, () => HasteSlowLogic(Effect(Slowed), Caster.Side, "is Hasted"));
         On(55, () => HasteSlowLogic(HastedEffect, Caster.Side == CombatSide.Player ? CombatSide.Enemy : CombatSide.Player, "is Slowed"));
         On(56, CastRestoration);
@@ -303,6 +307,15 @@ public sealed partial class PoolSpellCaster
             effects.ApplyAffect(creature, Animate, 0, data, true, false, false, "is animated");
             member.Status = CreatureStatus.Animated;
         }
+    }
+
+    // OVL22.PAS, CastStinkingCloud, on the shared four-square cloud; the caster's effect ends it.
+    private void CastStinkingCloud()
+    {
+        var level = Level;
+        SpellStinkingCloud();
+        var data = host.TrackCloud(Caster, host.Field.Clouds[0], level);
+        PoolEffectEngine.AddEffect(Caster, Effect(CloudEffect), level, data, true);
     }
 
     // OVL22.PAS, CureDiseaseAffects.
