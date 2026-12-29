@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Presentation.Combat;
+namespace ModernGoldBox.Presentation;
 
 /// <summary>
 /// combatst.pas:CombatStart, line 831:
@@ -7,7 +7,7 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// so the line stays on row 24 under the combat screen until row 24 is
 /// next written: the first command menu (combat.pas:354), a computer
 /// creature's turn (combatai.pas:73, ClearBottomLine) or a bottom-line
-/// message.
+/// message. Pool of Radiance shows the same line (OVL10.PAS:970).
 /// </summary>
 public sealed class CombatOpeningLine
 {

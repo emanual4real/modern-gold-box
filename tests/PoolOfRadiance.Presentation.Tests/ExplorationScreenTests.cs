@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
@@ -465,6 +466,50 @@ public sealed class ExplorationScreenTests
         Assert.False(screen.ScriptRunning);
     }
 
+    // OVL10.PAS:970 and 1202-1205, a fight on the map of the land; OVL08.PAS:197-201, View in a fight.
+    [Fact]
+    public void ViewInAFightWaitsForTheSheetAndGoesOn()
+    {
+        var member = new PoolOfRadiance.Core.Characters.PoolCharacter
+        {
+            Name = "ONE", CombatSize = 1, CurrentHitPoints = 10, MaximumHitPoints = 10, Movement = 12,
+        };
+        var monster = new PoolOfRadiance.Core.Characters.PoolCharacter
+        {
+            Name = "ORC", Side = 1, CombatSize = 1, CurrentHitPoints = 10, MaximumHitPoints = 10, Movement = 6,
+        };
+        var screen = new PoolBattleScreen(Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]));
+        var canvas = new IndexedCanvas(320, 200);
+        screen.Show(
+            canvas, new BattleEvent([member], [new EncounterGroup([monster], 1)], 2, 50, 0, 0),
+            new PoolBattleGround(null, LandBlock: 1), MapFacing.North, new BaseItemTable([]), new SystemRandom(new Random(1)), 1);
+        for (var tick = 0; tick < 500 && !screen.Waiting; tick++)
+        {
+            screen.Advance(canvas, 100);
+        }
+
+        screen.PressKey(canvas, 'V', false);
+        for (var tick = 0; tick < 50 && screen.ViewRequest is null; tick++)
+        {
+            screen.Advance(canvas, 100);
+        }
+        Assert.Same(member, screen.ViewRequest);
+
+        screen.CloseView(canvas);
+        screen.Advance(canvas, 100);
+
+        Assert.Null(screen.ViewRequest);
+        Assert.True(screen.Waiting);
+
+        // OVL08.PAS:250-262, Alt-Q: every member goes to the computer.
+        screen.PressKey(canvas, (char)16, true);
+        for (var tick = 0; tick < 50 && !member.QuickFight; tick++)
+        {
+            screen.Advance(canvas, 100);
+        }
+        Assert.True(member.QuickFight);
+    }
+
     internal static PoolOfRadianceGraphics Graphics()
     {
         // Two one-set wall blocks: 0 and 1. Cell 0 holds symbol 44, cell 1 symbol 46.
@@ -489,6 +534,9 @@ public sealed class ExplorationScreenTests
         files["SQRPACI.DAX"] = Archive((1, Squares(128)), (2, Squares(128)));
         files["BACPAC.DAX"] = Archive((1, Squares(40)));
         files["ICON.DAX"] = Archive([.. new[] { 0, 1, 2, 128, 129, 130 }.Select(block => (block, Squares(1)))]);
+        // A fight's ground tiles, and no effect pictures.
+        files["WILDCOM.DAX"] = Archive((1, Squares(34)));
+        files["RANDCOM.DAX"] = Archive((1, Squares(6)));
         var graphics = new PoolOfRadianceGraphics(name => files[name]);
         // Slots 2 and 3 full too, so that every bank is there to read.
         graphics.LoadWallSet(3, 0, 2);

@@ -43,12 +43,13 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
     public ICombatArt CombatArt => new PoolCombatArt(readArchive);
 
     /// <summary>
-    /// The dungeon arena's tiles (OVL10.PAS:631-637, CreateCombatMap): DUNGCOM and RANDCOM, as stored. The combat screen's
-    /// palette, which exchanges colors 0 and 8, is applied to the whole screen (PoolBattleScreen).
+    /// An arena's tiles (OVL10.PAS:631-637, CreateCombatMap): DUNGCOM, or WILDCOM for a fight on the map of the land, and
+    /// RANDCOM, as stored. The combat screen's palette, which exchanges colors 0 and 8, is applied to the whole screen
+    /// (PoolBattleScreen).
     /// </summary>
-    public IReadOnlyList<byte[]> CombatTiles()
+    public IReadOnlyList<byte[]> CombatTiles(bool wilderness = false)
     {
-        var ground = Picture("DUNGCOM.DAX", 1).Frames;
+        var ground = Picture(wilderness ? "WILDCOM.DAX" : "DUNGCOM.DAX", 1).Frames;
         return [.. CombatTileSet.Compose(ground, ground.Count, Picture("RANDCOM.DAX", 1).Frames)];
     }
 

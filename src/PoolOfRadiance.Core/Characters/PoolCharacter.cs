@@ -27,13 +27,11 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
     public byte Npc { get; set; }
 
     /// <summary>+$85: the treasure shares a non-player character takes after a fight.</summary>
-    // Unimplemented: the share taken, which comes with fights (phase 4).
     public byte HirelingShare { get; set; }
 
     public bool IsNonPlayer => Npc >= PartyAdditionRules.NonPlayer;
 
     /// <summary>The player has handed the character to the computer in fights (+$10F).</summary>
-    // Unimplemented: saving it (OVL16.PAS), so a loaded party starts under the player's control.
     public bool QuickFight { get; set; }
 
     public Race Race { get; set; }
@@ -132,7 +130,6 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
     /// The minutes until a paladin may lay on hands again. A field and not the Krynn games' effect 109, which in this game
     /// is immunity to Hold.
     /// </summary>
-    // Unimplemented: the time running out, which comes with camp and rest.
     public ushort LayOnHandsWait { get; set; }
 
     // Unimplemented: the states that make a character an opponent, and training readiness.

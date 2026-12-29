@@ -32,6 +32,20 @@ public static class MenuKeys
     public static (char Character, bool Extended)? Of(Keys key) => Of(candidate => candidate == key);
 
     /// <summary>
+    /// A fight's command among the keys that went down while Alt is held, as its extended scan code: Alt-Q, Alt-A, Alt-X or
+    /// Alt-M (CoK combat.pas:346-358, PoR OVL08.PAS:228-270); null for none.
+    /// </summary>
+    public static (char Character, bool Extended)? OfAlt(Func<Keys, bool> pressed)
+    {
+        ArgumentNullException.ThrowIfNull(pressed);
+        return pressed(Keys.Q) ? ((char)16, true)
+            : pressed(Keys.A) ? ((char)30, true)
+            : pressed(Keys.X) ? ((char)45, true)
+            : pressed(Keys.M) ? ((char)50, true)
+            : null;
+    }
+
+    /// <summary>
     /// The key a typed line reads from the keys that went down: Backspace, Delete, Enter, Escape or an arrow or page key. The
     /// characters come from the window's text input, its control characters left out.
     /// </summary>

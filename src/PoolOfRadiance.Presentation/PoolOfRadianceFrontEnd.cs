@@ -97,10 +97,17 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
     /// <summary>A sheet opened from the area screen is up.</summary>
     public bool Viewing { get; private set; }
 
-    /// <summary>The area screen's View: the selected member's sheet and items (OVL19.PAS), as from camp.</summary>
-    public void View(IndexedCanvas canvas)
+    private bool viewingFight;
+
+    /// <summary>
+    /// The area screen's and a fight's View: the selected member's sheet and items (OVL19.PAS), as from camp.
+    /// </summary>
+    /// <param name="fighting">In a fight nothing is traded (OVL19.PAS:352, 462-464).</param>
+    // The port's Lay on Hands, from the Krynn games (OVL19.PAS:312-374 has none), is not offered in a fight.
+    public void View(IndexedCanvas canvas, bool fighting = false)
     {
         ArgumentNullException.ThrowIfNull(canvas);
+        viewingFight = fighting;
         Viewing = true;
         current = Math.Clamp(current, 0, party.Count - 1);
         view = new CharacterViewScreen(text, new ViewHost(this));
@@ -353,6 +360,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                 else if (Viewing)
                 {
                     Viewing = false;
+                    viewingFight = false;
                 }
                 else if (camp is null)
                 {
@@ -664,7 +672,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         // Unimplemented: Use, which needs the spells and effects (phase 5).
         // OVL19.PAS:447-458: a non-player character's things are not traded or sold.
-        public ItemsOffer Offer => new(MayUse: false, MayTrade: !Member.IsNonPlayer);
+        public ItemsOffer Offer => new(MayUse: false, MayTrade: !Member.IsNonPlayer && !end.viewingFight);
 
         // Unimplemented: the mark on magic items, which needs Detect Magic (phase 5).
         public IReadOnlyList<string> Rows =>
@@ -721,8 +729,8 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public void Drop(int item) => Member.Items.RemoveAt(item);
 
-        // Unimplemented: the vault, so Deposit is not offered.
-        public void Deposit(int item) => throw new NotSupportedException("There is no vault yet.");
+        // The original has no vault, so Deposit is not offered.
+        public void Deposit(int item) => throw new NotSupportedException("There is no vault.");
 
         // OVL19.PAS:818-880, SellItem: a stack's offer is for twenty to the value.
         // SOURCE DEFECT: OVL19.PAS:842-846 means to leave arrows and quarrels undivided but asks for a type that is both,
@@ -821,9 +829,9 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public ViewCharacterOffer Offer => new(
             HasItems: Member.Items.Count > 0, HasSpells: false, HasMoney: Member.Coins.Any(amount => amount > 0),
-            MayTrade: end.party.Count > 1 && !Member.IsNonPlayer, InVault: false,
+            MayTrade: end.party.Count > 1 && !Member.IsNonPlayer && !end.viewingFight, InVault: false,
             // Unimplemented: Cure Disease, which waits for the game's diseases.
-            CanHeal: PaladinRules.CanLayOnHands(
+            CanHeal: !end.viewingFight && PaladinRules.CanLayOnHands(
                 Member.Classes == ClassCombination.Paladin, CreatureStatus.Okay, false, Member.LayOnHandsWait > 0),
             CanCure: false);
 

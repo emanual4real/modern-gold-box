@@ -25,4 +25,13 @@ public sealed class MenuKeysTests
     [Fact]
     public void AnArrowComesBeforeALetterHeldWithIt() =>
         Assert.Equal(((char)72, true), MenuKeys.Of(key => key is Keys.A or Keys.Up));
+
+    // CoK combat.pas:346-358: the scan codes of Alt-Q, Alt-A, Alt-X and Alt-M.
+    [Theory]
+    [InlineData(Keys.Q, 16)]
+    [InlineData(Keys.A, 30)]
+    [InlineData(Keys.X, 45)]
+    [InlineData(Keys.M, 50)]
+    public void AltCommandsAreExtendedKeys(Keys key, int code) =>
+        Assert.Equal(((char)code, true), MenuKeys.OfAlt(candidate => candidate == key));
 }

@@ -4,7 +4,6 @@ using ModernGoldBox.Core.Combat;
 namespace PoolOfRadiance.Core.Combat;
 
 /// <summary>A dungeon fight's arena (OVL10.PAS, BuildDungeonMap), on the shared builder.</summary>
-// Unimplemented: the wilderness arena (BuildWildernessMap); the maps of the land are not ported.
 public static class PoolDungeonArena
 {
     private const byte GroundTerrain = 23;
@@ -30,7 +29,7 @@ public static class PoolDungeonArena
     }
 
     // OVL10.PAS, ScatterRareTiles: a column at a time, over the plain ground.
-    private static void ScatterRareTiles(CombatArenaGrid arena, byte scriptBlock, IRandom random)
+    internal static void ScatterRareTiles(CombatArenaGrid arena, byte scriptBlock, IRandom random)
     {
         for (var x = 0; x < CombatArenaGrid.Width; x++)
         {

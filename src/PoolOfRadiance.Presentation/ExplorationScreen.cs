@@ -284,6 +284,12 @@ public sealed class ExplorationScreen : IPoolCampView
     public void Draw(IndexedCanvas canvas)
     {
         ArgumentNullException.ThrowIfNull(canvas);
+        // A sheet viewed in a fight closes back onto the arena.
+        if (battle is not null)
+        {
+            battle.CloseView(canvas);
+            return;
+        }
         canvas.Clear();
         PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
         PoolOfRadianceFrame.Window(canvas, graphics, 1, 17, 38, 22);
@@ -613,6 +619,14 @@ public sealed class ExplorationScreen : IPoolCampView
         if (battle is not null)
         {
             battle.Advance(canvas, elapsedMilliseconds);
+            if (battle.ViewRequest is { } viewed && !ViewRequested)
+            {
+                if (scripts?.Memory.Party is { } scripted)
+                {
+                    scripted.Selected = scripted.Members.ToList().IndexOf(viewed);
+                }
+                ViewRequested = true;
+            }
             return;
         }
         if (animation is not null)
@@ -855,11 +869,10 @@ public sealed class ExplorationScreen : IPoolCampView
                 VisitRequested = ShopTempleKind.Temple;
                 player.Hold();
                 break;
-            // Fights are fought on the dungeon map; without the items or on a land map the script just stops.
-            case BattleEvent fight when items is not null && LandPage is null:
+            // Without the items a fight cannot be set up, and the script just stops.
+            case BattleEvent fight when items is not null:
                 battle = new PoolBattleScreen(graphics, text) { SpeedChanged = SpeedChanged };
-                battle.Show(
-                    canvas, fight, map, Party.Column, Party.Row, (MapFacing)Party.Facing, items, random, gameSpeed());
+                battle.Show(canvas, fight, BattleGround(), (MapFacing)Party.Facing, items, random, gameSpeed());
                 fighting = fight;
                 player.Hold();
                 break;
@@ -1085,6 +1098,19 @@ public sealed class ExplorationScreen : IPoolCampView
 
     // OVL26.PAS:ShowAreaView (150-163) and DrawPartyMarker: five by five tiles of 24x24 from cell (1, 1), and the
     // marker, whose six pictures go on by one each time the map is drawn.
+    // OVL10.PAS:645: a fight is on the dungeon map in a 3D area, else on the square of the land.
+    private PoolBattleGround BattleGround()
+    {
+        if (LandPage is not { } page)
+        {
+            return new(map, Party.Column, Party.Row);
+        }
+        var memory = scripts!.Memory;
+        return new(null,
+            LandBlock: LandMap.Block(page, memory[LandMap.ColumnAddress], memory[LandMap.RowAddress]),
+            RuinsGone: LandMap.RuinsGone(address => memory[address]));
+    }
+
     private void DrawLandMap(IndexedCanvas canvas, int page)
     {
         const int Tile = 24, Origin = 8;

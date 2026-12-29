@@ -12,7 +12,7 @@ namespace PoolOfRadiance.Presentation;
 // (OVL08.PAS:376-377 has none), and the speed menu's words are 'Faster Slower' (OVL08.PAS:510-530, 'Slower Faster').
 // PORT DEFECT: the player's turning shows the shared words, "is destroyed" and "nothing happens" (OVL13.PAS:731, 751,
 // 'Is destroyed' and 'Nothing Happens...'), and one after another once all are decided.
-// Unimplemented: View (the sheet of the creature acting), Use and Cast.
+// Unimplemented: Use and Cast.
 public sealed class PoolCombatControl(
     CanvasText text, PartyRosterPanel panel, HorizontalMenuView menu, PoolCombatView view, PoolFight fight, byte textDelay)
     : CombatControl<CombatCreature>(text, panel, menu, view, fight, textDelay), IPoolManualControl

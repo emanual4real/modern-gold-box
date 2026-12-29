@@ -18,6 +18,7 @@ namespace PoolOfRadiance.Presentation;
 public sealed class PoolBattleScreen
 {
     private const byte Black = 0, LightGreen = 10, DarkGray = 8;
+    private const double TurnStartMilliseconds = 120;
 
     private readonly PoolOfRadianceGraphics graphics;
     private readonly CanvasText text;
@@ -40,6 +41,32 @@ public sealed class PoolBattleScreen
     public bool Over { get; private set; }
 
     public PoolFight? Fight => session?.Fight;
+
+    /// <summary>
+    /// View was chosen: the host shows this member's sheet and items over the fight, then calls <see cref="CloseView"/>.
+    /// </summary>
+    public PoolCharacter? ViewRequest { get; private set; }
+
+    /// <summary>The sheet is closed: the arena is drawn again and the turn goes on.</summary>
+    public void CloseView(IndexedCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (ViewRequest is not null && session is not null && view is not null)
+        {
+            ViewRequest = null;
+            view.Draw(work, session.Fight);
+            Present(canvas);
+        }
+    }
+
+    private IEnumerable<bool> Sheet(PoolCharacter character)
+    {
+        ViewRequest = character;
+        while (ViewRequest is not null)
+        {
+            yield return true;
+        }
+    }
 
     /// <summary>A menu or a message of the player's turn waits for a key.</summary>
     public bool Waiting => control?.Waiting ?? false;
@@ -83,17 +110,28 @@ public sealed class PoolBattleScreen
     /// <summary>Gives up the fight.</summary>
     public void Close() => session?.Dispose();
 
-    /// <summary>Sets the fight up on the dungeon map the party stands on and draws it.</summary>
+    /// <summary>Sets the fight up on the arena of where the party stands and draws it.</summary>
+    /// <param name="ground">The dungeon map's square, or the square of the map of the land.</param>
     public void Show(
-        IndexedCanvas canvas, BattleEvent battle, GeoMap map, int partyX, int partyY, MapFacing facing,
+        IndexedCanvas canvas, BattleEvent battle, PoolBattleGround ground, MapFacing facing,
         BaseItemTable items, IRandom random, byte gameSpeed)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(battle);
-        var source = new GeoDungeonArenaSource(map);
-        var arena = PoolDungeonArena.Build(source, partyX, partyY, battle.ScriptBlock, random);
-        var placement = new PlacementSettings(
-            (GridDirection)(int)facing, battle.Distance, Map: source, PartyX: partyX, PartyY: partyY);
+        ArgumentNullException.ThrowIfNull(ground);
+        CombatArenaGrid arena;
+        var placement = new PlacementSettings((GridDirection)(int)facing, battle.Distance);
+        if (ground.Map is { } map)
+        {
+            var source = new GeoDungeonArenaSource(map);
+            arena = PoolDungeonArena.Build(source, ground.Column, ground.Row, battle.ScriptBlock, random);
+            placement = placement with { Map = source, PartyX = ground.Column, PartyY = ground.Row };
+        }
+        else
+        {
+            // With no map every side of the party's square is open (OVL10.PAS:801, 825).
+            arena = PoolWildernessArena.Build(ground.LandBlock, ground.RuinsGone, battle.ScriptBlock, random);
+        }
         var monsters = battle.Groups.SelectMany(group => group.Members).ToList();
         var setup = PoolBattleSetup.Create(battle.Party, monsters, arena, placement, battle.Morale, items);
 
@@ -117,6 +155,7 @@ public sealed class PoolBattleScreen
         var cues = new PoolCombatCuePlayer(text, panel, view) { TextDelay = gameSpeed };
         control = new(text, panel, new HorizontalMenuView(text, new HorizontalMenu()), view, fight, gameSpeed);
         control.Attach(work);
+        control.ViewSheet = (creature, _, _) => Sheet((PoolCharacter)creature.Character);
         control.TextDelayChanged = delay =>
         {
             cues.TextDelay = delay;
@@ -126,7 +165,7 @@ public sealed class PoolBattleScreen
         session.ShowAsItHappens = true;
         Over = false;
         view.Show(
-            work, fight, graphics.CombatTiles(),
+            work, fight, graphics.CombatTiles(ground.Map is null),
             slot =>
             {
                 var character = (PoolCharacter)fight.Creatures[slot].Character;
@@ -138,6 +177,8 @@ public sealed class PoolBattleScreen
         var played = session;
         var shownView = view;
         var manual = control;
+        // The turn's creature whose cursor is still to be drawn over the arena.
+        CombatCreature? begun = null;
         playback = new(shownView, cues, manual, fight, new FightFeed<CombatCreature>
         {
             Step = played.Step,
@@ -145,10 +186,25 @@ public sealed class PoolBattleScreen
             TakeMoves = played.TakeSteps,
             TakeFlights = played.TakeFlights,
             TakeCues = played.TakeCues,
+            TakeTurnCursor = () =>
+            {
+                var creature = played.TakeTurnCursor();
+                // The player's own turn draws its panel (the shared control).
+                if (creature is not null && !manual.InTurn)
+                {
+                    var character = (PoolCharacter)creature.Character;
+                    CombatCreaturePanel.Print(work, text, panel, character, played.WeaponName(creature),
+                        character.Status == CreatureStatus.Okay ? null : CharacterWords.Statuses[(int)character.Status]);
+                    // A moment to see whose turn it is.
+                    playback!.Hold(TurnStartMilliseconds);
+                }
+                begun = creature ?? begun;
+                return creature;
+            },
         })
         {
             // A turn with nothing to show is still seen.
-            TurnMilliseconds = 120,
+            TurnMilliseconds = TurnStartMilliseconds,
             EndMilliseconds = 0,
             HurryInTurn = true,
             Stepped = () =>
@@ -156,9 +212,17 @@ public sealed class PoolBattleScreen
                 if (!shownView.Stepping && !manual.InTurn && !manual.Waiting)
                 {
                     shownView.Draw(work, fight);
+                    // Drawing the arena takes the cursor off again (OVL08.PAS:136-153 draws it after).
+                    if (begun is not null)
+                    {
+                        shownView.DrawCursor(work, fight, begun.X, begun.Y, 2);
+                    }
                 }
+                begun = null;
             },
         };
+        // OVL10.PAS:970: the line stays on row 24 until something is written there.
+        text.DisplayString(work, 0, 24, CombatOpeningLine.Color, Black, CombatOpeningLine.Text);
         playback.Hold(gameSpeed * 100);
         Present(canvas);
     }
@@ -201,6 +265,9 @@ public sealed class PoolBattleScreen
         }
     }
 }
+
+/// <summary>Where a fight is: a square of a dungeon map, or, with no map, a square of the map of the land.</summary>
+public sealed record PoolBattleGround(GeoMap? Map, int Column = 0, int Row = 0, byte LandBlock = 0, bool RuinsGone = false);
 
 /// <summary>The shared message player, for Pool of Radiance's characters.</summary>
 // Unimplemented: the combat sounds.

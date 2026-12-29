@@ -48,6 +48,12 @@ public static partial class LandMap
             at < 2 ? Math.Max(0, at) : at < length - 2 ? 2 : at < length - 1 ? 3 : 4;
     }
 
+    /// <summary>The square of the grid the party stands on, which says what a fight's arena holds (OVL10.PAS:614-620).</summary>
+    public static byte Block(int page, int column, int row) => Code(PageColumn(page) + column, row);
+
+    /// <summary>Game word 435 is 255: the ruins' tiles count as plain ground in a fight (OVL10.PAS:221-226).</summary>
+    public static bool RuinsGone(Func<ushort, ushort> word) => word(AreaDoorsAddress) == 0xFF;
+
     /// <summary>The picture of a square of the grid, which the script's variables can change (OVL27.PAS:49-100).</summary>
     public static LandTile Tile(int column, int row, Func<ushort, ushort> word)
     {

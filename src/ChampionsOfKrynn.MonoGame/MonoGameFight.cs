@@ -297,12 +297,7 @@ internal sealed class MonoGameFight(DaxPicture? borderSymbols) : IDisposable
     {
         if (keyboard.IsKeyDown(Keys.LeftAlt) || keyboard.IsKeyDown(Keys.RightAlt))
         {
-            // c_keys.pas: the extended scan codes of Alt-Q, Alt-A, Alt-X and Alt-M (combat.pas:346-358).
-            return input.IsPressed(Keys.Q) ? ((char)16, true)
-                : input.IsPressed(Keys.A) ? ((char)30, true)
-                : input.IsPressed(Keys.X) ? ((char)45, true)
-                : input.IsPressed(Keys.M) ? ((char)50, true)
-                : null;
+            return MenuKeys.OfAlt(input.IsPressed);
         }
 
         if (!keyboard.NumLock)

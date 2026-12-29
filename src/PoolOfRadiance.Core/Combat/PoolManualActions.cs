@@ -23,7 +23,7 @@ public enum PoolCombatWord
 /// The player's commands (OVL08.PAS:PlayerTurn, MoveCharacter, EndTurnMenu and OVL13.PAS:RunAimTargets) on the shared
 /// <see cref="ManualActions{TCreature}"/>.
 /// </summary>
-// Unimplemented: View, Use and Cast, so they are not offered.
+// Unimplemented: Use and Cast, so they are not offered.
 public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCommands<CombatCreature>
 {
     private readonly PoolFightServices fight;
@@ -40,6 +40,7 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
             choices.Add((int)PoolCombatWord.Move);
         }
 
+        choices.Add((int)PoolCombatWord.View);
         choices.Add((int)PoolCombatWord.Aim);
         if (CanTurnUndead(creature))
         {
@@ -57,7 +58,8 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
     public bool CanGuard(CombatCreature creature) =>
         !fight.HasRangedWeapon(creature) || fight.HasThrowableWeapon(creature);
 
-    public string? WeaponName(CombatCreature creature) => null;
+    // RES12.PAS:DrawCharacterPanel, 574-600: the readied weapon's line.
+    public string? WeaponName(CombatCreature creature) => fight.WeaponName(creature);
 
     public void VictoryCheat()
     {

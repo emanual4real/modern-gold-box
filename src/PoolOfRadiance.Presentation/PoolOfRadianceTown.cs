@@ -38,7 +38,7 @@ public sealed partial class PoolOfRadianceFrontEnd
     private void DrawTown(IndexedCanvas canvas) => campView!.DrawVisit(canvas, current);
 
     private InterfaceState ViewingState =>
-        loot is not null ? InterfaceState.Loot : town is null ? InterfaceState.MainMenu : InterfaceState.ShopTemple;
+        viewingFight ? InterfaceState.InCombat : loot is not null ? InterfaceState.Loot : town is null ? InterfaceState.MainMenu : InterfaceState.ShopTemple;
 
     // True while the shop or temple waits for input; false once it has been moved on.
     private bool PumpTown(IndexedCanvas canvas)

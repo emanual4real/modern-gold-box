@@ -210,7 +210,10 @@ public static class PoolOfRadianceApp
             }
             else
             {
-                var keys = Keystrokes(screen!.TakesText, pressed).ToList();
+                // A fight's Alt commands come as extended keys.
+                var keys = keyboard.IsKeyDown(Keys.LeftAlt) || keyboard.IsKeyDown(Keys.RightAlt)
+                    ? MenuKeys.OfAlt(pressed.Contains) is { } command ? [command] : []
+                    : Keystrokes(screen!.TakesText, pressed).ToList();
                 if (escape)
                 {
                     keys.Add(('\u001b', false));
@@ -242,7 +245,7 @@ public static class PoolOfRadianceApp
                 else if (screen.ViewRequested)
                 {
                     screen.ViewRequested = false;
-                    front.View(canvas);
+                    front.View(canvas, screen.BattleShown);
                 }
                 else if (screen.VisitRequested is { } visit)
                 {

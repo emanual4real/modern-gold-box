@@ -20,8 +20,7 @@ public sealed record PoolFightSettings(
 /// </summary>
 // PORT DEFECT: OVL08.PAS:109-137 settles equal initiatives by a d100 as each turn is picked; the shared CombatOrder
 // settles them by coin flips as the round starts.
-// Unimplemented: spells, the
-// monsters' special attacks and other effects, spreading clouds, and what follows the fight (experience and treasure).
+// Unimplemented: spells, the monsters' special attacks and other effects, and spreading clouds (phase 5).
 public sealed class PoolFightSession : SteppedFight
 {
     private readonly PoolFightServices services;
@@ -59,6 +58,17 @@ public sealed class PoolFightSession : SteppedFight
     public void Release() => services.ReleaseRequested = true;
 
     public PoolFight Fight { get; }
+
+    /// <summary>The readied weapon's name, for the panel.</summary>
+    public string? WeaponName(CombatCreature creature) => services.WeaponName(creature);
+
+    /// <summary>The creature whose turn began since this was last called, or null.</summary>
+    public CombatCreature? TakeTurnCursor()
+    {
+        var creature = services.TurnBegun;
+        services.TurnBegun = null;
+        return creature;
+    }
 
     public CombatLoop<CombatCreature> Loop { get; }
 

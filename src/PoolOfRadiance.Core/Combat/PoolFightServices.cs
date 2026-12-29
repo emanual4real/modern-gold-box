@@ -137,7 +137,19 @@ internal sealed class PoolFightServices :
     {
         fight.Map.ScrollViewTo(creature.X, creature.Y, 2);
         RecalcStats(creature);
+        // OVL08.PAS:136-153: the turn's creature takes the cursor and the panel before it acts.
+        TurnBegun = creature;
+        Present?.Invoke();
     }
+
+    /// <summary>The creature whose turn began and has not been shown, or null.</summary>
+    public CombatCreature? TurnBegun { get; set; }
+
+    /// <summary>The readied weapon's name, or null.</summary>
+    public string? WeaponName(CombatCreature creature) =>
+        PoolInventory.Slots(Character(creature), items)[0] is { } weapon
+            ? PoolItemNames.Build(weapon, readiedColumn: false, detectMagic: false)
+            : null;
 
     public void Act(CombatCreature creature) => computer.Control(creature);
 

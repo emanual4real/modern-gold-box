@@ -144,16 +144,17 @@ Pool of Radiance is at an early stage. You can create characters, form a party a
 walk around New Phlan, where the town's descriptions and questions now appear.
 Little of it has been compared with the original on screen.
 
-- No casting yet. In a fight your characters can Move, Aim, hand themselves to the
-  computer (Quick; the space bar takes them back), turn undead (Turn, for clerics)
-  and end their turn (Done). View, Use and Cast are not offered.
+- No casting yet. In a fight your characters can Move, View their sheet and ready
+  items, Aim, hand themselves to the computer (Quick; the space bar takes them
+  back), turn undead (Turn, for clerics) and end their turn (Done). Use and Cast
+  are not offered.
 - After a fight the game waits for a key before it shows the result. Experience,
   treasure and what happens next have not been compared with the original.
 - In a fight monsters have no special attacks, and there are no fight sounds.
 - Shooting, throwing and the weapons the computer readies are new and have not
   been compared with the original.
-- The maps of the land are new and have not been played or compared with the
-  original. A fight there stops the script.
+- The maps of the land and the fights on them are new and have not been played or
+  compared with the original.
 - Shops and temples are new and have not been tried against the original.
 - New Phlan's events and duels run, but have not been tried in the game or
   compared with the original.

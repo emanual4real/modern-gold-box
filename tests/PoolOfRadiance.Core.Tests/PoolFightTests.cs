@@ -119,6 +119,34 @@ public sealed class PoolFightTests
         Assert.All(player.Turns, creature => Assert.Same(party[0], creature.Character));
     }
 
+    // OVL08.PAS:136-153 draws the turn's creature in the panel before it acts; 290: View is always offered, and RES12.PAS:586-592
+    // the panel names a readied weapon, none here.
+    [Fact]
+    public void ATurnIsShownAsItBeginsAndOffersView()
+    {
+        var offered = new List<int>();
+        var player = new Player((creature, actions) =>
+        {
+            offered.AddRange(actions.CommandChoices(creature));
+            Assert.Null(actions.WeaponName(creature));
+            actions.End(creature);
+        });
+        var session = Session([Fighter("Ann", 30)], [Monster("orc", 60)], 1, new(0, 0, 0, 0, 50, 0));
+        session.Manual = player;
+        session.ShowAsItHappens = true;
+
+        while (player.Turns.Count == 0 && session.Step())
+        {
+            if (session.TakeTurnCursor() is { } begun && player.Turns.Count == 0)
+            {
+                Assert.True(session.Showing);
+                Assert.Contains(begun, session.Fight.Creatures);
+            }
+        }
+
+        Assert.Contains((int)PoolCombatWord.View, offered);
+    }
+
     // OVL08.PAS:200-203, Quick: the computer finishes the turn and keeps the member. The space bar (242-249) takes it back.
     [Fact]
     public void QuickHandsAMemberToTheComputerAndTheSpaceBarTakesItBack()

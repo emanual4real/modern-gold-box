@@ -234,8 +234,12 @@ machine in phase 3.
       (Guard, Delay, Quit, Bandage, Speed), the flee and attack-ally questions, 'Continue Battle:', and space taking back
       the computer's members. Synthetic tests, and every monster record played with random input outside the game; not
       tried in a window or compared with the original.
-- [ ] Combat menu words still missing: View, Use and Cast.  The original's cheat key in
-      combat (Alt-M) is not decided.
+- [x] View in a fight (2026-12-29): the shared sheet and Items, with no Trade, and the panel's weapon. Alt-M (Magic
+      on/off), Alt-Q and the space bar are the shared control's. Synthetic tests; not tried in a window.
+- [ ] The original's cheat in a fight (Alt-X with the `STING` command line, `OVL13.PAS:2106-2110`): whether PoR gets it
+      in developer mode, as DKK does, is the user's decision.
+- [ ] Lay on Hands (a port addition from the Krynn games) is not offered from View in a fight; DKK offers it there. The
+      user's decision.
 - [x] After a fight (`PoolAftermath`): experience and loot from the monsters, the fallen getting up, a party that fled
       leaving behind whoever did not run, a destroyed party, the treasure menu, and the script going on with its outcome.
       Synthetic tests, and every monster record's fight settled outside the game; not tried in a window.
@@ -244,8 +248,6 @@ machine in phase 3.
       readies weapons and a shield by the shared `WeaponAndArmorRules`, moved down to `ModernGoldBox.Core`; its choice has
       not been compared with `UseBestItem` line by line. Synthetic tests and a replay of all 172 monster records; not
       tried in a window or compared with the original.
-- [ ] The monsters' special attacks (affect hooks), and combat sounds (also as a shot leaves and
-      arrives).
 - [x] Fight code PoR shares with the Krynn games moved down (2026-12-29): `SteppedFight`, `CombatPlayback`, the
       `ManualActions` defaults, `RangedWeaponRules` and `FlightShapes`.
 - [x] A script selects a monster by its place after the members (2026-12-29, `OVL03.PAS:390-401`), as New Phlan's
@@ -255,11 +257,13 @@ machine in phase 3.
 - [x] Turning undead, for the player and the computer (`PoolTurnUndead`), by the original's rule with the table now
       shared with the Krynn games. Synthetic tests; not tried in a window or compared with the original.
 - [x] Battle screen: the cursor and the effect pictures from `COMSPR`, and arena tiles under the combat palette.
-- [ ] Battle screen: the status pane, the opening "A battle begins..." line, and the pictures of an area with no fight on
-      the dungeon map (the script just stops).
+- [x] Battle screen (2026-12-29): the turn's creature takes the cursor and the panel on computer turns too, and "A battle
+      begins..." stays on row 24 (`CombatOpeningLine`, moved from CoK to `ModernGoldBox.Presentation`). Drawn from the
+      game data outside the game.
 - [ ] See the combat screen in the original game: by its code the whole background is dark gray there (colors 0 and 8
       exchanged), which the port follows.
-- [ ] The wilderness arena (`BuildWildernessMap`), with the maps of the land.
+- [x] The wilderness arena (2026-12-29, `PoolWildernessArena`, `OVL10.PAS:185-625`) on `WILDCOM`. DKK's and CoK's
+      builders use other tiles and odds, so it is PoR's own. Drawn from the game data outside the game.
 - [x] Raise Dead and Stone to Flesh.
 - [x] Vault (Deposit): not applicable, the original has none (no vault or deposit in its source).
 - [x] Special screens (56): the party menu and the camp (the inn's).
@@ -288,10 +292,15 @@ machine in phase 3.
 - [x] A script stops a move with 255 in word 713, in 3D areas and on the map.
 - [x] Turns and Search run no area scripts, and Look runs the search entry only (`OVL14.PAS:375-410`). The port had
       run the step and search entries for all of them.
-- [ ] Fights on the map of the land stop the script, until the wilderness arena (phase 4).
+- [x] Fights on the map of the land are set up on that arena and the script goes on. No script fight on the land has
+      been played.
 - [x] Journal references: the original has no command for them; they are script text.
 - [ ] CoK's `EclVirtualMachine` moves after PoR runs (user, 2026-12-29, D3).
 
 ## Later phases
+
+- [ ] Phase 5: Use and Cast in a fight, the monsters' special attacks (affect hooks) and the effects that act as a fight
+      starts.
+- [ ] Phase 6: combat sounds (also as a shot leaves and arrives).
 
 See [PLAN.md](./PLAN.md), section 5. Decision D5 is open, and D4 waits for the end of the port.
