@@ -178,6 +178,8 @@ original wording, so some describe the code as it was on that date.
 - Decided 2026-12-29 (user): Lay on Hands is not offered in a PoR fight, as in DKK (`viewchar.pas:1179-1185`).
 - Decided 2026-12-29 (user): PoR's `J` training cheat (`OVL16.PAS:305-310`) and CoK's `J` "Free training" switch
   (`chargen.pas:237-243`) work in developer mode, as Alt-X does.
+- Fixed 2026-12-29: PoR's added ranger uses the items a fighter does. No mask in `ITEMS` has the ranger's bit, so a
+  ranger could ready nothing.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

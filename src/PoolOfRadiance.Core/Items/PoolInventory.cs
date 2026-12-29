@@ -85,7 +85,7 @@ public static class PoolInventory
         var slots = Slots(character, table);
         var info = table[item.Type];
         var (failure, slot) = ReadyRules.Check(
-            item.Type, info.Slot, info.Hands, info.ClassMask, slots.HandsEquipped, character.ItemBits,
+            item.Type, info.Slot, info.Hands, info.ClassMask, slots.HandsEquipped, character.UsableItemBits,
             taken => slots[taken] is not null, Arrows, Quarrels);
         switch (failure)
         {

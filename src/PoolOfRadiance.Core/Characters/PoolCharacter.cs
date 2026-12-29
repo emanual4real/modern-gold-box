@@ -91,6 +91,13 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
     /// <summary>The item classes the character can use, one bit per class.</summary>
     public byte ItemBits { get; set; }
 
+    /// <summary>The bits an item's class mask is tested against.</summary>
+    // DECIDED (user, 2026-12-27): the added ranger. ITEMS allows its bit (POOLVARS.PAS:939) nothing, the original having
+    // no rangers, so a ranger also uses what a fighter does.
+    public byte UsableItemBits => Level(CharacterClass.Ranger) > 0
+        ? (byte)(ItemBits | ClassTables.ItemBits[(int)CharacterClass.Fighter])
+        : ItemBits;
+
     /// <summary>1 for the small combat figure, 2 for the large one.</summary>
     public byte IconSize { get; set; }
 

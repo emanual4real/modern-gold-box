@@ -60,6 +60,18 @@ public sealed class PoolInventoryTests
         Assert.Equal(PoolReadyRefusal.WrongClass, Ready(character, 2));
     }
 
+    // The added ranger (decided 2026-12-27) uses what a fighter does: ITEMS has no mask with its bit, 128.
+    [Fact]
+    public void ARangerUsesWhatAFighterDoes()
+    {
+        var character = Fighter(Thing(Sword));
+        character.ItemBits = 128;
+        Assert.Equal(PoolReadyRefusal.WrongClass, Ready(character, 0));
+
+        character.ClassLevels[(int)CharacterClass.Ranger] = 1;
+        Assert.Equal(PoolReadyRefusal.None, Ready(character, 0));
+    }
+
     [Fact]
     public void TwoRingsMayBeWornAndAThirdMayNot()
     {

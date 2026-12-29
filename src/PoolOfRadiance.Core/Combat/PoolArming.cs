@@ -33,7 +33,7 @@ internal sealed class PoolArming : IEquipmentServices<Item>
     {
         var character = (PoolCharacter)creature.Character;
         var wielder = new ArmingWielder(
-            character.ItemBits, unchecked((byte)character.Alignment), character.BaseDamageRolls,
+            character.UsableItemBits, unchecked((byte)character.Alignment), character.BaseDamageRolls,
             character.BaseDamageSides, character.BaseDamageModifier, HolyWater);
         WeaponAndArmorRules.Equip(
             wielder, [.. character.Items], item => ArmingItem.Of(table, item),
@@ -64,7 +64,7 @@ internal sealed class PoolArming : IEquipmentServices<Item>
         var slots = PoolInventory.Slots(character, table);
         var info = table[item.Type];
         var (failure, _) = ReadyRules.Check(
-            item.Type, info.Slot, info.Hands, info.ClassMask, HandsEquipped, character.ItemBits,
+            item.Type, info.Slot, info.Hands, info.ClassMask, HandsEquipped, character.UsableItemBits,
             taken => slots[taken] is not null, PoolInventory.Arrows, PoolInventory.Quarrels);
         item.Equipped = failure == ReadyFailure.None;
     }
