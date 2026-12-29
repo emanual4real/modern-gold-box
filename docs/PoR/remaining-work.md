@@ -80,22 +80,23 @@ synthetic scripts.
 - [x] E6 and E4, view: the wall slices and the area map are drawn by
       `DungeonViewRenderer` in ModernGoldBox. Each game draws its own backdrop. CoK
       still draws its own view.
-- [ ] Check PoR's transparent color for wall symbols (DKK's is 13).
 - [x] PoR wall set and symbol bank loading (`PoolOfRadianceGraphics`).
 - [x] Title pictures and credits.
 - [x] New Phlan: 3D view, area map, turning and walking, clock, search and look,
       with a made-up party. `--game por` runs it (`--skip-intro` starts in the game).
 - [x] `PoolOfRadiance.Presentation` and `PoolOfRadiance.MonoGame`.
 - [x] PoR masks wall symbols with color 13, as DKK does (`OVL34.PAS:18`).
-- [ ] Play it and compare with the original: nothing has been compared on screen.
-- [ ] Locked doors: Bash, Pick and Knock need characters (phase 2).
+- [x] Locked doors: Bash, Pick and Knock, by CoK's rules (`LockedDoorRules`; user, 2026-12-29).
 - [x] Title keys follow DKK's rule (user, 2026-12-27): a key skips to the credits,
       which wait for a key.
-- [ ] Mouse, as in the Krynn games (user, 2026-12-29, D1).
-- [ ] Message pacing, as in the Krynn games (D1): check which messages already follow it.
-- [ ] The area map shows the explored squares, as in the Krynn games (D1).
-- [ ] The frame drawer is PoR's own (`ExplorationScreen.DrawWindow`); compare it
-      with DKK's frames for sharing (the rest of E6).
+- [x] Mouse, as in the Krynn games (user, 2026-12-29, D1).
+- [x] Message pacing, as in the Krynn games (D1): the Speed setting paces story text,
+      script pauses and messages.
+- [x] The area map shows the explored squares, as in the Krynn games (D1).
+- [x] Frame drawers compared (E6): DKK and CoK draw 40-column border tile tables and PoR
+      three-symbol windows (`PoolOfRadianceFrame`), so they stay separate.
+- [ ] Play it and compare with the original: nothing has been compared on screen. This
+      needs the user at the original game.
 
 Walking off the map is blocked until the scripts run. New Phlan's sky colors are
 taken from what its script stores (`ECL3` block 0).

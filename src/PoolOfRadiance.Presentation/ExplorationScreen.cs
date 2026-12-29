@@ -1,13 +1,16 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Exploration;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using ModernGoldBox.Scripting;
 using PoolOfRadiance.Core.Combat;
+using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Exploration;
+using PoolOfRadiance.Formats.Saves;
 using PoolOfRadiance.Formats.Scripting;
 
 namespace PoolOfRadiance.Presentation;
@@ -27,7 +30,6 @@ public sealed class ExplorationScreen : IPoolCampView
         WallBlockAddress = 0x4AF9, WallSlotAddress = 0x4AFC, MapBlockAddress = 0x49C5;
     // POOLVARS.PAS:1076, WallViewIdTable: two equal groups of eight.
     private static readonly byte[] ViewColors = [0, 15, 12, 11, 13, 10, 9, 14];
-    private const double MessageMilliseconds = 1000;
 
     // Without scripts, New Phlan's colors: those its script stores for the sky by day and night and for a ceiling.
     private const byte DaySky = 11, NightSky = 0, InteriorCeiling = 12;
@@ -49,6 +51,7 @@ public sealed class ExplorationScreen : IPoolCampView
     private readonly BaseItemTable? items;
     private readonly IRandom random;
     private PoolFight? battle;
+    private readonly ExploredCells explored;
     private double messageLeft;
     // HandleWildernessKeys clears the text window once, at the first key after a script wrote there (OVL14.PAS:471-474).
     private bool textShown;
@@ -56,13 +59,15 @@ public sealed class ExplorationScreen : IPoolCampView
 
     public ExplorationScreen(PoolOfRadianceGraphics graphics, CanvasText text, GeoMap map, IReadOnlyList<IPartyMember> party,
         PartyExploration exploration, PoolScriptMachine? scripts = null, Func<byte>? gameSpeed = null,
-        Func<int, byte, GeoMap>? maps = null, BaseItemTable? items = null, IRandom? random = null)
+        Func<int, byte, GeoMap>? maps = null, BaseItemTable? items = null, IRandom? random = null,
+        ExploredCells? explored = null)
     {
+        this.explored = explored ?? new();
         this.items = items;
         this.random = random ?? new SystemRandom();
         this.scripts = scripts;
         this.maps = maps;
-        this.gameSpeed = gameSpeed ?? (() => 1);
+        this.gameSpeed = gameSpeed ?? (() => PoolGameSave.DefaultGameSpeed);
         player = new ScriptPlayer(text) { Failed = _ => scriptFailed = true };
         this.graphics = graphics;
         this.text = text;
@@ -205,6 +210,7 @@ public sealed class ExplorationScreen : IPoolCampView
         // No command menu shows while the setup plays.
         CanvasText.ClearRect(canvas, 0, 24, 39, 24);
         Attach(canvas);
+        player.TextDelay = gameSpeed();
         player.Start(canvas, Setup(scripts, canvas));
         FinishScript(canvas);
     }
@@ -227,72 +233,169 @@ public sealed class ExplorationScreen : IPoolCampView
             FinishScript(canvas);
             return;
         }
+        ClearForCommand(canvas);
+        if (extended)
+        {
+            Arrow(canvas, key);
+        }
+        else if (menu.PressKey(canvas, key, false) is { } answer && !menu.Menu.ExtendedKey)
+        {
+            Choose(canvas, answer);
+        }
+        else if (!menu.IsOpen)
+        {
+            Redraw(canvas, null);
+        }
+    }
+
+    /// <summary>
+    /// A click: on the view it is the arrow of that square, on the party list it chooses a member, and on the menu line
+    /// it picks the word.
+    /// </summary>
+    public void PressClick(IndexedCanvas canvas, int column, int row)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (battle is not null)
+        {
+            LeaveBattle(canvas);
+            return;
+        }
+        if (player.Active)
+        {
+            player.PressClick(canvas, column, row);
+            FinishScript(canvas);
+            return;
+        }
+        if (column is >= 17 and <= 38 && row >= 4 && row - 4 < party.Count)
+        {
+            if (scripts?.Memory.Party is { } members)
+            {
+                members.Selected = row - 4;
+                roster.DisplayParty(canvas, party, Selected, InterfaceState.View3D, false);
+            }
+            return;
+        }
+        var context = new MenuClickContext { Interface = InterfaceState.View3D, ExtendedMode = true };
+        if (menu.PressClick(canvas, column, row, context) is not { } click)
+        {
+            return;
+        }
+        ClearForCommand(canvas);
+        if (click.Extended)
+        {
+            Arrow(canvas, (char)click.Value);
+        }
+        else
+        {
+            Choose(canvas, click.Value);
+        }
+    }
+
+    private void ClearForCommand(IndexedCanvas canvas)
+    {
         Message = null;
         if (textShown)
         {
             CanvasText.ClearRect(canvas, 1, 17, 38, 22);
             textShown = false;
         }
-        string? message = null;
-        Action command;
-        if (extended)
+    }
+
+    // OVL14.PAS, HandleWildernessKeys: the arrow keys by their scan codes.
+    private void Arrow(IndexedCanvas canvas, char code)
+    {
+        switch ((int)code)
         {
-            command = (int)key switch
-            {
-                72 => () => message = Party.Forward() == StepResult.Locked ? "Locked." : null,
-                80 => Party.TurnAround,
-                75 => Party.TurnLeft,
-                77 => Party.TurnRight,
-                _ => () => { },
-            };
+            case 72:
+                Command(canvas, () => StepForward());
+                break;
+            case 80:
+                Command(canvas, () => Turn(Party.TurnAround));
+                break;
+            case 75:
+                Command(canvas, () => Turn(Party.TurnLeft));
+                break;
+            case 77:
+                Command(canvas, () => Turn(Party.TurnRight));
+                break;
+            default:
+                Command(canvas, () => Turn(() => { }));
+                break;
         }
-        else if (menu.PressKey(canvas, key, false) is { } answer && !menu.Menu.ExtendedKey)
+    }
+
+    private void Choose(IndexedCanvas canvas, byte word)
+    {
+        switch (word)
         {
-            switch (answer)
+            case 0:
+                AreaMapShown = !AreaMapShown;
+                Redraw(canvas, null);
+                break;
+            case 3:
+                CampRequested = true;
+                Redraw(canvas, null);
+                break;
+            case 4:
+                Command(canvas, () => Turn(Party.ToggleSearch));
+                break;
+            case 5:
+                Command(canvas, () => Turn(Party.Look));
+                break;
+            default:
+                // Unimplemented: Cast and View (phase 2).
+                Redraw(canvas, "Not ported yet.");
+                break;
+        }
+    }
+
+    private static IEnumerable<ScriptEvent> Turn(Action act)
+    {
+        act();
+        yield break;
+    }
+
+    // OVL14.PAS, DoWildernessMenu: a step, or the choices before a locked door.
+    private IEnumerable<ScriptEvent> StepForward()
+    {
+        if (Party.Forward() != StepResult.Locked)
+        {
+            yield break;
+        }
+        var members = party.OfType<PoolCharacter>().ToList();
+        if (Party.DoorMenu(members) is not { } options)
+        {
+            yield break;
+        }
+        // OVL14.PAS:517, ReadPromptChoice: 'Locked. ' stands before the choices on the menu line.
+        var menu = new MenuEvent(
+            Vertical: false, string.Empty, LockedDoorRules.MenuText(options).Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            Label = "Locked. ",
+        };
+        yield return menu;
+        if (menu.Options[menu.Choice] is var word && Party.TryDoor(word[0], members, random))
+        {
+            Party.Forward();
+        }
+    }
+
+    // The command, inside the area's step and search entries when there is a script.
+    private void Command(IndexedCanvas canvas, Func<IEnumerable<ScriptEvent>> command)
+    {
+        IEnumerable<ScriptEvent> Act()
+        {
+            foreach (var item in command())
             {
-                case 0:
-                    AreaMapShown = !AreaMapShown;
-                    Redraw(canvas, null);
-                    return;
-                case 3:
-                    CampRequested = true;
-                    Redraw(canvas, null);
-                    return;
-                case 4:
-                    command = Party.ToggleSearch;
-                    break;
-                case 5:
-                    command = Party.Look;
-                    break;
-                default:
-                    // Unimplemented: Cast and View (phase 2).
-                    Redraw(canvas, "Not ported yet.");
-                    return;
+                yield return item;
             }
-        }
-        else if (menu.IsOpen)
-        {
-            return;
-        }
-        else
-        {
             Redraw(canvas, null);
-            return;
         }
 
-        if (scripts is null)
-        {
-            command();
-            Redraw(canvas, message);
-            return;
-        }
         scriptFailed = false;
         Attach(canvas);
-        player.Start(canvas, CommandScripts(scripts, canvas, () =>
-        {
-            command();
-            Redraw(canvas, message);
-        }));
+        player.TextDelay = gameSpeed();
+        player.Start(canvas, scripts is null ? Act() : CommandScripts(scripts, canvas, Act));
         FinishScript(canvas);
     }
 
@@ -334,6 +437,7 @@ public sealed class ExplorationScreen : IPoolCampView
         if (maps is not null)
         {
             map = maps(memory.TileSet, (byte)memory[MapBlockAddress]);
+            Party.ForgetDoors();
         }
         for (var slot = 1; slot <= 3; slot++)
         {
@@ -364,7 +468,8 @@ public sealed class ExplorationScreen : IPoolCampView
 
     // OVL03.PAS:RunWilderness (2362-2385): the step entry, the command itself, then the search entry. An entry that starts
     // another block gives way to the area step, and the command is dropped.
-    private IEnumerable<ScriptEvent> CommandScripts(PoolScriptMachine machine, IndexedCanvas canvas, Action command)
+    private IEnumerable<ScriptEvent> CommandScripts(
+        PoolScriptMachine machine, IndexedCanvas canvas, Func<IEnumerable<ScriptEvent>> command)
     {
         machine.BeginCommand();
         foreach (var item in Entry(machine, PoolScriptEntry.Step))
@@ -373,7 +478,10 @@ public sealed class ExplorationScreen : IPoolCampView
         }
         if (!machine.BlockStarted)
         {
-            command();
+            foreach (var item in command())
+            {
+                yield return item;
+            }
             foreach (var item in Entry(machine, PoolScriptEntry.Search))
             {
                 yield return item;
@@ -480,6 +588,7 @@ public sealed class ExplorationScreen : IPoolCampView
                 break;
             case MapLoadedEvent loaded when maps is not null:
                 map = maps(TileSet, loaded.Id);
+                Party.ForgetDoors();
                 break;
             case WallSetsEvent walls:
                 LoadWallSets(walls.Loads);
@@ -535,10 +644,10 @@ public sealed class ExplorationScreen : IPoolCampView
                     ShowCloseUp(canvas, monster.PictureId);
                 }
                 break;
-            // RES06.PAS:550, DelayByGameSpeed: 225 milliseconds for each step of speed.
+            // DECIDED (user, 2026-12-29): paced as in DKK; RES06.PAS:550, DelayByGameSpeed waits 225 milliseconds a step.
             case PauseEvent:
                 CanvasText.ClearRect(canvas, 0, 24, 39, 24);
-                player.Pause(gameSpeed() * 225);
+                player.Pause(gameSpeed() * 100);
                 break;
         }
     }
@@ -622,7 +731,7 @@ public sealed class ExplorationScreen : IPoolCampView
     private void ShowMessage(IndexedCanvas canvas, string message)
     {
         Message = message;
-        messageLeft = MessageMilliseconds;
+        messageLeft = Math.Max(1, (int)gameSpeed()) * 100;
         CanvasText.ClearRect(canvas, 0, 24, 39, 24);
         text.DisplayString(canvas, 0, 24, LightGreen, 0, message);
     }
@@ -638,11 +747,13 @@ public sealed class ExplorationScreen : IPoolCampView
     // RES09.PAS:DrawWindow: the inside is cleared and the frame drawn one cell outside it, from symbol $114.
     private void DrawView(IndexedCanvas canvas)
     {
+        var mapId = (byte)(scripts?.Memory[MapBlockAddress] ?? 0);
+        explored.Mark(mapId, Party.Column, Party.Row);
         byte WallType(int x, int y, MapFacing side) => map.WallType(x, y, side);
         if (AreaMapShown)
         {
             DungeonViewRenderer.DrawAreaMap(canvas, graphics, AreaMap, WallType, Party.Column, Party.Row,
-                (MapFacing)Party.Facing);
+                (MapFacing)Party.Facing, (x, y) => explored.Contains(mapId, x, y));
             return;
         }
         // OVL29.PAS:DrawWallDescriptors: the ceiling or sky, a black line, two gray lines and the floor.

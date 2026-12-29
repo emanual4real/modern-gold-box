@@ -22,7 +22,7 @@ public sealed record KrynnWorldSave(
     IReadOnlyList<KrynnSaveExploredMap>? ExploredMaps = null);
 
 /// <summary>
-/// The explored cells of one 3D map (<see cref="Maps.ExploredCells"/>).
+/// The explored cells of one 3D map (<see cref="ModernGoldBox.Formats.ExploredCells"/>).
 /// </summary>
 public sealed record KrynnSaveExploredMap(
     byte MapId,

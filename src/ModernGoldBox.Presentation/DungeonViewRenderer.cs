@@ -96,7 +96,8 @@ public static class DungeonViewRenderer
         Func<int, int, MapFacing, byte> wallType,
         int x,
         int y,
-        MapFacing facing)
+        MapFacing facing,
+        Func<int, int, bool>? isExplored = null)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(art);
@@ -109,6 +110,11 @@ public static class DungeonViewRenderer
             {
                 var cellX = column + originX;
                 var cellY = row + originY;
+                // Only the squares the party has stood in are drawn, its own always (user, CoK and PoR).
+                if (isExplored is not null && (cellX != x || cellY != y) && !isExplored(cellX, cellY))
+                {
+                    continue;
+                }
                 var symbol = symbols.Walls;
                 symbol += wallType(cellX, cellY, MapFacing.North) > 0 ? 1 : 0;
                 symbol += wallType(cellX, cellY, MapFacing.East) > 0 ? 2 : 0;

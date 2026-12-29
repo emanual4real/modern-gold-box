@@ -83,6 +83,17 @@ public sealed partial class PoolOfRadianceFrontEnd
         loot!.Open(canvas);
     }
 
+    // A notice waits for Enter, which the click is.
+    private void LootClick(IndexedCanvas canvas, int column, int row)
+    {
+        if (notices.Count > 0)
+        {
+            LootKey(canvas, '\r', false);
+            return;
+        }
+        loot!.PressClick(canvas, column, row);
+    }
+
     // True while the treasure waits for input; false once it has been moved on.
     private bool PumpLoot(IndexedCanvas canvas)
     {

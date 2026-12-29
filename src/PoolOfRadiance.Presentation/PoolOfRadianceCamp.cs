@@ -1,3 +1,4 @@
+using PoolOfRadiance.Formats.Saves;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
@@ -42,13 +43,14 @@ public sealed partial class PoolOfRadianceFrontEnd
     public byte Difficulty { get; private set; } = 3;
 
     /// <summary>The game speed, 0 (fastest) to 9 (slowest); a new game starts at 1 (OVL11.PAS:111).</summary>
-    public byte GameSpeed { get; private set; } = 1;
+    public byte GameSpeed { get; private set; } = PoolGameSave.DefaultGameSpeed;
 
     /// <summary>The party is in camp.</summary>
     public bool Camping => camp is not null;
 
-    // RES06.PAS:550, DelayByGameSpeed waits 225 milliseconds for each step of speed; the shared screens count tenths.
-    private byte TextDelay => (byte)(((GameSpeed * 225) + 50) / 100);
+    // DECIDED (user, 2026-12-29): messages are paced as in DKK, the speed counting tenths of a second.
+    // RES06.PAS:550, DelayByGameSpeed waits 225 milliseconds for each step of speed.
+    private byte TextDelay => GameSpeed;
 
     /// <summary>The party makes camp.</summary>
     public void Encamp(IndexedCanvas canvas, IPoolCampView view)
@@ -66,6 +68,9 @@ public sealed partial class PoolOfRadianceFrontEnd
 
     private void CampKey(IndexedCanvas canvas, char key, bool extended) =>
         Outcome(canvas, camp!.PressKey(canvas, key, extended));
+
+    private void CampClick(IndexedCanvas canvas, int column, int row) =>
+        Outcome(canvas, camp!.PressClick(canvas, column, row, new MenuClickContext { Interface = InterfaceState.Camping }));
 
     private void Outcome(IndexedCanvas canvas, CampScreenResult result)
     {
@@ -127,10 +132,22 @@ public sealed partial class PoolOfRadianceFrontEnd
 
     private void IconKey(IndexedCanvas canvas, char key, bool extended)
     {
-        if (icons!.PressKey(canvas, key, extended) is not { } look)
+        if (icons!.PressKey(canvas, key, extended) is { } look)
         {
-            return;
+            Chosen(canvas, look);
         }
+    }
+
+    private void IconClick(IndexedCanvas canvas, int column, int row)
+    {
+        if (icons!.PressClick(canvas, column, row, new MenuClickContext { Interface = InterfaceState.Camping }) is { } look)
+        {
+            Chosen(canvas, look);
+        }
+    }
+
+    private void Chosen(IndexedCanvas canvas, IconLook look)
+    {
         icons = null;
         Apply(party[current], look);
         campView!.DrawCamp(canvas, current);
@@ -145,7 +162,8 @@ public sealed partial class PoolOfRadianceFrontEnd
             saves.Save(slot, new(
                 exploration.Column, exploration.Row, exploration.Facing, exploration.Searching,
                 exploration.Clock.Snapshot(), party, Difficulty, GameSpeed,
-                Begun || resumed ? scripts?.Snapshot() : null));
+                Begun || resumed ? scripts?.Snapshot() : null,
+                [.. Explored.MapIds.Select(id => new PoolExploredMap(id, Explored.Export(id)))]));
             return null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)

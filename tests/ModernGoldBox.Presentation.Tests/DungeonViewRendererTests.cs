@@ -71,6 +71,18 @@ public sealed class DungeonViewRendererTests
         Assert.Equal(32, CellColor(canvas, 2, 0));
     }
 
+    // DECIDED (user, CoK and PoR): the map draws only the squares the party has stood in, its own always.
+    [Fact]
+    public void AnAreaMapLeavesOutTheSquaresNotExplored()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+
+        DungeonViewRenderer.DrawAreaMap(canvas, new Art(), new AreaMapSymbols(32, 64),
+            (_, _, _) => 0, 0, 0, MapFacing.North, (x, y) => (x, y) == (2, 0));
+
+        Assert.Equal((64, 0, 32), (CellColor(canvas, 0, 0), CellColor(canvas, 1, 0), CellColor(canvas, 2, 0)));
+    }
+
     // DKK portrait.pas:LoadAnimation (113-114) and Show3DSprite (136-147): the origin counts from view cell 3, color 0 is clear,
     // color 13 is black, and nothing is drawn outside the 11 cell view.
     [Fact]

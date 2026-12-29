@@ -124,8 +124,8 @@ public static class KrynnWorldSaveMapper
 
         if (save.ExploredMaps is { } exploredMaps &&
             (exploredMaps.Any(map =>
-                map?.Cells?.Length != Maps.ExploredCells.MapLength ||
-                map.Doors is { Length: not Maps.ExploredCells.DoorsLength }) ||
+                map?.Cells?.Length != ModernGoldBox.Formats.ExploredCells.MapLength ||
+                map.Doors is { Length: not ModernGoldBox.Formats.ExploredCells.DoorsLength }) ||
              exploredMaps.Select(map => map.MapId).Distinct().Count() !=
                 exploredMaps.Count))
         {

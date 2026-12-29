@@ -2,6 +2,7 @@ using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Exploration;
 
 namespace ChampionsOfKrynn.Core.Exploration;
 
@@ -18,18 +19,12 @@ public sealed class PickLockCommand
     public PickLockResult Execute(Party party)
     {
         ArgumentNullException.ThrowIfNull(party);
-        var rolls = new List<int>(party.Members.Count);
-        foreach (var member in party.Members)
-        {
-            var roll = random.Next(1, 100);
-            rolls.Add(roll);
-            if (roll <= member.Runtime.GetThiefSkill(1) &&
-                member.Status == CreatureStatus.Okay)
-            {
-                return new(true, member.Identity.Id, rolls);
-            }
-        }
-
-        return new(false, null, rolls);
+        var attempt = LockedDoorRules.Pick(
+            [.. party.Members.Select(member => (
+                (int)member.Runtime.GetThiefSkill(1), member.Status == CreatureStatus.Okay))],
+            random);
+        return attempt.Opener is { } index
+            ? new(true, party.Members[index].Identity.Id, attempt.Rolls)
+            : new(false, null, attempt.Rolls);
     }
 }

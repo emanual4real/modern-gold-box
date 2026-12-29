@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Formats.Maps;
+namespace ModernGoldBox.Formats;
 
 /// <summary>
 /// The cells of each 16x16 3D map that the party has stood in, one bit per
@@ -16,6 +16,13 @@ public sealed class ExploredCells
     private readonly SortedDictionary<byte, byte[]> maps = [];
 
     private readonly SortedDictionary<byte, byte[]> doors = [];
+
+    /// <summary>Forgets every map.</summary>
+    public void Clear()
+    {
+        maps.Clear();
+        doors.Clear();
+    }
 
     /// <summary>The ids of the maps with at least one explored cell.</summary>
     public IEnumerable<byte> MapIds => maps.Keys;

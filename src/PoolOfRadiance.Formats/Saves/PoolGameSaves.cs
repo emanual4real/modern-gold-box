@@ -9,11 +9,19 @@ namespace PoolOfRadiance.Formats.Saves;
 /// <summary>A saved game: where the party is, the time and the party.</summary>
 /// <param name="Clock">The seven parts of the game clock.</param>
 /// <param name="Difficulty">1 (Novice) to 5 (Champion).</param>
-/// <param name="GameSpeed">0 (fastest) to 9 (slowest).</param>
+/// <param name="GameSpeed">The text delay, 0 (fastest) to 9 (slowest), as in the Krynn games.</param>
 /// <param name="Script">The script's variables and bytes, or null for a party that has not begun adventuring.</param>
+/// <param name="Explored">The squares the party has stood in, map by map, for the area map.</param>
 public sealed record PoolGameSave(
     int Column, int Row, int Facing, bool Searching, IReadOnlyList<long> Clock, IReadOnlyList<PoolCharacter> Party,
-    int Difficulty = 3, int GameSpeed = 1, PoolScriptState? Script = null);
+    int Difficulty = 3, int GameSpeed = PoolGameSave.DefaultGameSpeed, PoolScriptState? Script = null,
+    IReadOnlyList<PoolExploredMap>? Explored = null)
+{
+    public const int DefaultGameSpeed = 4;
+}
+
+/// <summary>The explored squares of one map (<see cref="ExploredCells.Export"/>).</summary>
+public sealed record PoolExploredMap(byte MapId, byte[] Cells);
 
 /// <summary>
 /// Pool of Radiance's saved games, <c>slotA.por-save.json</c> to <c>slotJ.por-save.json</c>, in the shared
@@ -66,7 +74,7 @@ public sealed class PoolGameSaves(string directory)
             new SaveHeader(SaveEnvelope.SaveFormat, Version, PoolOfRadianceModule.GameId),
             new Record(save.Column, save.Row, save.Facing, save.Searching, [.. save.Clock],
                 [.. save.Party.Select(PoolCharacterFiles.ToRecord)], save.Difficulty, save.GameSpeed,
-                save.Script),
+                save.Script, save.Explored is null ? null : [.. save.Explored]),
             maximumLength: MaximumLength);
     }
 
@@ -79,13 +87,14 @@ public sealed class PoolGameSaves(string directory)
             r.Clock is not { Length: 7 } || r.Clock.Any(part => part is < 0 or > ushort.MaxValue) ||
             r.Party is not { Length: > 0 and <= MaximumMembers } ||
             r.Difficulty is < 1 or > 5 || r.GameSpeed is < 0 or > 9 ||
-            r.Script is { IsComplete: false })
+            r.Script is { IsComplete: false } ||
+            r.Explored?.Any(map => map?.Cells?.Length != ExploredCells.MapLength) == true)
         {
             throw new InvalidDataException("The saved game has a value out of range.");
         }
         return new PoolGameSave(
             r.Column, r.Row, r.Facing, r.Searching, r.Clock, [.. r.Party.Select(PoolCharacterFiles.FromRecord)], r.Difficulty, r.GameSpeed,
-            r.Script);
+            r.Script, r.Explored);
     }
 
     // A file of the same name that holds another character is left alone, and so is one that cannot be removed: the
@@ -107,5 +116,6 @@ public sealed class PoolGameSaves(string directory)
 
     private sealed record Record(
         int Column, int Row, int Facing, bool Searching, long[] Clock, PoolCharacterFiles.Record[] Party,
-        int Difficulty = 3, int GameSpeed = 1, PoolScriptState? Script = null);
+        int Difficulty = 3, int GameSpeed = PoolGameSave.DefaultGameSpeed, PoolScriptState? Script = null,
+        PoolExploredMap[]? Explored = null);
 }

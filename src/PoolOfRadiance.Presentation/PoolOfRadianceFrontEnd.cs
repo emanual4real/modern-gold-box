@@ -70,6 +70,14 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
     public IReadOnlyList<PoolCharacter> Party => party;
 
+    /// <summary>The squares the party has stood in, which the area map shows.</summary>
+    public ExploredCells Explored { get; } = new();
+
+    /// <summary>Whether the mouse is on, and the switch for it (Initialize Mouse/Joystick).</summary>
+    public Func<bool> MouseOn { get; set; } = () => false;
+
+    public Action<bool> MouseSwitched { get; set; } = _ => { };
+
     /// <summary>
     /// The classes the hall the party is in trains (the game's word 680), 0 outside a hall. Train Character is offered
     /// only in one.
@@ -163,6 +171,57 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         else
         {
             menu.PressKey(canvas, key, extended);
+        }
+        Pump(canvas);
+    }
+
+    /// <summary>A click at a character cell, on whichever screen is up.</summary>
+    public void PressClick(IndexedCanvas canvas, int column, int row)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (creation is not null)
+        {
+            creation.PressClick(canvas, column, row);
+        }
+        else if (modify is not null)
+        {
+            modify.PressClick(canvas, column, row);
+        }
+        else if (items is not null)
+        {
+            items.PressClick(canvas, column, row, new MenuClickContext { Interface = ViewingState });
+        }
+        else if (view is not null)
+        {
+            view.PressClick(canvas, column, row, new MenuClickContext { Interface = ViewingState });
+        }
+        else if (take is not null)
+        {
+            take.PressClick(canvas, column, row);
+        }
+        else if (loot is not null)
+        {
+            LootClick(canvas, column, row);
+        }
+        else if (town is not null)
+        {
+            town.PressClick(canvas, column, row);
+        }
+        else if (training is not null)
+        {
+            training.PressClick(canvas, column, row);
+        }
+        else if (icons is not null)
+        {
+            IconClick(canvas, column, row);
+        }
+        else if (camp is not null)
+        {
+            CampClick(canvas, column, row);
+        }
+        else
+        {
+            menu.PressClick(canvas, column, row);
         }
         Pump(canvas);
     }
@@ -537,6 +596,11 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                 end.exploration.Restore(save.Column, save.Row, save.Facing, save.Searching, save.Clock);
                 end.Difficulty = (byte)save.Difficulty;
                 end.GameSpeed = (byte)save.GameSpeed;
+                end.Explored.Clear();
+                foreach (var map in save.Explored ?? [])
+                {
+                    end.Explored.Import(map.MapId, map.Cells);
+                }
                 RecentlySaved = false;
                 return null;
             }
@@ -558,11 +622,9 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
 
         public void Exit() => end.Exited = true;
 
-        public bool MouseOn => false;
+        public bool MouseOn => end.MouseOn();
 
-        public void SwitchMouse(bool on)
-        {
-        }
+        public void SwitchMouse(bool on) => end.MouseSwitched(on);
 
         private static bool Same(PoolCharacter one, PoolCharacter other) =>
             one.Name == other.Name && one.RandomTag == other.RandomTag;

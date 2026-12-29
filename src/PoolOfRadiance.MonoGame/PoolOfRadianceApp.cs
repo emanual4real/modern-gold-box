@@ -15,7 +15,7 @@ using PoolOfRadiance.Presentation;
 namespace PoolOfRadiance.MonoGame;
 
 /// <summary>Starts Pool of Radiance from its content directory.</summary>
-// Unimplemented: the mouse (decision D1) and the step and bump sounds (phase 6).
+// Unimplemented: the step and bump sounds (phase 6).
 public static class PoolOfRadianceApp
 {
     private const long MaximumArchiveBytes = 4 * 1024 * 1024;
@@ -66,14 +66,17 @@ public static class PoolOfRadianceApp
             front,
             // The party walks on the map the scripts last loaded.
             () => new ExplorationScreen(graphics, text, map, front.Party, exploration, scripts, () => front.GameSpeed,
-                (tileSet, block) => map = geo.Read(Read($"GEO{tileSet}.DAX"), block), baseItems));
+                (tileSet, block) => map = geo.Read(Read($"GEO{tileSet}.DAX"), block), baseItems,
+                explored: front.Explored),
+            new GamePointer(new MouseSettings(saveDirectory, "por-settings.json")));
         game.Run();
     }
 
     private sealed class PoolOfRadianceGame(
-        byte[] font, TitleSequence? title, PoolOfRadianceFrontEnd front, Func<ExplorationScreen> explore)
+        byte[] font, TitleSequence? title, PoolOfRadianceFrontEnd front, Func<ExplorationScreen> explore, GamePointer pointer)
         : GoldBoxHost("Pool of Radiance", "por", font)
     {
+        private readonly MouseButtons buttons = new();
         private readonly CanvasLayer layer = new();
         private readonly Queue<char> typed = new();
         private ExplorationScreen? screen;
@@ -120,6 +123,8 @@ public static class PoolOfRadianceApp
                     typed.Enqueue(e.Character);
                 }
             };
+            front.MouseOn = () => pointer.On;
+            front.MouseSwitched = pointer.Switch;
             base.Initialize();
         }
 
@@ -130,6 +135,11 @@ public static class PoolOfRadianceApp
             var pressed = keyboard.GetPressedKeys().Where(KeyPresses.IsPressed)
                 .Where(key => key is < Keys.F1 or > Keys.F24)
                 .ToArray();
+            var mouse = pointer.GetState();
+            var button = buttons.Pressed(mouse);
+            // The right button is Escape.
+            var click = button == 1 ? buttons.Cell(mouse, FrameBounds()) : null;
+            var escape = button == 2;
             var canvas = layer.Canvas;
             var elapsed = gameTime.ElapsedGameTime.TotalMilliseconds;
             if (!started)
@@ -146,7 +156,7 @@ public static class PoolOfRadianceApp
             }
             else if (title is not null)
             {
-                if (title.Advance(canvas, elapsed, pressed.Length > 0))
+                if (title.Advance(canvas, elapsed, pressed.Length > 0 || button != 0))
                 {
                     title = null;
                     front.Start(canvas);
@@ -157,6 +167,14 @@ public static class PoolOfRadianceApp
                 foreach (var (character, extended) in Keystrokes(front.TakesText, pressed))
                 {
                     front.PressKey(canvas, character, extended);
+                }
+                if (escape)
+                {
+                    front.PressKey(canvas, '\u001b', false);
+                }
+                if (click is var (column, row))
+                {
+                    front.PressClick(canvas, column, row);
                 }
                 front.Advance(canvas, elapsed);
                 if (front.Exited)
@@ -185,7 +203,16 @@ public static class PoolOfRadianceApp
             }
             else
             {
-                foreach (var (character, extended) in Keystrokes(screen!.TakesText, pressed))
+                var keys = Keystrokes(screen!.TakesText, pressed).ToList();
+                if (escape)
+                {
+                    keys.Add(('\u001b', false));
+                }
+                if (click is var (column, row))
+                {
+                    screen.PressClick(canvas, column, row);
+                }
+                foreach (var (character, extended) in keys)
                 {
                     screen.PressKey(canvas, character, extended);
                     if (screen.CampRequested || screen.VisitRequested is not null || screen.TrainingRequested is not null ||
@@ -216,8 +243,11 @@ public static class PoolOfRadianceApp
             base.Update(gameTime);
         }
 
-        protected override void DrawFrame(SpriteBatch spriteBatch) =>
+        protected override void DrawFrame(SpriteBatch spriteBatch)
+        {
             layer.DrawRegion(GraphicsDevice, spriteBatch, 0, 0, layer.Canvas.Width, layer.Canvas.Height);
+            DrawPointer(spriteBatch, pointer.On);
+        }
 
         protected override void UnloadContent()
         {

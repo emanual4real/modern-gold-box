@@ -93,7 +93,7 @@ public sealed class KrynnWorldState : IKrynnWorld
     /// <summary>
     /// The 3D map cells the party has stood in. The source keeps none.
     /// </summary>
-    public Maps.ExploredCells ExploredCells { get; } = new();
+    public ModernGoldBox.Formats.ExploredCells ExploredCells { get; } = new();
 
     public bool IsRestored { get; private set; }
 

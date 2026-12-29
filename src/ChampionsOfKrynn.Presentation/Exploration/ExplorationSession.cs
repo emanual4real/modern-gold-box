@@ -1,3 +1,5 @@
+using ModernGoldBox.Formats;
+using ModernGoldBox.Core.Exploration;
 using ModernGoldBox.Scripting;
 using HorizontalMenu = ModernGoldBox.Presentation.Menus.HorizontalMenu;
 using VerticalMenuView = ModernGoldBox.Presentation.Menus.VerticalMenuView;

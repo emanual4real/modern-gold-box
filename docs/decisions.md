@@ -151,7 +151,11 @@ original wording, so some describe the code as it was on that date.
 ## Pool of Radiance plan questions
 
 - Decided 2026-12-29 (user, D1 of `docs/PoR/PLAN.md`): PoR has the same mouse controls and the same message pacing as the
-  Krynn games, and its area map shows the explored squares. This replaces PoR's own behaviour in all three.
+  Krynn games, and its area map shows the explored squares. This replaces PoR's own behaviour in all three. The pacing is
+  DKK's Speed setting, so a new PoR game starts at speed 4.
+- Decided 2026-12-29 (user): PoR's locked doors follow CoK's rules. Strength 19 and more can bash a plain lock
+  (`OVL14.PAS:120-145` gives it no chance), and Knock is offered only when memorized (`OVL14.PAS:530-537` also offers it
+  at a held door to any party with a magic-user).
 - Decided 2026-12-29 (user, D3): CoK moves to the shared script machine after PoR runs.
 - Decided 2026-12-29 (user, D1): a PoR spell stays memorized after it is cast, as in the Krynn games, so the next rest
   memorizes it again.

@@ -1,3 +1,4 @@
+using ModernGoldBox.Formats;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Formats.Characters;
 using PoolOfRadiance.Formats.Saves;
@@ -31,6 +32,21 @@ public sealed class PoolGameSavesTests : IDisposable
         Assert.Equal(['C'], saves.Existing());
         Assert.Equivalent(Sample(), saves.Load('C'), strict: true);
         Assert.Equivalent(Sample(), PoolGameSaves.Decode(PoolGameSaves.Encode(Sample())), strict: true);
+    }
+
+    // The port's area map remembers the squares walked (DECIDED, user, 2026-12-29).
+    [Fact]
+    public void TheExploredSquaresReadBack()
+    {
+        var cells = new byte[ExploredCells.MapLength];
+        cells[3] = 5;
+        var save = Sample() with { Explored = [new(7, cells)] };
+
+        var loaded = PoolGameSaves.Decode(PoolGameSaves.Encode(save));
+
+        Assert.Equivalent(save, loaded, strict: true);
+        Assert.Throws<InvalidDataException>(() => PoolGameSaves.Decode(PoolGameSaves.Encode(
+            save with { Explored = [new(7, new byte[1])] })));
     }
 
     // OVL17.PAS:770-786: the members are in the saved game, so their own files go; another character's file stays.

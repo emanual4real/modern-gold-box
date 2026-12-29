@@ -345,19 +345,19 @@ ovl13,ovl13:39D2,RakeAttack,Not started,,,origin source/poolrad-decomp/src/OVL13
 ovl13,ovl13:3A86,ForcedAttack,Not started,,,origin source/poolrad-decomp/src/OVL13.PAS:2063,PoR affect $4A; no handler in C#.
 ovl13,ovl13:3B93,GodsIntervene,Partial,CombatRules.VictoryCheat; CombatControl.GodsIntervene,,origin source/poolrad-decomp/src/OVL13.PAS:2102,PoR behaviour not compared.
 ovl13,ovl13:3C6D,ovl13_init,Not applicable,,,origin source/poolrad-decomp/src/OVL13.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl14,ovl14:0000,ClearIconBits,Not started,,,origin source/poolrad-decomp/src/OVL14.PAS:27,PoR outdoor map event-byte marks.
-ovl14,ovl14:0109,SetIconBits,Not started,,,origin source/poolrad-decomp/src/OVL14.PAS:43,PoR outdoor map event-byte marks.
-ovl14,ovl14:0236,AnyMemberHasClassLevel,Partial,ExplorationDoorCommandService,,origin source/poolrad-decomp/src/OVL14.PAS:64,Which door commands to offer.
-ovl14,ovl14:0294,DoBash,Partial,BashDoorCommand.Execute,,origin source/poolrad-decomp/src/OVL14.PAS:84,PoR behaviour not compared.
-ovl14,ovl14:04DF,DoPick,Partial,PickLockCommand.Execute,,origin source/poolrad-decomp/src/OVL14.PAS:163,PoR behaviour not compared.
-ovl14,ovl14:05AB,FindSpellSlot,Partial,KnockCommand.Execute,,origin source/poolrad-decomp/src/OVL14.PAS:190,Memorized-spell search inside the knock command.
-ovl14,ovl14:05EE,FindMemberWithSpell,Partial,KnockCommand.Execute,,origin source/poolrad-decomp/src/OVL14.PAS:204,PoR behaviour not compared.
-ovl14,ovl14:0648,DoKnock,Partial,KnockCommand.Execute,,origin source/poolrad-decomp/src/OVL14.PAS:217,PoR behaviour not compared.
+ovl14,ovl14:0000,ClearIconBits,Implemented,PartyExploration.DoorMenu,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:27,The port overlays the door kinds instead of changing the map.
+ovl14,ovl14:0109,SetIconBits,Implemented,PartyExploration.TryDoor,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:43,The port overlays the door kinds instead of changing the map.
+ovl14,ovl14:0236,AnyMemberHasClassLevel,Implemented,PartyExploration.DoorMenu,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:64,
+ovl14,ovl14:0294,DoBash,Implemented,LockedDoorRules.Bash; PartyExploration.TryDoor,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:84,CoK's rules (decided): a plain-door chance at Strength 19+.
+ovl14,ovl14:04DF,DoPick,Implemented,LockedDoorRules.Pick; PartyExploration.TryDoor,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:163,
+ovl14,ovl14:05AB,FindSpellSlot,Implemented,PartyExploration.DoorMenu,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:190,
+ovl14,ovl14:05EE,FindMemberWithSpell,Implemented,PartyExploration.DoorMenu,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:204,
+ovl14,ovl14:0648,DoKnock,Implemented,PartyExploration.TryDoor,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:217,The spell stays memorized (decided).
 ovl14,ovl14:068D,ClampPartyPosition,Partial,PartyMovement; ExplorationMoveCommandService,,origin source/poolrad-decomp/src/OVL14.PAS:235,PoR behaviour not compared.
 ovl14,ovl14:073B,MoveParty,Partial,PartyExploration.Forward,,origin source/poolrad-decomp/src/OVL14.PAS:276,Phase 1 walkabout. Not compared on screen.
 ovl14,ovl14:0818,CheckMapCell,Partial,PartyMovement; ExplorationSession.ResolveOverlandMovement,,origin source/poolrad-decomp/src/OVL14.PAS:302,PoR behaviour not compared.
 ovl14,ovl14:0989,HandleWildernessKeys,Partial,ExplorationScreen.PressKey; PartyExploration,,origin source/poolrad-decomp/src/OVL14.PAS:341,Phase 1 walkabout. Not compared on screen.
-ovl14,ovl14:0D6D,DoWildernessMenu,Partial,PartyExploration.Forward,,origin source/poolrad-decomp/src/OVL14.PAS:487,Phase 1 walkabout. Not compared on screen.
+ovl14,ovl14:0D6D,DoWildernessMenu,Partial,ExplorationScreen.StepForward; PartyExploration,,origin source/poolrad-decomp/src/OVL14.PAS:487,"Door menu and step done; no sound on a failed step, and the land views (kinds 2-4) are not ported."
 ovl14,ovl14:10A7,ovl14_init,Not applicable,,,origin source/poolrad-decomp/src/OVL14.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl15,ovl15:0000,StudyRestMinutes,Implemented,SpellStorageRules.PreparationMinutes; SpellPreparationTime,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:106,
 ovl15,ovl15:0159,CancelMemorizing,Implemented,SpellStorageRules.ResetMemorize,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:144,

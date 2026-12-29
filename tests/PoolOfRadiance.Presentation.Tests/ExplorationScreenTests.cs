@@ -264,6 +264,46 @@ public sealed class ExplorationScreenTests
         Assert.False(screen.TakesText);
     }
 
+    // OVL14.PAS:DoWildernessMenu: a locked door asks what to try; a strength of 25 bashes it and the party steps through.
+    [Fact]
+    public void ALockedDoorAsksAndABashStepsThrough()
+    {
+        var member = new PoolOfRadiance.Core.Characters.PoolCharacter { Name = "ONE", CurrentHitPoints = 10 };
+        member.Abilities[(int)PoolOfRadiance.Core.Characters.Ability.Strength] = 25;
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = new ExplorationScreen(
+            Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]),
+            new GeoMapCodec().Read(new byte[GeoMapCodec.SerializedLength]), [member],
+            new PoolOfRadiance.Core.Exploration.PartyExploration((_, _, _) => 2));
+
+        screen.PressKey(canvas, (char)72, extended: true);
+        Assert.Equal((true, 15), (screen.ScriptRunning, screen.Party.Column));
+        screen.PressKey(canvas, 'B', extended: false);
+
+        Assert.Equal((false, 14), (screen.ScriptRunning, screen.Party.Column));
+    }
+
+    // DECIDED (user, 2026-12-29): the Krynn mouse controls (menucore.pas): the view is the arrows, the party list
+    // chooses a member.
+    [Fact]
+    public void ClicksWalkAndChooseAMember()
+    {
+        var scripts = Scripts(step: [0x00], search: [0x00], setUp: [0x00]);
+        var members = new TwoMembers();
+        scripts.Memory.Party = members;
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = new ExplorationScreen(
+            Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]),
+            new GeoMapCodec().Read(new byte[GeoMapCodec.SerializedLength]), members.Members,
+            new PoolOfRadiance.Core.Exploration.PartyExploration((_, _, _) => 1), scripts);
+        screen.Draw(canvas);
+
+        screen.PressClick(canvas, 8, 3);
+        screen.PressClick(canvas, 17, 5);
+
+        Assert.Equal((14, 1), (screen.Party.Column, members.Selected));
+    }
+
     private static byte[] SaveColumn(int address) => [0x09, 1, 0x4B, 0xC0, 1, (byte)address, (byte)(address >> 8)];
 
     // A two-byte prefix, the five header addresses, then the code of the step, search and setup entries.

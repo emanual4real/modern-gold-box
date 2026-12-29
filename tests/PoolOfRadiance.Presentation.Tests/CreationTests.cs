@@ -475,7 +475,8 @@ public sealed class CreationTests
         Assert.False(front.Camping);
         Assert.False(front.Exited);
         var save = saves.Load('B');
-        Assert.Equal((5, 1, 2), (save.Difficulty, save.GameSpeed, (int)save.Party[0].CurrentHitPoints));
+        // DECIDED (user, 2026-12-29): message pacing is DKK's, so a new game's speed is 4.
+        Assert.Equal((5, 4, 2), (save.Difficulty, save.GameSpeed, (int)save.Party[0].CurrentHitPoints));
         Assert.Equal((1, "91A2B3C4E6F7"), (save.Party[0].IconHead, Convert.ToHexString(save.Party[0].IconColors)));
     }
 

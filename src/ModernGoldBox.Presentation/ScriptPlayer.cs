@@ -509,7 +509,7 @@ public sealed class ScriptPlayer
             return;
         }
         var words = string.Join(' ', menu.Options.Select(option => "~" + option));
-        OpenSelect(canvas, words, enterAllowed: false);
+        select.Open(canvas, menu.Label, words, enterAllowed: false);
         wait = Wait.HorizontalMenu;
     }
 

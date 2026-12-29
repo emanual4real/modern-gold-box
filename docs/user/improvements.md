@@ -144,6 +144,15 @@ How this version differs, for the better, from the original games.
 
 ## Pool of Radiance (early)
 
+- The mouse works as in the *Krynn* games: click the view to walk and turn, a
+  name to choose that member, or a word on the menu.
+- The area map draws only the squares you have walked, and saved games keep them.
+- Text and pauses are paced by the camp's Speed setting as in *Death Knights of
+  Krynn*. A new game starts at speed 4.
+- Knock opens a locked door and stays memorized. It is offered only when it is
+  memorized; the original also offered it at some doors, to no effect.
+- A character with Strength 19 or more can bash an ordinary locked door. The
+  original gave such a character no chance.
 - In camp, and when an event asks for a party member, the Up and Down arrows
   choose one, as in *Death Knights of Krynn*. The original used Home and End.
 - In the menus of events and encounters, Enter chooses the highlighted word, as

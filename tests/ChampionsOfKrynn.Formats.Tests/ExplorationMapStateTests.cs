@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Exploration;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Scripting;

@@ -1,4 +1,7 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Exploration;
+using PoolOfRadiance.Core.Characters;
 
 namespace PoolOfRadiance.Core.Exploration;
 
@@ -21,6 +24,18 @@ public enum StepResult
 public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
 {
     private const int MapSize = 16;
+    private const byte Open = 1, Locked = 2, Held = 3;
+
+    // PoR's memorized spell for the door menu (OVL14.PAS, KnockSpell).
+    private const byte KnockSpell = 31;
+
+    // The sides Bash and Pick have opened, or that came to a wall, until another map is loaded (the source changes the
+    // loaded map).
+    private readonly Dictionary<(int Column, int Row, int Facing), byte> doors = [];
+
+    // OVL14.PAS:DoorMenuFlags: Bash and Pick are offered again after a step.
+    private bool bashOpen = true;
+    private bool pickOpen = true;
 
     // OVL11.PAS:91-93, StartGame.
     public int Column { get; private set; } = 15;
@@ -40,6 +55,7 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
     public void Restore(int column, int row, int facing, bool searching, IReadOnlyList<long> clock)
     {
         Clock = new GameClock(clock);
+        ForgetDoors();
         Column = column;
         Row = row;
         Facing = facing;
@@ -52,6 +68,104 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
         Column = Math.Clamp(column, 0, MapSize - 1);
         Row = Math.Clamp(row, 0, MapSize - 1);
         Facing = facing;
+    }
+
+    /// <summary>What stands on a side of a cell, with the doors the party has opened.</summary>
+    public byte DoorKind(int column, int row, int facing) =>
+        doors.TryGetValue((column, row, facing), out var kind) ? kind : doorKind(column, row, facing);
+
+    /// <summary>Another map is loaded: its doors are as the file has them.</summary>
+    public void ForgetDoors()
+    {
+        doors.Clear();
+        bashOpen = pickOpen = true;
+    }
+
+    /// <summary>
+    /// The choices before the locked door ahead (OVL14.PAS, DoWildernessMenu), or null when there is none. With nothing
+    /// left to try, the door counts as a wall from here on.
+    /// </summary>
+    // DECIDED (user, 2026-12-29): Knock is offered only when it is memorized, as in CoK; PoR OVL14.PAS:530-537 offers it
+    // at a held door, to no effect, to any party with a magic-user.
+    public DoorOptions? DoorMenu(IReadOnlyList<PoolCharacter> party)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        if (DoorKind(Column, Row, Facing) is not (Locked or Held))
+        {
+            return null;
+        }
+        var options = new DoorOptions(
+            bashOpen,
+            pickOpen && party.Any(member => member.Level(CharacterClass.Thief) > 0),
+            party.Any(member => KnockSlot(member) >= 0));
+        if (options == default)
+        {
+            doors[(Column, Row, Facing)] = 0;
+            return null;
+        }
+        return options;
+    }
+
+    /// <summary>The Bash, Pick or Knock the player chose; true when the door is open now.</summary>
+    public bool TryDoor(char choice, IReadOnlyList<PoolCharacter> party, IRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        var opened = false;
+        switch (choice)
+        {
+            case 'B':
+                var bash = LockedDoorRules.Bash(
+                    [.. party.Select(member => (member.Score(Ability.Strength), member.ExceptionalStrength))],
+                    DoorKind(Column, Row, Facing) == Held, random);
+                bashOpen &= !bash.ClearsBash;
+                opened = bash.Opener is not null;
+                break;
+            case 'P':
+                // A held lock cannot be picked; the try only uses up the choice.
+                if (DoorKind(Column, Row, Facing) == Locked)
+                {
+                    opened = LockedDoorRules.Pick(
+                        [.. party.Select(member => ((int)member.ThiefSkills[OpenLocks], member.Status == CreatureStatus.Okay))],
+                        random).Opener is not null;
+                }
+                pickOpen = false;
+                break;
+            case 'K':
+                foreach (var member in party)
+                {
+                    if (KnockSlot(member) is var slot and >= 0)
+                    {
+                        // DECIDED (user, 2026-12-29): OVL14.PAS:DoKnock empties the slot; the spell stays memorized.
+                        member.MemorizedSpells[slot] = new(KnockSpell, true);
+                        opened = true;
+                        break;
+                    }
+                }
+                break;
+        }
+        if (opened)
+        {
+            SetOpen(Column, Row, Facing);
+            SetOpen(Column + StepColumn, Row + StepRow, (Facing + 4) % 8);
+        }
+        return opened;
+    }
+
+    private const int OpenLocks = 1;
+
+    private static int KnockSlot(PoolCharacter member) =>
+        Array.FindIndex(member.MemorizedSpells, held => held.Spell == KnockSpell && !held.Pending);
+
+    private int StepColumn => Facing == 2 ? 1 : Facing == 6 ? -1 : 0;
+
+    private int StepRow => Facing == 4 ? 1 : Facing == 0 ? -1 : 0;
+
+    private void SetOpen(int column, int row, int facing)
+    {
+        if (column is >= 0 and < MapSize && row is >= 0 and < MapSize)
+        {
+            doors[(column, row, facing)] = Open;
+        }
     }
 
     public void TurnLeft() => Facing = (Facing + 6) % 8;
@@ -80,19 +194,17 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
 
     public StepResult Forward()
     {
-        var kind = doorKind(Column, Row, Facing);
+        var kind = DoorKind(Column, Row, Facing);
         if (kind == 0)
         {
             return StepResult.Wall;
         }
-        // Unimplemented: Bash, Pick and Knock on a locked door (OVL14.PAS, DoWildernessMenu); they need characters
-        // (phase 2), so a locked door only stops the party.
-        if (kind != 1)
+        if (kind != Open)
         {
             return StepResult.Locked;
         }
-        var column = Column + (Facing == 2 ? 1 : Facing == 6 ? -1 : 0);
-        var row = Row + (Facing == 4 ? 1 : Facing == 0 ? -1 : 0);
+        var column = Column + StepColumn;
+        var row = Row + StepRow;
         // Unimplemented: the area's step script, which decides what leaving the map does (OVL14.PAS:ClampPartyPosition,
         // phase 3). Without it the party stays on the map.
         if (column is < 0 or >= MapSize || row is < 0 or >= MapSize)
@@ -101,6 +213,7 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
         }
         Column = column;
         Row = row;
+        bashOpen = pickOpen = true;
         // OVL14.PAS:MoveParty: a minute a step, ten while searching.
         Clock.Advance(Searching ? GameClockUnit.TenMinutes : GameClockUnit.Minute, 1);
         MinutesPassed?.Invoke(Searching ? 10 : 1);

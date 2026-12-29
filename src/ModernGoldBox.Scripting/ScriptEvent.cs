@@ -37,6 +37,9 @@ public sealed record MenuEvent(bool Vertical, string Prompt, IReadOnlyList<strin
 {
     /// <summary>The chosen option, counted from 0.</summary>
     public int Choice { get; set; }
+
+    /// <summary>Words before a horizontal menu's choices on the menu line itself, such as a door's "Locked. ".</summary>
+    public string Label { get; init; } = string.Empty;
 }
 
 /// <summary>Picture 255 redraws the area view.</summary>
