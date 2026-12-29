@@ -159,8 +159,6 @@ Little of it has been compared with the original on screen.
   compared with the original.
 - In camp, the Magic menu cannot yet cast, so Display never has an effect to
   list. Memorized spells can't be used yet. The camp fire does not move.
-- The difficulty chosen in camp changes nothing in a fight. The original had no
-  difficulty setting.
 - A viewed character's spells are not shown, and items cannot be used yet. New
   characters have no items until they buy or find some.
 - Training halls and inns are new and have not been tried against the original.

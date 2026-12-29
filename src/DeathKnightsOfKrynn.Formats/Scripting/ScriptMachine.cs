@@ -308,18 +308,11 @@ public sealed class ScriptMachine : ScriptInterpreter
         }
         var creature = MonsterSource!(id);
         var difficulty = Memory[DifficultyAddress];
-        // The source's integer arithmetic, kept in a byte (eclvm.pas:405-415).
-        if (creature.Combat.Side == 1 && difficulty is > 0 and < 6)
+        // eclvm.pas:405-415.
+        if (creature.Combat.Side == 1)
         {
-            var hitPoints = (byte)(creature.HitPoints.Current * (difficulty + 1) / 4);
-            var maximum = (byte)(creature.HitPoints.Maximum * (difficulty + 1) / 4);
-            if (hitPoints == 0 || maximum == 0)
-            {
-                hitPoints = 1;
-                maximum = 1;
-            }
-            creature.HitPoints.Current = hitPoints;
-            creature.HitPoints.Maximum = maximum;
+            (creature.HitPoints.Current, creature.HitPoints.Maximum) =
+                MonsterGroupRules.HitPoints(creature.HitPoints.Current, creature.HitPoints.Maximum, difficulty);
         }
         if (creature.Combat.LevelUndead != 0)
         {

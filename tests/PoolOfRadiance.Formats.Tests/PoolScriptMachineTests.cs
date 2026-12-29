@@ -514,6 +514,27 @@ public sealed class PoolScriptMachineTests
         Assert.Empty(machine.EncounterMonsters);
     }
 
+    // DKK eclvm.pas:405-415 (user, 2026-12-29): an enemy of 10 hit points has 5, 10 or 15 at difficulty 1, 3 or 5.
+    [Theory]
+    [InlineData(1, 1, 5)]
+    [InlineData(3, 1, 10)]
+    [InlineData(5, 1, 15)]
+    [InlineData(5, 0, 10)]
+    public void TheDifficultyScalesAnEnemysHitPoints(byte difficulty, byte side, byte expected)
+    {
+        var machine = new PoolScriptMachine(new Highest())
+        {
+            Difficulty = () => difficulty,
+            Monsters = (_, _) => new PoolCharacter { Side = side, CurrentHitPoints = 10, MaximumHitPoints = 10 },
+        };
+        machine.Load(Block([11, .. Byte(5), .. Byte(2), .. Byte(9), 0x00]));
+
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
+
+        Assert.All(Assert.Single(machine.EncounterMonsters).Members,
+            monster => Assert.Equal((expected, expected), (monster.CurrentHitPoints, monster.MaximumHitPoints)));
+    }
+
     // A monster is named for its number and carries two items.
     private static PoolScriptMachine WithMonsters() => new(new Highest())
     {

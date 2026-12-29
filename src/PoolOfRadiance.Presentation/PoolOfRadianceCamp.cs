@@ -39,7 +39,7 @@ public sealed partial class PoolOfRadianceFrontEnd
 
     /// <summary>The difficulty, 1 (Novice) to 5 (Champion).</summary>
     // DECIDED (user, 2026-12-27): a port addition from DKK (gameinit.pas:130 starts at 3).
-    // Unimplemented: its effect on fights (phase 4).
+    // DECIDED (user, 2026-12-29): it scales enemy hit points as in DKK (PoolScriptMachine).
     public byte Difficulty { get; private set; } = 3;
 
     /// <summary>The game speed, 0 (fastest) to 9 (slowest); a new game starts at 1 (OVL11.PAS:111).</summary>

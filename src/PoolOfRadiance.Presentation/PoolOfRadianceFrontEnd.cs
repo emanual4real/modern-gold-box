@@ -54,6 +54,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         if (scripts is not null)
         {
             scripts.Memory.Party = this;
+            scripts.Difficulty = () => Difficulty;
         }
         this.random = random;
         this.graphics = graphics;

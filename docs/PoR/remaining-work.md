@@ -175,8 +175,8 @@ machine in phase 3.
 - [x] Fix's cures of states: blindness and curses. Death, petrifying and poison have no cure spell of PoR's levels; a temple does them.
 - [x] Camp: the camp fire picture (first frame only), the random interruption of rest, and the area's entries before
       a camp and after a broken one.
-- [ ] Difficulty changes nothing in a fight. The original has no difficulty setting; it came with DKK's camp menu, so
-      its effect is for the user to decide.
+- [x] Difficulty scales enemy hit points as in DKK (user, 2026-12-29), on the rule all three games share
+      (`MonsterGroupRules.HitPoints`). Not tried in a window.
 - [x] Saved games in the port's own format (`PoolGameSaves`), slots A to J from the party menu, on the shared
       `SaveSlots`. A save holds the party, its place, the clock and the script's variables and bytes.
 - [x] Saved games: the script's variables and bytes (user, 2026-12-28).

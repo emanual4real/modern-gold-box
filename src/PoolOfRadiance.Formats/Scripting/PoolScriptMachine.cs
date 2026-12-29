@@ -109,6 +109,9 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     /// <summary>A monster of the set, as a character, or null when the set has none of the number.</summary>
     public Func<int, byte, PoolCharacter?> Monsters { get; set; } = (_, _) => null;
 
+    /// <summary>The camp's difficulty, 1 (Novice) to 5 (Champion); 3 leaves the monsters as they are.</summary>
+    public Func<byte> Difficulty { get; set; } = () => 3;
+
     // OVL05.PAS:28-36: the battle's outcome, the combatants removed, no item loot, fixed experience, and three words
     // of unknown meaning.
     private const ushort BattleOutcomeAddress = 0x6DC7, RemovedCountAddress = 0x6DC8;
@@ -775,6 +778,13 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         }
         var first = LoadMonster(number);
         PoolCompanions.Color(first, Random);
+        // DECIDED (user, 2026-12-29): the difficulty scales an enemy's hit points as in DKK (eclvm.pas:405-415);
+        // OVL03.PAS:440-541 has no difficulty.
+        if (first.Side == 1)
+        {
+            (first.CurrentHitPoints, first.MaximumHitPoints) =
+                MonsterGroupRules.HitPoints(first.CurrentHitPoints, first.MaximumHitPoints, Difficulty());
+        }
         // The copies take each item and effect to the front of their lists, so theirs are in reverse.
         monsters.Add(new(MonsterGroupRules.Group(first, size, source =>
         {

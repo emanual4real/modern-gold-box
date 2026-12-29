@@ -161,6 +161,9 @@ original wording, so some describe the code as it was on that date.
   memorizes it again.
 - Decided 2026-12-29 (user, D6): PoR loads no original saves or character files, and moves no party to a sequel; there is
   none in this project for now.
+- Decided 2026-12-29 (user): PoR's difficulty works as DKK's: an enemy's hit points are scaled by (difficulty + 1) / 4
+  as it is loaded (`eclvm.pas:405-415`; CoK `eclvm.pas:258-265` is the same). Replaces a Level that changed nothing;
+  the original has no difficulty.
 - Accepted 2026-12-29 (user), PoR keeps these differences from its source: Enter chooses the highlighted word in script
   and encounter menus; Up and Down choose the member a script asks for; Modify Character works the rolled hit points out
   from the maximum; copies of a spell are counted on one line; a camp a script asks for opens after the command's other

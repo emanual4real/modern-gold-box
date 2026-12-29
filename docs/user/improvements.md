@@ -159,9 +159,11 @@ How this version differs, for the better, from the original games.
   in the Krynn games.
 - Memorize and Scribe use the *Krynn* games' screens. Copies of a spell are
   counted on one line, and only a scroll's spell can be marked for scribing.
-- Camp has the Fix command and a difficulty Level, from the *Krynn* games. Fix
-  heals the party with its clerics' spells and slots,
-  and cures blindness and curses with memorized spells. The switches for monster pictures and portraits are gone.
+- Camp has the Fix command and a difficulty Level, from the *Krynn* games. As in
+  *Death Knights of Krynn*, the level changes enemy hit points, from half at
+  Novice to half as much again at Champion. Fix heals the party with its
+  clerics' spells and slots, and cures blindness and curses with memorized
+  spells. The switches for monster pictures and portraits are gone.
 - Join puts otherwise identical stacks together even when their weights differ.
 - In shops and temples, a character short of the price pays what they have and
   the pooled money pays the rest, as in the *Krynn* games. In the original one of
