@@ -247,6 +247,8 @@ machine in phase 3.
       round's game time.
 - [x] Fight code PoR shares with the Krynn games moved down (2026-12-29): `SteppedFight`, `CombatPlayback`, the
       `ManualActions` defaults, `RangedWeaponRules` and `FlightShapes`.
+- [x] A script selects a monster by its place after the members (2026-12-29, `OVL03.PAS:390-401`), as New Phlan's
+      brawl does for its allies. Before, the writes went to the selected member, who then counted as computer-run.
 - [x] Turning undead, for the player and the computer (`PoolTurnUndead`), by the original's rule with the table now
       shared with the Krynn games. Synthetic tests; not tried in a window or compared with the original.
 - [x] Battle screen: the cursor and the effect pictures from `COMSPR`, and arena tiles under the combat palette.

@@ -524,6 +524,24 @@ public sealed class PoolScriptMachineTests
         },
     };
 
+    // OVL03.PAS:390-401: the monsters follow the members in the list, so a script sets one up by its place there; a place
+    // past the end keeps the selection. New Phlan's brawl makes its allies this way ($B2 is run by the computer).
+    [Fact]
+    public void AScriptSelectsAMonsterByItsPlaceAfterTheMembers()
+    {
+        var party = new Party("ONE", "TWO");
+        var machine = WithMonsters();
+        machine.Memory.Party = party;
+        machine.Load(Block([11, .. Byte(5), .. Byte(1), .. Byte(9), 10, .. Byte(2), .. Save(0xB2, 0x6BB8), 10, .. Byte(40),
+            .. Save(0x80, 0x6C0C), 0x00]));
+
+        _ = machine.Run(PoolScriptEntry.Step).ToArray();
+
+        var monster = Assert.Single(Assert.Single(machine.EncounterMonsters).Members);
+        Assert.Equal((0xB2, 0), (monster.Npc, (int)monster.Side));
+        Assert.All(party.Members, member => Assert.Equal(0, member.Npc));
+    }
+
     // OVL05.PAS:188-353: the fight is settled when the script goes on. A party that fled keeps only those who ran.
     [Fact]
     public void AFoughtFightIsSettledAndTheScriptGoesOn()

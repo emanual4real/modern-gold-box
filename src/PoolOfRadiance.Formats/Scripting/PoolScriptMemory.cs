@@ -60,6 +60,12 @@ public sealed class PoolScriptMemory : IScriptMemory
     internal bool NameCleared { get; set; }
 
     internal PoolCharacter? Character =>
+        Monster ?? Member;
+
+    /// <summary>A monster the select-character command chose, which is then behind $6B00 in place of a member.</summary>
+    internal PoolCharacter? Monster { get; set; }
+
+    private PoolCharacter? Member =>
         Party is { } party && party.Selected >= 0 && party.Selected < party.Members.Count ? party.Members[party.Selected] : null;
 
     /// <summary>A script moved or turned the party (OVL07.PAS:550-578); the host clears it when it has drawn the view.</summary>

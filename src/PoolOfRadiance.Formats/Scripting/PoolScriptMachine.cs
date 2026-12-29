@@ -236,6 +236,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         Enter(block, number);
         Memory[ScriptBlockAddress] = number;
         monsters.Clear();
+        Memory.Monster = null;
         BlockStarted = false;
         reselectPending = false;
     }
@@ -267,6 +268,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         PartyDestroyed = false;
         Treasure.Clear();
         monsters.Clear();
+        Memory.Monster = null;
         Block = (byte)Memory[ScriptBlockAddress];
         blockTileSet = Memory.TileSet;
         BlockStarted = false;
@@ -308,6 +310,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     {
         Next = EntryPoint((int)entry);
         Stopped = PartyDestroyed;
+        Memory.Monster = null;
         reselect = Memory.Character;
         // Scripts loop on their menus, so only a run with nothing to show is bounded.
         var silent = 0;
@@ -429,6 +432,8 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             // DECIDED (user, 2026-12-29): the shared prompt chooses the member by Up and Down; RES12.PAS:1706 (SelectPartyMember) uses
             // Home and End.
             case 57:
+                // The player's choice is a member.
+                Memory.Monster = null;
                 return new WhoEvent(IsString(operands[0]) ? Strings[0] : Value(operands[0]).ToString());
             // OVL03.PAS:ShowEncounterCommand (418-438): a sprite, how far away it may start, and its close-up.
             case 12:
@@ -452,6 +457,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             // OVL03.PAS:ClearEncounterCommand (955-978): the encounter's monsters and loot.
             case 28:
                 monsters.Clear();
+                Memory.Monster = null;
                 Treasure.Clear();
                 return null;
             // OVL03.PAS:ShowCloseUpCommand (560-595): a picture, or 255 for none.
@@ -825,9 +831,17 @@ public sealed class PoolScriptMachine : ScriptInterpreter
         {
             return;
         }
-        if ((position & 0x7F) < party.Members.Count)
+        // OVL03.PAS:390-401: the monsters added for a fight follow the members in the list, and a place past its end
+        // leaves the selection as it was.
+        var place = position & 0x7F;
+        if (place < party.Members.Count)
         {
-            party.Selected = position & 0x7F;
+            party.Selected = place;
+            Memory.Monster = null;
+        }
+        else if (monsters.SelectMany(group => group.Members).ElementAtOrDefault(place - party.Members.Count) is { } monster)
+        {
+            Memory.Monster = monster;
         }
         if ((position & 0x80) != 0 && Memory.ActiveCleared && Memory.NameCleared && Memory.Character is { } member)
         {
@@ -835,10 +849,30 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             {
                 reselectPending = false;
             }
-            party.RemoveSelected();
+            if (Memory.Monster is { } chosen)
+            {
+                RemoveMonster(chosen);
+            }
+            else
+            {
+                party.RemoveSelected();
+            }
             Memory.ActiveCleared = false;
             Memory.NameCleared = false;
         }
+    }
+
+    private void RemoveMonster(PoolCharacter monster)
+    {
+        for (var index = 0; index < monsters.Count; index++)
+        {
+            if (monsters[index].Members.Contains(monster))
+            {
+                monsters[index] = monsters[index] with { Members = [.. monsters[index].Members.Where(other => other != monster)] };
+            }
+        }
+        monsters.RemoveAll(group => group.Members.Count == 0);
+        Memory.Monster = null;
     }
 
     // SOURCE DEFECT: OVL03.PAS:1444-1446 reads operand 2 again as the chance of losing each item; operand 3 is not used.
@@ -892,6 +926,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             }
         }
         reselectPending = false;
+        Memory.Monster = null;
     }
 
     // OVL03.PAS:ReturnCommand (657-670): with no call to go back to, the script goes on after the command.
@@ -980,6 +1015,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
             // OVL08.PAS:100: the first round uses the surprise up.
             Memory[SurpriseAddress] = 0;
             monsters.Clear();
+            Memory.Monster = null;
             fightShown = battle;
             return battle;
         }
