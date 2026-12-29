@@ -83,6 +83,19 @@ public sealed class ExplorationScreenTests
         Assert.Equal((15, 14), (scripts.Memory[0x4C40], scripts.Memory[0x4C41]));
     }
 
+    // OVL03.PAS:2370-2371: the square before the command is in $49F0 and $49F1; New Phlan's "you must leave" puts the
+    // party back there.
+    [Fact]
+    public void AScriptSendsThePartyBackToTheSquareItCameFrom()
+    {
+        byte[] sendBack = [0x09, 1, 0xF0, 0x49, 1, 0x4B, 0xC0, 0x09, 1, 0xF1, 0x49, 1, 0x4C, 0xC0, 0x00];
+        var screen = Screen(Scripts(step: [0x00], search: sendBack, setUp: [0x00]));
+
+        screen.PressKey(new IndexedCanvas(320, 200), (char)72, extended: true);
+
+        Assert.Equal((15, 1), (screen.Party.Column, screen.Party.Row));
+    }
+
     [Fact]
     public void AScriptQuestionTakesTheKeysUntilAnswered()
     {

@@ -37,6 +37,8 @@ public sealed class ExplorationScreen : IPoolCampView
     private const byte CampPicture = 0x1D, LootPicture = 1;
     // GameVars2 word 725: the step would leave the map.
     private const ushort MapEdgeAddress = 0x6DD5;
+    // Game words 240 and 241: the square before the command, which scripts send the party back to.
+    private const ushort PreviousColumnAddress = 0x49F0, PreviousRowAddress = 0x49F1;
     // POOLVARS.PAS:1076, WallViewIdTable: two equal groups of eight.
     private static readonly byte[] ViewColors = [0, 15, 12, 11, 13, 10, 9, 14];
 
@@ -628,6 +630,9 @@ public sealed class ExplorationScreen : IPoolCampView
             scripts.Memory[MapEdgeAddress] = (ushort)(stepping && Party.StepLeavesMap ? 1 : 0);
             // OVL14.PAS:350.
             scripts.Memory[PoolScriptMachine.MoveCancelAddress] = 0;
+            // OVL03.PAS:2370-2371.
+            scripts.Memory[PreviousColumnAddress] = (ushort)Party.Column;
+            scripts.Memory[PreviousRowAddress] = (ushort)Party.Row;
         }
         player.TextDelay = gameSpeed();
         player.Start(canvas, scripts is null ? Act() : CommandScripts(scripts, canvas, Act, look));
