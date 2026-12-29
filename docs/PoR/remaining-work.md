@@ -326,4 +326,4 @@ machine in phase 3.
 - [x] Phase 5: View's Spells, the magic-item mark under Detect Magic, and the battle-start effects' test.
 - [ ] Phase 6: combat sounds (also as a shot leaves and arrives).
 
-See [PLAN.md](./PLAN.md), section 5. Decision D5 is open, and D4 waits for the end of the port.
+See [PLAN.md](./PLAN.md), section 5. Decision D5 is asked case by case, and D4 waits for the end of the port.

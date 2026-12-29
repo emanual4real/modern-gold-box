@@ -90,9 +90,10 @@ public sealed record GlyphRunEvent(IReadOnlyList<byte> Glyphs, bool InPictureWin
 /// <summary>Monsters a script added to the coming fight (command 11), and the CPIC block of their combat picture.</summary>
 public sealed record EncounterGroup(IReadOnlyList<PoolCharacter> Members, byte Picture);
 
-/// <summary>Runs Pool of Radiance's scripts (OVL03.PAS). A command not handled yet stops with an error.</summary>
-// Unimplemented: every command but those of ScriptInterpreter and the text, menu, input and picture commands
-// (OVL03.PAS:DispatchCommand, 2166).
+/// <summary>
+/// Runs Pool of Radiance's scripts (OVL03.PAS). Every command of DispatchCommand (OVL03.PAS:2166) is handled; 31 has no
+/// handler there either. Any other stops with an error.
+/// </summary>
 public sealed class PoolScriptMachine : ScriptInterpreter
 {
     // The addresses ScanPartyCommand knows (OVL03.PAS:ScanPartyCommand): a member's third thief skill and movement.
