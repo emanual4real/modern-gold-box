@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Items;
 using Krynn.Core.Combat;
 using ModernGoldBox.Core.Characters;
@@ -24,7 +25,8 @@ public sealed class BaseItemTests
             WeaponAndArmorEquipper.Describe(table, item),
             wielder.Combat.HandsEquipped,
             (byte)wielder.Identity.Alignment,
-            target is { Combat.LevelUndead: > 0 });
+            target is { Combat.LevelUndead: > 0 },
+            holyWaterType: 54);
 
     private static Item Weapon(byte type, sbyte plus = 0, byte special = 0, byte effect = 0, bool cursed = false) =>
         new("Sword", type, [0, 0, 0], plus, 0, true, 0, cursed, 0, 1, 0, 0, effect, special, null);

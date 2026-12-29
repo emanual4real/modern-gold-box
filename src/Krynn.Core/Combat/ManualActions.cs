@@ -10,8 +10,9 @@ namespace Krynn.Core.Combat;
 /// The Krynn games' part of the player's turn: the combat menu's commands, casting, turning undead and the Kender's yell
 /// (combat.pas and cbtacts.pas, DKK line numbers), over the shared <see cref="ModernGoldBox.Core.Combat.ManualActions{T}"/>.
 /// </summary>
-public abstract class ManualActions<TCreature>(CombatLoop<TCreature> loop, IReadOnlyList<TCreature> creatures, ICombatPolicy policy)
-    : ModernGoldBox.Core.Combat.ManualActions<TCreature>(loop, creatures, policy)
+public abstract class ManualActions<TCreature>(
+    CombatLoop<TCreature> loop, IReadOnlyList<TCreature> creatures, ICombatPolicy policy, ICombatAiServices<TCreature> turns)
+    : ModernGoldBox.Core.Combat.ManualActions<TCreature>(loop, creatures, policy, turns)
     where TCreature : CombatCreature, IKrynnEffectSubject
 {
     private readonly IReadOnlyList<TCreature> creatures = creatures;

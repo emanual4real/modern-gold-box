@@ -35,53 +35,73 @@ public readonly record struct AimResult<TCreature>(TCreature? Target, int X, int
 
 /// <summary>
 /// The player's turn with no screen: the move menu's steps, the aim menu's targets and cursor, the attack and the commands that end a
-/// turn (combat.pas and cbtacts.pas, DKK line numbers). A game derives from it to answer what they ask of its characters and items.
+/// turn (combat.pas and cbtacts.pas, DKK line numbers). What the computer's turn also asks is answered by the game's
+/// <see cref="ICombatAiServices{TCreature}"/>; a game derives from this to answer the rest.
 /// </summary>
-public abstract class ManualActions<TCreature>(CombatLoop<TCreature> loop, IReadOnlyList<TCreature> creatures, ICombatPolicy policy)
+public abstract class ManualActions<TCreature>(
+    CombatLoop<TCreature> loop, IReadOnlyList<TCreature> creatures, ICombatPolicy policy, ICombatAiServices<TCreature> turns)
     where TCreature : CombatCreature
 {
     private const int Cell = 2;
 
     // What the game answers.
 
-    protected abstract AiProbe Probe(TCreature creature, int direction);
+    protected virtual AiProbe Probe(TCreature creature, int direction) =>
+        turns.Probe(creature, direction);
 
-    protected abstract void BeginStep(TCreature creature, int direction);
+    protected virtual void BeginStep(TCreature creature, int direction) =>
+        turns.BeginStep(creature, direction, false);
 
     /// <summary>The player's own step: the move menu draws it and scrolls the view itself.</summary>
-    protected abstract void MoveOwnStep(TCreature creature);
+    protected virtual void MoveOwnStep(TCreature creature) =>
+        turns.MoveCreature(creature);
 
-    protected abstract void ConsiderTerrainEffects(TCreature creature);
+    protected virtual void ConsiderTerrainEffects(TCreature creature) =>
+        turns.ConsiderTerrainEffectsAfterStep(creature);
 
-    protected abstract bool IsHelpless(TCreature creature);
+    protected virtual bool IsHelpless(TCreature creature) =>
+        turns.IsHelpless(creature);
 
-    protected abstract bool AttemptFlee(TCreature creature);
+    protected virtual bool AttemptFlee(TCreature creature) =>
+        turns.AttemptFlee(creature);
 
-    protected abstract bool HasRangedWeapon(TCreature creature);
+    protected virtual bool HasRangedWeapon(TCreature creature) =>
+        turns.HasRangedWeapon(creature);
 
-    protected abstract bool HasThrowableWeapon(TCreature creature);
+    protected virtual bool HasThrowableWeapon(TCreature creature) =>
+        turns.HasThrowableWeapon(creature);
 
-    protected abstract bool FindDamagingRangedWeapon(TCreature creature);
+    protected virtual bool FindDamagingRangedWeapon(TCreature creature) =>
+        turns.FindDamagingRangedWeapon(creature);
 
-    protected abstract byte WeaponRange(TCreature creature);
+    protected virtual byte WeaponRange(TCreature creature) =>
+        turns.WeaponRange(creature);
 
-    protected abstract bool SweepAttack(TCreature attacker, TCreature foe);
+    protected virtual bool SweepAttack(TCreature attacker, TCreature foe) =>
+        turns.SweepAttack(attacker, foe);
 
-    protected abstract void NoteAttackDirection(TCreature attacker, TCreature foe);
+    protected virtual void NoteAttackDirection(TCreature attacker, TCreature foe) =>
+        turns.NoteAttackDirection(attacker, foe);
 
     /// <summary>The attack; true when the turn is over.</summary>
     protected abstract bool MakeManualAttack(TCreature attacker, TCreature foe);
 
     protected abstract IEnumerable<TCreature> BuildTargetList(TCreature creature, byte range);
 
-    protected abstract bool CanTarget(TCreature creature, TCreature target);
+    protected virtual bool CanTarget(TCreature creature, TCreature target) =>
+        turns.CanTarget(creature, target);
 
     protected abstract bool CanTargetAllowingAllies(TCreature creature, TCreature target);
 
-    /// <summary>charhlp.pas:CalcDistance, in half squares.</summary>
-    protected abstract int HalfSquares(TCreature creature, TCreature target);
+    /// <summary>
+    /// cbtacts.pas:AimTargetMenu: the walk from the aimer's cell to the target's with the ground ignored, its doubled distance.
+    /// </summary>
+    protected virtual int HalfSquares(TCreature creature, TCreature target) =>
+        GridLineWalker.Walk(new GridPoint(creature.X, creature.Y), new GridPoint(target.X, target.Y), 255, 0, _ => 0)
+            .DoubledDistance;
 
-    protected abstract int CountTargets(TCreature creature, byte range);
+    protected virtual int CountTargets(TCreature creature, byte range) =>
+        turns.CountTargets(creature, range);
 
     protected abstract bool WalkLine(TCreature creature, int x, int y, ref ushort walked);
 
@@ -101,7 +121,8 @@ public abstract class ManualActions<TCreature>(CombatLoop<TCreature> loop, IRead
     protected abstract void NoteAllyAttacked();
 
     /// <summary>charhlp.pas:Guard.</summary>
-    protected abstract bool GuardCreature(TCreature creature);
+    protected virtual bool GuardCreature(TCreature creature) =>
+        CombatAi<TCreature>.Guard(creature, turns);
 
     protected abstract bool BandageDying(bool bandage);
 

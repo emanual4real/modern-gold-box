@@ -1,4 +1,6 @@
-namespace Krynn.Core.Combat;
+using ModernGoldBox.Core.Items;
+
+namespace ModernGoldBox.Core.Combat;
 
 /// <summary>An item as the computer's choice of weapon and shield reads it: its base-item record and its own fields.</summary>
 public readonly record struct ArmingItem(
@@ -15,7 +17,19 @@ public readonly record struct ArmingItem(
     sbyte Plus,
     bool Cursed,
     byte Effect,
-    byte Special);
+    byte Special)
+{
+    /// <summary>An item and its base-item record as the choice reads them.</summary>
+    public static ArmingItem Of(BaseItemTable table, Item item)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(item);
+        var info = table[item.Type];
+        return new(
+            item.Type, info.Slot, info.Hands, info.ClassMask, info.Flags, info.Range, info.RateOfFire, info.DamageRolls,
+            info.DamageDice, info.SignedDamageModifier, item.Plus, item.Cursed, item.Effect, item.Special);
+    }
+}
 
 /// <summary>What the choice reads of the creature: its classes, its alignment and its first unarmed attack.</summary>
 public readonly record struct ArmingWielder(
@@ -23,7 +37,8 @@ public readonly record struct ArmingWielder(
     byte Alignment,
     byte UnarmedRolls,
     byte UnarmedDice,
-    sbyte UnarmedModifier);
+    sbyte UnarmedModifier,
+    byte HolyWaterType);
 
 /// <summary>
 /// The creature's live equipment and the rest of the game. The equipment state is the source's <c>equipped[]</c> and
@@ -55,10 +70,12 @@ public interface IEquipmentServices<TItem>
     void PrintCreatureInfo();
 }
 
-/// <summary>combatai.pas: CalcWeaponPriority (CoK 712-743, DKK 583-601) and EquipWeaponAndArmor (CoK 750-896, DKK 608-722).</summary>
+/// <summary>
+/// The computer's choice of weapon and shield: combatai.pas, CalcWeaponPriority (CoK 712-743, DKK 583-601) and EquipWeaponAndArmor
+/// (CoK 750-896, DKK 608-722); Pool of Radiance's OVL09.PAS, ScoreItem and UseBestItem, are the same rule.
+/// </summary>
 public static class WeaponAndArmorRules
 {
-    private const byte HolyWater = 54;
     private const byte JavelinOfLightning = 83;
     private const byte AlignedWeapon = 0x84;
     private const byte WeaponSlot = 0;
@@ -72,7 +89,8 @@ public static class WeaponAndArmorRules
     /// more than 3 hands, when it is aligned to another alignment, for the Javelin of Lightning, and when it is cursed.
     /// </summary>
     // The score is a Byte and the source's arithmetic has range checks off, so every step wraps at 256.
-    public static byte WeaponScore(in ArmingItem item, byte handsEquipped, byte alignment, bool targetIsUndead)
+    public static byte WeaponScore(
+        in ArmingItem item, byte handsEquipped, byte alignment, bool targetIsUndead, byte holyWaterType)
     {
         unchecked
         {
@@ -87,7 +105,7 @@ public static class WeaponAndArmorRules
                 score = (byte)(score + item.DamageModifier * 2);
             }
 
-            if (item.Type == HolyWater && targetIsUndead)
+            if (item.Type == holyWaterType && targetIsUndead)
             {
                 score = 8;
             }
@@ -174,7 +192,7 @@ public static class WeaponAndArmorRules
                 var info = describe(item);
                 if (info.Slot == WeaponSlot && (info.ClassMask & wielder.ClassMask) != 0)
                 {
-                    var score = WeaponScore(info, hands, wielder.Alignment, targetIsUndead);
+                    var score = WeaponScore(info, hands, wielder.Alignment, targetIsUndead, wielder.HolyWaterType);
                     if ((info.Flags & 0x18) != 0 && score > bestWeaponScore)
                     {
                         bestWeapon = item;

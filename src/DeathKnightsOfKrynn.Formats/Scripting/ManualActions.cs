@@ -21,7 +21,7 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
     private readonly IReadOnlyList<RoundCreature> creatures;
 
     internal ManualActions(FightAiServices fight, CombatLoop loop, IReadOnlyList<RoundCreature> creatures)
-        : base(loop, creatures, new DeathKnightsCombatPolicy())
+        : base(loop, creatures, new DeathKnightsCombatPolicy(), fight)
     {
         this.fight = fight;
         this.creatures = creatures;
@@ -176,48 +176,18 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
         return SpellRules.CalcSpellRange(spell, fight.CasterLevel(spell), false);
     }
 
-    protected override AiProbe Probe(RoundCreature creature, int direction) => fight.Probe(creature, direction);
-
-    protected override void BeginStep(RoundCreature creature, int direction) => fight.BeginStep(creature, direction, false);
-
     protected override void MoveOwnStep(RoundCreature creature)
     {
         fight.ShowTurn = false;
         fight.MoveCreature(creature);
     }
 
-    protected override void ConsiderTerrainEffects(RoundCreature creature) => fight.ConsiderTerrainEffectsAfterStep(creature);
-
-    protected override bool IsHelpless(RoundCreature creature) => fight.IsHelpless(creature);
-
-    protected override bool AttemptFlee(RoundCreature creature) => fight.AttemptFlee(creature);
-
-    protected override bool HasRangedWeapon(RoundCreature creature) => fight.HasRangedWeapon(creature);
-
-    protected override bool HasThrowableWeapon(RoundCreature creature) => fight.HasThrowableWeapon(creature);
-
-    protected override bool FindDamagingRangedWeapon(RoundCreature creature) => fight.FindDamagingRangedWeapon(creature);
-
-    protected override byte WeaponRange(RoundCreature creature) => fight.WeaponRange(creature);
-
-    protected override bool SweepAttack(RoundCreature attacker, RoundCreature foe) => fight.SweepAttack(attacker, foe);
-
-    protected override void NoteAttackDirection(RoundCreature attacker, RoundCreature foe) => fight.NoteAttackDirection(attacker, foe);
-
     protected override bool MakeManualAttack(RoundCreature attacker, RoundCreature foe) => fight.MakeManualAttack(attacker, foe);
 
     protected override IEnumerable<RoundCreature> BuildTargetList(RoundCreature creature, byte range) => ((Krynn.Core.Combat.Effects.IKrynnEffectHost<RoundCreature>)fight).BuildTargetList(creature, range);
 
-    protected override bool CanTarget(RoundCreature creature, RoundCreature target) => fight.CanTarget(creature, target);
-
     protected override bool CanTargetAllowingAllies(RoundCreature creature, RoundCreature target) =>
         fight.CanTargetAllowingAllies(creature, target);
-
-    // cbtacts.pas:1415-1424 AimTargetMenu: WalkLine from the aimer's cell to the target's with terrain ignored (distMode 1); the doubled distance.
-    protected override int HalfSquares(RoundCreature creature, RoundCreature target) =>
-        GridLineWalker.Walk(new GridPoint(creature.X, creature.Y), new GridPoint(target.X, target.Y), 255, 0, _ => 0).DoubledDistance;
-
-    protected override int CountTargets(RoundCreature creature, byte range) => fight.CountTargets(creature, range);
 
     protected override bool WalkLine(RoundCreature creature, int x, int y, ref ushort walked) => fight.WalkLine(creature, x, y, ref walked);
 
@@ -233,8 +203,6 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
     protected override bool IsPlayerCharacter(RoundCreature creature) => creature.Character.Identity.Npc < 128;
 
     protected override void NoteAllyAttacked() => fight.Effects.Combat.AttackedAlly = true;
-
-    protected override bool GuardCreature(RoundCreature creature) => CombatAi.Guard(creature, fight);
 
     protected override bool BandageDying(bool bandage) => fight.Map.BandageDying(bandage);
 

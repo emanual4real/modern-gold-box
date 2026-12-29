@@ -29,7 +29,7 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
     private readonly PoolFightServices fight;
 
     internal PoolManualActions(PoolFightServices fight, CombatLoop<CombatCreature> loop)
-        : base(loop, fight.Fight.Creatures, fight.Fight.Arena.Policy) => this.fight = fight;
+        : base(loop, fight.Fight.Creatures, fight.Fight.Arena.Policy, fight) => this.fight = fight;
 
     // OVL08.PAS:282-305.
     public IReadOnlyList<int> CommandChoices(CombatCreature creature)
@@ -95,48 +95,14 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
     public CastStep UseItem(CombatCreature creature, int itemIndex, byte spell, IReadOnlyList<CastAnswer> answers) =>
         new(CastStatus.Done, false);
 
-    protected override AiProbe Probe(CombatCreature creature, int direction) => fight.Probe(creature, direction);
-
-    protected override void BeginStep(CombatCreature creature, int direction) => fight.BeginStep(creature, direction, false);
-
-    protected override void MoveOwnStep(CombatCreature creature) => fight.MoveCreature(creature);
-
-    protected override void ConsiderTerrainEffects(CombatCreature creature) => fight.ConsiderTerrainEffectsAfterStep(creature);
-
-    protected override bool IsHelpless(CombatCreature creature) => fight.IsHelpless(creature);
-
-    protected override bool AttemptFlee(CombatCreature creature) => fight.AttemptFlee(creature);
-
-    protected override bool HasRangedWeapon(CombatCreature creature) => fight.HasRangedWeapon(creature);
-
-    protected override bool HasThrowableWeapon(CombatCreature creature) => fight.HasThrowableWeapon(creature);
-
-    protected override bool FindDamagingRangedWeapon(CombatCreature creature) => fight.FindDamagingRangedWeapon(creature);
-
-    protected override byte WeaponRange(CombatCreature creature) => fight.WeaponRange(creature);
-
-    protected override bool SweepAttack(CombatCreature attacker, CombatCreature foe) => fight.SweepAttack(attacker, foe);
-
-    protected override void NoteAttackDirection(CombatCreature attacker, CombatCreature foe) =>
-        fight.NoteAttackDirection(attacker, foe);
-
     protected override bool MakeManualAttack(CombatCreature attacker, CombatCreature foe) =>
         fight.MakeAttack(attacker, foe, false);
 
     protected override IEnumerable<CombatCreature> BuildTargetList(CombatCreature creature, byte range) =>
         fight.Targets.BuildTargetList(creature, range).Select(entry => entry.Target);
 
-    protected override bool CanTarget(CombatCreature creature, CombatCreature target) => fight.CanTarget(creature, target);
-
     protected override bool CanTargetAllowingAllies(CombatCreature creature, CombatCreature target) =>
         fight.Targets.CanTarget(creature, target, true);
-
-    // RES12.PAS:DistanceToTarget: the walk from one to the other with the ground ignored.
-    protected override int HalfSquares(CombatCreature creature, CombatCreature target) =>
-        GridLineWalker.Walk(new GridPoint(creature.X, creature.Y), new GridPoint(target.X, target.Y), 255, 0, _ => 0)
-            .DoubledDistance;
-
-    protected override int CountTargets(CombatCreature creature, byte range) => fight.CountTargets(creature, range);
 
     protected override bool WalkLine(CombatCreature creature, int x, int y, ref ushort walked) =>
         fight.Movement.WalkLine(creature, x, y, ref walked);
@@ -156,8 +122,6 @@ public sealed class PoolManualActions : ManualActions<CombatCreature>, ICombatCo
     protected override void NoteAllyAttacked()
     {
     }
-
-    protected override bool GuardCreature(CombatCreature creature) => CombatAi<CombatCreature>.Guard(creature, fight);
 
     protected override bool BandageDying(bool bandage) => fight.Fight.Map.BandageDying(bandage);
 

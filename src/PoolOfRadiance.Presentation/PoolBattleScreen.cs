@@ -19,18 +19,14 @@ public sealed class PoolBattleScreen
 {
     private const byte Black = 0, LightGreen = 10, DarkGray = 8;
 
-    // A turn with nothing to show is still seen.
-    private const double TurnMilliseconds = 120;
-
     private readonly PoolOfRadianceGraphics graphics;
     private readonly CanvasText text;
     // The screen is drawn here and copied out with the palette's swap.
     private IndexedCanvas work = null!;
     private PoolFightSession? session;
     private PoolCombatView? view;
-    private PoolCombatCuePlayer? cues;
     private PoolCombatControl? control;
-    private double rest;
+    private CombatPlayback<CombatCreature>? playback;
 
     public PoolBattleScreen(PoolOfRadianceGraphics graphics, CanvasText text)
     {
@@ -118,7 +114,7 @@ public sealed class PoolBattleScreen
 
         view = new(graphics.CombatArt);
         var panel = new PartyRosterPanel(text);
-        cues = new(text, panel, view) { TextDelay = gameSpeed };
+        var cues = new PoolCombatCuePlayer(text, panel, view) { TextDelay = gameSpeed };
         control = new(text, panel, new HorizontalMenuView(text, new HorizontalMenu()), view, fight, gameSpeed);
         control.Attach(work);
         control.TextDelayChanged = delay =>
@@ -129,7 +125,6 @@ public sealed class PoolBattleScreen
         session.Manual = control;
         session.ShowAsItHappens = true;
         Over = false;
-        rest = gameSpeed * 100;
         view.Show(
             work, fight, graphics.CombatTiles(),
             slot =>
@@ -140,6 +135,30 @@ public sealed class PoolBattleScreen
                     : graphics.FigureIcon(character);
             },
             () => DrawFrame(work));
+        var played = session;
+        var shownView = view;
+        var manual = control;
+        playback = new(shownView, cues, manual, fight, new FightFeed<CombatCreature>
+        {
+            Step = played.Step,
+            Showing = () => played.Showing,
+            TakeMoves = played.TakeSteps,
+            TakeCues = played.TakeCues,
+        })
+        {
+            // A turn with nothing to show is still seen.
+            TurnMilliseconds = 120,
+            EndMilliseconds = 0,
+            HurryInTurn = true,
+            Stepped = () =>
+            {
+                if (!shownView.Stepping && !manual.InTurn && !manual.Waiting)
+                {
+                    shownView.Draw(work, fight);
+                }
+            },
+        };
+        playback.Hold(gameSpeed * 100);
         Present(canvas);
     }
 
@@ -147,48 +166,16 @@ public sealed class PoolBattleScreen
     public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
     {
         ArgumentNullException.ThrowIfNull(canvas);
-        if (session is null || view is null || cues is null || control is null || Over)
+        if (session is null || view is null || playback is null || Over)
         {
             return;
         }
 
-        var fight = session.Fight;
-        if (view.Stepping)
-        {
-            view.AdvanceSteps(work, fight, elapsedMilliseconds);
-        }
-        else if (cues.Busy)
-        {
-            cues.Advance(work, fight, elapsedMilliseconds);
-        }
-        else if (control.Waiting)
-        {
-            control.Advance(work, elapsedMilliseconds);
-            if (control.Waiting)
-            {
-                Present(canvas);
-                return;
-            }
-        }
-        else if (!session.Showing && (rest -= elapsedMilliseconds) > 0)
-        {
-            return;
-        }
-        else if (session.Step())
-        {
-            // The source waits between turns only; inside one it goes straight on.
-            rest = session.Showing || control.InTurn ? 0 : TurnMilliseconds;
-            view.QueueSteps(session.TakeSteps());
-            cues.Queue(session.TakeCues());
-            if (!view.Stepping && !control.InTurn && !control.Waiting)
-            {
-                view.Draw(work, fight);
-            }
-        }
-        else
+        playback.Advance(work, elapsedMilliseconds);
+        if (playback.Ended)
         {
             Over = true;
-            view.Draw(work, fight);
+            view.Draw(work, session.Fight);
             CanvasText.ClearRect(work, 0, 23, 39, 24);
             // PORT DEFECT: OVL03.PAS:1218-1219 goes straight from the fight to its result (EndBattle); the port waits for a key.
             text.DisplayString(work, 0, 24, LightGreen, Black, "The fight is over. Press a key.");

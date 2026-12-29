@@ -22,10 +22,9 @@ public sealed record PoolFightSettings(
 // settles them by coin flips as the round starts.
 // Unimplemented: missiles, spells, the
 // monsters' special attacks and other effects, spreading clouds, and what follows the fight (experience and treasure).
-public sealed class PoolFightSession : IDisposable
+public sealed class PoolFightSession : SteppedFight
 {
     private readonly PoolFightServices services;
-    private readonly PausableSteps steps;
 
     public PoolFightSession(
         PoolBattle battle,
@@ -45,7 +44,7 @@ public sealed class PoolFightSession : IDisposable
             SurpriseMask = settings.SurpriseSides,
         };
         services.Loop = Loop;
-        steps = new(Loop.Steps());
+        Play(Loop.Steps());
     }
 
     /// <summary>The player's control of the party's turns. Set before the first <see cref="Step"/>.</summary>
@@ -54,29 +53,14 @@ public sealed class PoolFightSession : IDisposable
         set => services.Manual = value;
     }
 
-    /// <summary>
-    /// Makes <see cref="Step"/> also stop at each step and message, as the source draws it and goes on;
-    /// <see cref="Showing"/> is true at such a stop. Set before the first <see cref="Step"/>.
-    /// </summary>
-    public bool ShowAsItHappens
-    {
-        set => services.Present = value ? steps.Pause : null;
-    }
-
-    /// <summary>True when the last <see cref="Step"/> stopped in the middle of a turn to have something shown.</summary>
-    public bool Showing => steps.Paused;
+    protected override void SetPresenter(Action? present) => services.Present = present;
 
     /// <summary>The space bar: the player takes back the members the computer was running.</summary>
     public void Release() => services.ReleaseRequested = true;
 
-    /// <summary>Gives up a fight the screen leaves unfinished.</summary>
-    public void Dispose() => steps.Dispose();
-
     public PoolFight Fight { get; }
 
     public CombatLoop<CombatCreature> Loop { get; }
-
-    public bool Finished { get; private set; }
 
     /// <summary>The messages made since the last call, in order.</summary>
     public IReadOnlyList<CombatCue<CombatCreature>> TakeCues()
@@ -92,19 +76,5 @@ public sealed class PoolFightSession : IDisposable
         MoveStep<CombatCreature>[] taken = [.. services.Steps];
         services.Steps.Clear();
         return taken;
-    }
-
-    /// <summary>
-    /// Plays to the next stop: the end of a creature's turn, a wait for the player, or with <see cref="ShowAsItHappens"/>
-    /// something to show. False once the fight is over.
-    /// </summary>
-    public bool Step()
-    {
-        if (!Finished && !steps.MoveNext())
-        {
-            Finished = true;
-        }
-
-        return !Finished;
     }
 }

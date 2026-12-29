@@ -239,6 +239,8 @@ machine in phase 3.
 - [ ] Missiles and thrown weapons, the computer's choice of items
       (`UseBestItem`), the monsters' special attacks (affect hooks), combat sounds, and the round's
       game time.
+- [x] Fight code PoR shares with the Krynn games moved down (2026-12-29): `SteppedFight`, `CombatPlayback`, the
+      `ManualActions` defaults, `RangedWeaponRules` and `FlightShapes`.
 - [x] Turning undead, for the player and the computer (`PoolTurnUndead`), by the original's rule with the table now
       shared with the Krynn games. Synthetic tests; not tried in a window or compared with the original.
 - [x] Battle screen: the cursor and the effect pictures from `COMSPR`, and arena tiles under the combat palette.

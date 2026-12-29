@@ -46,8 +46,7 @@ public sealed class DkkGame : GoldBoxHost
     private FightSession? fight;
     private CombatView? combatView;
     private CombatControl? control;
-    private double fightTimer;
-    private bool fightEnding;
+    private CombatPlayback<RoundCreature>? playback;
     private DaxPicture? lootPicture;
     private DaxPicture? campPicture;
     private readonly DkkInput input;
@@ -576,7 +575,6 @@ public sealed class DkkGame : GoldBoxHost
     {
         fight = played;
         fight.ShowAsItHappens = true;
-        fightTimer = 0;
         combatView = new CombatView(session.Graphics, new DkkFrames(session.Graphics)) { Sound = PlaySound };
         combatView.Open(canvas, played, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
         // combat.pas:CreatureAction (239-266): a party member who is not quick-fighting is played by the player.
@@ -593,13 +591,23 @@ public sealed class DkkGame : GoldBoxHost
         {
             control.Announce(canvas, played.Leadership[0], new DkkFrames(session.Graphics), session.Scene?.MoonPhases ?? [0, 0, 0]);
         }
-        cuePlayer = new CombatCuePlayer(text!, campPanel!, combatView) { TextDelay = session.Camp.TextDelay };
+        var cuePlayer = new CombatCuePlayer(text!, campPanel!, combatView) { TextDelay = session.Camp.TextDelay };
         control.TextDelayChanged = delay =>
         {
             session.Camp.TextDelay = delay;
             cuePlayer.TextDelay = delay;
         };
         played.Manual = control;
+        playback = new(combatView, cuePlayer, control, played, new FightFeed<RoundCreature>
+        {
+            Step = played.Step,
+            Showing = () => played.Showing,
+            TakeTurnCursor = () => played.TakeTurnCursor(),
+            TakeMoves = () => played.TakeMoves(),
+            TakePoses = () => played.TakePoses(),
+            TakeFlights = () => played.TakeFlights(),
+            TakeCues = () => played.TakeCues(),
+        });
         player!.Hold();
     }
 
@@ -681,103 +689,21 @@ public sealed class DkkGame : GoldBoxHost
         combatView.DrawCursor(canvas, fight, creature.X, creature.Y, 3, creature.IconSize);
     }
 
-    private const double FightStepMilliseconds = 250;
-    private const double PoseMilliseconds = 100;
-    private double poseTimer;
-    private CombatCuePlayer? cuePlayer;
-    private const double FightEndMilliseconds = 1000;
-
-    // The fight stops after each thing to be shown, so only one of these has something to play at a time.
     private void AdvanceFight(double elapsed)
     {
-        control?.Advance(canvas, elapsed);
-        // cbtacts.pas:CombatMoveCreature: a step, the view following the creature.
-        if (combatView!.Stepping)
+        playback!.Advance(canvas, elapsed);
+        if (playback.Ended)
         {
-            combatView.AdvanceSteps(canvas, fight!, elapsed);
-            return;
+            EndFight();
         }
-        if (poseTimer > 0)
-        {
-            // cbtacts.pas:912, Delay(100): the attacker's second pose is seen before the attack goes on.
-            poseTimer -= elapsed;
-            return;
-        }
-        if (combatView.Flying)
-        {
-            if (!combatView.AdvanceFlight(canvas, fight!, elapsed))
-            {
-                combatView.Draw(canvas, fight!);
-            }
-            return;
-        }
-        // charhlp.pas:PrintCreatureMessage and PrintNameStringAnim: a message, and the flash over its creature.
-        if (cuePlayer!.Busy)
-        {
-            cuePlayer.Advance(canvas, fight!, elapsed);
-            return;
-        }
-        if (control is { Announcing: true } or { Noticing: true })
-        {
-            return;
-        }
-        fightTimer += elapsed;
-        if (fightEnding)
-        {
-            if (fightTimer >= FightEndMilliseconds)
-            {
-                EndFight();
-            }
-            return;
-        }
-        // The source waits between turns only; inside one it goes straight on.
-        if (!fight!.Showing && fightTimer < FightStepMilliseconds)
-        {
-            return;
-        }
-        fightTimer = 0;
-        var more = fight.Step();
-        ShowWhatHappened();
-        if (!more)
-        {
-            fightEnding = true;
-            // combat.pas:446-448: after "no" the fight is over with no wait; the hold is for a last turn the player has had no time to see.
-            if (control is { EndedByPlayer: true })
-            {
-                fightTimer = FightEndMilliseconds;
-            }
-        }
-    }
-
-    private void ShowWhatHappened()
-    {
-        // combat.pas:CreatureAction (254): the turn's creature wears the cursor until the view is drawn again.
-        if (fight!.TakeTurnCursor() is { } shown && control is not { InTurn: true })
-        {
-            combatView!.DrawCursor(canvas, fight, shown.X, shown.Y, 2);
-        }
-        combatView!.QueueSteps(fight.TakeMoves());
-        var posed = fight.TakePoses();
-        if (posed.Count > 0)
-        {
-            combatView.Posed = [.. combatView.Posed, .. posed];
-            combatView.Draw(canvas, fight);
-            poseTimer = PoseMilliseconds;
-        }
-        foreach (var missile in fight.TakeFlights())
-        {
-            combatView.BeginFlight(canvas, fight, missile);
-        }
-        cuePlayer!.Queue(fight.TakeCues());
     }
 
     private void EndFight()
     {
         fight?.Dispose();
         fight = null;
-        fightEnding = false;
+        playback = null;
         combatView = null;
-        cuePlayer = null;
         control = null;
         DrawInterface();
         player!.Release(canvas);
@@ -1204,7 +1130,7 @@ public sealed class DkkGame : GoldBoxHost
                 {
                     // The player's keys go to the combat menu; the next frame plays on from the answer. A click does nothing yet.
                     var computerTurn = control is not ({ InTurn: true } or { Announcing: true } or { Paging: true });
-                    if (computerTurn && !fightEnding && !press.IsClick && press.Key == '2')
+                    if (computerTurn && !playback!.Ending && !press.IsClick && press.Key == '2')
                     {
                         // combatai.pas:CheckKeystroke: Alt-M, or a plain '2' (the source defect noted at CombatControl.ToggleMagic).
                         control?.ToggleMagic(canvas);
@@ -1214,7 +1140,7 @@ public sealed class DkkGame : GoldBoxHost
                         // combatai.pas:CheckKeystroke: the space bar while the computer plays gives the party back to the player.
                         fight.State.ReleaseRequested = true;
                     }
-                    else if (!fightEnding && control is { Waiting: true })
+                    else if (!playback!.Ending && control is { Waiting: true })
                     {
                         if (press.IsClick)
                         {
@@ -1224,7 +1150,7 @@ public sealed class DkkGame : GoldBoxHost
                         {
                             control.PressKey(canvas, press.Key, press.Extended);
                         }
-                        fightTimer = FightStepMilliseconds;
+                        playback.Hurry();
                     }
                     continue;
                 }

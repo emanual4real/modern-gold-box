@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -199,7 +200,8 @@ public sealed class ChampionsEquipmentServicesTests
             ChampionsEquipmentServices.Describe(catalog, item),
             character.Runtime.HandsEquipped,
             unchecked((byte)character.Identity.Alignment),
-            targetIsUndead);
+            targetIsUndead,
+            holyWaterType: 54);
     }
 
     private static Character CreateCharacter() =>

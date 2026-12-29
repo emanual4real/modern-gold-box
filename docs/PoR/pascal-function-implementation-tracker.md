@@ -225,7 +225,7 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
-| EndCombat | Partial | PoolFightSession.Step | PoolOfRadiance |  | Wired for fights the computer plays. No clouds to free. |
+| EndCombat | Partial | SteppedFight.Step | ModernGoldBox |  | Wired for fights the computer plays. No clouds to free. |
 | RunCombat | Partial | PoolFightSession; CombatLoop.Run | ModernGoldBox; PoolOfRadiance |  | Wired for fights the computer plays. Surprise and both sides; nothing follows the fight yet. |
 | PickNextCombatant | Partial | CombatOrder | ModernGoldBox |  | Wired for fights the computer plays. Ties by the shared coin flips, not a d100. |
 | CombatTurn | Partial | CombatLoop.CreatureAction; PoolFightServices.BeginTurn | ModernGoldBox; PoolOfRadiance |  | Wired for fights the computer plays. No affect hooks, cursor or status pane. |
@@ -256,8 +256,8 @@ Routines: 824. Verified: 0, Implemented: 146, Partial: 548, Not started: 45, Not
 | EndOrGuardTurn | Partial | CombatAi.FinishRound | ModernGoldBox |  | Wired for fights the computer plays. |
 | HandleCombatKey | Partial | PoolCombatControl; PoolFightServices | PoolOfRadiance |  | Space takes control back; no Alt-M. |
 | CheckMorale | Partial | CombatAi.CheckMorale | ModernGoldBox |  | Wired for fights the computer plays. No morale hooks. |
-| ScoreItem | Partial | WeaponAndArmorRules | Krynn |  | PoR behaviour not compared. |
-| UseBestItem | Partial | WeaponAndArmorRules; WeaponAndArmorEquipper; CreatureEquipment | Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| ScoreItem | Partial | WeaponAndArmorRules | ModernGoldBox |  | PoR behaviour not compared. |
+| UseBestItem | Partial | WeaponAndArmorRules; WeaponAndArmorEquipper; CreatureEquipment | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ovl09_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl10

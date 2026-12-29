@@ -125,7 +125,7 @@ ovl07,ovl07:1EA6,SkipCommand,Implemented,ScriptInterpreter; PoolOfRadianceEcl.Sk
 ovl07,ovl07:1FB1,MovementRange,Implemented,PoolScriptMachine,PoolScriptMachineTests.FleeingNeedsTheSlowestMemberToBeFastEnough,origin source/poolrad-decomp/src/OVL07.PAS:1051,
 ovl07,ovl07:20CC,DamageWithMessage,Implemented,ScriptDamageCommand.HitText; PoolDamageRules.Hurt,PoolScriptDamageTests; ScriptDamageCommandTests,origin source/poolrad-decomp/src/OVL07.PAS:1079,
 ovl07,ovl07:2215,ovl07_init,Not applicable,,,origin source/poolrad-decomp/src/OVL07.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl08,ovl08:0000,EndCombat,Partial,PoolFightSession.Step,,origin source/poolrad-decomp/src/OVL08.PAS:51,Wired for fights the computer plays. No clouds to free.
+ovl08,ovl08:0000,EndCombat,Partial,SteppedFight.Step,,origin source/poolrad-decomp/src/OVL08.PAS:51,Wired for fights the computer plays. No clouds to free.
 ovl08,ovl08:007A,RunCombat,Partial,PoolFightSession; CombatLoop.Run,,origin source/poolrad-decomp/src/OVL08.PAS:73,Wired for fights the computer plays. Surprise and both sides; nothing follows the fight yet.
 ovl08,ovl08:0131,PickNextCombatant,Partial,CombatOrder,,origin source/poolrad-decomp/src/OVL08.PAS:109,"Wired for fights the computer plays. Ties by the shared coin flips, not a d100."
 ovl08,ovl08:01F6,CombatTurn,Partial,CombatLoop.CreatureAction; PoolFightServices.BeginTurn,,origin source/poolrad-decomp/src/OVL08.PAS:139,"Wired for fights the computer plays. No affect hooks, cursor or status pane."
