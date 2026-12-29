@@ -320,6 +320,24 @@ public sealed class ExplorationScreenTests
         Assert.Equal((1, 15), ((int)scripts.Memory[0x4C40], screen.Party.Column));
     }
 
+    // OVL03.PAS:RunAreaStep (2247-2292): word $6DD5 is cleared for a new block's entries, so the step off one area's map
+    // is not taken for a step off the next one's.
+    [Fact]
+    public void ANewAreaIsNotToldOfTheStepThatLeftTheLastOne()
+    {
+        // The first block's step starts block 5, whose step stores word $6DD5 at $4C40 and 1 at $4C41.
+        byte[] step = [0x09, 1, 0xD5, 0x6D, 1, 0x40, 0x4C, 0x09, 0, 1, 1, 0x41, 0x4C, 0x00];
+        var scripts = Scripts(step: [32, 0, 5, 0x00], search: [0x00], setUp: [0x00]);
+        scripts.Blocks = (_, number) => number == 5 ? Block(step, search: [0x00], setUp: [0x00]) : null;
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = Screen(scripts);
+        screen.Party.Place(0, 1, 6);
+
+        screen.PressKey(canvas, (char)72, extended: true);
+
+        Assert.Equal((0, 1), ((int)scripts.Memory[0x4C40], (int)scripts.Memory[0x4C41]));
+    }
+
     // OVL03.PAS:RunCamp: the area's third entry runs before the camp, the fourth when it is broken up.
     [Fact]
     public void TheAreasEntriesRunRoundTheCamp()

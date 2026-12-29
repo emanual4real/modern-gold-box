@@ -733,6 +733,9 @@ public sealed class ExplorationScreen : IPoolCampView
         do
         {
             var selected = Selected;
+            // OVL03.PAS, RunAreaStep: VarMapEdgeHit is cleared, or the new area takes the step that left the last one for
+            // its own and sends the party on again.
+            machine.Memory[MapEdgeAddress] = 0;
             foreach (var item in Entry(machine, PoolScriptEntry.Initial))
             {
                 yield return item;
