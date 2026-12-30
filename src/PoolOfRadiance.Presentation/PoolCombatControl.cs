@@ -32,8 +32,17 @@ public sealed class PoolCombatControl(
 
     protected override IPartyMember Member(PoolCreature creature) => (PoolCharacter)creature.Character;
 
-    protected override string? CreatureState(PoolCreature creature) =>
-        creature.Character.InPlay ? null : CharacterWords.Statuses[(int)creature.Character.Status];
+    protected override string? CreatureState(PoolCreature creature) => PanelState(creature);
+
+    /// <summary>RES12.PAS:598-603, the panel's last line: the status of a creature out of the fight, else whether it is
+    /// helpless; null for neither.</summary>
+    public static string? PanelState(PoolCreature creature)
+    {
+        ArgumentNullException.ThrowIfNull(creature);
+        return !creature.Character.InPlay ? CharacterWords.Statuses[(int)creature.Character.Status]
+            : creature.IsHeld ? "(Helpless)"
+            : null;
+    }
 
     protected override string SpellName(byte spell) =>
         SpellNames.All.ElementAtOrDefault(PoolSpellCaster.Number(spell)) ?? string.Empty;

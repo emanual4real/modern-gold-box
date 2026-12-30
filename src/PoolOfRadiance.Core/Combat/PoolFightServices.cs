@@ -496,11 +496,7 @@ internal sealed partial class PoolFightServices :
 
     public bool AiMoveAttack(PoolCreature creature) => computer.AiMoveAttack(creature);
 
-    // RES12.PAS:610-619 with POOLVARS.PAS, HelplessAffects.
-    public bool IsHelpless(PoolCreature creature) => IsHeld(creature);
-
-    internal static bool IsHeld(PoolCreature creature) =>
-        new byte[] { 0x1F, 0x33, 0x34, 0x35 }.Any(number => PoolEffectEngine.Affect(creature, number) is not null);
+    public bool IsHelpless(PoolCreature creature) => creature.IsHeld;
 
     public bool HasRangedWeapon(PoolCreature creature) => RangedWeaponRules.HasRangedWeapon(Slots(creature), items);
 

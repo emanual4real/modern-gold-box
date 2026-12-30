@@ -31,7 +31,7 @@ public sealed class PoolAttackResolver(
         set => effects.CurrentAttackRoll = value;
     }
 
-    protected override bool IsHelpless(PoolCreature creature) => PoolFightServices.IsHeld(creature);
+    protected override bool IsHelpless(PoolCreature creature) => creature.IsHeld;
 
     protected override Item? Readied(PoolCreature creature) => PoolInventory.Slots(Character(creature), items)[0];
 

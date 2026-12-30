@@ -268,7 +268,7 @@ public sealed class PoolBattleScreen
                 {
                     var character = (PoolCharacter)creature.Character;
                     CombatCreaturePanel.Print(work, text, panel, character, played.WeaponName(creature),
-                        character.Status == CreatureStatus.Okay ? null : CharacterWords.Statuses[(int)character.Status]);
+                        PoolCombatControl.PanelState(creature));
                     // A moment to see whose turn it is.
                     playback!.Hold(TurnStartMilliseconds);
                 }

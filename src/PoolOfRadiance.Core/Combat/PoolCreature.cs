@@ -19,6 +19,10 @@ public sealed class PoolCreature(PoolCharacter character) : CombatCreature(chara
     /// <summary>+$10D: it still takes part in the fight, which the status holds.</summary>
     public bool InPlay => Member.Status is CreatureStatus.Okay or CreatureStatus.Animated;
 
+    /// <summary>RES12.PAS:610-619 with POOLVARS.PAS, HelplessAffects: asleep, held and the like.</summary>
+    public bool IsHeld =>
+        new byte[] { 0x1F, 0x33, 0x34, 0x35 }.Any(number => PoolEffectEngine.Affect(this, number) is not null);
+
     /// <summary>The effect that aged the creature has not yet been reckoned with.</summary>
     public bool AgedSinceFight { get; set; }
 

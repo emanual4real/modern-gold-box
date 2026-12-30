@@ -95,7 +95,7 @@ internal sealed class PoolCombatSpells : CombatSpellActions<PoolCreature>
             }
 
             // A spell that only holds is not wasted on the helpless.
-            if (PoolFightServices.IsHeld(target) && HelplessEffects.Contains(row.Effect))
+            if (target.IsHeld && HelplessEffects.Contains(row.Effect))
             {
                 continue;
             }
