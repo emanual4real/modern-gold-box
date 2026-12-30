@@ -56,9 +56,17 @@ public sealed partial class PoolOfRadianceFrontEnd
         {
             notices.Enqueue(target =>
             {
-                for (var index = 0; index < takers.Count; index++)
+                // DECIDED (user, 2026-12-30): in column 1, under the result's lines, and wrapped at the window's edge;
+                // OVL05.PAS:641 draws each at column 5, wrapped at column 34.
+                var row = 5;
+                foreach (var taker in takers)
                 {
-                    text.DisplayString(target, 5, 5 + (2 * index), 10, 0, $"{takers[index]} takes and hides his share.");
+                    var lines = new TextWindowLayout().Wrap($"{taker} takes and hides his share.", 38);
+                    for (var line = 0; line < lines.Count; line++)
+                    {
+                        text.DisplayString(target, 1, row + line, 10, 0, lines[line]);
+                    }
+                    row += Math.Max(2, lines.Count);
                 }
             });
         }

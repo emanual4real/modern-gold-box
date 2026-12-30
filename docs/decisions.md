@@ -165,6 +165,8 @@ original wording, so some describe the code as it was on that date.
   (`gametime.pas:344`). The source has no such check (`OVL20.PAS:447`), but there a downed member has no spell waiting.
 - Decided 2026-12-30 (user): PoR offers a cleric Turn only in a fight with undead, as the Krynn games do. The source
   offers it in every fight (`OVL08.PAS:298`). It is still once per cleric per fight.
+- Decided 2026-12-30 (user): PoR shows a hireling's "takes and hides his share." line in column 1, as the battle result
+  is, wrapped at the window's edge. The source draws it at column 5, wrapped at column 34 (`OVL05.PAS:641`).
 - Decided 2026-12-29 (user, D6): PoR loads no original saves or character files, and moves no party to a sequel; there is
   none in this project for now.
 - Decided 2026-12-29 (user): PoR's difficulty works as DKK's: an enemy's hit points are scaled by (difficulty + 1) / 4
