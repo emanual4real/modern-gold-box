@@ -583,10 +583,14 @@ public sealed class ExplorationScreenTests
         // A tile set in which each tile is its own number.
         var tiles = Enumerable.Range(0, CombatTileSet.Count)
             .Select(number => Enumerable.Repeat((byte)number, 24 * 24).ToArray()).ToList();
+        // The body tile's first pixel is its background; the rest of it is the body.
+        tiles[39][0] = 200;
         var arena = new IndexedCanvas(320, 200);
         new PoolCombatView(graphics.CombatArt).Show(arena, screen.Fight, tiles, _ => [], () => { });
 
         Assert.Contains((byte)39, arena.Pixels.ToArray());
+        // DECIDED (user, 2026-12-30): the covered ground shows through the background.
+        Assert.DoesNotContain((byte)200, arena.Pixels.ToArray());
     }
 
     // OVL13.PAS:1318: Cast in a fight picks on the full-screen list, and Escape gives the turn's menu back.

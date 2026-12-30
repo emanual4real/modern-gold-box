@@ -192,6 +192,8 @@ original wording, so some describe the code as it was on that date.
   to raise, as the Krynn trainers do.
 - Fixed 2026-12-29 (user), CoK and DKK: each Mirror Image struck takes one image (16 off the strength), so the last one
   can go. Replaces both sources' 1 off the strength.
+- Decided 2026-12-30 (user), CoK and PoR: a fallen body in a fight lies on the ground it covers. Replaces the whole body
+  tile with its plain floor, which hid the walls and growth of the cell. DKK already drew bodies this way.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

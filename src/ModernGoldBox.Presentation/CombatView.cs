@@ -541,6 +541,9 @@ public abstract class CombatView<TCreature>(ICombatArt art)
 
     // cbtmap.pas:DrawTerrainCell. DKK draws a cloud or a fallen body as the terrain beneath it with its picture over that; CoK
     // (cbtmap.pas:202) and Pool of Radiance (OVL31.PAS:490-498) draw the cell's own tile. A body waits for its fall to be shown.
+    // DECIDED (user, 2026-12-30): CoK's and Pool of Radiance's body tile (cbtmap.pas:202; OVL31.PAS:490-498) has a plain floor
+    // behind the body, which in the source squares off the walls and growth of its cell. The port draws the covered ground and
+    // then the body tile with that floor color, the color of its first pixel, left clear.
     private void DrawTerrainCell(IndexedCanvas canvas, ICombatScene<TCreature> fight, int viewColumn, int viewRow, int arenaColumn, int arenaRow)
     {
         if (arenaColumn is < 0 or >= CombatArenaGrid.Width || arenaRow is < 0 or >= CombatArenaGrid.Height)
@@ -550,7 +553,8 @@ public abstract class CombatView<TCreature>(ICombatArt art)
         var raw = fight.Arena.TerrainId(arenaColumn, arenaRow);
         var falling = raw == fight.Arena.Policy.SpecialTerrains.Corpse &&
             Dying.Any(creature => creature.X == arenaColumn && creature.Y == arenaRow);
-        var terrain = HasOverlay(raw) || falling ? fight.Map.ResolveTerrain(arenaColumn, arenaRow) : raw;
+        var wholeTileBody = raw == fight.Arena.Policy.SpecialTerrains.Corpse && !HasOverlay(raw) && !falling;
+        var terrain = HasOverlay(raw) || falling || wholeTileBody ? fight.Map.ResolveTerrain(arenaColumn, arenaRow) : raw;
         if (!HasTerrain(terrain, fight.Arena.Policy))
         {
             terrain = OutsideTerrain;
@@ -561,6 +565,11 @@ public abstract class CombatView<TCreature>(ICombatArt art)
             return;
         }
         canvas.Draw(tiles[code], TilePixels, TilePixels, Left + viewColumn * TilePixels, Top + viewRow * TilePixels);
+        if (wholeTileBody && fight.Arena.Policy.GetTerrain(raw).TileId is var bodyCode && bodyCode < tiles.Count)
+        {
+            var body = tiles[bodyCode];
+            canvas.Draw(body, TilePixels, TilePixels, Left + viewColumn * TilePixels, Top + viewRow * TilePixels, body[0]);
+        }
         // cbtmap.pas:193-216: under a cloud or a body the beneath terrain is drawn first, then the cloud's or the body's own picture over it.
         if (HasOverlay(raw) && !falling && Overlay(fight.Arena.Policy.GetTerrain(raw).TileId) is { } overlay)
         {
