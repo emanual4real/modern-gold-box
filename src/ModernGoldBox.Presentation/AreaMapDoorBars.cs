@@ -11,6 +11,12 @@ public enum AreaMapSide
 
     /// <summary>A secret door the party knows of.</summary>
     SecretDoor,
+
+    /// <summary>A door that leads to another area.</summary>
+    Exit,
+
+    /// <summary>A secret door the party knows of that leads to another area.</summary>
+    SecretExit,
 }
 
 /// <summary>
@@ -21,6 +27,9 @@ public static class AreaMapDoorBars
 {
     /// <summary>A door's color.</summary>
     public const byte Yellow = 14;
+
+    /// <summary>The color of a door to another area.</summary>
+    public const byte Magenta = 13;
 
     private const int Cell = 8;
 

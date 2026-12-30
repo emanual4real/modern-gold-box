@@ -153,10 +153,10 @@ public static class DungeonViewRenderer
             var side = sides(facing);
             if (side != AreaMapSide.Plain)
             {
-                foreach (var (x, y, width, height) in AreaMapDoorBars.Of(bit, side == AreaMapSide.SecretDoor))
+                foreach (var (x, y, width, height) in AreaMapDoorBars.Of(bit, side is AreaMapSide.SecretDoor or AreaMapSide.SecretExit))
                 {
                     canvas.Fill((ViewCell + column) * SymbolSize + x, (ViewCell + row) * SymbolSize + y, width, height,
-                        AreaMapDoorBars.Yellow);
+                        side is AreaMapSide.Exit or AreaMapSide.SecretExit ? AreaMapDoorBars.Magenta : AreaMapDoorBars.Yellow);
                 }
             }
 

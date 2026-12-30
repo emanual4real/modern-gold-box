@@ -94,12 +94,16 @@ public sealed class DungeonViewRendererTests
             {
                 (2, 0, MapFacing.North) => AreaMapSide.Door,
                 (3, 0, MapFacing.North) => AreaMapSide.SecretDoor,
+                (4, 0, MapFacing.North) => AreaMapSide.Exit,
+                (5, 0, MapFacing.North) => AreaMapSide.SecretExit,
                 _ => AreaMapSide.Plain,
             });
 
         byte Top(int column, int pixel) => canvas[(column + 3) * 8 + pixel, 3 * 8];
         Assert.Equal((32, 14, 14, 32), (Top(2, 0), Top(2, 2), Top(2, 5), Top(2, 6)));
         Assert.Equal((14, 32, 14, 32), (Top(3, 0), Top(3, 1), Top(3, 6), Top(3, 7)));
+        Assert.Equal((32, 13, 13, 32), (Top(4, 0), Top(4, 2), Top(4, 5), Top(4, 6)));
+        Assert.Equal((13, 32, 13, 32), (Top(5, 0), Top(5, 1), Top(5, 6), Top(5, 7)));
     }
 
     // DKK portrait.pas:LoadAnimation (113-114) and Show3DSprite (136-147): the origin counts from view cell 3, color 0 is clear,

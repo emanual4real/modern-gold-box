@@ -1825,7 +1825,7 @@ public sealed class MonoGameExploration
             {
                 continue;
             }
-            var color = EgaPalette.Color((exits & side) != 0 ? (byte)13 : AreaMapDoorBars.Yellow);
+            var color = EgaPalette.Color((exits & side) != 0 ? AreaMapDoorBars.Magenta : AreaMapDoorBars.Yellow);
             foreach (var (x, y, width, height) in AreaMapDoorBars.Of(side, dotted))
             {
                 spriteBatch.Draw(pixel, new Rectangle(left + x, top + y, width, height), color);

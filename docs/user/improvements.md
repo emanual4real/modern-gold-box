@@ -155,7 +155,8 @@ How this version differs, for the better, from the original games.
 - The area map draws only the squares you have walked, and saved games keep them.
 - Doors are marked in yellow on the area map. A wall you can walk through looks
   like any wall until you have walked through it, and then shows as a dotted
-  line. Ways out and stairs are not marked yet.
+  line. A door that leads to another area is magenta. Ways out that have no
+  door, and stairs, are not marked.
 - A fallen body in a fight no longer sits in a bare square that cuts into the
   walls and plants around it.
 - A character with enough experience to gain a level has a magenta name, as in

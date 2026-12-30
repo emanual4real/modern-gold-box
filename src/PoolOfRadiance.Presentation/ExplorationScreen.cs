@@ -618,7 +618,7 @@ public sealed class ExplorationScreen : IPoolCampView
     }
 
     // DECIDED (user, 2026-12-30): OVL29.PAS:77-114, DrawWallMap, draws a door as a plain wall. The port marks it, as in CoK.
-    // A wall the party can walk through stays a wall until it has walked through it.
+    // A wall the party can walk through stays a wall until it has walked through it. A door to another area is magenta.
     private AreaMapSide Door(byte mapId, int x, int y, MapFacing side)
     {
         var type = map.WallType(x, y, side);
@@ -626,11 +626,16 @@ public sealed class ExplorationScreen : IPoolCampView
         {
             return AreaMapSide.Plain;
         }
+        var exit = PoolAreaExits.Contains(mapId, x, y, side);
         if (!PoolSecretWalls.Contains(mapId, x, y, side, type))
         {
-            return AreaMapSide.Door;
+            return exit ? AreaMapSide.Exit : AreaMapSide.Door;
         }
-        return explored.IsDoorRevealed(mapId, x, y, side) ? AreaMapSide.SecretDoor : AreaMapSide.Plain;
+        if (!explored.IsDoorRevealed(mapId, x, y, side))
+        {
+            return AreaMapSide.Plain;
+        }
+        return exit ? AreaMapSide.SecretExit : AreaMapSide.SecretDoor;
     }
 
     // A step forward; walking through a secret door reveals both its sides.
