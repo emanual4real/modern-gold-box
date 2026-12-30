@@ -559,6 +559,36 @@ public sealed class ExplorationScreenTests
         Assert.True(member.QuickFight);
     }
 
+    // OVL31.PAS:490-498: a body is the cell's own tile, BodyTile $1F, tile 39 of the arena's set.
+    [Fact]
+    public void AFallenMemberLeavesABodyOnTheArena()
+    {
+        var member = new PoolOfRadiance.Core.Characters.PoolCharacter
+        {
+            Name = "ONE", CombatSize = 1, CurrentHitPoints = 10, MaximumHitPoints = 10, Movement = 12,
+        };
+        var monster = new PoolOfRadiance.Core.Characters.PoolCharacter
+        {
+            Name = "ORC", Side = 1, CombatSize = 1, CurrentHitPoints = 10, MaximumHitPoints = 10, Movement = 6,
+        };
+        var graphics = Graphics();
+        var screen = new PoolBattleScreen(graphics, new CanvasText(new byte[CanvasText.GlyphCount * 8]));
+        var canvas = new IndexedCanvas(320, 200);
+        screen.Show(
+            canvas, new BattleEvent([member], [new EncounterGroup([monster], 1)], 2, 50, 0, 0),
+            new PoolBattleGround(null, LandBlock: 1), MapFacing.North, new BaseItemTable([]), new SystemRandom(new Random(1)), 1);
+        var fallen = screen.Fight!.Creatures.Single(creature => creature.Member == member);
+        screen.Fight.Map.CreatureDowned(fallen);
+
+        // A tile set in which each tile is its own number.
+        var tiles = Enumerable.Range(0, CombatTileSet.Count)
+            .Select(number => Enumerable.Repeat((byte)number, 24 * 24).ToArray()).ToList();
+        var arena = new IndexedCanvas(320, 200);
+        new PoolCombatView(graphics.CombatArt).Show(arena, screen.Fight, tiles, _ => [], () => { });
+
+        Assert.Contains((byte)39, arena.Pixels.ToArray());
+    }
+
     // OVL13.PAS:2106-2110: Alt-X wins the fight only with the cheat turned on, in the port by developer mode.
     [Theory]
     [InlineData(false, 10)]

@@ -539,14 +539,18 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     /// <summary>The animation slot of the cursor icon (cbtmap.pas:242: iconAnimations[28]; COMSPR entry 28 - 13).</summary>
     public const byte CursorSlot = 28;
 
-    // cbtmap.pas:DrawTerrainCell: a cloud or a fallen body is drawn as the terrain beneath it.
+    // cbtmap.pas:DrawTerrainCell. DKK draws a cloud or a fallen body as the terrain beneath it with its picture over that; CoK
+    // (cbtmap.pas:202) and Pool of Radiance (OVL31.PAS:490-498) draw the cell's own tile. A body waits for its fall to be shown.
     private void DrawTerrainCell(IndexedCanvas canvas, ICombatScene<TCreature> fight, int viewColumn, int viewRow, int arenaColumn, int arenaRow)
     {
         if (arenaColumn is < 0 or >= CombatArenaGrid.Width || arenaRow is < 0 or >= CombatArenaGrid.Height)
         {
             return;
         }
-        var terrain = fight.Map.ResolveTerrain(arenaColumn, arenaRow);
+        var raw = fight.Arena.TerrainId(arenaColumn, arenaRow);
+        var falling = raw == fight.Arena.Policy.SpecialTerrains.Corpse &&
+            Dying.Any(creature => creature.X == arenaColumn && creature.Y == arenaRow);
+        var terrain = HasOverlay(raw) || falling ? fight.Map.ResolveTerrain(arenaColumn, arenaRow) : raw;
         if (!HasTerrain(terrain, fight.Arena.Policy))
         {
             terrain = OutsideTerrain;
@@ -558,9 +562,7 @@ public abstract class CombatView<TCreature>(ICombatArt art)
         }
         canvas.Draw(tiles[code], TilePixels, TilePixels, Left + viewColumn * TilePixels, Top + viewRow * TilePixels);
         // cbtmap.pas:193-216: under a cloud or a body the beneath terrain is drawn first, then the cloud's or the body's own picture over it.
-        var raw = fight.Arena.TerrainId(arenaColumn, arenaRow);
-        if (HasOverlay(raw) && !(raw == fight.Arena.Policy.SpecialTerrains.Corpse && Dying.Any(creature => creature.X == arenaColumn && creature.Y == arenaRow))
-            && Overlay(fight.Arena.Policy.GetTerrain(raw).TileId) is { } overlay)
+        if (HasOverlay(raw) && !falling && Overlay(fight.Arena.Policy.GetTerrain(raw).TileId) is { } overlay)
         {
             canvas.Draw(overlay.Pixels, overlay.Width, overlay.Height, Left + viewColumn * TilePixels, Top + viewRow * TilePixels, IconImage.Transparent);
         }
