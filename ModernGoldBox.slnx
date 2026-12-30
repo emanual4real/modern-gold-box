@@ -26,6 +26,7 @@
     <Project Path="src/PoolOfRadiance.Formats/PoolOfRadiance.Formats.csproj" />
     <Project Path="src/PoolOfRadiance.Presentation/PoolOfRadiance.Presentation.csproj" />
     <Project Path="src/PoolOfRadiance.MonoGame/PoolOfRadiance.MonoGame.csproj" />
+    <Project Path="src/PoolsOfDarkness.Formats/PoolsOfDarkness.Formats.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ChampionsOfKrynn.Audio.Tests/ChampionsOfKrynn.Audio.Tests.csproj" />
@@ -47,5 +48,6 @@
     <Project Path="tests/PoolOfRadiance.Core.Tests/PoolOfRadiance.Core.Tests.csproj" />
     <Project Path="tests/PoolOfRadiance.Formats.Tests/PoolOfRadiance.Formats.Tests.csproj" />
     <Project Path="tests/PoolOfRadiance.Presentation.Tests/PoolOfRadiance.Presentation.Tests.csproj" />
+    <Project Path="tests/PoolsOfDarkness.Formats.Tests/PoolsOfDarkness.Formats.Tests.csproj" />
   </Folder>
 </Solution>

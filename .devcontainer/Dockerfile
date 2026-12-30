@@ -79,23 +79,24 @@ ENV PATH="/opt/python-tools/bin:${PATH}"
 #     && rm /tmp/rizin.tar.xz
 
 # Optional reverse-engineering runtime and tool: Java plus Ghidra.
-# RUN install -d -m 0755 /etc/apt/keyrings \
-#     && wget -qO- https://packages.adoptium.net/artifactory/api/gpg/key/public \
-#        | gpg --dearmor -o /etc/apt/keyrings/adoptium.gpg \
-#     && chmod a+r /etc/apt/keyrings/adoptium.gpg \
-#     && echo "deb [signed-by=/etc/apt/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb focal main" \
-#        > /etc/apt/sources.list.d/adoptium.list \
-#     && apt-get update \
-#     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-#        temurin-25-jdk \
-#     && wget -q https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip \
-#        -O /tmp/ghidra.zip \
-#     && echo "2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67  /tmp/ghidra.zip" \
-#        | sha256sum -c - \
-#     && unzip -q /tmp/ghidra.zip -d /opt \
-#     && ln -s /opt/ghidra_12.2_PUBLIC/ghidraRun /usr/local/bin/ghidra \
-#     && rm /tmp/ghidra.zip \
-#     && rm -rf /var/lib/apt/lists/*
+RUN install -d -m 0755 /etc/apt/keyrings \
+    && wget -qO- https://packages.adoptium.net/artifactory/api/gpg/key/public \
+       | gpg --dearmor -o /etc/apt/keyrings/adoptium.gpg \
+    && chmod a+r /etc/apt/keyrings/adoptium.gpg \
+    && echo "deb [signed-by=/etc/apt/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb focal main" \
+       > /etc/apt/sources.list.d/adoptium.list \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+       temurin-25-jdk \
+    && wget -q https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip \
+       -O /tmp/ghidra.zip \
+    && echo "2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67  /tmp/ghidra.zip" \
+       | sha256sum -c - \
+    && unzip -q /tmp/ghidra.zip -d /opt \
+    && ln -s /opt/ghidra_12.2_PUBLIC/ghidraRun /usr/local/bin/ghidra \
+    && rm /tmp/ghidra.zip \
+    && rm -rf /var/lib/apt/lists/*
+ENV GHIDRA_INSTALL_DIR=/opt/ghidra_12.2_PUBLIC
 
 # Optional agent tooling; place last so it can be removed independently.
 RUN wget -qO- https://deb.nodesource.com/setup_26.x | bash - \

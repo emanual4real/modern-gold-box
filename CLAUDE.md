@@ -194,6 +194,9 @@ Keep the projects independent:
   screens (party menu, creation, sheet).
 - `src/PoolOfRadiance.MonoGame/`: PoR's DesktopGL library, run by
   `ModernGoldBox.Desktop`.
+- `src/PoolsOfDarkness.Formats/`: Pools of Darkness picture formats. It has no
+  Pascal source; findings come from `origin source/pools-of-darkness/`. No PoD
+  project references a Krynn or other game project.
 - `tests/`: focused tests for the corresponding projects.
 - `fixtures/`: synthetic, non-proprietary test vectors. Create it when first
   needed; it does not exist yet.

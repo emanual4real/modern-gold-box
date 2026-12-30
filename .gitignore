@@ -35,8 +35,7 @@ original content/
 screenshots/
 builds/
 
-# Documentation no longer needing to be saved
-docs/archived
+archived
 
 # Local developer settings, laid over appsettings.json
 appsettings.Development.json
