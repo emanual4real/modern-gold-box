@@ -615,7 +615,8 @@ public abstract class CombatControl<TCreature>(
         while (!finished)
         {
             CanvasText.ClearRect(Canvas, 24, 24, 39, 24);
-            foreach (var wait in Ask(MoveQuery + creature.Movement / 2, MoveWords, [0]))
+            // combat.pas:449-451 (DKK), OVL25.PAS:272-278 (PoR): extended keys are on, so the digits 1 to 9 steer too.
+            foreach (var wait in Ask(MoveQuery + creature.Movement / 2, MoveWords, [0], allowExit: true))
             {
                 yield return wait;
             }

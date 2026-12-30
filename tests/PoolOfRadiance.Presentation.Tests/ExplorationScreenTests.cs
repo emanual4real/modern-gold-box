@@ -577,6 +577,49 @@ public sealed class ExplorationScreenTests
         Assert.Equal(orcHitPointsInPlay, ((ModernGoldBox.Core.Characters.IPartyMember)monster).InPlay ? monster.CurrentHitPoints : 0);
     }
 
+    // OVL25.PAS:272-278: a digit is the keypad's scan code, so 1, 3, 7 and 9 step diagonally in the move menu
+    // (OVL08.PAS:372-384), as they do in DKK (combat.pas:449-451).
+    [Theory]
+    [InlineData('7')]
+    [InlineData('9')]
+    [InlineData('1')]
+    [InlineData('3')]
+    public void ADigitStepsDiagonallyInTheMoveMenu(char digit)
+    {
+        var member = new PoolOfRadiance.Core.Characters.PoolCharacter
+        {
+            Name = "ONE", CombatSize = 1, CurrentHitPoints = 10, MaximumHitPoints = 10, Movement = 12,
+        };
+        var monster = new PoolOfRadiance.Core.Characters.PoolCharacter
+        {
+            Name = "ORC", Side = 1, CombatSize = 1, CurrentHitPoints = 10, MaximumHitPoints = 10, Movement = 6,
+        };
+        var screen = new PoolBattleScreen(Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]));
+        var canvas = new IndexedCanvas(320, 200);
+        screen.Show(
+            canvas, new BattleEvent([member], [new EncounterGroup([monster], 1)], 2, 50, 0, 0),
+            new PoolBattleGround(null, LandBlock: 1), MapFacing.North, new BaseItemTable([]), new SystemRandom(new Random(1)), 1);
+        void Run()
+        {
+            for (var tick = 0; tick < 500 && !screen.Waiting; tick++)
+            {
+                screen.Advance(canvas, 100);
+            }
+        }
+        Run();
+        var mover = screen.Fight!.Creatures.Single(creature => creature.Member == member);
+        screen.PressKey(canvas, 'M', false);
+        screen.Advance(canvas, 100);
+        Run();
+        var before = mover.Movement;
+
+        screen.PressKey(canvas, digit, false);
+        screen.Advance(canvas, 100);
+        Run();
+
+        Assert.True(mover.Movement < before);
+    }
+
     internal static PoolOfRadianceGraphics Graphics()
     {
         // Two one-set wall blocks: 0 and 1. Cell 0 holds symbol 44, cell 1 symbol 46.
