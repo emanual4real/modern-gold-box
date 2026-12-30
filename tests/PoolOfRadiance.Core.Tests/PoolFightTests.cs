@@ -254,6 +254,33 @@ public sealed class PoolFightTests
         Assert.True(fighter.CurrentHitPoints <= 90 - 21);
     }
 
+    // DECIDED (user, 2026-12-30): a cleric is offered Turn only in a fight with undead; OVL08.PAS:298 offers it always.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void TurnIsOfferedOnlyInAFightWithUndead(sbyte rank, bool expected)
+    {
+        var cleric = Fighter("Ann", 60);
+        cleric.Classes = ClassCombination.Cleric;
+        cleric.ClassLevels[(int)CharacterClass.Cleric] = 9;
+        var monster = Monster("first", 60);
+        monster.UndeadRank = rank;
+        var offered = new List<int>();
+        var player = new Player((creature, actions) =>
+        {
+            offered.AddRange(actions.CommandChoices(creature));
+            actions.End(creature);
+        });
+        var session = Session([cleric], [monster], 1, new(0, 0, 0, 0, 50, 0));
+        session.Manual = player;
+
+        while (player.Turns.Count == 0 && session.Step())
+        {
+        }
+
+        Assert.Equal(expected, offered.Contains((int)PoolCombatWord.Turn));
+    }
+
     // OVL09.PAS:127-139: a computer's cleric turns the undead it sees, once a fight.
     [Fact]
     public void AComputersClericTurnsUndeadOnce()

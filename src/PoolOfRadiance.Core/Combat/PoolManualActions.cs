@@ -100,7 +100,10 @@ public sealed class PoolManualActions : CastingManualActions<PoolCreature>, ICom
     public void AfterView(PoolCreature creature) => fight.RecalcAttacksLeft(creature);
 
     // OVL08.PAS:282-305: a cleric who has not turned in this fight.
-    public bool CanTurnUndead(PoolCreature creature) => creature.TurnAttempts == 0 && fight.CanTurnUndead(creature);
+    // DECIDED (user, 2026-12-30): and only in a fight with undead, as in the Krynn games; OVL08.PAS:298 offers Turn in
+    // every fight.
+    public bool CanTurnUndead(PoolCreature creature) => creature.TurnAttempts == 0 && fight.CanTurnUndead(creature) &&
+        fight.Fight.Creatures.Any(other => ((PoolCharacter)other.Character).UndeadRank > 0);
 
     public IReadOnlyList<TurnedCreature> TurnUndead(PoolCreature creature)
     {
