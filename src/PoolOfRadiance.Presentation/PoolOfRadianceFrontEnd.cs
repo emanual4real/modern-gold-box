@@ -796,6 +796,10 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                 foreach (var map in save.Explored ?? [])
                 {
                     end.Explored.Import(map.MapId, map.Cells);
+                    if (map.Doors is not null)
+                    {
+                        end.Explored.ImportDoors(map.MapId, map.Doors);
+                    }
                 }
                 RecentlySaved = false;
                 return null;

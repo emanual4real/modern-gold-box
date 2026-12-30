@@ -55,6 +55,32 @@ public sealed class ExplorationScreenTests
         Assert.True(screen.Party.Searching);
     }
 
+    // A port addition (user): a wall the party can walk through is a secret door on the area map once walked through.
+    [Fact]
+    public void WalkingThroughASecretWallRevealsIt()
+    {
+        // Sokal Keep's block 21, whose wall type 4 can be walked through: the side west of the start.
+        var scripts = Scripts(step: [0x00], search: [0x00], setUp: [0x00]);
+        scripts.Memory[0x49C5] = 21;
+        var sides = new byte[256];
+        var barriers = new byte[256];
+        sides[1 * 16 + 15] = 0x04;
+        barriers[1 * 16 + 15] = 0x40;
+        var explored = new ExploredCells();
+        var screen = new ExplorationScreen(
+            Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]),
+            new GeoMap(new byte[256], sides, new byte[256], barriers),
+            [new PoolOfRadiance.Core.Characters.PoolCharacter { Name = "ONE", CurrentHitPoints = 10 }],
+            new PoolOfRadiance.Core.Exploration.PartyExploration((_, _, _) => 1), scripts, explored: explored);
+        var canvas = new IndexedCanvas(320, 200);
+        Assert.False(explored.IsDoorRevealed(21, 15, 1, MapFacing.West));
+
+        screen.PressKey(canvas, (char)72, extended: true);
+
+        Assert.True(explored.IsDoorRevealed(21, 15, 1, MapFacing.West));
+        Assert.True(explored.IsDoorRevealed(21, 14, 1, MapFacing.East) is false);
+    }
+
     [Fact]
     public void CastAsksTheHostForTheCastingScreen()
     {

@@ -200,7 +200,7 @@ public sealed partial class PoolOfRadianceFrontEnd
                 exploration.Column, exploration.Row, exploration.Facing, exploration.Searching,
                 exploration.Clock.Snapshot(), party, Difficulty, GameSpeed,
                 Begun || resumed ? scripts?.Snapshot() : null,
-                [.. Explored.MapIds.Select(id => new PoolExploredMap(id, Explored.Export(id)))]));
+                [.. Explored.MapIds.Select(id => new PoolExploredMap(id, Explored.Export(id), Explored.ExportDoors(id)))]));
             return null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)

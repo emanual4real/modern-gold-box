@@ -20,8 +20,11 @@ public sealed record PoolGameSave(
     public const int DefaultGameSpeed = 4;
 }
 
-/// <summary>The explored squares of one map (<see cref="ExploredCells.Export"/>).</summary>
-public sealed record PoolExploredMap(byte MapId, byte[] Cells);
+/// <summary>
+/// The explored squares of one map (<see cref="ExploredCells.Export"/>) and its known secret doors
+/// (<see cref="ExploredCells.ExportDoors"/>).
+/// </summary>
+public sealed record PoolExploredMap(byte MapId, byte[] Cells, byte[]? Doors = null);
 
 /// <summary>
 /// Pool of Radiance's saved games, <c>slotA.por-save.json</c> to <c>slotJ.por-save.json</c>, in the shared

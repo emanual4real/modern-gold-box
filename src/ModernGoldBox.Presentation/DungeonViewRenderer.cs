@@ -97,7 +97,8 @@ public static class DungeonViewRenderer
         int x,
         int y,
         MapFacing facing,
-        Func<int, int, bool>? isExplored = null)
+        Func<int, int, bool>? isExplored = null,
+        Func<int, int, MapFacing, AreaMapSide>? sides = null)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(art);
@@ -124,6 +125,43 @@ public static class DungeonViewRenderer
             }
         }
         Put(canvas, art, x - originX, y - originY, symbols.Arrow + ((int)facing >> 1));
+        if (sides is null)
+        {
+            return;
+        }
+
+        // After the arrow, so that the party's own cell shows its doors.
+        for (var row = 0; row < ViewCells; row++)
+        {
+            for (var column = 0; column < ViewCells; column++)
+            {
+                var cellX = column + originX;
+                var cellY = row + originY;
+                if (isExplored is null || (cellX == x && cellY == y) || isExplored(cellX, cellY))
+                {
+                    MarkDoors(canvas, column, row, side => sides(cellX, cellY, side));
+                }
+            }
+        }
+    }
+
+    private static void MarkDoors(IndexedCanvas canvas, int column, int row, Func<MapFacing, AreaMapSide> sides)
+    {
+        var bit = 1;
+        foreach (var facing in (ReadOnlySpan<MapFacing>)[MapFacing.North, MapFacing.East, MapFacing.South, MapFacing.West])
+        {
+            var side = sides(facing);
+            if (side != AreaMapSide.Plain)
+            {
+                foreach (var (x, y, width, height) in AreaMapDoorBars.Of(bit, side == AreaMapSide.SecretDoor))
+                {
+                    canvas.Fill((ViewCell + column) * SymbolSize + x, (ViewCell + row) * SymbolSize + y, width, height,
+                        AreaMapDoorBars.Yellow);
+                }
+            }
+
+            bit <<= 1;
+        }
     }
 
     private static void Put(IndexedCanvas canvas, IDungeonViewArt art, int column, int row, int symbol, byte? transparent = null)

@@ -12,6 +12,7 @@ using PoolOfRadiance.Core.Combat;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Formats.Saves;
+using PoolOfRadiance.Formats.Maps;
 using PoolOfRadiance.Formats.Scripting;
 
 namespace PoolOfRadiance.Presentation;
@@ -616,6 +617,44 @@ public sealed class ExplorationScreen : IPoolCampView
         yield break;
     }
 
+    // PORT DEFECT: OVL29.PAS:DrawWallMap draws a door as a plain wall. The port marks it, as in CoK (user). A wall the
+    // party can walk through stays a wall until it has walked through it.
+    private AreaMapSide Door(byte mapId, int x, int y, MapFacing side)
+    {
+        var type = map.WallType(x, y, side);
+        if (type == 0 || map.BarrierType(x, y, side) == 0)
+        {
+            return AreaMapSide.Plain;
+        }
+        if (!PoolSecretWalls.Contains(mapId, x, y, side, type))
+        {
+            return AreaMapSide.Door;
+        }
+        return explored.IsDoorRevealed(mapId, x, y, side) ? AreaMapSide.SecretDoor : AreaMapSide.Plain;
+    }
+
+    // A step forward; walking through a secret door reveals both its sides.
+    private StepResult Step()
+    {
+        var (fromX, fromY, facing) = (Party.Column, Party.Row, (MapFacing)Party.Facing);
+        var mapId = (byte)(scripts?.Memory[MapBlockAddress] ?? 0);
+        var result = Party.Forward();
+        if (result == StepResult.Moved)
+        {
+            Reveal(fromX, fromY, facing);
+            Reveal(Party.Column, Party.Row, (MapFacing)(((int)facing + 4) % 8));
+        }
+        return result;
+
+        void Reveal(int x, int y, MapFacing side)
+        {
+            if (PoolSecretWalls.Contains(mapId, x, y, side, map.WallType(x, y, side)))
+            {
+                explored.RevealDoor(mapId, x, y, side);
+            }
+        }
+    }
+
     // OVL14.PAS, DoWildernessMenu: a step, or the choices before a locked door.
     private IEnumerable<ScriptEvent> StepForward()
     {
@@ -623,7 +662,7 @@ public sealed class ExplorationScreen : IPoolCampView
         {
             yield break;
         }
-        var result = Party.Forward();
+        var result = Step();
         if (result != StepResult.Locked)
         {
             // OVL14.PAS:278 and 554-557: a step, or a way that does not open.
@@ -645,7 +684,7 @@ public sealed class ExplorationScreen : IPoolCampView
         yield return menu;
         if (menu.Options[menu.Choice] is var word && Party.TryDoor(word[0], members, random))
         {
-            Party.Forward();
+            Step();
             Sound?.Invoke(PoolSounds.Step);
         }
         else
@@ -1162,7 +1201,7 @@ public sealed class ExplorationScreen : IPoolCampView
         if (AreaMapShown)
         {
             DungeonViewRenderer.DrawAreaMap(canvas, graphics, AreaMap, WallType, Party.Column, Party.Row,
-                (MapFacing)Party.Facing, (x, y) => explored.Contains(mapId, x, y));
+                (MapFacing)Party.Facing, (x, y) => explored.Contains(mapId, x, y), (x, y, side) => Door(mapId, x, y, side));
             return;
         }
         // OVL29.PAS:DrawWallDescriptors: the ceiling or sky, a black line, two gray lines and the floor.

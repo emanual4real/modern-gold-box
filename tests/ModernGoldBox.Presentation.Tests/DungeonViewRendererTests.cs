@@ -83,6 +83,25 @@ public sealed class DungeonViewRendererTests
         Assert.Equal((64, 0, 32), (CellColor(canvas, 0, 0), CellColor(canvas, 1, 0), CellColor(canvas, 2, 0)));
     }
 
+    // DECIDED (user, CoK and PoR): a door is a yellow bar over the middle of its side, a known secret door dots along it.
+    [Fact]
+    public void TheAreaMapMarksDoorsAndKnownSecretDoors()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+
+        DungeonViewRenderer.DrawAreaMap(canvas, new Art(), new AreaMapSymbols(32, 64),
+            (_, _, _) => 0, 0, 0, MapFacing.North, sides: (x, y, side) => (x, y, side) switch
+            {
+                (2, 0, MapFacing.North) => AreaMapSide.Door,
+                (3, 0, MapFacing.North) => AreaMapSide.SecretDoor,
+                _ => AreaMapSide.Plain,
+            });
+
+        byte Top(int column, int pixel) => canvas[(column + 3) * 8 + pixel, 3 * 8];
+        Assert.Equal((32, 14, 14, 32), (Top(2, 0), Top(2, 2), Top(2, 5), Top(2, 6)));
+        Assert.Equal((14, 32, 14, 32), (Top(3, 0), Top(3, 1), Top(3, 6), Top(3, 7)));
+    }
+
     // DKK portrait.pas:LoadAnimation (113-114) and Show3DSprite (136-147): the origin counts from view cell 3, color 0 is clear,
     // color 13 is black, and nothing is drawn outside the 11 cell view.
     [Fact]
