@@ -194,6 +194,8 @@ original wording, so some describe the code as it was on that date.
   can go. Replaces both sources' 1 off the strength.
 - Decided 2026-12-30 (user), CoK and PoR: a fallen body in a fight lies on the ground it covers. Replaces the whole body
   tile with its plain floor, which hid the walls and growth of the cell. DKK already drew bodies this way.
+- Decided 2026-12-30 (user), PoR: a character with a level to gain has a light magenta name, as in CoK and DKK.
+  Replaces PoR's light cyan (`RES12.PAS:1062-1076`).
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

@@ -89,6 +89,19 @@ public static class PoolTraining
     }
 
     /// <summary>
+    /// Any class held has the experience for its next level, whatever a hall trains or the fee (DKK
+    /// charhlp.pas:1783-1806, CanLevelUp).
+    /// </summary>
+    public static bool IsReadyToTrain(PoolCharacter character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return LevelTrainingRules.HasEarnedLevel(
+            character.ClassLevels, character.Experience, byte.MaxValue, ClassTables.TrainingClassBits,
+            (index, _) => Capped(character, (CharacterClass)index),
+            (index, level) => NextLevel((CharacterClass)index, level));
+    }
+
+    /// <summary>
     /// What a visit to a hall finds. Experience past the level after next is cut before the refusals, so a refused or
     /// declined visit costs it too (OVL16.PAS:1290-1295).
     /// </summary>

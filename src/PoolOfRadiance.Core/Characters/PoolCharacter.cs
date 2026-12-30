@@ -153,12 +153,14 @@ public sealed partial class PoolCharacter : ICharacterPart<PoolCharacter>, IPart
     /// <summary>+$75: the hit points that went with them.</summary>
     public byte LostHitPoints { get; set; }
 
-    // Unimplemented: the states that make a character an opponent, and training readiness.
     bool IPartyMember.InPlay => Status is CreatureStatus.Okay or CreatureStatus.Animated;
 
-    bool IPartyMember.ReadyToTrain => false;
+    // DECIDED (user, 2026-12-30): a name with a level to gain is light magenta, as in the Krynn games. RES12.PAS:1062-1076,
+    // DrawCharacterName, only light red, yellow and light cyan.
+    bool IPartyMember.ReadyToTrain => PoolTraining.IsReadyToTrain(this);
 
-    bool IPartyMember.IsOpponent => false;
+    // RES12.PAS:1062-1076, DrawCharacterName: a creature on the monsters' side is yellow.
+    bool IPartyMember.IsOpponent => Side == 1;
 
     int IPartyMember.CurrentHitPoints => CurrentHitPoints;
 

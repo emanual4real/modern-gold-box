@@ -46,6 +46,30 @@ public sealed class PoolTrainingTests
         Assert.Equal(capped, PoolTraining.Capped(character, CharacterClass.Fighter));
     }
 
+    // DECIDED (user, 2026-12-30): the Krynn games' magenta name, on PoR's experience (level 2 fighter: 2001) and limits.
+    [Theory]
+    [InlineData(1, 2000, false)]
+    [InlineData(1, 2001, true)]
+    [InlineData(8, 999999, false)]
+    public void ANameIsReadyOnTheExperienceForTheNextLevel(byte level, int experience, bool ready)
+    {
+        IPartyMember member = Member(CharacterClass.Fighter, level, experience, gold: 0);
+
+        Assert.Equal(ready, member.ReadyToTrain);
+    }
+
+    // RES12.PAS:1062-1076: the monsters' side is yellow, which the shared panel puts ahead of a level to gain.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void AMonsterSideIsAnOpponent(byte side, bool opponent)
+    {
+        var character = Member(CharacterClass.Fighter, 1, 0);
+        character.Side = side;
+
+        Assert.Equal(opponent, ((IPartyMember)character).IsOpponent);
+    }
+
     [Fact]
     public void PaladinsAndRangersTrainToLevelEightOnDeathKnightsExperience()
     {
