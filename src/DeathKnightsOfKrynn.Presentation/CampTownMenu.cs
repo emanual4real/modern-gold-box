@@ -47,7 +47,7 @@ public sealed partial class CampMenu
     public InterfaceState Interface => state.Interface;
 
     /// <summary>Opens the shop, temple or vault: the pool starts empty (not in the vault) and the menu comes up with its first choice after Buy.</summary>
-    public void BeginTown(IndexedCanvas canvas, TownKind kind, IEnumerable<DeathKnightsOfKrynn.Core.Characters.Item>? stock = null)
+    public void BeginTown(IndexedCanvas canvas, TownKind kind, IEnumerable<ModernGoldBox.Core.Items.Item>? stock = null)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         town = kind;

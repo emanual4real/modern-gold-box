@@ -8,6 +8,9 @@ public enum TrainingRefusal
     Unconscious,
     ClassNotTrained,
     NotEnoughExperience,
+
+    /// <summary>The character cannot pay the fee, in a game that asks one (PoR OVL16.PAS:1236-1242).</summary>
+    CannotPay,
 }
 
 /// <summary>What the trainer finds: a refusal, or the classes that would gain a level, each as its new level and name ("2 Fighter").</summary>
@@ -49,6 +52,7 @@ public sealed class TrainingScreen(CanvasText text, InterfaceState interfaceStat
     public const string ConsciousTrainingMessage = "we only train conscious people";
     public const string ClassTrainingMessage = "we don't train that class here";
     public const string NotEnoughExperience = "not enough experience";
+    public const string CannotPayMessage = "training costs 1000 gp.";
     public const string WillBecome = " will become:";
     public const string ALevel = "    a level ";
     public const string AndALevel = "and a level ";
@@ -73,6 +77,7 @@ public sealed class TrainingScreen(CanvasText text, InterfaceState interfaceStat
             {
                 TrainingRefusal.Unconscious => ConsciousTrainingMessage,
                 TrainingRefusal.ClassNotTrained => ClassTrainingMessage,
+                TrainingRefusal.CannotPay => CannotPayMessage,
                 _ => NotEnoughExperience,
             };
             foreach (var step in BottomLine(canvas, message, host.MessageMilliseconds))

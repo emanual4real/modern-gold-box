@@ -5,6 +5,16 @@ namespace ModernGoldBox.Presentation;
 /// <summary>One list of Create New Character. With no choices the character is not asked.</summary>
 public sealed record CreationList(string Heading, IReadOnlyList<string> Choices);
 
+/// <summary>The head and body picked for the sheet's portrait.</summary>
+public interface IPortraitChooser
+{
+    void Draw(IndexedCanvas canvas);
+
+    void NextHead();
+
+    void NextBody();
+}
+
 /// <summary>The character one game is creating.</summary>
 public interface ICharacterCreationHost
 {
@@ -25,6 +35,9 @@ public interface ICharacterCreationHost
     bool Rename(string name);
 
     string Name { get; }
+
+    /// <summary>Asked after the name; null for a game with no portraits.</summary>
+    IPortraitChooser? Portraits => null;
 
     IIconEditorArt IconArt { get; }
 
@@ -55,6 +68,7 @@ public sealed class CharacterCreationScreen(CanvasText text, InterfaceState inte
     public const string SelectWord = "Select";
     public const string RerollStatsQuery = "reroll stats? ";
     public const string CharacterNameQuery = "character name: ";
+    public const string PortraitWords = "Head Body Keep";
     public const string SaveCharacterQuery = "save character? ";
     public const string OverwritePrefix = "overwrite ";
     public const string OverwriteSuffix = "? ";
@@ -104,6 +118,37 @@ public sealed class CharacterCreationScreen(CanvasText text, InterfaceState inte
             yield return WaitForLine(prompt);
         }
         while (Typed.Length == 0 || !host.Rename(Typed));
+
+        // OVL16.PAS:1510-1551, ChooseHeadAndBody (PoR): Head and Body step the pictures, only Keep leaves.
+        if (host.Portraits is { } portraits)
+        {
+            byte choice = 1;
+            while (true)
+            {
+                portraits.Draw(canvas);
+                Menu.Menu.EnableChoices(2);
+                Menu.Menu.SelectedChoice = choice;
+                Menu.Open(canvas, "", PortraitWords);
+                yield return WaitForRow();
+                if (Extended)
+                {
+                    continue;
+                }
+                if (Answer == 2)
+                {
+                    break;
+                }
+                choice = (byte)(Answer + 1);
+                if (Answer == 0)
+                {
+                    portraits.NextHead();
+                }
+                else
+                {
+                    portraits.NextBody();
+                }
+            }
+        }
 
         // chargen.pas:CustomizeIcon.
         var icons = new IconEditor(Text, Menu, host.IconArt);

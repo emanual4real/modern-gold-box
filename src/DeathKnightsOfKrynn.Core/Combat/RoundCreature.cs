@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Effects;
 using DeathKnightsOfKrynn.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Combat.Effects;
@@ -73,7 +74,7 @@ public sealed class RoundCreature(DeathKnightsCharacter character) : CombatCreat
 
     Race IKrynnEffectSubject.Race => Character.Identity.Race;
 
-    void IKrynnEffectSubject.ForgetPendingSpells()
+    void IGoldBoxEffectSubject.ForgetPendingSpells()
     {
         if (Character.Spells is { } block)
         {
@@ -81,63 +82,63 @@ public sealed class RoundCreature(DeathKnightsCharacter character) : CombatCreat
         }
     }
 
-    int IKrynnEffectSubject.Alignment => Character.Identity.Alignment;
+    int IGoldBoxEffectSubject.Alignment => Character.Identity.Alignment;
 
-    byte IKrynnEffectSubject.TypeFlags => Character.Identity.TypeFlags;
+    byte IGoldBoxEffectSubject.TypeFlags => Character.Identity.TypeFlags;
 
-    byte IKrynnEffectSubject.ImmunityFlags => Character.Identity.ImmunityFlags;
+    byte IGoldBoxEffectSubject.ImmunityFlags => Character.Identity.ImmunityFlags;
 
-    byte IKrynnEffectSubject.Npc
+    byte IGoldBoxEffectSubject.Npc
     {
         get => Character.Identity.Npc;
         set => Character.Identity.Npc = value;
     }
 
-    bool IKrynnEffectSubject.QuickFight
+    bool IGoldBoxEffectSubject.QuickFight
     {
         get => Character.Combat.QuickFight != 0;
         set => Character.Combat.QuickFight = (byte)(value ? 1 : 0);
     }
 
-    bool IKrynnEffectSubject.AgedSinceFight
+    bool IGoldBoxEffectSubject.AgedSinceFight
     {
         get => Character.AgedSinceFight;
         set => Character.AgedSinceFight = value;
     }
 
-    ushort IKrynnEffectSubject.Age
+    ushort IGoldBoxEffectSubject.Age
     {
         get => Character.Identity.Age;
         set => Character.Identity.Age = value;
     }
 
-    int IKrynnEffectSubject.HighestLevel => Character.Progression.HighestLevel;
+    int IGoldBoxEffectSubject.HighestLevel => Character.Progression.HighestLevel;
 
     int IKrynnEffectSubject.ClassLevel(CharacterClass characterClass) => Character.Progression.ClassLevels[(int)characterClass];
 
-    byte IKrynnEffectSubject.Constitution => Character.Abilities[(int)AbilityIndex.Constitution].Current;
+    byte IGoldBoxEffectSubject.Constitution => Character.Abilities[(int)AbilityIndex.Constitution].Current;
 
-    int IKrynnEffectSubject.FrontArmorClass
+    int IGoldBoxEffectSubject.FrontArmorClass
     {
         get => Character.Combat.FrontArmorClass;
         set => Character.Combat.FrontArmorClass = value;
     }
 
-    int IKrynnEffectSubject.RearArmorClass
+    int IGoldBoxEffectSubject.RearArmorClass
     {
         get => Character.Combat.RearArmorClass;
         set => Character.Combat.RearArmorClass = value;
     }
 
-    byte IKrynnEffectSubject.BaseThac0 => Character.Combat.BaseThac0;
+    byte IGoldBoxEffectSubject.BaseThac0 => Character.Combat.BaseThac0;
 
-    byte IKrynnEffectSubject.AdjustedThac0
+    byte IGoldBoxEffectSubject.AdjustedThac0
     {
         get => Character.Combat.AdjustedThac0;
         set => Character.Combat.AdjustedThac0 = value;
     }
 
-    int IKrynnEffectSubject.StrengthToHitAdjustment => CharacterStats.StrToHitAdjust(Character);
+    int IGoldBoxEffectSubject.StrengthToHitAdjustment => CharacterStats.StrToHitAdjust(Character);
 
-    int IKrynnEffectSubject.StrengthDamageAdjustment => CharacterStats.StrDamageAdjust(Character);
+    int IGoldBoxEffectSubject.StrengthDamageAdjustment => CharacterStats.StrDamageAdjust(Character);
 }

@@ -60,10 +60,6 @@ public sealed partial class CampMenu
 
         public void Restore() => CharacterModification.Restore(Member, saved!);
 
-        public bool Keep()
-        {
-            CharacterModification.Finish(Member);
-            return true;
-        }
+        public void Keep() => CharacterModification.Finish(Member);
     }
 }

@@ -13,6 +13,7 @@ using Microsoft.Xna.Framework.Graphics;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.MonoGame;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -29,7 +30,7 @@ public sealed class MonoGameCamp
     private Texture2D? pictureTexture;
     private CampScreenSession? session;
     private readonly bool skipSaveRuleBookCheck;
-    private readonly InputEdgeTracker<Keys> input = new();
+    private readonly InputEdgeTracker<Keys> input = new(MenuKeys.Repeats);
     private CampScreenMode? lastUpdateMode;
     private bool textInputChangedMode;
     private readonly MonoGameCampMenus menus;
@@ -155,7 +156,7 @@ public sealed class MonoGameCamp
         rosterPanel = menuText is null ? null : new PartyRosterPanel(menuText);
         iconEditor = menuText is null
             ? null
-            : new IconEditorScreen(menuText, new ChampionsIconArt(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader));
+            : new IconEditorScreen(menuText, ChampionsIconArt.Create(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader));
         menus = new(canvas, menuText);
         this.menuText = menuText;
         viewCanvas = new CharacterViewCanvas(
@@ -414,7 +415,7 @@ public sealed class MonoGameCamp
         {
             look = iconEditor.PressClick(canvas, cell.Column, cell.Row);
         }
-        else if (SharedMenuKeys.Of(input.IsPressed) is { } key)
+        else if (MenuKeys.Of(input.IsPressed) is { } key)
         {
             look = iconEditor.PressKey(canvas, key.Character, key.Extended);
         }

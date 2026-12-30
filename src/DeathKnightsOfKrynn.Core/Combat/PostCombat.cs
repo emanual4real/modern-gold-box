@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Combat;
@@ -209,7 +210,7 @@ public sealed class PostCombat(
                 {
                     if (!state.PartyFled)
                     {
-                        AfterCombatRules.RestoreSurvivor(member, state.Revive);
+                        AftermathRules.RestoreSurvivor(member, state.Revive);
                     }
                     else
                     {

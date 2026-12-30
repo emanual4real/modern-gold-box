@@ -22,9 +22,11 @@ public sealed class CharacterSheetPanelTests
 
     private static int At(IndexedCanvas canvas, int column, int row) => canvas[column * 8, row * 8];
 
-    private static CharacterSheetContents Contents(IReadOnlyList<SheetMoney>? money = null, IReadOnlyList<SheetAbility>? abilities = null) => new()
+    private static CharacterSheetContents Contents(IReadOnlyList<SheetMoney>? money = null, IReadOnlyList<SheetAbility>? abilities = null,
+        bool nonPlayer = false) => new()
     {
         Member = new Member(),
+        NonPlayer = nonPlayer,
         Status = "Okay",
         Gender = "Male",
         Age = 25,
@@ -62,6 +64,17 @@ public sealed class CharacterSheetPanelTests
         Assert.Equal(15, At(canvas, 1, 5));
         Assert.Equal(15, At(canvas, 7, 7));
         Assert.Equal(15, At(canvas, 20, 7));
+    }
+
+    // PoR OVL19.PAS:114-115: "(NPC)" two columns after the name of a character the computer runs.
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 10)]
+    public void ANonPlayerCharacterIsMarkedAfterItsName(bool nonPlayer, int color)
+    {
+        var (_, canvas) = Draw(Contents(nonPlayer: nonPlayer));
+
+        Assert.Equal(color, At(canvas, 6, 1));
     }
 
     [Fact]
@@ -129,5 +142,27 @@ public sealed class CharacterSheetPanelTests
         Assert.Equal(10, At(canvas, 16, 18));
         Assert.Equal(10, At(canvas, 35, 18));
         Assert.Equal(10, At(canvas, 11, 19));
+    }
+
+    // The port's own arrangement, for Pool of Radiance's portrait (user, 2026-12-28).
+    [Fact]
+    public void ThePortraitArrangementLeavesTheTopRightEmpty()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        var text = Text();
+        var sheet = new CharacterSheetPanel(text, new PartyRosterPanel(text), CharacterSheetLayout.PortraitRight);
+
+        sheet.Draw(canvas, Contents(), InterfaceState.MainMenu);
+        sheet.PrintHitPoints(canvas, new Member(), active: true);
+
+        Assert.All(
+            from column in Enumerable.Range(27, 13)
+            from row in Enumerable.Range(0, 13)
+            select At(canvas, column, row),
+            color => Assert.Equal(0, color));
+        Assert.Equal(15, At(canvas, 1, 2));
+        Assert.Equal(15, At(canvas, 1, 6));
+        Assert.Equal(15, At(canvas, 1, 8));
+        Assert.Equal(10, At(canvas, 13, 9));
     }
 }

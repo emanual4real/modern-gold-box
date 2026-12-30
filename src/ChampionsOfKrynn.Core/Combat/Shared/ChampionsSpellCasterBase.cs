@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Spells;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Effects;
 using ChampionsOfKrynn.Core.Items;
@@ -17,7 +18,7 @@ namespace ChampionsOfKrynn.Core.Combat.Shared;
 /// What CoK answers of the shared casting core both in a fight and in camp: its spell table, its characters, and Cure Disease,
 /// which only CoK has.
 /// </summary>
-public abstract class ChampionsSpellCasterBase(ChampionsEffectEngine effects) : SpellCaster<CombatantState>(effects)
+public abstract class ChampionsSpellCasterBase(ChampionsEffectEngine effects) : KrynnSpellCaster<CombatantState>(effects)
 {
     private const byte Diseased = (byte)EffectKind.Disease;
     private const byte DiseaseStrength = (byte)EffectKind.DiseaseStrengthLoss;

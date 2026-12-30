@@ -1,6 +1,7 @@
 using DeathKnightsOfKrynn.Core.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using ModernGoldBox.MonoGame;
 using ModernGoldBox.Presentation;
 
 namespace DeathKnightsOfKrynn.MonoGame;
@@ -19,11 +20,9 @@ public readonly record struct GameInput(char Key, bool Extended, int? ClickColum
 // mouse are the only inputs.
 public sealed class DkkInput(GameKeyState keyState)
 {
-    private readonly InputEdgeTracker<Keys> keys = new();
-    private readonly ScreenPointerMapper mapper = new();
+    private readonly InputEdgeTracker<Keys> keys = new(MenuKeys.Repeats);
+    private readonly MouseButtons buttons = new();
     private readonly Queue<char> typed = new();
-    private ButtonState previousLeft;
-    private ButtonState previousRight;
 
     public GameKeyState State => keyState;
 
@@ -49,8 +48,7 @@ public sealed class DkkInput(GameKeyState keyState)
     {
         keys.Reset(keyboard.GetPressedKeys());
         typed.Clear();
-        previousLeft = mouse.LeftButton;
-        previousRight = mouse.RightButton;
+        buttons.Reset(mouse);
     }
 
     /// <summary>The keys of this update in the order the original's loop would see them.</summary>
@@ -125,13 +123,7 @@ public sealed class DkkInput(GameKeyState keyState)
         }
 
         // gameio.pas:TranslateMouse.
-        var left = mouse.LeftButton;
-        var right = mouse.RightButton;
-        var special = left == ButtonState.Pressed && previousLeft == ButtonState.Released ? 1
-            : right == ButtonState.Pressed && previousRight == ButtonState.Released ? 2
-            : 0;
-        previousLeft = left;
-        previousRight = right;
+        var special = buttons.Pressed(mouse);
         // gameio.pas:122-123: ReadGameKey reads the mouse only while GDVars.mousePresent is set; Initialize Mouse/Joystick can turn it off.
         if (!keyState.MousePresent)
         {
@@ -142,10 +134,9 @@ public sealed class DkkInput(GameKeyState keyState)
             var (click, key) = GameKeyRules.TranslateMouse(special);
             keyState.MouseClick = click;
             var keyText = key is null ? "null" : ((int)key.Value).ToString();
-            var mapped = mapper.TryMap(mouse.X, mouse.Y, frame.X, frame.Y, frame.Width, frame.Height, out var c0, out var r0);
-            ClickTrace = $"special={special} key={keyText} map={mapped} cell={c0},{r0}";
-            if (key == GameKeyRules.Enter
-                && mapper.TryMap(mouse.X, mouse.Y, frame.X, frame.Y, frame.Width, frame.Height, out var column, out var row))
+            var cell = buttons.Cell(mouse, frame);
+            ClickTrace = $"special={special} key={keyText} cell={cell}";
+            if (key == GameKeyRules.Enter && cell is var (column, row))
             {
                 clickCount++;
                 LastClick = $"click#{clickCount} {column},{row}";

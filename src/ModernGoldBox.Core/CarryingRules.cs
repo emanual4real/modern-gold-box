@@ -12,6 +12,14 @@ public static class CarryingRules
     private const int MediumArmorWeight = 399;
     private const int LightArmorWeight = 150;
 
+    private const int BaseLoad = 1500;
+
+    /// <summary>
+    /// The most a character may carry: 1500 and the allowance for its strength on the translated scale (viewchar.pas and
+    /// PoR OVL21.PAS:CarryLimit).
+    /// </summary>
+    public static int Capacity(int translatedStrength) => BaseLoad + WeightAllowance(translatedStrength);
+
     /// <summary>
     /// ArmorMoveAdjust: the movement that readied body armor leaves: the base movement up to 150 in weight, 9 up to
     /// 399, else 6; magic armor (a plus) adds 3 when that leaves 9 or less.

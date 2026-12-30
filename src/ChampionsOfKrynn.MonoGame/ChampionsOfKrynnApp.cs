@@ -106,13 +106,7 @@ public static class ChampionsOfKrynnApp
             var path = Path.GetFullPath(args[fontArchiveIndex + 1]);
             try
             {
-                var length = new FileInfo(path).Length;
-                if (length > maximumArchiveBytes)
-                {
-                    throw new InvalidDataException(
-                        $"Font archive exceeds the {maximumArchiveBytes}-byte limit.");
-                }
-                var archive = File.ReadAllBytes(path);
+                var archive = BoundedFile.Read(path, maximumArchiveBytes);
                 gameFont = new GameFontCodec().Read(archive);
                 var pictureCodec = new DaxPictureCodec();
                 var symbols = diskArchives.Follow(path);
@@ -155,13 +149,7 @@ public static class ChampionsOfKrynnApp
             titleArchivePath = path;
             try
             {
-                var length = new FileInfo(path).Length;
-                if (length > maximumArchiveBytes)
-                {
-                    throw new InvalidDataException(
-                        $"Title archive exceeds the {maximumArchiveBytes}-byte limit.");
-                }
-                var archive = File.ReadAllBytes(path);
+                var archive = BoundedFile.Read(path, maximumArchiveBytes);
                 var codec = new DaxPictureCodec();
                 titlePictures =
                 [
@@ -301,13 +289,7 @@ public static class ChampionsOfKrynnApp
 
             try
             {
-                var length = new FileInfo(path).Length;
-                if (length > maximumArchiveBytes)
-                {
-                    throw new InvalidDataException(
-                        $"GEO archive exceeds the {maximumArchiveBytes}-byte limit.");
-                }
-                var archive = File.ReadAllBytes(path);
+                var archive = BoundedFile.Read(path, maximumArchiveBytes);
                 var codec = new DaxGeoMapCodec();
                 var geo = diskArchives.Follow(path);
                 geoMapLoader = id => codec.Read(geo().Span, id);
@@ -390,13 +372,7 @@ public static class ChampionsOfKrynnApp
             }
             try
             {
-                var length = new FileInfo(path).Length;
-                if (length > maximumArchiveBytes)
-                {
-                    throw new InvalidDataException(
-                        $"ECL archive exceeds the {maximumArchiveBytes}-byte limit.");
-                }
-                var archive = File.ReadAllBytes(path);
+                var archive = BoundedFile.Read(path, maximumArchiveBytes);
                 var codec = new DaxEclScriptCodec(KrynnEclOpcodes.Layout);
                 var ecl = diskArchives.Follow(path);
                 Func<byte, EclScript> scriptLoader =
@@ -441,13 +417,7 @@ public static class ChampionsOfKrynnApp
             var path = Path.GetFullPath(pathValue);
             try
             {
-                var length = new FileInfo(path).Length;
-                if (length > maximumArchiveBytes)
-                {
-                    throw new InvalidDataException(
-                        $"Picture archive exceeds the {maximumArchiveBytes}-byte limit.");
-                }
-                var archive = File.ReadAllBytes(path);
+                var archive = BoundedFile.Read(path, maximumArchiveBytes);
                 var codec = new DaxPictureAnimationCodec();
                 var pictures = diskArchives.Follow(path);
                 campPictureLoader = id => codec.Read(pictures().Span, id);
@@ -491,13 +461,7 @@ public static class ChampionsOfKrynnApp
             }
             try
             {
-                var length = new FileInfo(path).Length;
-                if (length > maximumArchiveBytes)
-                {
-                    throw new InvalidDataException(
-                        $"Big-picture archive exceeds the {maximumArchiveBytes}-byte limit.");
-                }
-                var archive = File.ReadAllBytes(path);
+                var archive = BoundedFile.Read(path, maximumArchiveBytes);
                 var codec = new DaxPictureCodec();
                 var cursorPath =
                     Path.Combine(
@@ -561,13 +525,7 @@ public static class ChampionsOfKrynnApp
             var path = Path.GetFullPath(pathValue);
             try
             {
-                var length = new FileInfo(path).Length;
-                if (length > maximumArchiveBytes)
-                {
-                    throw new InvalidDataException(
-                        $"Wall-definition archive exceeds the {maximumArchiveBytes}-byte limit.");
-                }
-                var archive = File.ReadAllBytes(path);
+                var archive = BoundedFile.Read(path, maximumArchiveBytes);
                 var codec = new DaxWallSetCodec();
                 var walls = diskArchives.Follow(path);
                 explorationStart = explorationStart with
@@ -1289,15 +1247,6 @@ public static class ChampionsOfKrynnApp
             return Path.GetFullPath(args[index + 1]);
         }
 
-        byte[] ReadBoundedArchive(string path)
-        {
-            var length = new FileInfo(path).Length;
-            if (length > maximumArchiveBytes)
-            {
-                throw new InvalidDataException(
-                    $"Archive exceeds the {maximumArchiveBytes}-byte limit: {path}");
-            }
-            return File.ReadAllBytes(path);
-        }
+        byte[] ReadBoundedArchive(string path) => BoundedFile.Read(path, maximumArchiveBytes);
     }
 }

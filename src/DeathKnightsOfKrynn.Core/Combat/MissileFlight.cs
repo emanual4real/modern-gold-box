@@ -32,30 +32,16 @@ public sealed record MissileFlight(
     /// </summary>
     public static (IReadOnlyList<MissileFrame> Frames, int Pace, IReadOnlyList<ushort> Sounds) Describe(byte itemType, byte direction)
     {
-        switch (itemType)
+        var (shape, sounds) = itemType switch
         {
-            case 5 or 7 or 12 or 30 or 66:
-                MissileFrame frame;
-                if ((direction & 1) != 0)
-                {
-                    frame = direction is (byte)GridDirection.SouthEast or (byte)GridDirection.SouthWest
-                        ? new MissileFrame(14, 1, direction == (byte)GridDirection.SouthWest)
-                        : new MissileFrame(14, 0, direction == (byte)GridDirection.NorthWest);
-                }
-                else
-                {
-                    frame = new MissileFrame((byte)(direction % 4 + 13), (byte)(direction / 4), false);
-                }
-                return ([frame], 10, [MissileSound, MissileSound]);
-            case 2 or 3 or 6:
-                return (Spinning(16), 50, [MissileSound, DamageSound]);
-            case 54 or 55:
-                return (Spinning(17), 50, [MissileSound, MissileSound2]);
-            case 28 or 29 or 67:
-                return ([new MissileFrame(21, 0, false), new MissileFrame(21, 1, false)], 10, [MissileSound, MissileSound2]);
-            default:
-                return ([new MissileFrame(20, 0, false), new MissileFrame(20, 1, false)], 20, [MissileSound, DamageSound]);
-        }
+            5 or 7 or 12 or 30 or 66 => (FlightShape.Aimed, (ushort[])[MissileSound, MissileSound]),
+            2 or 3 or 6 => (FlightShape.SpinningBlade, [MissileSound, DamageSound]),
+            54 or 55 => (FlightShape.SpinningSecond, [MissileSound, MissileSound2]),
+            28 or 29 or 67 => (FlightShape.Shot, [MissileSound, MissileSound2]),
+            _ => (FlightShape.Thrown, [MissileSound, DamageSound]),
+        };
+        var (frames, pace) = FlightShapes.Of(shape, (GridDirection)direction);
+        return (frames, pace, sounds);
     }
 
     /// <summary>

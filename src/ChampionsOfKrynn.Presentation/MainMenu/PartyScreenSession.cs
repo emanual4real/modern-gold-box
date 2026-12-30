@@ -58,7 +58,7 @@ public sealed class PartyScreenSession
         }
         canvas = target;
         CanvasText.ClearRect(target, 0, 0, 39, 24);
-        screen = create(new(text, target, frames ?? new ChampionsFrames(null), iconArt ?? new ChampionsIconArt(null, null, null)));
+        screen = create(new(text, target, frames ?? new ChampionsFrames(null), iconArt ?? ChampionsIconArt.Create(null, null, null)));
         screen.Open(target);
         Check();
     }

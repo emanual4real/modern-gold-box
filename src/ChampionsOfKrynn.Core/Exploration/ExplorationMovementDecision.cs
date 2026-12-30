@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Exploration;
+
 namespace ChampionsOfKrynn.Core.Exploration;
 
 public sealed record ExplorationMovementDecision(

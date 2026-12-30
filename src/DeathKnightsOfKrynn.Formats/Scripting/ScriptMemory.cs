@@ -1,5 +1,6 @@
 using System.Text;
 using ModernGoldBox.Formats;
+using ModernGoldBox.Scripting;
 
 namespace DeathKnightsOfKrynn.Formats.Scripting;
 
@@ -8,7 +9,7 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// 579-619, and WriteGbvm, 514-577): the four zones are plain bytes at their
 /// own addresses, and a few addresses are the party's place on the map.
 /// </summary>
-public sealed class ScriptMemory
+public sealed class ScriptMemory : IScriptMemory
 {
     public const ushort ScriptBase = 0x8000;
     public const int ScriptLength = 0x1E00;

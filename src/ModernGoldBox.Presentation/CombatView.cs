@@ -50,6 +50,18 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     /// <summary>The sound of one step of a creature.</summary>
     protected abstract ushort StepSound { get; }
 
+    /// <summary>The command that cuts a sound off as its animation ends, for a game that does so; 0 sends none.</summary>
+    protected virtual ushort QuietSound => 0;
+
+    /// <summary>A flight, burst or flash is over.</summary>
+    public void EndSound()
+    {
+        if (QuietSound != 0)
+        {
+            Sound?.Invoke(QuietSound);
+        }
+    }
+
     /// <summary>True when the cell's number is one of the terrain table's, so that its tile can be drawn.</summary>
     protected virtual bool HasTerrain(byte terrain, ICombatPolicy policy) => terrain != 0 && terrain <= policy.TerrainCount;
 
@@ -165,6 +177,7 @@ public abstract class CombatView<TCreature>(ICombatArt art)
                 return true;
             }
             flight = null;
+            EndSound();
             Draw(canvas, fight);
             return false;
         }
@@ -287,6 +300,7 @@ public abstract class CombatView<TCreature>(ICombatArt art)
             if (ring >= rings)
             {
                 flight = null;
+                EndSound();
                 bursting = false;
                 fight.Map.ScrollViewTo(burst.X, burst.Y, 255);
                 Draw(canvas, fight);
@@ -525,14 +539,22 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     /// <summary>The animation slot of the cursor icon (cbtmap.pas:242: iconAnimations[28]; COMSPR entry 28 - 13).</summary>
     public const byte CursorSlot = 28;
 
-    // cbtmap.pas:DrawTerrainCell: a cloud or a fallen body is drawn as the terrain beneath it.
+    // cbtmap.pas:DrawTerrainCell. DKK draws a cloud or a fallen body as the terrain beneath it with its picture over that; CoK
+    // (cbtmap.pas:202) and Pool of Radiance (OVL31.PAS:490-498) draw the cell's own tile. A body waits for its fall to be shown.
+    // DECIDED (user, 2026-12-30): CoK's and Pool of Radiance's body tile (cbtmap.pas:202; OVL31.PAS:490-498) has a plain floor
+    // behind the body, which in the source squares off the walls and growth of its cell. The port draws the covered ground and
+    // then the body tile with that floor color, the color of its first pixel, left clear.
     private void DrawTerrainCell(IndexedCanvas canvas, ICombatScene<TCreature> fight, int viewColumn, int viewRow, int arenaColumn, int arenaRow)
     {
         if (arenaColumn is < 0 or >= CombatArenaGrid.Width || arenaRow is < 0 or >= CombatArenaGrid.Height)
         {
             return;
         }
-        var terrain = fight.Map.ResolveTerrain(arenaColumn, arenaRow);
+        var raw = fight.Arena.TerrainId(arenaColumn, arenaRow);
+        var falling = raw == fight.Arena.Policy.SpecialTerrains.Corpse &&
+            Dying.Any(creature => creature.X == arenaColumn && creature.Y == arenaRow);
+        var wholeTileBody = raw == fight.Arena.Policy.SpecialTerrains.Corpse && !HasOverlay(raw) && !falling;
+        var terrain = HasOverlay(raw) || falling || wholeTileBody ? fight.Map.ResolveTerrain(arenaColumn, arenaRow) : raw;
         if (!HasTerrain(terrain, fight.Arena.Policy))
         {
             terrain = OutsideTerrain;
@@ -543,10 +565,13 @@ public abstract class CombatView<TCreature>(ICombatArt art)
             return;
         }
         canvas.Draw(tiles[code], TilePixels, TilePixels, Left + viewColumn * TilePixels, Top + viewRow * TilePixels);
+        if (wholeTileBody && fight.Arena.Policy.GetTerrain(raw).TileId is var bodyCode && bodyCode < tiles.Count)
+        {
+            var body = tiles[bodyCode];
+            canvas.Draw(body, TilePixels, TilePixels, Left + viewColumn * TilePixels, Top + viewRow * TilePixels, body[0]);
+        }
         // cbtmap.pas:193-216: under a cloud or a body the beneath terrain is drawn first, then the cloud's or the body's own picture over it.
-        var raw = fight.Arena.TerrainId(arenaColumn, arenaRow);
-        if (HasOverlay(raw) && !(raw == fight.Arena.Policy.SpecialTerrains.Corpse && Dying.Any(creature => creature.X == arenaColumn && creature.Y == arenaRow))
-            && Overlay(fight.Arena.Policy.GetTerrain(raw).TileId) is { } overlay)
+        if (HasOverlay(raw) && !falling && Overlay(fight.Arena.Policy.GetTerrain(raw).TileId) is { } overlay)
         {
             canvas.Draw(overlay.Pixels, overlay.Width, overlay.Height, Left + viewColumn * TilePixels, Top + viewRow * TilePixels, IconImage.Transparent);
         }

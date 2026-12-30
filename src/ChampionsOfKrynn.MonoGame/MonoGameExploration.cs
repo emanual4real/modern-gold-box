@@ -1,3 +1,4 @@
+using ModernGoldBox.MonoGame;
 using Krynn.Presentation;
 using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Formats.World;
@@ -55,7 +56,7 @@ public sealed class MonoGameExploration
         new Texture2D?[3];
     private Texture2D? pixel;
     private ExplorationSession? session;
-    private readonly InputEdgeTracker<Keys> input = new();
+    private readonly InputEdgeTracker<Keys> input = new(MenuKeys.Repeats);
     private readonly CanvasPointer pointer = new();
     // A button still held from another screen's closing click is not a click here.
     private bool ignoreClick;
@@ -1817,43 +1818,20 @@ public sealed class MonoGameExploration
         {
             return;
         }
-        const int width = MonoGameTextScreen.CharacterWidth;
-        const int height = MonoGameTextScreen.CharacterHeight;
-        var left = (AutomapWindow.ScreenColumn + column) * width;
-        var top = (AutomapWindow.ScreenRow + row) * height;
-        void Bar(int side, int x, int y, int barWidth, int barHeight)
+        var left = (AutomapWindow.ScreenColumn + column) * MonoGameTextScreen.CharacterWidth;
+        var top = (AutomapWindow.ScreenRow + row) * MonoGameTextScreen.CharacterHeight;
+        for (var side = 1; side <= 8; side <<= 1)
         {
             if ((doors & side) == 0)
             {
-                return;
+                continue;
             }
-            var color = EgaPalette.Color((byte)((exits & side) != 0 ? 13 : 14));
-            if (!dotted)
+            var color = EgaPalette.Color((exits & side) != 0 ? AreaMapDoorBars.Magenta : AreaMapDoorBars.Yellow);
+            foreach (var (x, y, width, height) in AreaMapDoorBars.Of(side, dotted))
             {
-                spriteBatch.Draw(
-                    pixel,
-                    new Rectangle(left + x, top + y, barWidth, barHeight),
-                    color);
-                return;
-            }
-            // Every other pixel of the side the bar lies on.
-            var across = barHeight == 1;
-            for (var at = 0; at < (across ? width : height); at += 2)
-            {
-                spriteBatch.Draw(
-                    pixel,
-                    new Rectangle(
-                        left + (across ? at : x),
-                        top + (across ? y : at),
-                        1,
-                        1),
-                    color);
+                spriteBatch.Draw(pixel, new Rectangle(left + x, top + y, width, height), color);
             }
         }
-        Bar(1, width / 4, 0, width / 2, 1);
-        Bar(2, width - 1, height / 4, 1, height / 2);
-        Bar(4, width / 4, height - 1, width / 2, 1);
-        Bar(8, 0, height / 4, 1, height / 2);
     }
 
     private void DrawAutomapSymbol(

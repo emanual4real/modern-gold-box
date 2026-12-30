@@ -1,3 +1,6 @@
+using ModernGoldBox.Formats;
+using ModernGoldBox.Core.Exploration;
+using ModernGoldBox.Scripting;
 using HorizontalMenu = ModernGoldBox.Presentation.Menus.HorizontalMenu;
 using VerticalMenuView = ModernGoldBox.Presentation.Menus.VerticalMenuView;
 using VerticalMenuResult = ModernGoldBox.Presentation.Menus.VerticalMenuResult;
@@ -828,7 +831,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         encounterNotice = null;
     }
 
-    private EclEncounterMenuState? ActiveEncounterMenu =>
+    private EncounterMenuState? ActiveEncounterMenu =>
         pendingInteraction?.EclEvent.Kind == EclEventKind.EncounterMenu
             ? encounterHandler.ActiveMenu
             : null;

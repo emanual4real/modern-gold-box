@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Knights;
@@ -44,97 +45,21 @@ public static class ClassCalculator
         _ => 0,
     };
 
-    /// <summary>charhlp.pas:ClassConAdj: the Constitution adjustment to hit points; more for the fighting classes.</summary>
-    // SOURCE DEFECT (C# requirement): charhlp.pas:319- leaves the adjustment unset for a Constitution outside 3..19; 0 here.
-    public static sbyte ClassConAdj(DeathKnightsCharacter character, byte classId)
-    {
-        var constitution = character.Abilities[ConstitutionIndex].Current;
-        return constitution switch
-        {
-            3 => -2,
-            >= 4 and <= 6 => -1,
-            >= 7 and <= 14 => 0,
-            15 => 1,
-            16 => 2,
-            >= 17 and <= 19 => classId is Fighter or Ranger or Paladin or Knight ? (sbyte)(constitution - 14) : (sbyte)2,
-            _ => 0,
-        };
-    }
+    /// <summary>charhlp.pas:ClassConAdj, shared: <see cref="HitPointCapRules.ConstitutionAdjustment"/>.</summary>
+    public static sbyte ClassConAdj(DeathKnightsCharacter character, byte classId) =>
+        HitPointCapRules.ConstitutionAdjustment(character.Abilities[ConstitutionIndex].Current, classId);
 
-    /// <summary>viewchar.pas:ClassConHpBonus: GDConsts.constitutionHitPointTable, and more for the fighting classes.</summary>
+    /// <summary>viewchar.pas:ClassConHpBonus, shared: <see cref="HitDieRules.ConstitutionBonus"/>.</summary>
     // SOURCE DEFECT (C# requirement): the table is array[3..25]; a Constitution outside it reads 0 here.
-    public static sbyte ClassConHpBonus(DeathKnightsCharacter character, byte classId)
-    {
-        var constitution = character.Abilities[ConstitutionIndex].Current;
-        var score = constitution is >= 3 and <= 25 ? ClassTables.ConstitutionHitPoints[constitution - 3] : 0;
-        if (classId is Fighter or Knight or Paladin or Ranger)
-        {
-            score += constitution switch
-            {
-                17 => 1,
-                18 => 2,
-                19 or 20 => 3,
-                >= 21 and <= 23 => 4,
-                24 or 25 => 5,
-                _ => 0,
-            };
-        }
+    public static sbyte ClassConHpBonus(DeathKnightsCharacter character, byte classId) => HitDieRules.ConstitutionBonus(
+        character.Abilities[ConstitutionIndex].Current,
+        classId is Fighter or Knight or Paladin or Ranger);
 
-        return (sbyte)score;
-    }
-
-    /// <summary>viewchar.pas:HitPointCap: the most hit points the classes and levels could give, averaged over the classes.</summary>
-    public static byte HitPointCap(DeathKnightsCharacter character)
-    {
-        var levels = character.Progression.ClassLevels;
-        var deity = character.Identity.Deity;
-        var count = 0;
-        ushort sum = 0;
-        unchecked
-        {
-            for (var index = 0; index < 8; index++)
-            {
-                if (levels[index] <= 0)
-                {
-                    continue;
-                }
-
-                int level = levels[index];
-                int modifier = ClassConAdj(character, (byte)index);
-                count++;
-                if ((byte)level < ClassTables.FirstFixedHpLevel[index])
-                {
-                    sum = (ushort)(sum + index switch
-                    {
-                        0 => deity <= 4 ? (modifier + 8) * (level + 1) : (modifier + 8) * level,
-                        1 => (modifier + 8) * level,
-                        Fighter or Paladin => (modifier + 10) * level,
-                        Knight => (modifier + 10) * (level + 1),
-                        Ranger => (modifier + 8) * (level + 1),
-                        Mage => (modifier + 4) * level,
-                        Thief => (modifier + 6) * level,
-                        _ => 0,
-                    });
-                }
-                else
-                {
-                    var excess = (byte)(level - ClassTables.FirstFixedHpLevel[index] + 1);
-                    sum = (ushort)(sum + index switch
-                    {
-                        0 => modifier * 9 + 72 + excess * 2,
-                        1 => 112,
-                        Fighter or Paladin or Knight => modifier * 9 + 90 + excess * 3,
-                        Ranger => modifier * 11 + 88 + excess * 2,
-                        Mage => modifier * 11 + 44 + excess,
-                        Thief => modifier * 10 + 60 + excess * 2,
-                        _ => 0,
-                    });
-                }
-            }
-
-            return count > 0 ? (byte)(sum / count) : (byte)0;
-        }
-    }
+    /// <summary>viewchar.pas:HitPointCap, shared: <see cref="HitPointCapRules.Cap"/>.</summary>
+    public static byte HitPointCap(DeathKnightsCharacter character) => HitPointCapRules.Cap(
+        character.Progression.ClassLevels,
+        character.Abilities[ConstitutionIndex].Current,
+        character.Identity.Deity);
 
     /// <summary>
     /// viewchar.pas:AdjustLevelHitPoints (88-): the hit points a level gained or lost is worth for the classes in
@@ -219,7 +144,7 @@ public static class ClassCalculator
         var classMask = stats.ClassMask;
         if (table is not null)
         {
-            var slots = EquippedSlots.Of(character, table);
+            var slots = DeathKnightsSlots.Of(character, table);
             var away = new HashSet<Item>(ReferenceEqualityComparer.Instance);
             for (var slot = 0; slot < EquippedSlots.Count; slot++)
             {
@@ -259,7 +184,7 @@ public static class ClassCalculator
         var skills = character.Combat.ThiefSkills.ToArray();
         for (var skill = 0; skill < 8; skill++)
         {
-            skills[skill] = ClassRecalculation.StoredThiefSkill(
+            skills[skill] = ThiefSkillRules.Stored(
                 ClassRecalculation.ThiefSkill(level, skill, character.Identity.Race, dexterity));
         }
 

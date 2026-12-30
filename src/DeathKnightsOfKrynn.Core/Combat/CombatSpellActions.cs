@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Spells;
 using Krynn.Core.Combat.Spells;
 using Krynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -6,7 +7,7 @@ using ModernGoldBox.Core;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
 
-/// <summary>The shared casting in combat (<see cref="Krynn.Core.Combat.Spells.CombatSpellActions{T}"/>) with DKK's spell table and characters.</summary>
+/// <summary>The shared casting in combat (<see cref="ModernGoldBox.Core.Combat.Spells.CombatSpellActions{T}"/>) with DKK's spell table and characters.</summary>
 /// <param name="engine">The effect engine (the spell targets, the aimed cell, the caster).</param>
 /// <param name="caster">The spell handlers and CastSpell.</param>
 /// <param name="rating">How the computer judges targets.</param>
@@ -15,7 +16,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// <param name="random">The random numbers.</param>
 public sealed class CombatSpellActions(
     EffectEngine engine, SpellCaster caster, SpellRating rating, TargetFinder finder, SpellShapes shapes, IRandom random)
-    : Krynn.Core.Combat.Spells.CombatSpellActions<RoundCreature>(engine, caster, shapes)
+    : ModernGoldBox.Core.Combat.Spells.CombatSpellActions<RoundCreature>(engine, caster, shapes)
 {
     /// <summary>How the computer judges targets (cbtacts.pas:RateSpell).</summary>
     public SpellRating Rating => rating;

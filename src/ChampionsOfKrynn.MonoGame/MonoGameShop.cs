@@ -8,6 +8,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.MonoGame;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -19,7 +20,7 @@ namespace ChampionsOfKrynn.MonoGame;
 public sealed class MonoGameShop : IDisposable
 {
     private readonly MonoGameFrameRenderer frameRenderer;
-    private readonly InputEdgeTracker<Keys> input = new();
+    private readonly InputEdgeTracker<Keys> input = new(MenuKeys.Repeats);
     private ShopScreenSession? session;
     private BaseItemCatalog? baseItems;
     private (int First, int Second, int Third) topJunctions;
@@ -115,7 +116,7 @@ public sealed class MonoGameShop : IDisposable
         {
             session.PressKey('\b');
         }
-        else if (SharedMenuKeys.Of(input.IsPressed) is { } key)
+        else if (MenuKeys.Of(input.IsPressed) is { } key)
         {
             session.PressKey(key.Character, key.Extended);
         }

@@ -509,20 +509,8 @@ public sealed class EclVirtualMachine
         var values = instruction.Operands
             .Select(operand => ResolveOperand(session, operand))
             .ToArray();
-        var needA = values[3] + 2 - values[0];
-        var needB = values[1] + 2 - values[2];
-        var rollA = random.Next(1, 6);
-        var rollB = random.Next(1, 6);
-        var result = 0;
-        if (rollA <= needA)
-        {
-            result = rollB <= needB ? 3 : 1;
-        }
-
-        if (rollB <= needB)
-        {
-            result = 2;
-        }
+        var result = ScriptPartyRules.Surprise(
+            values[0], values[1], values[2], values[3], () => random.Next(1, 6));
 
         return Event(
             instruction,

@@ -6,9 +6,8 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// A fight in progress (combat.pas:CombatMain, 98-136): the host plays it a step at a time with <see cref="Step"/>, showing each turn,
 /// or leaves it, and the machine plays it out when it goes on. The creatures are in the order CombatStart placed them.
 /// </summary>
-public sealed class FightSession : ModernGoldBox.Core.Combat.ICombatScene<RoundCreature>, IDisposable
+public sealed class FightSession : ModernGoldBox.Core.Combat.SteppedFight, ModernGoldBox.Core.Combat.ICombatScene<RoundCreature>
 {
-    private readonly ModernGoldBox.Core.Combat.PausableSteps steps;
     private readonly Action finish;
     private readonly ManualHook manual;
 
@@ -20,7 +19,7 @@ public sealed class FightSession : ModernGoldBox.Core.Combat.ICombatScene<RoundC
         Creatures = creatures;
         State = state;
         this.finish = finish;
-        steps = new(loop.Steps());
+        Play(loop.Steps());
     }
 
     /// <summary>The loop, for its team counts and turn.</summary>
@@ -77,44 +76,12 @@ public sealed class FightSession : ModernGoldBox.Core.Combat.ICombatScene<RoundC
     /// <summary>Takes the party members of the fight back from the party's own list.</summary>
     public Action PullParty { get; internal init; } = () => { };
 
-    /// <summary>The fight has ended and the party and monsters have taken back what it changed.</summary>
-    public bool Finished { get; private set; }
-
-    /// <summary>
-    /// Makes <see cref="Step"/> also stop at each thing a screen shows (a step, a pose, a missile, a message), as the source draws it and
-    /// goes on; <see cref="Showing"/> is true at such a stop. Set before the first <see cref="Step"/>.
-    /// </summary>
-    public bool ShowAsItHappens
-    {
-        set => Shown(value ? steps.Pause : null);
-    }
-
-    /// <summary>True when the last <see cref="Step"/> stopped in the middle of a turn to have something shown.</summary>
-    public bool Showing => steps.Paused;
-
     internal Action<Action?> Shown { get; init; } = _ => { };
 
-    /// <summary>Gives up a fight the screen leaves unfinished.</summary>
-    public void Dispose() => steps.Dispose();
+    protected override void SetPresenter(Action? present) => Shown(present);
 
-    /// <summary>
-    /// Plays to the next stop: the end of a creature's turn, a wait for the player, or with <see cref="ShowAsItHappens"/> something to
-    /// show. False once the fight is over.
-    /// </summary>
-    public bool Step()
-    {
-        if (Finished)
-        {
-            return false;
-        }
-        if (steps.MoveNext())
-        {
-            return true;
-        }
-        Finished = true;
-        finish();
-        return false;
-    }
+    // The party and monsters take back what the fight changed.
+    protected override void Finish() => finish();
 
     /// <summary>Plays what is left of the fight.</summary>
     public void RunToEnd()

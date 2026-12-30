@@ -8,7 +8,7 @@ public sealed class LootDetectSpellsTests
     [Fact]
     public void TheLootScreensDetectMagicIdsAreNamedDetectMagic()
     {
-        foreach (var id in Krynn.Core.Treasure.LootMenuRules.DetectMagicSpells)
+        foreach (var id in ModernGoldBox.Core.Treasure.LootMenuRules.DetectMagicSpells)
         {
             Assert.Equal("Detect Magic", SpellNames.Get(id));
         }

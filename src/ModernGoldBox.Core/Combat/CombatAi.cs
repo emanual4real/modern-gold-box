@@ -484,6 +484,29 @@ public class CombatAi<TCreature>(ICombatAiServices<TCreature> services, ICombatP
     // read"). C# has no such overrun, so the table is kept flat in that order, and the read gives the same byte.
     private static int Offset(int stance, int attempt) => DirectionOffsets[(stance - 1) * 5 + attempt];
 
+    /// <summary>A player character, a non-player one whose side is hurt enough, or a monster closes in.</summary>
+    protected virtual bool MayClose(TCreature creature)
+    {
+        ArgumentNullException.ThrowIfNull(creature);
+        var npc = services.NpcByte(creature);
+        return npc < NonPlayerFlag ||
+            (npc > MoraleMask && services.HostileHpPercent <= MoraleValue + dice.Roll(1, 100)) ||
+            creature.Side == CombatSide.Enemy;
+    }
+
+    /// <summary>The way a fleeing creature heads, from the way the party faces on the map.</summary>
+    protected virtual int FleeDirection(TCreature creature, int mapFacing)
+    {
+        ArgumentNullException.ThrowIfNull(creature);
+        var direction = mapFacing - (mapFacing + 2) % 4 / 2 + 1;
+        if (creature.Side == CombatSide.Player)
+        {
+            direction += 4;
+        }
+
+        return direction % 8;
+    }
+
     /// <summary>combatai.pas:AiMoveStep, lines 311-382: one step toward the target or, fleeing, away from the fight.</summary>
     public void AiMoveStep(TCreature creature)
     {
@@ -493,14 +516,10 @@ public class CombatAi<TCreature>(ICombatAiServices<TCreature> services, ICombatP
             return;
         }
 
-        var npc = services.NpcByte(creature);
-        // A creature moves with whole steps and initiative left, if it is a player character, a non-player one whose
-        // side is hurt enough, or a monster; and, unless it flees, if it is not a mage without a shield or weapon.
+        // A creature moves with whole steps and initiative left, if the game lets it; and, unless it flees, if it is not
+        // a mage without a shield or weapon.
         if (creature.Movement / 2 > 0 && creature.Initiative > 0 &&
-            (npc < NonPlayerFlag ||
-             (npc > MoraleMask &&
-              services.HostileHpPercent <= MoraleValue + dice.Roll(1, 100)) ||
-             creature.Side == CombatSide.Enemy) &&
+            MayClose(creature) &&
             (creature.Fleeing || services.HasEquipped(creature, 2) ||
              !services.IsMage(creature)))
         {
@@ -512,14 +531,7 @@ public class CombatAi<TCreature>(ICombatAiServices<TCreature> services, ICombatP
             else
             {
                 creature.AiStance = dice.Roll(1, 2);
-                var facing = services.MapFacing;
-                direction = facing - (facing + 2) % 4 / 2 + 1;
-                if (creature.Side == CombatSide.Player)
-                {
-                    direction += 4;
-                }
-
-                direction %= 8;
+                direction = FleeDirection(creature, services.MapFacing);
             }
 
             var edge = false;

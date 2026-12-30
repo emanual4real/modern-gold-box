@@ -11,6 +11,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
+using ModernGoldBox.MonoGame;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -27,7 +28,7 @@ internal sealed class MonoGameFight(DaxPicture? borderSymbols) : IDisposable
     // The sheet's frame is under it; the sheet and its menus are drawn here and let the frame show through.
     private readonly CanvasLayer viewLayer = new();
     private readonly CanvasLayer frameLayer = new();
-    private readonly InputEdgeTracker<Keys> input = new();
+    private readonly InputEdgeTracker<Keys> input = new(MenuKeys.Repeats);
     private readonly ScreenPointerMapper pointerMapper = new();
     private ButtonState previousLeft;
     private ButtonState previousRight;
@@ -296,12 +297,7 @@ internal sealed class MonoGameFight(DaxPicture? borderSymbols) : IDisposable
     {
         if (keyboard.IsKeyDown(Keys.LeftAlt) || keyboard.IsKeyDown(Keys.RightAlt))
         {
-            // c_keys.pas: the extended scan codes of Alt-Q, Alt-A, Alt-X and Alt-M (combat.pas:346-358).
-            return input.IsPressed(Keys.Q) ? ((char)16, true)
-                : input.IsPressed(Keys.A) ? ((char)30, true)
-                : input.IsPressed(Keys.X) ? ((char)45, true)
-                : input.IsPressed(Keys.M) ? ((char)50, true)
-                : null;
+            return MenuKeys.OfAlt(input.IsPressed);
         }
 
         if (!keyboard.NumLock)
@@ -321,7 +317,7 @@ internal sealed class MonoGameFight(DaxPicture? borderSymbols) : IDisposable
             return ('\b', false);
         }
 
-        return SharedMenuKeys.Of(input.IsPressed);
+        return MenuKeys.Of(input.IsPressed);
     }
 
     private static readonly (Keys Key, byte Code)[] NumberPad =

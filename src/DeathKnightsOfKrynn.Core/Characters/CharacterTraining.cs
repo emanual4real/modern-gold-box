@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;

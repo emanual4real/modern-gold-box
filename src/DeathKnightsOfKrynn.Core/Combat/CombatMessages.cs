@@ -1,13 +1,14 @@
+using ModernGoldBox.Core.Combat.Spells;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>The texts of GDConsts that the combat rules print.</summary>
 public static class CombatMessageText
 {
-    public const string Unaffected = Krynn.Core.Combat.Spells.SpellTexts.Unaffected;
+    public const string Unaffected = ModernGoldBox.Core.Combat.Spells.SpellTexts.Unaffected;
     public const string Affected = "is affected";
     public const string CastsSpell = "casts a spell";
-    public const string FullyHealed = Krynn.Core.Combat.Spells.SpellTexts.FullyHealed;
-    public const string PartiallyHealed = Krynn.Core.Combat.Spells.SpellTexts.PartiallyHealed;
+    public const string FullyHealed = ModernGoldBox.Core.Combat.Spells.SpellTexts.FullyHealed;
+    public const string PartiallyHealed = ModernGoldBox.Core.Combat.Spells.SpellTexts.PartiallyHealed;
     public const string SpellLabel = "Spell:";
 
     // gdconsts.pas:729-755.
@@ -28,62 +29,62 @@ public static class CombatMessageText
     public const string FromAcid = "from acid";
     public const string FromMagic = "from magic";
     public const string Killed = "is killed";
-    public const string IsProtected = Krynn.Core.Combat.Spells.SpellTexts.IsProtected;
-    public const string ColdResistant = Krynn.Core.Combat.Spells.SpellTexts.ColdResistant;
-    public const string FireResistant = Krynn.Core.Combat.Spells.SpellTexts.FireResistant;
-    public const string Shielded = Krynn.Core.Combat.Spells.SpellTexts.Shielded;
-    public const string FallsAsleep = Krynn.Core.Combat.Spells.SpellTexts.FallsAsleep;
-    public const string Invisible = Krynn.Core.Combat.Spells.SpellTexts.Invisible;
-    public const string Duplicated = Krynn.Core.Combat.Spells.SpellTexts.Duplicated;
-    public const string Weakened = Krynn.Core.Combat.Spells.SpellTexts.Weakened;
-    public const string BlindText = Krynn.Core.Combat.Spells.SpellTexts.BlindText;
-    public const string Cursed = Krynn.Core.Combat.Spells.SpellTexts.Cursed;
-    public const string Blinking = Krynn.Core.Combat.Spells.SpellTexts.Blinking;
-    public const string HastedText = Krynn.Core.Combat.Spells.SpellTexts.HastedText;
-    public const string Clumsy = Krynn.Core.Combat.Spells.SpellTexts.Clumsy;
-    public const string CoveredInFlame = Krynn.Core.Combat.Spells.SpellTexts.CoveredInFlame;
-    public const string Friendly = Krynn.Core.Combat.Spells.SpellTexts.Friendly;
+    public const string IsProtected = ModernGoldBox.Core.Combat.Spells.SpellTexts.IsProtected;
+    public const string ColdResistant = ModernGoldBox.Core.Combat.Spells.SpellTexts.ColdResistant;
+    public const string FireResistant = ModernGoldBox.Core.Combat.Spells.SpellTexts.FireResistant;
+    public const string Shielded = ModernGoldBox.Core.Combat.Spells.SpellTexts.Shielded;
+    public const string FallsAsleep = ModernGoldBox.Core.Combat.Spells.SpellTexts.FallsAsleep;
+    public const string Invisible = ModernGoldBox.Core.Combat.Spells.SpellTexts.Invisible;
+    public const string Duplicated = ModernGoldBox.Core.Combat.Spells.SpellTexts.Duplicated;
+    public const string Weakened = ModernGoldBox.Core.Combat.Spells.SpellTexts.Weakened;
+    public const string BlindText = ModernGoldBox.Core.Combat.Spells.SpellTexts.BlindText;
+    public const string Cursed = ModernGoldBox.Core.Combat.Spells.SpellTexts.Cursed;
+    public const string Blinking = ModernGoldBox.Core.Combat.Spells.SpellTexts.Blinking;
+    public const string HastedText = ModernGoldBox.Core.Combat.Spells.SpellTexts.HastedText;
+    public const string Clumsy = ModernGoldBox.Core.Combat.Spells.SpellTexts.Clumsy;
+    public const string CoveredInFlame = ModernGoldBox.Core.Combat.Spells.SpellTexts.CoveredInFlame;
+    public const string Friendly = ModernGoldBox.Core.Combat.Spells.SpellTexts.Friendly;
     public const string Cured = "is cured.";
-    public const string Blessed = Krynn.Core.Combat.Spells.SpellTexts.Blessed; // gdconsts.pas:1556, 1573 isText + effectNames[BLESS]
+    public const string Blessed = ModernGoldBox.Core.Combat.Spells.SpellTexts.Blessed; // gdconsts.pas:1556, 1573 isText + effectNames[BLESS]
     public const string Charmed = "is Charmed"; // isText + effectNames[CHARM]
     public const string NotCharmed = "is not Charmed"; // isText + notText + effectNames[CHARM]
-    public const string CharmedText = Krynn.Core.Combat.Spells.SpellTexts.CharmedText;
-    public const string Held = Krynn.Core.Combat.Spells.SpellTexts.Held;
-    public const string Highlighted = Krynn.Core.Combat.Spells.SpellTexts.Highlighted;
-    public const string Entangled = Krynn.Core.Combat.Spells.SpellTexts.Entangled;
-    public const string Dancing = Krynn.Core.Combat.Spells.SpellTexts.Dancing;
-    public const string SlowedText = Krynn.Core.Combat.Spells.SpellTexts.SlowedText;
+    public const string CharmedText = ModernGoldBox.Core.Combat.Spells.SpellTexts.CharmedText;
+    public const string Held = ModernGoldBox.Core.Combat.Spells.SpellTexts.Held;
+    public const string Highlighted = ModernGoldBox.Core.Combat.Spells.SpellTexts.Highlighted;
+    public const string Entangled = ModernGoldBox.Core.Combat.Spells.SpellTexts.Entangled;
+    public const string Dancing = ModernGoldBox.Core.Combat.Spells.SpellTexts.Dancing;
+    public const string SlowedText = ModernGoldBox.Core.Combat.Spells.SpellTexts.SlowedText;
     public const string WantsToKill = "wants to kill ";
     public const string PoisonCollapse = "collapses from poison";
     public const string Dispelled = "is dispelled";
     public const string DrainDeath = "dies from drainning";
     public const string DrainCollapse = "collapses from drainning";
     public const string Disrupted = "is disrupted";
-    public const string TurnedToStone = Krynn.Core.Combat.Spells.SpellTexts.TurnedToStone;
-    public const string DropsDead = Krynn.Core.Combat.Spells.SpellTexts.DropsDead;
-    public const string Disintegrates = Krynn.Core.Combat.Spells.SpellTexts.Disintegrates;
-    public const string Slain = Krynn.Core.Combat.Spells.SpellTexts.Slain;
+    public const string TurnedToStone = ModernGoldBox.Core.Combat.Spells.SpellTexts.TurnedToStone;
+    public const string DropsDead = ModernGoldBox.Core.Combat.Spells.SpellTexts.DropsDead;
+    public const string Disintegrates = ModernGoldBox.Core.Combat.Spells.SpellTexts.Disintegrates;
+    public const string Slain = ModernGoldBox.Core.Combat.Spells.SpellTexts.Slain;
     public const string AgeDeath = "dies from age";
     public const string DyingSuffix = ", and is dying";
     public const string GoesDown = "goes down";
 
     // gdconsts.pas:767-811 (effects).
-    public const string Silenced = Krynn.Core.Combat.Spells.SpellTexts.Silenced;
-    public const string Stunned = Krynn.Core.Combat.Spells.SpellTexts.Stunned;
-    public const string Confused = Krynn.Core.Combat.Spells.SpellTexts.Confused;
+    public const string Silenced = ModernGoldBox.Core.Combat.Spells.SpellTexts.Silenced;
+    public const string Stunned = ModernGoldBox.Core.Combat.Spells.SpellTexts.Stunned;
+    public const string Confused = ModernGoldBox.Core.Combat.Spells.SpellTexts.Confused;
     public const string Enraged = "is enraged";
-    public const string RunsAway = Krynn.Core.Combat.Spells.SpellTexts.RunsAway;
+    public const string RunsAway = ModernGoldBox.Core.Combat.Spells.SpellTexts.RunsAway;
     public const string Berserk = "goes berserk";
     public const string Terrified = "is terrified";
     public const string BlindedBySmoke = "is blinded by smoke";
     public const string Ages = "ages";
-    public const string Healed = Krynn.Core.Combat.Spells.SpellTexts.Healed;
+    public const string Healed = ModernGoldBox.Core.Combat.Spells.SpellTexts.Healed;
     public const string AvoidsIt = "avoids it";
     public const string Coughing = "is coughing";
     public const string LostImage = "lost an image";
     public const string ReflectsSpell = "reflects the spell";
     public const string GainsItem = "gains an item";
-    public const string Paralyzed = Krynn.Core.Combat.Spells.SpellTexts.Paralyzed;
+    public const string Paralyzed = ModernGoldBox.Core.Combat.Spells.SpellTexts.Paralyzed;
     public const string FightingSnakes = "is fighting with snakes";
     public const string EvilStench = "emits an evil stench";
     public const string AffectedName = "Affected";
@@ -91,19 +92,19 @@ public static class CombatMessageText
     public const string Zapped = "gets zapped";
     public const string Poisoned = "is poisoned";
     public const string Drained = "gets drained";
-    public const string CanSee = Krynn.Core.Combat.Spells.SpellTexts.CanSee;
-    public const string RegainsIntellect = Krynn.Core.Combat.Spells.SpellTexts.RegainsIntellect;
-    public const string Unpoisoned = Krynn.Core.Combat.Spells.SpellTexts.Unpoisoned;
-    public const string Raised = Krynn.Core.Combat.Spells.SpellTexts.Raised;
-    public const string Resurrected = Krynn.Core.Combat.Spells.SpellTexts.Resurrected;
-    public const string Stronger = Krynn.Core.Combat.Spells.SpellTexts.Stronger;
-    public const string Reduced = Krynn.Core.Combat.Spells.SpellTexts.Reduced;
-    public const string EighteenYearsOld = Krynn.Core.Combat.Spells.SpellTexts.EighteenYearsOld;
-    public const string Younger = Krynn.Core.Combat.Spells.SpellTexts.Younger;
-    public const string IsAffected = Krynn.Core.Combat.Spells.SpellTexts.IsAffected;
-    public const string SmashesFlat = Krynn.Core.Combat.Spells.SpellTexts.SmashesFlat;
-    public const string Teleports = Krynn.Core.Combat.Spells.SpellTexts.Teleports;
-    public const string CreatesNoxiousCloud = Krynn.Core.Combat.Spells.SpellTexts.CreatesNoxiousCloud;
+    public const string CanSee = ModernGoldBox.Core.Combat.Spells.SpellTexts.CanSee;
+    public const string RegainsIntellect = ModernGoldBox.Core.Combat.Spells.SpellTexts.RegainsIntellect;
+    public const string Unpoisoned = ModernGoldBox.Core.Combat.Spells.SpellTexts.Unpoisoned;
+    public const string Raised = ModernGoldBox.Core.Combat.Spells.SpellTexts.Raised;
+    public const string Resurrected = ModernGoldBox.Core.Combat.Spells.SpellTexts.Resurrected;
+    public const string Stronger = ModernGoldBox.Core.Combat.Spells.SpellTexts.Stronger;
+    public const string Reduced = ModernGoldBox.Core.Combat.Spells.SpellTexts.Reduced;
+    public const string EighteenYearsOld = ModernGoldBox.Core.Combat.Spells.SpellTexts.EighteenYearsOld;
+    public const string Younger = ModernGoldBox.Core.Combat.Spells.SpellTexts.Younger;
+    public const string IsAffected = ModernGoldBox.Core.Combat.Spells.SpellTexts.IsAffected;
+    public const string SmashesFlat = ModernGoldBox.Core.Combat.Spells.SpellTexts.SmashesFlat;
+    public const string Teleports = ModernGoldBox.Core.Combat.Spells.SpellTexts.Teleports;
+    public const string CreatesNoxiousCloud = ModernGoldBox.Core.Combat.Spells.SpellTexts.CreatesNoxiousCloud;
     public const string Gazes = "gazes!";
     public const string Breathes = "breathes ";
 }

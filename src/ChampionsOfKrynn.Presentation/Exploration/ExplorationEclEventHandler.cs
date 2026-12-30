@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Core.Audio;
+using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Exploration;
@@ -495,14 +496,18 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
 
     private void LoadWallSet(byte id, int startSlot)
     {
+        var sets = 0;
         foreach (var (slot, definition) in ExpandWallSet(
                      wallSetLoader!(id),
                      startSlot))
         {
             wallSetChanges[slot] = definition;
-            wallSlotRecords[slot] = (-1, -1);
+            sets++;
         }
-        wallSlotRecords[startSlot] = (id, (short)startSlot);
+        foreach (var (slot, block, first) in WallSetRules.SlotRecords(startSlot, sets, id))
+        {
+            wallSlotRecords[slot] = (block, first);
+        }
     }
 
     /// <summary>
@@ -512,7 +517,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     internal static IEnumerable<(int Slot, WallSetDefinition Definition)>
         ExpandWallSet(WallSetDefinition definition, int startSlot)
     {
-        var symbolShift = (startSlot - 1) * 70;
+        var symbolShift = WallSetRules.SymbolShift(startSlot);
         for (var index = 0;
              index < definition.Blocks.Count &&
              startSlot + index <= 3;
@@ -520,10 +525,8 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         {
             yield return (startSlot + index, new(
                 definition.SourceId,
-                definition.Blocks.Count == 1
-                    ? definition.SourceId
-                    : checked((ushort)(
-                        definition.SourceId * 10 + index + 1)),
+                checked((ushort)WallSetRules.SymbolBlock(
+                    definition.SourceId, index, definition.Blocks.Count)),
                 [definition.Blocks[index]],
                 symbolShift));
         }

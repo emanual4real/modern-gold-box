@@ -14,9 +14,6 @@ public sealed class PartyPanel(CanvasText text) : PartyRosterPanel(text)
 {
     private readonly CanvasText text = text;
 
-    /// <summary>gdconsts.pas:directionNames (1370), by facing 0..7.</summary>
-    private static readonly string[] DirectionNames = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-
     /// <summary>
     /// charhlp.pas:PrintMiscInfo (1547-1570): the position, the facing, the time and the search or camp note on row 15. Does nothing on the
     /// overland map.
@@ -29,23 +26,9 @@ public sealed class PartyPanel(CanvasText text) : PartyRosterPanel(text)
         {
             return;
         }
-        var info = scene.AutomapLocked ? "" : $"{scene.X},{scene.Y} ";
-        info += DirectionNames[(int)scene.Facing & 7] + " ";
-        info += $"{scene.Hour:00}:{scene.MinuteTens * 10 + scene.Minute:00}";
-        if (traceActive)
-        {
-            info += "*";
-        }
-        if (state == InterfaceState.Camping)
-        {
-            info += " camping";
-        }
-        else if (scene.Searching)
-        {
-            info += " search";
-        }
-        CanvasText.ClearRect(canvas, 17, 15, 38, 15);
-        text.DisplayString(canvas, 17, 15, LightGreen, Black, info);
+        LocationLine.Draw(canvas, text, LocationLine.Format(
+            scene.X, scene.Y, (int)scene.Facing & 7, scene.Hour, scene.MinuteTens * 10 + scene.Minute, scene.AutomapLocked,
+            traceActive ? "*" : "", state == InterfaceState.Camping, scene.Searching));
     }
 
     /// <summary>charhlp.pas:DisplayNoncombatInterface (1511-1545), IN_VAULT: the bank's name at (1, 15) in light green.</summary>

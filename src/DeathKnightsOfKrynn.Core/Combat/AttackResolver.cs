@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -41,7 +42,7 @@ public sealed class AttackResolver(
 
     protected override bool IsHelpless(RoundCreature creature) => IsHelpless(creature.Character);
 
-    protected override Item? Readied(RoundCreature creature) => EquippedSlots.Of(creature.Character, table)[0];
+    protected override Item? Readied(RoundCreature creature) => DeathKnightsSlots.Of(creature.Character, table)[0];
 
     protected override byte? ReadiedRange(RoundCreature creature) =>
         Readied(creature) is { } weapon ? table[weapon.Type].Range : null;
@@ -126,7 +127,7 @@ public sealed class AttackResolver(
         }
 
         var character = attacker.Character;
-        var hoopak = EquippedSlots.Of(character, table)[0] is { Type: Hoopak };
+        var hoopak = DeathKnightsSlots.Of(character, table)[0] is { Type: Hoopak };
         if (hoopak)
         {
             return;

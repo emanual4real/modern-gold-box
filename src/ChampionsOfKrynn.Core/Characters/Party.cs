@@ -1,7 +1,9 @@
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Camp;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Core.Scripting;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
@@ -143,6 +145,17 @@ public sealed class Party : IEffectAuraScope
         return true;
     }
 
+    /// <summary>A menu's extended key chooses a member: Up (72) the one before, Down (80) the one after.</summary>
+    // DECIDED (user, 2026-12-27): as in DKK (viewchar.pas:1112-1150), another key does nothing. CoK's
+    // viewchar.pas:SelectPrevNextChar (lines 1088-1108) chooses the first member.
+    public void SelectAdjacent(byte key)
+    {
+        if (members.Count > 0)
+        {
+            Current = members[PartyOrder.Adjacent(members.Count, GetCurrentIndex(), key)];
+        }
+    }
+
     public bool SelectPrevious()
     {
         if (members.Count == 0)
@@ -150,8 +163,7 @@ public sealed class Party : IEffectAuraScope
             return false;
         }
 
-        var index = GetCurrentIndex();
-        Current = members[index == 0 ? members.Count - 1 : index - 1];
+        Current = members[PartyOrder.Previous(members.Count, GetCurrentIndex())];
         return true;
     }
 
@@ -162,8 +174,7 @@ public sealed class Party : IEffectAuraScope
             return false;
         }
 
-        var index = GetCurrentIndex();
-        Current = members[index == members.Count - 1 ? 0 : index + 1];
+        Current = members[PartyOrder.Next(members.Count, GetCurrentIndex())];
         return true;
     }
 
@@ -367,20 +378,10 @@ public sealed class Party : IEffectAuraScope
             var frontArmorClass =
                 member.Runtime.FrontArmorClass ??
                 member.Progression.BaseArmorClass;
-            var ac = Math.Max(0, -frontArmorClass);
-            var thac0 = member.Runtime.AdjustedThac0 is { } adjustedThac0 &&
-                adjustedThac0 > 39
-                ? adjustedThac0 - 39
-                : 0;
             // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
-            var cleric = member.Progression.ClassLevels[0];
-            var mage = member.Progression.ClassLevels[5];
-            strength += checked(
-                (cleric * 4 +
-                 member.CurrentHitPoints +
-                 ac * 5 +
-                 thac0 * 5 +
-                 mage * 8) / 10);
+            strength += ScriptPartyRules.Strength(
+                member.Progression.ClassLevels[0], member.Progression.ClassLevels[5], member.CurrentHitPoints,
+                60 - frontArmorClass, member.Runtime.AdjustedThac0 ?? 0);
         }
 
         return checked((byte)strength);

@@ -2,6 +2,8 @@ using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Shared;
+using ModernGoldBox.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -62,6 +64,26 @@ public sealed class CombatCreatureGridTests
         var grid = CombatCreatureGrid.Build([creature]);
 
         Assert.Equal(onGrid ? creature : null, grid.GetOccupant(5, 5));
+    }
+
+    // cbtmap.pas:558-562 (CoK): a party member going down leaves a corpse, but a stinking cloud (30) stays. 29 is CoK's acid
+    // pool, not a cloud.
+    [Theory]
+    [InlineData(30, 30)]
+    [InlineData(29, 31)]
+    public void OnlyAStinkingCloudKeepsTheCorpseOff(byte terrain, byte left)
+    {
+        var creature = Creature(1, new(5, 5));
+        var arena = new CombatArenaGrid(
+            new ChampionsCombatPolicy(), new byte[CombatArenaGrid.Width * CombatArenaGrid.Height]);
+        arena.SetTerrain(5, 5, terrain);
+        var fight = new ChampionsFightState(arena);
+        var map = new CombatMap<CombatantState>(
+            fight, [creature], new CombatMovement<CombatantState>(arena, [creature]), _ => false);
+
+        map.CreatureDowned(creature);
+
+        Assert.Equal(left, arena.TerrainId(5, 5));
     }
 
     // cbtmap.pas:238-242: slots are written in order, so the later slot

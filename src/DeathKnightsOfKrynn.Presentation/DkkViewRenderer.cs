@@ -14,9 +14,10 @@ public sealed class DkkViewRenderer
 
     // The view is composed at cell (2,2) and flushed one cell right and down
     // (blit.pas:FlushView, lines 756-835): the 88x88 view starts at cell 3,3.
-    private const int ViewCell = 3;
-    private const int ViewCells = 11;
-    private const byte LightMagenta = 13;
+    private const int ViewCell = DungeonViewRenderer.ViewCell;
+
+    // view3d.pas:DrawAutoMap, lines 71-107.
+    private static readonly AreaMapSymbols AreaMap = new(281, 297);
     private const byte DarkGray = 8;
 
     private readonly ExplorationViewportBuilder viewports = new();
@@ -38,7 +39,8 @@ public sealed class DkkViewRenderer
     {
         if (scene.AutomapOn)
         {
-            DrawAutoMap(canvas, graphics, scene);
+            DungeonViewRenderer.DrawAreaMap(canvas, graphics, AreaMap,
+                (x, y, side) => scene.Map!.WallType(x, y, side), scene.X, scene.Y, scene.Facing);
             return;
         }
         DrawBackdrop(canvas, graphics, scene);
@@ -50,44 +52,7 @@ public sealed class DkkViewRenderer
             scene.Facing,
             (x, y, side) => scene.Map!.WallType(x, y, side),
             scene.ScriptId is 0 or 80);
-        foreach (var slice in view.Slices)
-        {
-            DrawWallSlice(canvas, graphics, slice);
-        }
-    }
-
-    /// <summary>
-    /// view3d.pas:DrawAutoMap (71-107): the 11x11 cells around the party, each as one of the sixteen wall-combination symbols (281 plus 1 for
-    /// a north wall, 2 east, 4 south, 8 west), and the party's arrow (297 plus the facing over 2). Drawn opaque (pictureMode 0).
-    /// </summary>
-    private static void DrawAutoMap(IndexedCanvas canvas, DkkGraphics graphics, DkkViewScene scene)
-    {
-        var originX = Math.Clamp(scene.X - 5, 0, 5);
-        var originY = Math.Clamp(scene.Y - 5, 0, 5);
-        for (var winY = 0; winY <= 10; winY++)
-        {
-            for (var winX = 0; winX <= 10; winX++)
-            {
-                var cellX = winX + originX;
-                var cellY = winY + originY;
-                var symbol = 281;
-                symbol += scene.Map!.WallType(cellX, cellY, MapFacing.North) > 0 ? 1 : 0;
-                symbol += scene.Map.WallType(cellX, cellY, MapFacing.East) > 0 ? 2 : 0;
-                symbol += scene.Map.WallType(cellX, cellY, MapFacing.South) > 0 ? 4 : 0;
-                symbol += scene.Map.WallType(cellX, cellY, MapFacing.West) > 0 ? 8 : 0;
-                PutSymbol(canvas, graphics, winX, winY, symbol);
-            }
-        }
-        PutSymbol(canvas, graphics, scene.X - originX, scene.Y - originY, ((int)scene.Facing >> 1) + 297);
-    }
-
-    private static void PutSymbol(IndexedCanvas canvas, DkkGraphics graphics, int column, int row, int symbol)
-    {
-        if (graphics.Symbol(symbol) is { } pixels)
-        {
-            canvas.Draw(pixels, DkkGraphics.SymbolSize, DkkGraphics.SymbolSize,
-                (column + ViewCell) * DkkGraphics.SymbolSize, (row + ViewCell) * DkkGraphics.SymbolSize);
-        }
+        DungeonViewRenderer.DrawWalls(canvas, graphics, view);
     }
 
     /// <summary>view3d.pas:DrawBackdrop, lines 120-145.</summary>
@@ -122,36 +87,6 @@ public sealed class DkkViewRenderer
         if (picture is not null)
         {
             canvas.Draw(picture.Frames[0], picture.PixelWidth, picture.Height, x, y);
-        }
-    }
-
-    /// <summary>view3d.pas:DrawWallSlice, lines 154-173.</summary>
-    private static void DrawWallSlice(
-        IndexedCanvas canvas,
-        DkkGraphics graphics,
-        ExplorationWallSlice slice)
-    {
-        var symbolIndex = DungeonViewTables.SliceSymbolStart[slice.Form];
-        for (var cellY = slice.Row; cellY < DungeonViewTables.SliceRows[slice.Form] + slice.Row; cellY++)
-        {
-            for (var cellX = slice.Column; cellX < DungeonViewTables.SliceColumns[slice.Form] + slice.Column; cellX++)
-            {
-                if (cellY is >= 0 and <= ViewCells - 1 && cellX is >= 0 and <= ViewCells - 1)
-                {
-                    var symbol = graphics.WallSymbol(slice.WallType, symbolIndex);
-                    if (symbol > 0 && graphics.Symbol(symbol) is { } pixels)
-                    {
-                        canvas.Draw(
-                            pixels,
-                            DkkGraphics.SymbolSize,
-                            DkkGraphics.SymbolSize,
-                            (cellX + ViewCell) * DkkGraphics.SymbolSize,
-                            (cellY + ViewCell) * DkkGraphics.SymbolSize,
-                            LightMagenta);
-                    }
-                }
-                symbolIndex++;
-            }
         }
     }
 }

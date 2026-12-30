@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Knights;
@@ -114,17 +115,7 @@ public static class CharGenRules
             }
         }
 
-        if (classCount == 0)
-        {
-            return 1;
-        }
-
-        if (adjustment < 0)
-        {
-            return total > Math.Abs(adjustment) + classCount ? (byte)((total + adjustment) / classCount) : (byte)1;
-        }
-
-        return (byte)((total + adjustment) / classCount);
+        return HitPointMinimumRules.Minimum(total, classCount, adjustment);
     }
 
     /// <summary>

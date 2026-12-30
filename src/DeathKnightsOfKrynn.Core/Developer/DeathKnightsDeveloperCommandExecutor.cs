@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 // Developer tool: not present in the Pascal source (see Krynn.Core.Developer.DeveloperCommand).
 // Commands here skip the source's rules on purpose: ability limits by race
 // and class, class item masks, the 16-item and carrying limits (they only
@@ -250,7 +251,7 @@ public sealed class DeathKnightsDeveloperCommandExecutor(IDeathKnightsDeveloperC
             message += $" Warning: {member.Items.Count} items exceeds the limit of {MaximumItems}.";
         }
 
-        if (member.Encumbrance > CharacterMovement.WeightAllowance(member) + 1500)
+        if (member.Encumbrance > CharacterMovement.Capacity(member))
         {
             message += " Warning: over carrying capacity.";
         }

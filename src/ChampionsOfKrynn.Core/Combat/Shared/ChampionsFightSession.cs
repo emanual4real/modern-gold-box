@@ -13,9 +13,8 @@ namespace ChampionsOfKrynn.Core.Combat.Shared;
 /// A CoK fight in progress (combat.pas:CombatMain) on the shared loop: the screen plays it a step at a time with <see cref="Step"/> and
 /// shows what happened. The fight's parts are wired here.
 /// </summary>
-public sealed class ChampionsFightSession : ICombatScene<CombatantState>, IDisposable
+public sealed class ChampionsFightSession : SteppedFight, ICombatScene<CombatantState>
 {
-    private readonly PausableSteps steps;
     private CombatEncounterResult? result;
 
     public ChampionsFightSession(
@@ -30,7 +29,7 @@ public sealed class ChampionsFightSession : ICombatScene<CombatantState>, IDispo
         Services = new ChampionsFightServices(fight, Ai, clock);
         Loop = Services.CreateLoop(surpriseMask, demoMode);
         Actions = new ChampionsManualActions(fight, Ai, caster, Loop);
-        steps = new(Loop.Steps());
+        Play(Loop.Steps());
     }
 
     public ChampionsFight Fight { get; }
@@ -51,34 +50,7 @@ public sealed class ChampionsFightSession : ICombatScene<CombatantState>, IDispo
 
     public CombatArenaGrid Arena => Fight.State.Arena;
 
-    /// <summary>The fight has ended.</summary>
-    public bool Finished { get; private set; }
-
-    /// <summary>
-    /// Makes <see cref="Step"/> also stop at each thing a screen shows, as the source draws it and goes on; <see cref="Showing"/> is
-    /// true at such a stop. Set before the first <see cref="Step"/>.
-    /// </summary>
-    public bool ShowAsItHappens
-    {
-        set => Fight.Present = value ? steps.Pause : null;
-    }
-
-    /// <summary>True when the last <see cref="Step"/> stopped in the middle of a turn to have something shown.</summary>
-    public bool Showing => steps.Paused;
-
-    /// <summary>
-    /// Plays to the next stop: the end of a creature's turn, a wait for the player, or with <see cref="ShowAsItHappens"/> something to
-    /// show. False once the fight is over.
-    /// </summary>
-    public bool Step()
-    {
-        if (!Finished && !steps.MoveNext())
-        {
-            Finished = true;
-        }
-
-        return !Finished;
-    }
+    protected override void SetPresenter(Action? present) => Fight.Present = present;
 
     /// <summary>The creature whose shown turn began since this was last called, or null.</summary>
     public CombatantState? TakeTurnCursor()
@@ -150,8 +122,6 @@ public sealed class ChampionsFightSession : ICombatScene<CombatantState>, IDispo
         Fight.DisarmedWeapons.Clear();
         return returns;
     }
-
-    public void Dispose() => steps.Dispose();
 
     private static IReadOnlyList<T> Take<T>(List<T> list)
     {

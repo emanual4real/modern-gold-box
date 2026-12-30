@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Knights;
 using Krynn.Core.Deities;
@@ -15,11 +16,6 @@ public sealed class CharacterSheetBuilder
     private static readonly string[] Deities = [.. DeityRules.Names];
     private static readonly string[] RobeOrders =
         ["", "White", "Red", "Black"];
-    private static readonly string[] Statuses =
-    [
-        "Okay", "Animated", "tempgone", "Running", "Unconscious",
-        "Dying", "Dead", "Stoned", "Gone",
-    ];
 
     public CharacterSheetView Build(
         Character character,
@@ -48,8 +44,7 @@ public sealed class CharacterSheetBuilder
                     ExceptionalStrength:
                         character.Progression.ExceptionalStrength,
                     ExceptionalStrengthText:
-                        FormatExceptionalStrength(
-                            character.Progression.ExceptionalStrength),
+                        CharacterWords.ExceptionalStrength(character.Progression.ExceptionalStrength),
                     ModifiedExceptionalStrength: exceptionalModified);
             })
             .ToArray();
@@ -61,9 +56,9 @@ public sealed class CharacterSheetBuilder
 
         return new(
             character.Identity.Name,
-            Name(Statuses, (int)character.Status, character.Status.ToString()),
+            Name(CharacterWords.Statuses, (int)character.Status, character.Status.ToString()),
             Name(
-                ["Male", "Female"],
+                KrynnNames.Genders,
                 character.Identity.Gender,
                 character.Identity.Gender.ToString()),
             character.Identity.Age,
@@ -160,25 +155,10 @@ public sealed class CharacterSheetBuilder
         return string.Join('/', levels);
     }
 
-    private static string FormatDamage(Character character)
-    {
-        // viewchar.pas:282-286 curRolls/curDice/curMod[1]: Pascal phase 1
-        // is runtime index 0.
-        var rolls = character.Runtime.CurrentRolls[0];
-        var dice = character.Runtime.CurrentDice[0];
-        var modifier = character.Runtime.CurrentModifiers[0];
-        return modifier switch
-        {
-            > 0 => $"{rolls}d{dice}+{modifier}",
-            < 0 => $"{rolls}d{dice}-{Math.Abs(modifier)}",
-            _ => $"{rolls}d{dice}",
-        };
-    }
-
-    private static string FormatExceptionalStrength(byte value) =>
-        value == 100
-            ? "00"
-            : value.ToString("D2");
+    private static string FormatDamage(Character character) =>
+        // viewchar.pas:282-286 curRolls/curDice/curMod[1]: Pascal phase 1 is runtime index 0.
+        CharacterWords.Damage(
+            character.Runtime.CurrentRolls[0], character.Runtime.CurrentDice[0], character.Runtime.CurrentModifiers[0]);
 
     private static string Name(
         IReadOnlyList<string> names,

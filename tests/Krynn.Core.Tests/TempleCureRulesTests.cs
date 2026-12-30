@@ -58,6 +58,5 @@ public sealed class TempleCureRulesTests
         // temple.pas:CureWounds, Heal.
         Assert.Equal(17, TempleCureRules.HealAmount(10, 30, (_, _) => 3));
         Assert.Equal(0, TempleCureRules.HealAmount(28, 30, (_, _) => 3));
-        Assert.Equal(12, TempleCureRules.WoundCure(3, (dice, sides) => dice * sides / 2 - 3));
     }
 }

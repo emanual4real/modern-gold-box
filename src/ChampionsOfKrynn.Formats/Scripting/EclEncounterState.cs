@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
@@ -6,7 +7,7 @@ public sealed class EclEncounterState
 {
     private readonly List<EclMonsterGroup> monsters = [];
 
-    public const int MaximumCreatures = 63;
+    public const int MaximumCreatures = MonsterGroupRules.MaximumMonsters;
 
     public IReadOnlyList<EclMonsterGroup> Monsters => monsters;
     public int CreatureCount { get; private set; }
@@ -30,15 +31,12 @@ public sealed class EclEncounterState
         byte combatPictureId,
         ushort dungeonLevel = 0)
     {
-        var remaining = MaximumCreatures - CreatureCount;
-        if (remaining <= 0)
+        var count = (byte)MonsterGroupRules.Size(requestedCount, CreatureCount);
+        if (count == 0)
         {
             return;
         }
 
-        var count = (byte)Math.Min(
-            Math.Max(requestedCount, (byte)1),
-            remaining);
         // eclvm.pas:258-265: the hit-point scaling reads dungeonLevel at load
         // time; EclCombatEncounterFactory applies it to each copy.
         monsters.Add(new(
@@ -87,7 +85,7 @@ public sealed class EclEncounterState
         // keeps a Byte. The register written by EclEncounterEventHandler
         // keeps the word, and the distance itself is at most 2.
         RequestedDistance = unchecked((byte)requestedDistance);
-        Distance = (byte)EclEncounterMenu.StartingDistance(
+        Distance = (byte)EncounterMenu.StartingDistance(
             requestedDistance,
             maximumOpenDistance);
     }

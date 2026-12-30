@@ -83,13 +83,26 @@ The developer console executors also share 33 text strings.
 - Who may cast a spell (`Krynn.Core.Spells.KrynnCastingRules`, DKK's rule, MG-4).
 - The theft roll for each item of a robbery (`ModernGoldBox.Core.Items.RobberyRules`).
 - The script comparison flags (`ModernGoldBox.Core.Scripting.ScriptComparison`); the virtual machines themselves are still separate.
-- Money (`PartyMoneyRules`), saving throws (with the class save table and its calculation; CoK's Paladins now save as DKK's do, user 2026-12-26), class tables (with the hit point tables), names, moons, deities, Knight rules: shared.
+- Money (`ModernGoldBox.Core.Treasure.PartyMoneyRules`, all three games), saving throws (with the class save table and its calculation; CoK's Paladins now save as DKK's do, user 2026-12-26), class tables (with the hit point tables), names, moons, deities, Knight rules: shared.
 - Training (`Krynn.Core.Characters.TrainingRules`, `LevelHitPoints`) and Knight promotion (`Krynn.Core.Knights.KnightPromotionRules`);
   experience tables and level limits come from each game (TR-1 to TR-4, user 2026-12-26).
 - Class recalculation (`Krynn.Core.Characters.ClassRecalculation`): class stats, spell slots, thief skills and the progression
   table; known spells and CoK's item specials stay with each game (CC-1 to CC-18, user 2026-12-26).
+- The location line (`ModernGoldBox.Presentation.LocationLine`), the saved-character roster of DKK and PoR
+  (`ModernGoldBox.Formats.CharacterRoster`), size-limited file reading (`BoundedFile`) and the floor of a thief skill
+  (`ModernGoldBox.Core.Characters.ThiefSkillRules`).
+- Item names (`ModernGoldBox.Core.Items.ItemNameRules`, with each game's words, columns and plural types), the common
+  readying messages and tests (`ReadyRules`), equipped slots (`EquippedSlots`), the carry limit
+  (`CarryingRules.Capacity`) and halving a stack (`ItemStackRules.Halve`).
+- What readied items do to the armor class (`ModernGoldBox.Core.Items.ArmorClassBonuses`), what a readied weapon does to
+  hitting and damage (`WeaponBonusRules`; the racial bonus stays per game) and the sheet's damage text
+  (`CharacterWords.Damage`). All three games are on them.
+- Training readiness (`ModernGoldBox.Core.Characters.LevelTrainingRules`, with each game's class bits, experience and level
+  limits; Krynn keeps its own trim of the experience) and the training screen, for all three games.
+- Whether an item may be readied (`ModernGoldBox.Core.Items.ReadyRules.Check`; Krynn adds its robe-order and hoopak tests)
+  and what a stack weighs (`ItemStackRules.StackWeight`), for all three games.
 - What readying or unreadying an item sets off (`ModernGoldBox.Core.Items.ItemToggleRules`); the handlers stay per game.
-- Who may join the party (`Krynn.Core.Characters.PartyAdditionRules`), with the Paladin and evil refusals in both games
+- Who may join the party (`ModernGoldBox.Core.Characters.PartyAdditionRules`), with the Paladin and evil refusals in both games
   (not for evil NPCs, and not when importing a party; user, 2026-12-26).
 - Settling a fight (`Krynn.Core.Combat.AfterCombatRules`, `AfterCombatTally`): who fled, won or lost, restoring survivors
   and the experience formulas.

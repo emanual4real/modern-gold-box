@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Presentation.Menus;
 using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Camp;
@@ -19,12 +20,6 @@ public enum CampChoice
     Alter,
     Fix,
     Exit,
-
-    /// <summary>The answer to "Quit to DOS" after a save: yes.</summary>
-    QuitYes,
-
-    /// <summary>The answer to "Quit to DOS" after a save: no.</summary>
-    QuitNo,
 }
 
 public sealed record CampAnswer(CampChoice Choice, byte Key);
@@ -69,7 +64,7 @@ public interface ICampState : IRobeMoonSource
     byte TrainMask { get; set; }
 
     /// <summary>GDVars.itemTemplates[kind]: the item a starting kit or a shop is made from, or null for none.</summary>
-    DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind);
+    ModernGoldBox.Core.Items.Item? ItemTemplate(int kind);
 
     /// <summary>The roster of characters on disk, for the party menu.</summary>
     IPartyRoster? Roster { get; }
@@ -96,7 +91,7 @@ public interface ICampState : IRobeMoonSource
     (int Steel, int Gems, int Jewelry) PooledMoney { get; set; }
 
     /// <summary>GDVars.treasureItems: what the shop sells or the vault holds, in the order left.</summary>
-    IList<DeathKnightsOfKrynn.Core.Characters.Item> TreasureItems { get; }
+    IList<ModernGoldBox.Core.Items.Item> TreasureItems { get; }
 
     /// <summary>saveload.pas:LoadVault: the treasure list and the pool become the vault's.</summary>
     void LoadVault();
@@ -131,7 +126,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
     public const string PartyMakesCamp = CampScreens.PartyMakesCamp;
     public const string Words = CampCommandMenu.Words;
-    public const string QuitToDos = "Quit to DOS ";
+    public const string QuitToDos = CampScreens.QuitToDos;
     private const byte LightGreen = 10;
     private const byte Escape = 27;
     private const byte Up = 72;
@@ -141,7 +136,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     {
         /// <summary>The shared camp screens (<see cref="CampScreens"/>).</summary>
         Camp,
-        Quit,
         Spell,
         Cast,
         Question,
@@ -166,7 +160,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     private Mode mode;
     private CampScreens? campScreens;
     private CampScreens Screens => campScreens ??= new CampScreens(text, menu, panel, new AlterState(state), new ScreensHost(this));
-    private readonly IconEditor icons = new(text, menu, new DkkIconArt(graphics));
+    private readonly IconEditor icons = new(text, menu, graphics.IconArt);
 
     // camp.pas:903-906: CharGen.CustomizeIcon, then the interface is drawn again.
     private void StartIcon(IndexedCanvas canvas)
@@ -293,7 +287,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             return;
         }
         // The party menu is the vertical list in Coin mode, under the party's list.
-        if ((mode == Mode.Camp && Screens.ShowsParty) || mode is Mode.Town or Mode.Quit
+        if ((mode == Mode.Camp && Screens.ShowsParty) || mode is Mode.Town
             || (mode == Mode.ShopTemple && shopTemple!.AtMenu)
             || (mode == Mode.Coin && state.Interface == InterfaceState.MainMenu))
         {
@@ -311,13 +305,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         }
         mode = Mode.Camp;
         Screens.Open(canvas);
-    }
-
-    /// <summary>camp.pas:1342: after the save, YesNoMenu(quitToDosPrompt, noKey).</summary>
-    public void AskQuit(IndexedCanvas canvas)
-    {
-        mode = Mode.Quit;
-        menu.OpenYesNo(canvas, QuitToDos, 1);
     }
 
     public CampAnswer? PressKey(IndexedCanvas canvas, char key, bool extended)
@@ -504,8 +491,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             case Mode.Spell:
             case Mode.Pause:
                 return null;
-            case Mode.Quit:
-                return new CampAnswer(answer == 0 ? CampChoice.QuitYes : CampChoice.QuitNo, answer);
             case Mode.Choice:
                 choiceAnswer = answer;
                 choiceExtended = extended;
@@ -525,6 +510,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         {
             case CampScreenResult.Save:
                 return new CampAnswer(CampChoice.Save, 0);
+            case CampScreenResult.SaveSlot:
+                SaveChosenSlot(canvas);
+                break;
             case CampScreenResult.Exit:
                 return new CampAnswer(CampChoice.Exit, 0);
             case CampScreenResult.View:

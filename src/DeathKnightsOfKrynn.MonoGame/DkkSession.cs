@@ -1,3 +1,5 @@
+using ModernGoldBox.Scripting;
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Camp;
 using DeathKnightsOfKrynn.Core.Developer;
 using DeathKnightsOfKrynn.Core.Combat;
@@ -214,7 +216,7 @@ public sealed class DkkSession(
 
         public BaseItemTable? BaseItems => machine.BaseItems;
 
-        public IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.Item?> Templates => machine.ItemTemplates ?? [];
+        public IReadOnlyList<ModernGoldBox.Core.Items.Item?> Templates => machine.ItemTemplates ?? [];
 
         public byte PartyMoveModifier => machine.Memory[0x7F72];
 
@@ -242,13 +244,10 @@ public sealed class DkkSession(
                 return;
             }
             var index = machine.CurrentIndex;
-            if (key == 72)
+            var chosen = PartyOrder.Adjacent(count, index, key);
+            if (chosen != index)
             {
-                machine.SelectCharacter(index <= 0 ? count - 1 : index - 1);
-            }
-            else if (key == 80)
-            {
-                machine.SelectCharacter(index >= count - 1 ? 0 : index + 1);
+                machine.SelectCharacter(chosen);
             }
         }
 
@@ -285,7 +284,7 @@ public sealed class DkkSession(
 
         public void AddMember(DeathKnightsCharacter character) => machine.AddMember(character);
 
-        public DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind) => machine.ItemTemplate(kind);
+        public ModernGoldBox.Core.Items.Item? ItemTemplate(int kind) => machine.ItemTemplate(kind);
 
         public byte TrainMask
         {

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Spells;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -5,6 +6,7 @@ using Krynn.Core.Characters;
 using Krynn.Core.Combat;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.Combat.Spells;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
@@ -26,7 +28,7 @@ public sealed class ChampionsManualActions : Krynn.Core.Combat.ManualActions<Com
 
     public ChampionsManualActions(
         ChampionsFight fight, ChampionsAiServices ai, ChampionsSpellCaster caster, CombatLoop<CombatantState> loop)
-        : base(loop, fight.Creatures, new ChampionsCombatPolicy())
+        : base(loop, fight.Creatures, new ChampionsCombatPolicy(), ai)
     {
         this.fight = fight;
         this.ai = ai;
@@ -79,48 +81,17 @@ public sealed class ChampionsManualActions : Krynn.Core.Combat.ManualActions<Com
     /// </summary>
     public CastStep UseItem(CombatantState creature, int itemIndex, byte spell, IReadOnlyList<CastAnswer> answers)
     {
-        var next = 0;
-        var spells = ai.Spells;
-        var state = fight.Effects.State;
         var item = creature.Character.Inventory[itemIndex];
-        state.CurrentCreature = creature;
-        spells.ManualAim = (_, ground) => next < answers.Count
-            ? answers[next++].Aim
-            : throw new NeedAnswer(new CastStep(CastStatus.NeedAim, ground));
-        spells.ConfirmAbort = () => next < answers.Count
-            ? answers[next++].Yes
-            : throw new NeedAnswer(new CastStep(CastStatus.NeedAbort, false));
-        state.UsingItem = true;
-        try
+        var step = CastFromItem(
+            creature, spell, answers, creature.Character.Runtime.QuickFight != 0, UsableInCombat(spell),
+            () => itemUse.CompleteSuccessfulUse(creature.Character, item, new SpellId((SpellKind)spell)));
+        if (step.Status == CastStatus.Done)
         {
-            var quick = creature.Character.Runtime.QuickFight != 0;
-            var done = caster.CastSpell(
-                spell, true, quick, () => spells.SelectCombatTargets(spell, quick), () => spells.ConfirmAbort(), () => { }, () => false);
-            if (UsableInCombat(spell))
-            {
-                done = CombatAi<CombatantState>.EndActions(creature);
-            }
-
-            TurnOver = done;
-            if (done)
-            {
-                itemUse.CompleteSuccessfulUse(creature.Character, item, new SpellId((SpellKind)spell));
-            }
-        }
-        catch (NeedAnswer need)
-        {
-            return need.Step;
-        }
-        finally
-        {
-            state.UsingItem = false;
-            spells.ManualAim = null;
-            spells.ConfirmAbort = null;
+            // combat.pas:ManualControl: CbtActs.RecalcAttacksLeft after the item menu.
+            fight.RecalcAttacksLeft(creature);
         }
 
-        // combat.pas:ManualControl: CbtActs.RecalcAttacksLeft after the item menu.
-        fight.RecalcAttacksLeft(creature);
-        return new CastStep(CastStatus.Done, false);
+        return step;
     }
 
     /// <summary>combat.pas:ManualControl, View: after the character sheet, CbtActs.RecalcAttacksLeft.</summary>
@@ -162,7 +133,7 @@ public sealed class ChampionsManualActions : Krynn.Core.Combat.ManualActions<Com
             : (byte)0;
     }
 
-    protected override KrynnEffectEngine<CombatantState> Engine => fight.Effects;
+    protected override GoldBoxEffectEngine<CombatantState> Engine => fight.Effects;
 
     protected override SpellCaster<CombatantState> Caster => caster;
 
@@ -200,10 +171,6 @@ public sealed class ChampionsManualActions : Krynn.Core.Combat.ManualActions<Com
             fight.Effects, fight.Creatures, yeller, yeller.Character.Identity.Name,
             candidate => candidate.Character.Abilities[Ability.Intelligence].Current, CombatActionPolicy.IsHelpless);
 
-    protected override AiProbe Probe(CombatantState creature, int direction) => ai.Probe(creature, direction);
-
-    protected override void BeginStep(CombatantState creature, int direction) => ai.BeginStep(creature, direction, false);
-
     // The move menu draws the player's own step itself.
     protected override void MoveOwnStep(CombatantState creature)
     {
@@ -211,40 +178,14 @@ public sealed class ChampionsManualActions : Krynn.Core.Combat.ManualActions<Com
         ai.MoveCreature(creature);
     }
 
-    protected override void ConsiderTerrainEffects(CombatantState creature) => ai.ConsiderTerrainEffectsAfterStep(creature);
-
-    protected override bool IsHelpless(CombatantState creature) => ai.IsHelpless(creature);
-
-    protected override bool AttemptFlee(CombatantState creature) => ai.AttemptFlee(creature);
-
-    protected override bool HasRangedWeapon(CombatantState creature) => ai.HasRangedWeapon(creature);
-
-    protected override bool HasThrowableWeapon(CombatantState creature) => ai.HasThrowableWeapon(creature);
-
-    protected override bool FindDamagingRangedWeapon(CombatantState creature) => ai.FindDamagingRangedWeapon(creature);
-
-    protected override byte WeaponRange(CombatantState creature) => ai.WeaponRange(creature);
-
-    protected override bool SweepAttack(CombatantState attacker, CombatantState foe) => ai.SweepAttack(attacker, foe);
-
-    protected override void NoteAttackDirection(CombatantState attacker, CombatantState foe) => ai.NoteAttackDirection(attacker, foe);
-
     protected override bool MakeManualAttack(CombatantState attacker, CombatantState foe) =>
         fight.Attacks.MakePlayerAttack(attacker, foe);
 
     protected override IEnumerable<CombatantState> BuildTargetList(CombatantState creature, byte range) =>
-        ((IKrynnEffectHost<CombatantState>)fight).BuildTargetList(creature, range);
-
-    protected override bool CanTarget(CombatantState creature, CombatantState target) => ai.CanTarget(creature, target);
+        ((IGoldBoxEffectHost<CombatantState>)fight).BuildTargetList(creature, range);
 
     protected override bool CanTargetAllowingAllies(CombatantState creature, CombatantState target) =>
         fight.Targets.CanTarget(creature, target, true);
-
-    // cbtacts.pas:AimTargetMenu: WalkLine from the aimer's cell to the target's with terrain ignored (distMode 1); the doubled distance.
-    protected override int HalfSquares(CombatantState creature, CombatantState target) =>
-        GridLineWalker.Walk(new GridPoint(creature.X, creature.Y), new GridPoint(target.X, target.Y), 255, 0, _ => 0).DoubledDistance;
-
-    protected override int CountTargets(CombatantState creature, byte range) => ai.CountTargets(creature, range);
 
     protected override bool WalkLine(CombatantState creature, int x, int y, ref ushort walked) =>
         fight.Movement.WalkLine(creature, x, y, ref walked);
@@ -262,8 +203,6 @@ public sealed class ChampionsManualActions : Krynn.Core.Combat.ManualActions<Com
     protected override bool IsPlayerCharacter(CombatantState creature) => creature.Character.Identity.Npc < 128;
 
     protected override void NoteAllyAttacked() => fight.State.AttackedAlly = true;
-
-    protected override bool GuardCreature(CombatantState creature) => CombatAi<CombatantState>.Guard(creature, ai);
 
     protected override bool BandageDying(bool bandage) => fight.Map.BandageDying(bandage);
 

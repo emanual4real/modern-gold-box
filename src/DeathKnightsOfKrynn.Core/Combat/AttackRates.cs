@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
 
@@ -26,12 +27,12 @@ public static class AttackRates
         var previous = creature.AttacksLeft1;
         // The source first sets attacksLeft[1] to the attack rate (cbtacts.pas:574), which the effects can see.
         creature.AttacksLeft1 = character.Combat.AttackRate;
-        Characters.Item? weapon = null;
+        ModernGoldBox.Core.Items.Item? weapon = null;
         byte rate;
         if (RangedWeapons.HasRangedWeapon(character, table) &&
             RangedWeapons.FindDamagingRangedWeapon(character, table, out weapon))
         {
-            var held = EquippedSlots.Of(character, table)[0]!;
+            var held = DeathKnightsSlots.Of(character, table)[0]!;
             rate = Math.Max(table[held.Type].RateOfFire, AttackRateRules.MinimumRateOfFire);
         }
         else

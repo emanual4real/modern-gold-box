@@ -2,6 +2,7 @@ using ModernGoldBox.Formats;
 using System.Text.Json;
 using ChampionsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Characters;
+using PoolOfRadiance.Core;
 
 namespace ModernGoldBox.Desktop;
 
@@ -22,7 +23,10 @@ public static class GameCatalog
     public static readonly GameEntry DeathKnightsOfKrynn = new(
         DeathKnightsCharacterFileCodec.GameId, "dkk", "Death Knights of Krynn", Playable: true);
 
-    public static readonly IReadOnlyList<GameEntry> All = [ChampionsOfKrynn, DeathKnightsOfKrynn];
+    public static readonly GameEntry PoolOfRadiance = new(
+        PoolOfRadianceModule.GameId, "por", "Pool of Radiance", Playable: true);
+
+    public static readonly IReadOnlyList<GameEntry> All = [ChampionsOfKrynn, DeathKnightsOfKrynn, PoolOfRadiance];
 
     /// <summary>The game named by id or short name.</summary>
     public static GameEntry Find(string name) =>

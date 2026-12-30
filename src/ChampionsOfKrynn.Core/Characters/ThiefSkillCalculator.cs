@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
@@ -102,7 +103,7 @@ public sealed class ThiefSkillCalculator
 
             character.Runtime.SetThiefSkill(
                 index,
-                ClassRecalculation.StoredThiefSkill(value));
+                ThiefSkillRules.Stored(value));
         }
     }
 }

@@ -1,7 +1,9 @@
+using ModernGoldBox.Core.Combat.Spells;
 using ChampionsOfKrynn.Core.Magic;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.Combat.Spells;
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Magic;
 

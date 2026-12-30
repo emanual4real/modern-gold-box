@@ -11,6 +11,7 @@ using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
+using Item = ChampionsOfKrynn.Core.Items.Item;
 
 namespace ChampionsOfKrynn.Presentation.Characters;
 
@@ -356,7 +357,6 @@ public sealed class CharacterViewSession
 
     /// <summary>What the sheet's bottom line offers (viewchar.pas:ViewCharMenu), for the shared menu.</summary>
     // DECIDED (user, 2026-12-24): Heal (Lay on Hands) as DKK; the CoK source's CanHeal and CanCure are stubs (viewchar.pas:1155-1191).
-    // Unimplemented: Cure; CoK's character record has no cure ability (see PaladinCharacterService.CanCure).
     public ViewCharacterOffer SheetOffer => new(
         HasItems: Character.Inventory.Count > 0,
         HasSpells: Character.Spells.Memorized.Any(slot => slot is not null),
@@ -364,7 +364,7 @@ public sealed class CharacterViewSession
         MayTrade: CanTrade,
         InVault: false,
         CanHeal: PaladinCharacterService.CanHeal(Character, inCombat),
-        CanCure: PaladinCharacterService.CanCure(Character));
+        CanCure: PaladinCharacterService.CanCure(Character, inCombat));
 
     private CharacterSheetView BuildSheet()
     {
@@ -502,6 +502,13 @@ public sealed class CharacterViewSession
 
         public void ShowTarget(IndexedCanvas canvas, int member) => owner.ShowTarget(canvas, member);
 
+        public string CureDisease(int member)
+        {
+            var target = owner.party.Members[member];
+            var cured = PaladinCharacterService.CureDisease(Current, target);
+            return cured ? $"{target.Identity.Name} is cured" : $"{target.Identity.Name} is unaffected";
+        }
+
         public string LayOnHands(int member)
         {
             var target = owner.party.Members[member];
@@ -635,7 +642,7 @@ public sealed class CharacterViewSession
                 return
                 [
                     result.Failure == EquipmentToggleFailure.Cursed
-                        ? "It's Cursed"
+                        ? ReadyRules.CursedText
                         : ReadyItemRules.Message(
                             result.Failure switch
                             {

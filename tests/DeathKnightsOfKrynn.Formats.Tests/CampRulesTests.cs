@@ -1,5 +1,5 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Camp;
-using Krynn.Core.Camp;
 using Krynn.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -8,6 +8,7 @@ using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Magic;
 using Xunit;
+using ModernGoldBox.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Formats.Tests;
 

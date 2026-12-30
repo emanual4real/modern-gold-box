@@ -1,6 +1,7 @@
 using Krynn.Core.Deities;
 using Krynn.Core.Knights;
 using Krynn.Core.Moons;
+using ModernGoldBox.Core.Magic;
 
 namespace Krynn.Core.Characters;
 
@@ -114,9 +115,9 @@ public static class ClassRecalculation
         var progression = (int)DeityRules.ProgressionIndex(deity);
         slots[0, 1] = (byte)(progression == 0 ? 1 : 2);
         Add(slots, 0, progression, 2, level, 1, 7);
-        foreach (var (threshold, spellLevel) in (ReadOnlySpan<(int, int)>)[(12, 1), (13, 1), (14, 2), (15, 2), (16, 3), (17, 4)])
+        foreach (var spellLevel in WisdomSpellBonus.SpellLevels(wisdom))
         {
-            if (wisdom > threshold && slots[0, spellLevel] > 0)
+            if (slots[0, spellLevel] > 0)
             {
                 unchecked { slots[0, spellLevel]++; }
             }
@@ -145,9 +146,4 @@ public static class ClassRecalculation
         (level is >= 1 and <= 18 ? KrynnClassTables.ThiefSkillBase[level - 1][skill] : 0)
         + ((int)race is >= 0 and <= 6 ? KrynnClassTables.ThiefSkillRaceAdjust[(int)race][skill] : 0)
         + (skill < 5 && dexterity is >= 9 and <= 19 ? KrynnClassTables.ThiefSkillDexterityAdjust[dexterity - 9][skill] : 0);
-
-    /// <summary>A thief skill as the character keeps it.</summary>
-    // DECIDED (user, 2026-12-26): DKK classcal.pas:262-275 store a total below 0 in a Byte, which wraps to about 250; both games
-    // store 0, as CoK does (replaces the earlier decision CC-D3).
-    public static byte StoredThiefSkill(int value) => (byte)Math.Clamp(value, byte.MinValue, byte.MaxValue);
 }

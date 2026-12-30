@@ -2,6 +2,8 @@ using ChampionsOfKrynn.Core.Combat.Shared;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Presentation.Combat;
 using ModernGoldBox.Core.Magic;
+using ModernGoldBox.Formats;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
@@ -27,6 +29,17 @@ public sealed class ChampionsCombatArtTests
 
         Assert.Null(art.LoadCombatPose((byte)cell, (byte)half));
         Assert.Equal(entry, asked);
+    }
+
+    // CoK saveload.pas:265-290: color 8 of a party icon turns black; maptiles.pas:107-117 leaves COMSPR's.
+    [Fact]
+    public void ColorEightStaysInAComsprPictureOnly()
+    {
+        var picture = new DaxPicture(1, 1, 0, 0, [[0, 8, 7, 0, 0, 0, 0, 0]]);
+        var art = new ChampionsCombatArt(new() { Sprite = _ => picture });
+
+        Assert.Equal([IconImage.Transparent, 8, 7], art.LoadCombatPose(13, 0)!.Pixels.Take(3));
+        Assert.Equal([IconImage.Transparent, 0, 7], HeadAndBodyIconArt.Merge(picture, null, null).Pixels.Take(3));
     }
 
     // magic.pas:1048-1058 (DKK, MG-11): a fireball to the aimed cell ends with its burst, wider in a dungeon.

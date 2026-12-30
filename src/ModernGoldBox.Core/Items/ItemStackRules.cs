@@ -46,7 +46,7 @@ public static class ItemStackRules
 
     /// <summary>Stacks of one kind: the same names, type, plus, save bonus and curse.</summary>
     // DECIDED (user, 2026-12-21 for CoK, 2026-12-26 for DKK): the source also requires equal weight (viewchar.pas JoinItem,
-    // CoK 746, DKK 760-ff), which keeps apart otherwise identical stacks from different places. The merged stack keeps the
+    // CoK 746, DKK 760-ff; PoR OVL19.PAS:687-736, user 2026-12-27), which keeps apart otherwise identical stacks from different places. The merged stack keeps the
     // destination's weight and value.
     public static bool SameKind(IStackableItem a, IStackableItem b)
     {
@@ -106,6 +106,28 @@ public static class ItemStackRules
         return half;
     }
 
+    /// <summary>
+    /// HalveItem (DKK viewchar.pas; PoR OVL19.PAS:657-685): the half goes into the list after the stack, not readied. False,
+    /// changing nothing, when the item is not in the list or cannot be halved.
+    /// </summary>
+    public static bool Halve(IList<Item> items, Item item)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(item);
+        var index = items.IndexOf(item);
+        var half = index < 0 ? (byte)0 : TakeHalf(item);
+        if (half == 0)
+        {
+            return false;
+        }
+
+        var copy = item.Clone();
+        copy.Quantity = half;
+        copy.Equipped = false;
+        items.Insert(index + 1, copy);
+        return true;
+    }
+
     /// <summary>CannotCarryItem's stacking test: a stack already carried takes the item, so it does not count against the 15.</summary>
     public static bool JoinsCarriedStack(IEnumerable<IStackableItem> items, IStackableItem item)
     {
@@ -117,14 +139,23 @@ public static class ItemStackRules
     }
 
     /// <summary>
+    /// What an item weighs: its weight, times its quantity when it has one (charhlp.pas:RecalcStats, RES12.PAS:667-673).
+    /// A Word, which wraps.
+    /// </summary>
+    public static ushort StackWeight(IStackableItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Quantity > 0 ? unchecked((ushort)(item.Weight * item.Quantity)) : item.Weight;
+    }
+
+    /// <summary>
     /// CannotCarryItem: more than 15 items carried (unless the item joins a stack), or the load with the item over
     /// <paramref name="capacity"/>.
     /// </summary>
     public static bool CannotCarry(int itemCount, bool joinsStack, long encumbrance, long capacity, IStackableItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        // The stack's weight is a Word in the source.
-        var weight = item.Quantity > 0 ? unchecked((ushort)(item.Weight * item.Quantity)) : item.Weight;
+        var weight = StackWeight(item);
         return (itemCount > ItemLimit && !joinsStack) || encumbrance + weight > capacity;
     }
 

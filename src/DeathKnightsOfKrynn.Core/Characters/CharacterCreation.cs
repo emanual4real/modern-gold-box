@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Spells;
@@ -76,7 +77,7 @@ public static class CharacterCreation
     /// <summary>gdconsts.pas:classStatMinimums: by class id, then strength, intelligence, wisdom, dexterity, constitution, charisma.</summary>
     public static readonly byte[][] ClassStatMinimums =
     [
-        [6, 6, 9, 0, 6, 6], [6, 6, 12, 0, 6, 15], [9, 0, 6, 6, 7, 6], [12, 9, 13, 6, 9, 17], [13, 13, 14, 6, 14, 6], [3, 9, 6, 6, 6, 6],
+        [6, 6, 9, 0, 6, 6], [6, 6, 12, 0, 6, 15], [9, 0, 6, 6, 7, 6], [.. PaladinRangerRules.PaladinMinimums], [.. PaladinRangerRules.RangerMinimums], [3, 9, 6, 6, 6, 6],
         [6, 6, 0, 9, 6, 6], [10, 7, 10, 8, 10, 6], [9, 6, 9, 6, 7, 6], [9, 9, 9, 6, 7, 6], [13, 13, 14, 6, 14, 6], [6, 9, 9, 6, 6, 6],
         [6, 6, 9, 9, 6, 6], [9, 9, 6, 6, 6, 6], [9, 6, 6, 9, 6, 6], [9, 9, 6, 9, 6, 6], [6, 9, 6, 9, 6, 6],
     ];
@@ -422,13 +423,11 @@ public static class CharacterCreation
             }
             var value = best;
             var minimum = ClassStatMinimums[classId][stat];
+            value = AbilityAgeRules.Adjust(
+                stat, value, age, new AgeBrackets(thresholds[0], thresholds[1], thresholds[2], thresholds[3]));
             switch (stat)
             {
                 case 0:
-                    value += value > 0 && thresholds[0] < age ? 1 : 0;
-                    value -= value > 0 && thresholds[1] < age ? 1 : 0;
-                    value -= value > 0 && thresholds[2] < age ? 2 : 0;
-                    value -= value > 0 && thresholds[3] < age ? 1 : 0;
                     value = Math.Max(value, limits.StrengthMinimum[gender]);
                     value = Math.Min(value, limits.StrengthMaximum[gender]);
                     value = Math.Max(value, minimum);
@@ -438,15 +437,9 @@ public static class CharacterCreation
                     }
                     break;
                 case 1:
-                    value += thresholds[1] < age ? 1 : 0;
-                    value += thresholds[3] < age ? 1 : 0;
                     value = Math.Max(Clamp(value, limits.Range[0][0], limits.Range[0][1]), minimum);
                     break;
                 case 2:
-                    value -= thresholds[0] >= age ? 1 : 0;
-                    value += thresholds[1] < age ? 1 : 0;
-                    value += thresholds[2] < age ? 1 : 0;
-                    value += thresholds[3] < age ? 1 : 0;
                     value = Math.Max(Clamp(value, limits.Range[1][0], limits.Range[1][1]), minimum);
                     if (value < 13 && classId is >= 8 and <= 12)
                     {
@@ -454,14 +447,9 @@ public static class CharacterCreation
                     }
                     break;
                 case 3:
-                    value -= thresholds[2] < age ? 2 : 0;
-                    value -= thresholds[3] < age ? 1 : 0;
                     value = Math.Max(Clamp(value, limits.Range[2][0], limits.Range[2][1]), minimum);
                     break;
                 case 4:
-                    value -= thresholds[1] < age ? 1 : 0;
-                    value -= thresholds[2] < age ? 1 : 0;
-                    value -= thresholds[3] < age ? 1 : 0;
                     value = Math.Max(Clamp(value, limits.Range[3][0], limits.Range[3][1]), minimum);
                     break;
                 default:

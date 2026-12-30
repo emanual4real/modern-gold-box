@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ModernGoldBox.Formats\ModernGoldBox.Formats.csproj" />
+    <ProjectReference Include="..\ModernGoldBox.Scripting\ModernGoldBox.Scripting.csproj" />
     <ProjectReference Include="..\ChampionsOfKrynn.Core\ChampionsOfKrynn.Core.csproj" />
   </ItemGroup>
 

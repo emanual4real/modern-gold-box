@@ -33,11 +33,10 @@ someone decides to fix them.
 - Each ability die roll is 3d6+1, best of six.
 - CoK starting money ignores the class average and multiplier.
 - Visiting a trainer who does not train your class still costs the extra
-  experience. The experience you keep is based on your last class only.
+  experience. In the Krynn games the experience you keep is based on your last
+  class only.
 - In DKK, if energy drain takes a level and the low-Constitution penalty is
   larger than the hit points rolled, the character is left with no hit points.
-- In DKK, a Paladin's Cure Disease asks "Cure whom?" and then does nothing. In
-  CoK, Cure is not built.
 - A player character can join a full party of eight as a sixth player
   character.
 - In CoK, adding an NPC to a full party adds no one, says nothing, and can turn
@@ -50,7 +49,6 @@ someone decides to fix them.
 
 - A healing spell that heals "all but 1d4" does nothing for a target within
   1d4 of full health.
-- Mirror Image can never lose its last images through hits.
 - Magic resistance does not stop non-damage effects after a hit has done damage.
 - A damage spell on a very weak target can wrap around and kill it.
 - Slaying a helpless creature with more than 250 hit points can deal a
@@ -136,3 +134,55 @@ These are not in the originals and do not improve the game.
   cold or fire.
 - Saving a character does not ask about a full disk.
 - Treasure items that should be shown as labels can be picked.
+
+## Pool of Radiance (early)
+
+Pool of Radiance is at an early stage. You can create characters, form a party and
+walk around New Phlan, where the town's descriptions and questions now appear.
+Little of it has been compared with the original on screen.
+
+- In a fight your characters can Move, View their sheet and ready items, Aim,
+  Cast, hand themselves to the computer (Quick; the space bar takes them back),
+  turn undead (Turn, for clerics), guard, delay, bandage and end their turn
+  (End). Use casts the spell of a readied item or scroll, in a fight and out of
+  one. A readied item's own effect (rings, gauntlets and the like) now works.
+- Cast works from the camp's Magic menu and the area screen. A spell that wears
+  off does so silently, without the message the original prints.
+- What each spell does is listed in [the Pool of Radiance spells](../PoR/spells.md).
+- Casting is new and has not been tried in the game or compared with the
+  original.
+- The fight's menus and turning messages are worded as in the Krynn games, equal
+  initiatives are settled by coin flips, and the space bar takes a Quick
+  character back from their next turn, not partway through one.
+- After a fight the game waits for a key before it shows the result. Experience,
+  treasure and what happens next have not been compared with the original.
+- Monsters' special attacks and defenses (poison, paralysis, level drain, gazes,
+  regeneration, rakes and the like) are new and have not been compared with the
+  original.
+- Shooting, throwing and the weapons the computer readies are new and have not
+  been compared with the original.
+- The maps of the land and the fights on them are new and have not been played or
+  compared with the original.
+- Shops and temples are new and have not been tried against the original.
+- New Phlan's events and duels run, but have not been tried in the game or
+  compared with the original.
+- The camp fire does not move.
+- New characters have no items until they buy or find some.
+- Training halls and inns are new and have not been tried against the original.
+  So are the companions who join you.
+- Once a paladin has laid on hands, they cannot do so again until enough time has
+  passed by walking or resting.
+- Paladins and rangers have no spells: they stop at level 8, before either class
+  gets a spell this game has.
+- A paladin or ranger made with an earlier version lacks the protection from evil
+  or the damage bonus; create the character again to get it.
+- As in the original, one in five random magic javelins is a garbled item, much
+  too heavy and nearly worthless.
+- Places outside New Phlan and travel across the land are new and have not been
+  played or compared with the original. An event that fails there says "Not
+  ported yet".
+- Sound effects are new and have not been compared with the original by ear. The
+  game does not pause while a short sound plays, as the original does; a spell
+  cast too short a way to show a bolt is silent, and so is a character who dies
+  outside a fight.
+- There is no code wheel check.

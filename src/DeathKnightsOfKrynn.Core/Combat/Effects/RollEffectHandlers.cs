@@ -1,10 +1,11 @@
 using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Combat.Effects;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>
 /// The handlers only DKK has that act on the attack roll, the armor class and the saving throw (effhndlr.pas, DKK). The ones CoK has
-/// too are in <see cref="KrynnEffectEngine{TCreature}"/>.
+/// too are in <see cref="GoldBoxEffectEngine{TCreature}"/>.
 /// </summary>
 internal static class RollEffectHandlers
 {

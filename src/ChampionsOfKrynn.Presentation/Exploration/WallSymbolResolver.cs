@@ -1,3 +1,5 @@
+using ModernGoldBox.Formats;
+
 namespace ChampionsOfKrynn.Presentation.Exploration;
 
 public static class WallSymbolResolver
@@ -16,7 +18,7 @@ public static class WallSymbolResolver
             return false;
         }
 
-        var symbol = sourceSymbol >= 45
+        var symbol = sourceSymbol >= WallSetRules.FirstShiftedSymbol
             ? sourceSymbol + symbolShift
             : sourceSymbol;
         if (symbol <= 45)

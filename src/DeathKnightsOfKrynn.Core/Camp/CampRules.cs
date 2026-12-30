@@ -1,4 +1,5 @@
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Magic;
 using Krynn.Core.Characters;
 using Krynn.Core.Deities;
@@ -123,7 +124,7 @@ public static class CampRules
     /// <returns>The message to print for the character when it cannot, else null.</returns>
     public static string? CanDoSpellActivity(DeathKnightsCharacter character, SpellActivity activity, bool antiMagic)
     {
-        return CampSpellRules.ActivityRefusal(
+        return SpellStudyRules.ActivityRefusal(
             activity, antiMagic, character.Status == CreatureStatus.Animated, character.Enabled);
     }
 
@@ -252,7 +253,7 @@ public static class CampRules
         }
 
         var row = SpellTable.Get(spellId) ?? default;
-        var refusal = CampSpellRules.ScribeRefusal(
+        var refusal = SpellStudyRules.ScribeRefusal(
             spellId >= 1 && spellId <= block.Known.Count && block.Known[spellId - 1] != 0,
             () => SpellStorageRules.IsScribing(character, spellId),
             () => Slots(block, row.CastClass, row.Level) > 0);
@@ -287,23 +288,9 @@ public static class CampRules
     public static List<(string Text, bool Heading)> SpellEffectRows(IEnumerable<DeathKnightsCharacter> party) =>
         EffectListRows.Build(party, member => member.Identity.Name, member => member.Effects.Select(effect => SpellEffectName(effect.Id)));
 
-    private static string? SpellEffectName(byte effect)
-    {
-        if (!SpellEffects.Contains(effect))
-        {
-            return EffectLabels.GetValueOrDefault(effect);
-        }
-
-        for (byte spell = 1; spell <= 63; spell++)
-        {
-            if (SpellTable.Get(spell)?.EffectId == effect)
-            {
-                return SpellNames.Get(spell);
-            }
-        }
-
-        return "Funky--" + effect;
-    }
+    private static string? SpellEffectName(byte effect) => EffectListRows.NameOf(
+        effect, SpellEffects, EffectLabels, 63,
+        spell => SpellTable.Get((byte)spell)?.EffectId ?? 0, spell => SpellNames.Get((byte)spell));
 
     /// <summary>camp.pas:CampMainMenu (954-): the save counter: true when this save needs the rule-book check (every tenth); the counter then restarts.</summary>
     public static bool CountSave(ref byte quitCounter)

@@ -9,8 +9,15 @@ public sealed class EclScriptCodec
 
     private readonly EclOpcodeLayout opcodes;
 
-    public EclScriptCodec(EclOpcodeLayout opcodes) =>
+    /// <param name="codeBase">The script address of the first code byte: <see cref="ZoneBase"/> for the Krynn games,
+    /// $9900 for Pool of Radiance.</param>
+    public EclScriptCodec(EclOpcodeLayout opcodes, ushort codeBase = ZoneBase)
+    {
         this.opcodes = opcodes ?? throw new ArgumentNullException(nameof(opcodes));
+        CodeBase = codeBase;
+    }
+
+    public ushort CodeBase { get; }
 
     public EclScript Read(ReadOnlySpan<byte> daxPayload)
     {
@@ -59,10 +66,10 @@ public sealed class EclScriptCodec
         ArgumentNullException.ThrowIfNull(script);
         ValidateAddress(address, script.Code.Length);
         var code = script.Code.Span;
-        var position = address - ZoneBase;
+        var position = address - CodeBase;
         var opcode = code[position++];
         var layout = opcodes[opcode];
-        var start = address - ZoneBase;
+        var start = address - CodeBase;
         var operands = new List<EclOperand>(layout.Fixed);
         for (var index = 0; index < layout.Fixed; index++)
         {
@@ -126,14 +133,14 @@ public sealed class EclScriptCodec
         }
     }
 
-    private static EclInstruction DecodeComputedJump(
+    private EclInstruction DecodeComputedJump(
         ReadOnlySpan<byte> code,
         ushort address,
         byte opcode,
         ref int position,
         Func<EclOperand, ushort>? resolveOperand)
     {
-        var start = address - ZoneBase;
+        var start = address - CodeBase;
         var selector = ReadOperand(code, ref position);
         var countOperand = ReadOperand(code, ref position);
         var countValue = countOperand.Kind switch
@@ -264,9 +271,9 @@ public sealed class EclScriptCodec
         return data[position++];
     }
 
-    private static void ValidateAddress(ushort address, int codeLength)
+    private void ValidateAddress(ushort address, int codeLength)
     {
-        var offset = address - ZoneBase;
+        var offset = address - CodeBase;
         if (offset < 0 || offset >= codeLength)
         {
             throw new InvalidDataException(

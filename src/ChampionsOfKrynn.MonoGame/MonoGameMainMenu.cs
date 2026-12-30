@@ -16,6 +16,7 @@ using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
+using ModernGoldBox.MonoGame;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -32,13 +33,13 @@ public sealed class MonoGameMainMenu
     private readonly IndexedCanvas menuCanvas;
     private readonly CanvasText? menuText;
     private HorizontalMenuView? playDemoMenu;
-    private readonly ChampionsIconArt iconArt;
+    private readonly HeadAndBodyIconArt iconArt;
     private readonly ChampionsFrames screenFrames;
     private readonly CharacterViewCanvas viewCanvas;
     private readonly ScreenPointerMapper pointerMapper = new();
     private readonly GamePointer gamePointer;
     private readonly InputEdgeTracker<bool> pointer = new();
-    private readonly InputEdgeTracker<Keys> input = new();
+    private readonly InputEdgeTracker<Keys> input = new(MenuKeys.Repeats);
     private readonly MonoGameStatusToast menuToast = new();
     private readonly MonoGameCombatSpriteResources? spriteResources;
     private readonly BaseItemCatalog? baseItems;
@@ -58,7 +59,7 @@ public sealed class MonoGameMainMenu
     {
         this.menuCanvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
         this.menuText = menuText;
-        iconArt = new ChampionsIconArt(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader);
+        iconArt = ChampionsIconArt.Create(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader);
         screenFrames = new ChampionsFrames(borderSymbols);
         viewCanvas = new CharacterViewCanvas(
             this.menuCanvas,
@@ -84,6 +85,9 @@ public sealed class MonoGameMainMenu
     {
         frameRenderer.Dispose();
     }
+
+    /// <summary>Developer mode, in which the party menu takes the 'J' "Free training" switch.</summary>
+    public bool DeveloperUnlocked { set => session.DeveloperUnlocked = value; }
 
     public bool ExitRequested => session.ExitRequested;
     public bool IsDemo => session.IsDemo;
@@ -377,20 +381,12 @@ public sealed class MonoGameMainMenu
         else if (screen.TakesText)
         {
             // Letters, digits and spaces arrive as typed text (OnTextInput).
-            if (input.IsPressed(Keys.Back))
-            {
-                screen.PressKey('\b', false);
-            }
-            else if (input.IsPressed(Keys.Delete))
-            {
-                screen.PressKey((char)83, true);
-            }
-            else if (SharedMenuKeys.Of(input.IsPressed) is var (typed, extendedKey) && (extendedKey || typed is '\r' or (char)27))
+            if (MenuKeys.OfTypedLine(input.IsPressed) is var (typed, extendedKey))
             {
                 screen.PressKey(typed, extendedKey);
             }
         }
-        else if (SharedMenuKeys.Of(input.IsPressed) is var (key, extended))
+        else if (MenuKeys.Of(input.IsPressed) is var (key, extended))
         {
             screen.PressKey(key, extended);
         }
@@ -441,7 +437,7 @@ public sealed class MonoGameMainMenu
                 answer = click.Value;
             }
         }
-        else if (MenuKeyOf(keyboard) is { } key && !TitleChoiceMenu.Ignores(key.Character, key.Extended))
+        else if (MenuKeys.Of(input.IsPressed) is { } key && !TitleChoiceMenu.Ignores(key.Character, key.Extended))
         {
             answer = view.PressKey(menuCanvas, key.Character, key.Extended);
         }
@@ -467,31 +463,6 @@ public sealed class MonoGameMainMenu
         }
         // Any other answer is Play (fixmain.pas:105 tests for 'D' only).
         playDemoVisible = false;
-    }
-
-    /// <summary>The key MenuHorizontal would read for the keys that went down this frame, or null for none.</summary>
-    private (char Character, bool Extended)? MenuKeyOf(KeyboardState keyboard)
-    {
-        if (Pressed(keyboard, Keys.Left)) return ((char)75, true);
-        if (Pressed(keyboard, Keys.Right)) return ((char)77, true);
-        if (Pressed(keyboard, Keys.Up)) return ((char)72, true);
-        if (Pressed(keyboard, Keys.Down)) return ((char)80, true);
-        if (Pressed(keyboard, Keys.PageUp)) return ((char)73, true);
-        if (Pressed(keyboard, Keys.PageDown)) return ((char)81, true);
-        if (Pressed(keyboard, Keys.Home)) return ((char)71, true);
-        if (Pressed(keyboard, Keys.End)) return ((char)79, true);
-        if (Pressed(keyboard, Keys.Escape)) return ((char)27, false);
-        if (Pressed(keyboard, Keys.Enter)) return ((char)13, false);
-        if (Pressed(keyboard, Keys.Space)) return (' ', false);
-        for (var letter = Keys.A; letter <= Keys.Z; letter++)
-        {
-            if (Pressed(keyboard, letter)) return ((char)('A' + (letter - Keys.A)), false);
-        }
-        for (var digit = 0; digit <= 9; digit++)
-        {
-            if (Pressed(keyboard, Keys.D0 + digit) || Pressed(keyboard, Keys.NumPad0 + digit)) return ((char)('0' + digit), false);
-        }
-        return null;
     }
 
     internal static void DrawCharacterView(

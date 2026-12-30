@@ -363,7 +363,7 @@ public sealed class CharacterViewSessionTests
         paladin.CurrentHitPoints = 10;
         var session = new CharacterViewSession(new Party([paladin]), paladin);
 
-        Assert.Equal("HEAL EXIT", session.Row(24));
+        Assert.Equal("HEAL CURE EXIT", session.Row(24));
         session.Press("H");
         Assert.StartsWith("HEAL WHOM?", session.Row(24));
         session.Press("S");
@@ -371,7 +371,7 @@ public sealed class CharacterViewSessionTests
         Assert.Equal(18, paladin.CurrentHitPoints);
         Assert.Equal("TIBA FEELS BETTER", session.Row(24).Trim());
         session.Wait();
-        Assert.Equal("EXIT", session.Row(24));
+        Assert.Equal("CURE EXIT", session.Row(24));
     }
 
     // The shared sheet's contents come from CoK's sheet model: ability labels, the exceptional strength of an 18, the star for a change.

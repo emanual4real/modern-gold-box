@@ -39,7 +39,7 @@ public sealed partial class CampMenu
 {
     public const string AddFromWhere = "add from where? ";
     public const string SourceGameMenu = "Death Champions Exit";
-    public const string TooManyRangers = "too many rangers in your party";
+    public const string TooManyRangers = PartyAdditionRules.TooManyRangersText;
 
     private PartyMenuScreen? partyMenu;
 
@@ -154,8 +154,6 @@ public sealed partial class CampMenu
 
         public void Select(int index) => state.SelectMember(index);
 
-        public bool IsNonPlayer(int index) => state.Party[index].Identity.Npc >= PartyAdditionRules.NonPlayer;
-
         // chargen.pas:139-140: Train (3) and Knight (4) are on while the zone's train mask is set (or testTrainMode, which is always 0 here).
         public bool TrainingOffered => state.TrainMask > 0;
 
@@ -207,21 +205,14 @@ public sealed partial class CampMenu
         public string? Add(int index)
         {
             var candidate = candidates[index].Character;
-            switch (PartyLimits.CanAdd(state.Party, candidate))
+            var failure = PartyLimits.CanAdd(state.Party, candidate);
+            if (failure == PartyAdditionFailure.None)
             {
-                case PartyAdditionFailure.None:
-                    state.AddMember(candidate);
-                    return null;
-                case PartyAdditionFailure.RangerLimit:
-                    return TooManyRangers;
-                case PartyAdditionFailure.PaladinWithEvil:
-                    return PartyAdditionRules.PaladinWithEvilText;
-                case PartyAdditionFailure.EvilWithPaladin:
-                    return PartyAdditionRules.NoEvilText(state.Party.First(member =>
-                        member.Progression.ClassLevels[(int)CharacterClass.Paladin] > 0).Identity.Name);
-                default:
-                    return null;
+                state.AddMember(candidate);
+                return null;
             }
+            return PartyAdditionRules.Message(failure, () => state.Party.First(member =>
+                member.Progression.ClassLevels[(int)CharacterClass.Paladin] > 0).Identity.Name);
         }
 
         public bool PartyFull =>

@@ -47,7 +47,7 @@ public abstract class GoldBoxHost : Game
     protected byte[]? GameFont => gameFont;
 
     /// <summary>The keys that went down this update.</summary>
-    protected InputEdgeTracker<Keys> KeyPresses { get; } = new();
+    protected InputEdgeTracker<Keys> KeyPresses { get; } = new(MenuKeys.Repeats);
 
     protected override void Initialize()
     {

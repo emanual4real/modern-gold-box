@@ -34,11 +34,19 @@ public sealed class PaladinCharacterServiceTests
         Assert.False(PaladinCharacterService.CanHeal(Create(CharacterClass.Fighter, 5)));
     }
 
-    // DKK viewchar.pas:1224-1235: CanCure needs a cure ability, which CoK's record does not have.
+    // The user's rule (2026-12-29), with DKK's count (effhndlr.pas:1751): a level 5 paladin has two cures a week.
     [Fact]
-    public void CureIsNeverOffered()
+    public void APaladinCuresTwiceAWeekAtLevelFive()
     {
-        Assert.False(PaladinCharacterService.CanCure(Create(CharacterClass.Paladin, 5)));
+        var paladin = Create(CharacterClass.Paladin, 5);
+        var target = Create(CharacterClass.Fighter, 5);
+        target.AddEffect(new(KnownEffectIds.Diseased, 0, 0, 0));
+
+        Assert.True(PaladinCharacterService.CanCure(paladin));
+        Assert.True(PaladinCharacterService.CureDisease(paladin, target));
+        Assert.False(target.HasEffect(KnownEffectIds.Diseased));
+        Assert.False(PaladinCharacterService.CureDisease(paladin, target));
+        Assert.False(PaladinCharacterService.CanCure(paladin));
     }
 
     [Fact]

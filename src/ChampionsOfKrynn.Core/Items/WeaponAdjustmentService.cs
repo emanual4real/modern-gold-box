@@ -1,4 +1,5 @@
 using Krynn.Core.Characters;
+using ModernGoldBox.Core.Items;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Items;
@@ -23,52 +24,31 @@ public sealed class WeaponAdjustmentService
         }
 
         var definition = baseItems.Require(weapon.Type);
-        var thac0 = character.Progression.BaseThac0;
-        if ((definition.Properties & 0x02) != 0)
-        {
-            thac0 = checked((byte)(thac0 +
-                CharacterCombatAdjustments.DexterityMissile(character)));
-        }
-
-        var modifier = definition.SmallDamageModifier;
-        if ((definition.Properties & 0x04) != 0)
-        {
-            thac0 = checked((byte)(thac0 +
-                CharacterCombatAdjustments.StrengthToHit(character)));
-            modifier = checked((sbyte)(modifier +
-                CharacterCombatAdjustments.StrengthDamage(character)));
-        }
-
-        var magicBonus = weapon.Plus;
-        if ((definition.Properties & 0x80) != 0)
-        {
-            magicBonus = checked((sbyte)(magicBonus +
-                (GetReadied(character, 12)?.Plus ?? 0)));
-        }
-
-        if ((definition.Properties & 0x01) != 0)
-        {
-            magicBonus = checked((sbyte)(magicBonus +
-                (GetReadied(character, 11)?.Plus ?? 0)));
-        }
-
-        modifier = checked((sbyte)(modifier + magicBonus));
+        sbyte racial = 0;
         if (character.Identity.Race is
                 Race.SilvanestiElf or Race.QualinestiElf &&
             (weapon.Type.Value is 18 or 19 or
                 >= 22 and <= 26))
         {
-            magicBonus++;
+            racial = 1;
         }
 
         if (character.Identity.Race == Race.Kender &&
             weapon.Type.Value == 67)
         {
-            magicBonus = checked((sbyte)(magicBonus + 2));
+            racial = 2;
         }
 
-        character.Runtime.AdjustedThac0 = checked(
-            (byte)(thac0 + magicBonus));
+        var user = new WeaponUser(
+            character.Progression.BaseThac0,
+            CharacterCombatAdjustments.DexterityMissile(character),
+            CharacterCombatAdjustments.StrengthToHit(character),
+            CharacterCombatAdjustments.StrengthDamage(character));
+        var (thac0, modifier) = WeaponBonusRules.Apply(
+            definition.Properties, definition.SmallDamageModifier, weapon.Plus, user,
+            GetReadied(character, 11)?.Plus ?? 0, GetReadied(character, 12)?.Plus ?? 0, racial);
+
+        character.Runtime.AdjustedThac0 = thac0;
         // charhlp.pas:348-371 curMod/curRolls/curDice[1]: Pascal phase 1
         // is runtime index 0.
         character.Runtime.SetCurrentProfile(

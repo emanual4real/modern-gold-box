@@ -1,4 +1,4 @@
-using Krynn.Core.Camp;
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Camp;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;

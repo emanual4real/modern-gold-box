@@ -4,6 +4,7 @@ using ChampionsOfKrynn.Core.Magic;
 using Krynn.Core.Characters;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.SavingThrows;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
@@ -12,16 +13,16 @@ using ModernGoldBox.Core.Magic;
 namespace ChampionsOfKrynn.Core.Combat.Effects;
 
 /// <summary>
-/// The shared <see cref="KrynnEffectEngine{TCreature}"/> with CoK's effect lists (<see cref="ChampionsEffectTables"/>) and the handlers
+/// The shared <see cref="GoldBoxEffectEngine{TCreature}"/> with CoK's effect lists (<see cref="ChampionsEffectTables"/>) and the handlers
 /// only CoK has, for one fight.
 /// </summary>
-public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
+public sealed class ChampionsEffectEngine : GoldBoxEffectEngine<CombatantState>
 {
     private readonly IChampionsFight fight;
 
     internal ChampionsEffectEngine(
         IChampionsFight fight,
-        IKrynnEffectHost<CombatantState> host,
+        IGoldBoxEffectHost<CombatantState> host,
         ICombatMessages<CombatantState> messages,
         IRandom random,
         EffectState<CombatantState> state)
@@ -152,13 +153,13 @@ public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
         new AbilityRecalculationService().Recalculate(creature.Character, (Ability)ability);
 
     internal void Register(EffectKind effect, Action<ChampionsEffectEngine, EffectCall<CombatantState>> handler) =>
-        Register((byte)effect, (KrynnEffectHandler<CombatantState>)((_, call) => handler(this, call)));
+        Register((byte)effect, (GoldBoxEffectHandler<CombatantState>)((_, call) => handler(this, call)));
 
     /// <summary>Runs <paramref name="then"/> after the shared handler of an effect.</summary>
     internal void RegisterAfterShared(EffectKind effect, Action<EffectCall<CombatantState>> then)
     {
         var shared = HandlerOf((byte)effect);
-        Register((byte)effect, (KrynnEffectHandler<CombatantState>)((engine, call) =>
+        Register((byte)effect, (GoldBoxEffectHandler<CombatantState>)((engine, call) =>
         {
             shared?.Invoke(engine, call);
             then(call);
@@ -171,7 +172,7 @@ public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
     internal void RegisterOutsideCasting(EffectKind effect, Action<EffectCall<CombatantState>> otherwise)
     {
         var shared = HandlerOf((byte)effect);
-        Register((byte)effect, (KrynnEffectHandler<CombatantState>)((engine, call) =>
+        Register((byte)effect, (GoldBoxEffectHandler<CombatantState>)((engine, call) =>
         {
             if (State.CurrentSpellIndex == 0)
             {

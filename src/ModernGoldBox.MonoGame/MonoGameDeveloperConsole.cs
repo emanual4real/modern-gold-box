@@ -23,7 +23,7 @@ public sealed class MonoGameDeveloperConsole
     private const byte Background = 1;
 
     private readonly DeveloperConsole session;
-    private readonly InputEdgeTracker<Keys> input = new();
+    private readonly InputEdgeTracker<Keys> input = new(MenuKeys.Repeats);
 
     public MonoGameDeveloperConsole(DeveloperConsole session)
     {

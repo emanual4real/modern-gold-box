@@ -36,8 +36,8 @@ public sealed class CampMenuTests
             }
         }
 
-        public DeathKnightsOfKrynn.Core.Items.BaseItemTable? BaseItems { get; } = new(
-            Enumerable.Repeat(new DeathKnightsOfKrynn.Core.Items.BaseItem(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 80).ToArray());
+        public ModernGoldBox.Core.Items.BaseItemTable? BaseItems { get; } = new(
+            Enumerable.Repeat(new ModernGoldBox.Core.Items.BaseItem(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 80).ToArray());
 
         public bool AntiMagic => false;
 
@@ -51,7 +51,7 @@ public sealed class CampMenuTests
 
         public void AddMember(DeathKnightsCharacter character) => Machine?.AddMember(character);
 
-        public DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind) => null;
+        public ModernGoldBox.Core.Items.Item? ItemTemplate(int kind) => null;
 
         public byte TrainMask { get; set; }
 
@@ -97,7 +97,7 @@ public sealed class CampMenuTests
 
         public (int Steel, int Gems, int Jewelry) PooledMoney { get; set; }
 
-        public IList<DeathKnightsOfKrynn.Core.Characters.Item> TreasureItems { get; } = [];
+        public IList<ModernGoldBox.Core.Items.Item> TreasureItems { get; } = [];
 
         public int Loaded { get; private set; }
 
@@ -171,13 +171,26 @@ public sealed class CampMenuTests
         Assert.Equal(CampChoice.Exit, menu.PressKey(canvas, (char)27, true)?.Choice);
     }
 
-    // camp.pas:1342: after a save, the quit question defaults to no.
-    [Fact]
-    public void TheQuitQuestionDefaultsToNo()
+    // camp.pas:1338: after a save, and after Escape at the slot question, the quit question defaults to no and the camp menu
+    // comes back with Save highlighted.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheQuitQuestionDefaultsToNo(bool escape)
     {
         var (menu, canvas) = Open();
-        menu.AskQuit(canvas);
-        Assert.Equal(CampChoice.QuitNo, menu.PressKey(canvas, '\r', false)?.Choice);
+        var quit = false;
+        menu.QuitRequested = () => quit = true;
+        menu.PressKey(canvas, 'S', false);
+        char? saved = null;
+        menu.BeginSlotSave(canvas, letter => saved = letter);
+        menu.PressKey(canvas, escape ? (char)27 : 'A', escape);
+        menu.Advance(canvas, 5000);
+        menu.PressKey(canvas, '\r', false);
+
+        Assert.False(quit);
+        Assert.Equal(escape ? null : 'A', saved);
+        Assert.Equal(CampChoice.Save, menu.PressKey(canvas, '\r', false)?.Choice);
     }
 
     // camp.pas:843-875: Slower steps the game delay up; Exit goes back to the Alter menu.
@@ -335,10 +348,10 @@ public sealed class CampMenuTests
         Assert.True(menu.RedrawRequested);
     }
 
-    private static DeathKnightsOfKrynn.Core.Characters.Item Mace(byte quantity = 0) =>
+    private static ModernGoldBox.Core.Items.Item Mace(byte quantity = 0) =>
         new("Mace", 1, [0, 0, 8], 0, 0, false, 0, false, 10, quantity, 0, 0, 0, 0, null);
 
-    private static (CampMenu Menu, IndexedCanvas Canvas, State State) OpenItems(params DeathKnightsOfKrynn.Core.Characters.Item[] items)
+    private static (CampMenu Menu, IndexedCanvas Canvas, State State) OpenItems(params ModernGoldBox.Core.Items.Item[] items)
     {
         var state = new State { Current = Cleric().With(_w => { _w.Items = items; }) };
         var (menu, canvas) = Open(state);
@@ -369,7 +382,7 @@ public sealed class CampMenuTests
 
     private static (CampMenu Menu, IndexedCanvas Canvas, State State) OpenCombatItems(bool mayUse, bool readied)
     {
-        var wand = new DeathKnightsOfKrynn.Core.Characters.Item("Wand", 1, [0, 0, 8], 0, 0, readied, 0, false, 10, 0, 0, 3, 5, 0, null);
+        var wand = new ModernGoldBox.Core.Items.Item("Wand", 1, [0, 0, 8], 0, 0, readied, 0, false, 10, 0, 0, 3, 5, 0, null);
         var state = new State { Interface = InterfaceState.InCombat, Current = Cleric().With(_w => { _w.Items = [wand]; }) };
         var (menu, canvas) = Open(state);
         menu.CombatMayUseItems = mayUse;
@@ -393,7 +406,7 @@ public sealed class CampMenuTests
     [Fact]
     public void UsingAnItemThatCastsSilentlySpendsACharge()
     {
-        var wand = new DeathKnightsOfKrynn.Core.Characters.Item("Wand", 1, [0, 0, 8], 0, 0, true, 0, false, 10, 0, 0, 3, 95, 0, null);
+        var wand = new ModernGoldBox.Core.Items.Item("Wand", 1, [0, 0, 8], 0, 0, true, 0, false, 10, 0, 0, 3, 95, 0, null);
         var state = Camping();
         state.Machine!.Party = [Cleric().With(_w => { _w.Items = [wand]; })];
         var (menu, canvas) = Open(state);
@@ -409,7 +422,7 @@ public sealed class CampMenuTests
     [Fact]
     public void MakingCampClearsTheScrollMarksAndTheHealingCount()
     {
-        var scroll = new DeathKnightsOfKrynn.Core.Characters.Item(
+        var scroll = new ModernGoldBox.Core.Items.Item(
             "Scroll", 39, [0, 0, 8], 0, 0, true, 0, false, 10, 0, 0, 0, 0, 0, [new(5, true)]);
         var state = Camping();
         state.Machine!.Party = [Cleric().With(_w => { _w.Items = [scroll]; })];
@@ -425,7 +438,7 @@ public sealed class CampMenuTests
     [InlineData(true)]
     public void LeavingCampClearsTheScrollMarks(bool interrupted)
     {
-        var scroll = new DeathKnightsOfKrynn.Core.Characters.Item(
+        var scroll = new ModernGoldBox.Core.Items.Item(
             "Scroll", 39, [0, 0, 8], 0, 0, true, 0, false, 10, 0, 0, 0, 0, 0, [new(5, false)]);
         var state = Camping();
         state.Machine!.Party = [Cleric().With(_w => { _w.Items = [scroll]; })];
@@ -441,7 +454,7 @@ public sealed class CampMenuTests
     [InlineData((char)27, 1)]
     public void AScrollUsedInCampSpendsTheSpellCast(char key, int left)
     {
-        var scroll = new DeathKnightsOfKrynn.Core.Characters.Item(
+        var scroll = new ModernGoldBox.Core.Items.Item(
             "Scroll", 39, [100, 0, 8], 0, 0, true, 0, false, 10, 0, 0, 0, 0, 0, [new(5, false)]);
         var state = Camping();
         state.Machine!.Party = [Cleric().With(_w => { _w.Items = [scroll]; })];
@@ -502,7 +515,7 @@ public sealed class CampMenuTests
     [Fact]
     public void AScrollUsedInAFightIsPickedOnTheSpellList()
     {
-        var scroll = new DeathKnightsOfKrynn.Core.Characters.Item(
+        var scroll = new ModernGoldBox.Core.Items.Item(
             "Scroll", 39, [0, 0, 8], 0, 0, true, 0, false, 10, 0, 0, 0, 0, 0, [new(3, false)]);
         var state = new State { Interface = InterfaceState.InCombat, Current = Cleric().With(_w => { _w.Items = [scroll]; }) };
         var (menu, canvas) = Open(state);
@@ -515,10 +528,10 @@ public sealed class CampMenuTests
         Assert.False(menu.IsOpen);
     }
 
-    private static DeathKnightsOfKrynn.Core.Characters.Item Gem(ushort value, byte mask = 0) =>
+    private static ModernGoldBox.Core.Items.Item Gem(ushort value, byte mask = 0) =>
         new("Ring", 1, [0, 0, 8], 0, 0, false, mask, false, 1, 0, value, 0, 0, 0, null);
 
-    private static (CampMenu Menu, IndexedCanvas Canvas, State State) OpenTown(InterfaceState where, ushort steel, DeathKnightsOfKrynn.Core.Characters.Item item)
+    private static (CampMenu Menu, IndexedCanvas Canvas, State State) OpenTown(InterfaceState where, ushort steel, ModernGoldBox.Core.Items.Item item)
     {
         var state = new State { Interface = where, Current = Cleric().With(_w => { _w.Items = [item]; }) };
         state.Current = DeathKnightsOfKrynn.Core.Characters.MoneyRules.WithCoins(state.Current, DeathKnightsOfKrynn.Core.Characters.MoneyRules.Steel, steel);
@@ -1296,9 +1309,9 @@ public sealed class CampMenuTests
         Assert.Contains(state.Machine.Party[0].Effects, effect => effect.Id == 109);
     }
 
-    // viewchar.pas:1222-1234: Cure asks whom and does nothing with the answer.
+    // The user's rule (2026-12-29): Cure cures whom it is asked, and spends one of the week's cures (effect 110).
     [Fact]
-    public void CuringAsksWhomAndChangesNothing()
+    public void CuringAsksWhomAndSpendsACure()
     {
         var state = CampingPaladin();
         var (menu, canvas) = Open(state);
@@ -1307,7 +1320,7 @@ public sealed class CampMenuTests
         menu.InterfaceRedrawn(canvas);
         menu.PressKey(canvas, '\r', false);
         Assert.Equal(5, state.Machine!.Party[0].HitPoints.Current);
-        Assert.Equal(1, state.Machine.Party[0].Identity.CureAbility);
+        Assert.Contains(state.Machine.Party[0].Effects, effect => effect.Id == 110);
     }
 
     private static State Camping()
@@ -1592,21 +1605,21 @@ public sealed class CampMenuTests
         Assert.Equal(["load E"], calls);
     }
 
-    // saveload.pas:855-860: the camp's Save offers every letter A to J; the chosen one is handed on, and Escape gives null.
+    // saveload.pas:855-860: the camp's Save offers every letter A to J; the chosen one is handed on, and Y then quits.
     [Fact]
     public void CampSaveAsksForASlot()
     {
         var (menu, canvas) = Open();
-        char? chosen = 'X';
+        var quit = false;
+        menu.QuitRequested = () => quit = true;
+        char? chosen = null;
         menu.BeginSlotSave(canvas, letter => chosen = letter);
         menu.PressKey(canvas, 'D', false);
-        Assert.Equal('X', chosen); // the save waits for "Saving...Please Wait" to finish
+        Assert.Null(chosen); // the save waits for "Saving...Please Wait" to finish
         menu.Advance(canvas, 5000);
         Assert.Equal('D', chosen);
-
-        menu.BeginSlotSave(canvas, letter => chosen = letter);
-        menu.PressKey(canvas, (char)27, true);
-        Assert.Null(chosen);
+        menu.PressKey(canvas, 'Y', false);
+        Assert.True(quit);
     }
 
     [Fact]
@@ -1615,12 +1628,10 @@ public sealed class CampMenuTests
         var (menu, canvas) = Open();
         var answer = menu.PressKey(canvas, 'S', false);
         Assert.Equal(CampChoice.Save, answer?.Choice);
-        menu.BeginSlotSave(canvas, letter => menu.AskQuit(canvas));
+        menu.BeginSlotSave(canvas, _ => { });
         menu.PressKey(canvas, 'A', false);
         menu.Advance(canvas, 5000);
-        var quit = menu.PressKey(canvas, 'N', false);
-        Assert.Equal(CampChoice.QuitNo, quit?.Choice);
-        menu.Reopen(canvas);
+        menu.PressKey(canvas, 'N', false);
         menu.PressKey(canvas, 'M', false);
         menu.PressKey(canvas, 'C', false); // Cast
     }
@@ -1674,6 +1685,23 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, '\r', false); // Pick the current member
         Assert.Equal(["Tas"], roster.Saved);
         Assert.Equal("Caramon", Assert.Single(state.Machine!.Party).Identity.Name);
+    }
+
+    // User decision 2026-12-28: Remove keeps a non-player character too (chargen.pas:197-201 drops one).
+    [Fact]
+    public void PartyMenuRemoveKeepsANonPlayerCharacter()
+    {
+        var state = CampingTwo();
+        state.Machine!.Party[0].Identity.Npc = 0xB0;
+        var roster = new FakeRoster();
+        state.Roster = roster;
+        var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 5); // Remove
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false); // Pick
+        Assert.Equal(["Tas"], roster.Saved);
+        Assert.Empty(roster.Deleted);
+        Assert.Single(state.Machine!.Party);
     }
 
     // chargen.pas:870-892: Drop asks twice, then deletes the character's files.

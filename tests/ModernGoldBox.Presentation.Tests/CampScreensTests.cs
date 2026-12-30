@@ -140,6 +140,45 @@ public sealed class CampScreensTests
         Assert.Equal(1, state.CurrentIndex);
     }
 
+    // camp.pas:1169 (CoK), camp.pas:1338 (DKK), OVL15.PAS:885 (PoR): "Quit to DOS" follows SaveGame, saved or not.
+    [Fact]
+    public void ASlotLetterIsGivenToTheGame()
+    {
+        var (screens, _, _, canvas) = Open();
+        screens.OpenSaveSlots(canvas);
+
+        Assert.Equal(CampScreenResult.SaveSlot, screens.PressKey(canvas, 'C', false));
+        Assert.Equal('C', screens.SaveSlot);
+    }
+
+    [Theory]
+    [InlineData('Y', CampScreenResult.Quit)]
+    [InlineData('N', CampScreenResult.Stay)]
+    public void EscapeAtTheSlotsStillAsksToQuit(char answer, CampScreenResult expected)
+    {
+        var (screens, _, _, canvas) = Open();
+        screens.OpenSaveSlots(canvas);
+
+        screens.PressKey(canvas, (char)27, true);
+
+        Assert.Equal(CampShown.Quit, screens.Shown);
+        Assert.Equal(expected, screens.PressKey(canvas, answer, false));
+    }
+
+    // menucore.pas:742-752: Escape asks again, and No is highlighted.
+    [Fact]
+    public void TheQuitQuestionAsksAgainOnEscapeAndDefaultsToNo()
+    {
+        var (screens, _, _, canvas) = Open();
+        screens.OpenQuit(canvas);
+
+        screens.PressKey(canvas, (char)27, true);
+        Assert.Equal(CampShown.Quit, screens.Shown);
+        Assert.Equal(CampScreenResult.Stay, screens.PressKey(canvas, '\r', false));
+
+        Assert.Equal(CampScreenResult.Exit, screens.PressKey(canvas, 'E', false));
+    }
+
     // menucore.pas:HandlePartyClick: the party list's rows start at 4.
     [Fact]
     public void AClickOnThePartyListPicksThatMember()

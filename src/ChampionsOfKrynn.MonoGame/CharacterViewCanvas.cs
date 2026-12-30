@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Presentation.Characters;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.MonoGame;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -54,7 +55,7 @@ internal sealed class CharacterViewCanvas(
         {
             Report(view.PressKey('\b'));
         }
-        else if (SharedMenuKeys.Of(pressed) is var (key, extended))
+        else if (MenuKeys.Of(pressed) is var (key, extended))
         {
             Report(view.PressKey(key, extended));
         }

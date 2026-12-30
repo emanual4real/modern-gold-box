@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Exploration;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ModernGoldBox.Presentation;
@@ -19,7 +20,7 @@ public readonly record struct LockedDoorMenuResult(
 /// The locked-door menu of explore.pas:ResolveMovement (lines 480-521):
 /// <c>MenuHorizontal('Locked. ', menuText, LightMagenta, LightGreen,
 /// White, False, False, extendedKey)</c>, with menuText from
-/// <see cref="LockedDoorPolicy.MenuText"/>, on the shared horizontal menu.
+/// <see cref="LockedDoorRules.MenuText"/>, on the shared horizontal menu.
 /// </summary>
 /// <remarks>
 /// The highlight is the shared GDVars.horizontalChoice. The host shows
@@ -70,8 +71,8 @@ public sealed class LockedDoorMenuSession
     /// </summary>
     public bool Begin(DoorOptions options, byte barrierType)
     {
-        var text = LockedDoorPolicy.MenuText(options);
-        if (text == LockedDoorPolicy.ExitOnlyMenuText)
+        var text = LockedDoorRules.MenuText(options);
+        if (text == LockedDoorRules.ExitOnlyMenuText)
         {
             view = null;
             return false;

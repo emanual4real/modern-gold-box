@@ -27,9 +27,21 @@ public sealed partial class StartupMenuSession
 
         public void Select(int index) => session.Party.TrySelectIndex(index);
 
-        public bool IsNonPlayer(int index) => session.Party.Members[index].Identity.Npc >= PartyAdditionRules.NonPlayer;
+        // chargen.pas:147.
+        public bool TrainingOffered => session.GameLoop.TrainingMask > 0 || session.freeTraining;
 
-        public bool TrainingOffered => session.GameLoop.TrainingMask > 0;
+        // DECIDED (user, 2026-12-29): chargen.pas:237 takes the switch only with the debug password on the command line;
+        // the port takes it in developer mode, as Alt-X in a fight.
+        public string? TrainingCheat()
+        {
+            if (!session.DeveloperUnlocked)
+            {
+                return null;
+            }
+
+            session.freeTraining = !session.freeTraining;
+            return session.freeTraining ? "Free training on" : "Free training off";
+        }
 
         public string PromotionCaption => KnightOrderScreen.MenuCaption;
 
@@ -153,14 +165,9 @@ public sealed partial class StartupMenuSession
             var stem = stems[index];
             try
             {
-                return session.services!.AddCharacter(session.Party, stem) switch
-                {
-                    PartyAdditionFailure.PaladinWithEvil => PartyAdditionRules.PaladinWithEvilText,
-                    PartyAdditionFailure.RangerLimit => "too many rangers in your party",
-                    PartyAdditionFailure.EvilWithPaladin => PartyAdditionRules.NoEvilText(session.Party.Members.First(member =>
-                        member.Progression.ClassLevels[3] > 0).Identity.Name),
-                    _ => null,
-                };
+                return PartyAdditionRules.Message(
+                    session.services!.AddCharacter(session.Party, stem),
+                    () => session.Party.Members.First(member => member.Progression.ClassLevels[3] > 0).Identity.Name);
             }
             catch (Exception exception) when (IsSaveException(exception))
             {

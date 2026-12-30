@@ -58,7 +58,7 @@ Checked in the code and not defects:
 
 Undecided whether these belong to a finished CoK:
 
-- Paladin in CoK, with its Cure ability.
+- Paladin in CoK (its Lay on Hands and Cure work; no paladin can be made yet).
 - Roland MT-32 music (decided: not at this time).
 
 - [ ] Finish moving onto the shared screens: the camp still runs through
@@ -139,7 +139,7 @@ Effects:
 
 - [ ] The character sheet prints effect messages on the bottom line, where the
       source uses the creature message window.
-- [ ] The developer's "Free training" switch (J) on the party menu.
+- [x] The developer's "Free training" switch (J) on the party menu, in developer mode (decided 2026-12-29).
 - [ ] Dropping a non-player character does not ask "Pick Character" again.
 - [ ] Character menus still Partial in the mapping, mostly awaiting a check by
       eye: create, modify, add, drop, remove, icon editor, view sheet and combat
@@ -156,7 +156,7 @@ the party menu as the source does.
 - [ ] `ResetGameState` (`gameinit.pas`): the port makes a new party, camp and
       training mask; its graphics, sound and map resets are not reproduced.
 - [ ] Mapping rows still "Not started": `LoadCharlist` (the party menu lists
-      characters), `LoadCharIconAnim` and `MergeIcon` (`ChampionsIconArt`),
+      characters),
       `LoadCreatureData` (`DaxEclCreatureCatalog`), `CStrToStr` and
       `CheckSaveDir`.
 - [ ] Optional: name the remaining Zone 0, 1 and 2 words.

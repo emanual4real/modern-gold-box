@@ -14,7 +14,7 @@ public sealed class IconEditorTests
     {
         var text = Text();
         var graphics = DkkViewRendererTests.Graphics();
-        var editor = new IconEditor(text, new HorizontalMenuView(text, new HorizontalMenu()), new DkkIconArt(graphics));
+        var editor = new IconEditor(text, new HorizontalMenuView(text, new HorizontalMenu()), graphics.IconArt);
         var canvas = new IndexedCanvas(320, 200);
         editor.Begin(canvas, new IconLook(head, body, size, colors.Length == 0 ? new byte[6] : colors));
         return (editor, canvas);

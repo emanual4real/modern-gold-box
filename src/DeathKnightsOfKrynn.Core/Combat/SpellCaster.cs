@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat.Spells;
 using ModernGoldBox.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
 using Krynn.Core.Characters;
@@ -14,7 +15,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// <param name="attackRoll">FxEngine.AttackRoll(attacker, defender, defender's armor class): the roll Fireball-like spells (range 255) make.</param>
 /// <param name="isNextToEnemy">CharHlp.CountTargets(creature, 1, False) > 0: an enemy is adjacent.</param>
 public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature, RoundCreature, bool> attackRoll, Func<RoundCreature, bool> isNextToEnemy)
-    : Krynn.Core.Combat.Spells.SpellCaster<RoundCreature>(engine)
+    : Krynn.Core.Combat.Spells.KrynnSpellCaster<RoundCreature>(engine)
 {
     /// <summary>
     /// magic.pas:1028-1036: the caster takes its second pose as the spell goes out (SetCreatureFacing(caster, direction, 1, 0)); the screen shows it.
@@ -38,7 +39,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
         }
     }
 
-    protected override Krynn.Core.Combat.Spells.CastSpellRow Row(byte spell)
+    protected override ModernGoldBox.Core.Combat.Spells.CastSpellRow Row(byte spell)
     {
         var row = SpellTable.Get(spell) ?? default;
         return new(row.Range, row.SaveEffect, row.SaveType, row.EffectId, row.CampTarget);

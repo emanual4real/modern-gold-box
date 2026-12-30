@@ -41,6 +41,9 @@ public interface ICharacterViewHost
     /// <summary>viewchar.pas:PrintMoney, the sheet's money box alone.</summary>
     void DrawMoney(IndexedCanvas canvas);
 
+    /// <summary>The money box's columns, on rows 9 to 15.</summary>
+    (int Left, int Right) MoneyBox => (CharacterSheetLayout.Standard.MoneyLeft, CharacterSheetLayout.Standard.MoneyRight);
+
     /// <summary>The coins the member holds, in the list's order; each is named to <see cref="DropCoins"/> by its place here.</summary>
     IReadOnlyList<SheetMoney> Coins { get; }
 
@@ -57,6 +60,9 @@ public interface ICharacterViewHost
 
     /// <summary>viewchar.pas:PaladinLayOnHands on a member; the bottom-line message.</summary>
     string LayOnHands(int member);
+
+    /// <summary>viewchar.pas:PaladinCureDisease on a member; the bottom-line message.</summary>
+    string CureDisease(int member);
 }
 
 /// <summary>
@@ -314,11 +320,10 @@ public sealed class CharacterViewScreen(CanvasText text, ICharacterViewHost host
                     {
                         yield return step;
                     }
-                    // SOURCE DEFECT: viewchar.pas:1229-1233 the Cure answer is not used (the else branch is empty), so no one is cured
-                    // and no use is spent; kept.
-                    if (heal && chosenMember >= 0)
+                    // DECIDED (user, 2026-12-29): Cure cures; viewchar.pas:1229-1233 does nothing with the answer.
+                    if (chosenMember >= 0)
                     {
-                        BottomLine(canvas, host.LayOnHands(chosenMember));
+                        BottomLine(canvas, heal ? host.LayOnHands(chosenMember) : host.CureDisease(chosenMember));
                         yield return true;
                     }
                     break;
@@ -355,10 +360,12 @@ public sealed class CharacterViewScreen(CanvasText text, ICharacterViewHost host
     private IEnumerable<bool> CoinFlow(IndexedCanvas canvas, bool trade)
     {
         host.DrawMoney(canvas);
+        var (left, right) = host.MoneyBox;
+        var width = right - left + 1;
         var rows = host.Coins.Select(coin =>
         {
             var number = coin.Amount.ToString();
-            var gap = trade ? 14 - coin.Name.Length : 18 - coin.Name.Length - number.Length;
+            var gap = trade ? width - 5 - coin.Name.Length : width - 1 - coin.Name.Length - number.Length;
             return new VerticalMenuRow(coin.Name + new string(' ', Math.Max(gap, 0)) + number, false);
         }).ToArray();
         chosenCoin = -1;
@@ -369,7 +376,7 @@ public sealed class CharacterViewScreen(CanvasText text, ICharacterViewHost host
         menu.Menu.EnableChoices(trade ? (byte)0 : (byte)1);
         menu.Menu.SelectedChoice = 1;
         wait = Wait.List;
-        if (List.Open(canvas, SelectCoinQuery, SelectWord, rows, 20, 9, 38, 15, true, trade ? 0 : 1, 0, 0, true) is null)
+        if (List.Open(canvas, SelectCoinQuery, SelectWord, rows, left, 9, right, 15, true, trade ? 0 : 1, 0, 0, true) is null)
         {
             yield return true;
         }

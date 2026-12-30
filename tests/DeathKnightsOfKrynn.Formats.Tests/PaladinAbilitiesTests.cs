@@ -34,11 +34,11 @@ public sealed class PaladinAbilitiesTests
         Assert.False(PaladinAbilities.CanHeal(Paladin(effects: new Effect(109, 100, 0, 0)).Character, false));
     }
 
+    // The user's rule (2026-12-29), with DKK's count (effhndlr.pas:1751): a level 7 paladin has two cures a week.
     [Fact]
-    public void ACureNeedsSomeCureAbilityLeft()
+    public void ACureNeedsOneLeftThisWeek()
     {
         Assert.True(PaladinAbilities.CanCure(Paladin().Character, false));
-        Assert.False(PaladinAbilities.CanCure(Paladin(cure: 0).Character, false));
         Assert.False(PaladinAbilities.CanCure(Paladin().Character, true));
         Assert.False(PaladinAbilities.CanCure(Paladin(CharacterClass.Mage).Character, false));
     }
@@ -83,20 +83,20 @@ public sealed class PaladinAbilitiesTests
     }
 
     [Fact]
-    public void CureDiseaseChangesNothing()
+    public void ACureRemovesADiseaseAndSpendsOneOfTheWeeks()
     {
         var paladin = Paladin();
-        var target = Paladin();
-        var before = (paladin.Character.Clone(), target.Character.Clone());
+        var target = ResistanceEffectTests.Creature(0, 6);
+        target.Character.Effects = [new Effect((byte)ModernGoldBox.Core.Magic.EffectKind.Disease, 0, 0, 0)];
+        var engine = ResistanceEffectTests.Engine(false, 1, paladin, target);
 
-        PaladinAbilities.CureDisease(paladin, target);
+        Assert.True(PaladinAbilities.CureDisease(engine, paladin, target));
 
-        AssertValue.Equal(before.Item1.HitPoints, paladin.Character.HitPoints);
-        Assert.Equal(before.Item1.Status, paladin.Character.Status);
-        AssertValue.Equal(before.Item1.Effects, paladin.Character.Effects);
-        AssertValue.Equal(before.Item2.HitPoints, target.Character.HitPoints);
-        Assert.Equal(before.Item2.Status, target.Character.Status);
-        AssertValue.Equal(before.Item2.Effects, target.Character.Effects);
+        Assert.Empty(target.Character.Effects);
+        Assert.True(PaladinAbilities.CanCure(paladin.Character, false));
+        Assert.False(PaladinAbilities.CureDisease(engine, paladin, target));
+        Assert.False(PaladinAbilities.CanCure(paladin.Character, false));
+        Assert.All(paladin.Character.Effects, used => Assert.Equal((110, 10080), ((int)used.Id, (int)used.Duration)));
     }
 
     private static (CombatMap Map, RoundCreature Dying, RoundCreature Monster) Fight()

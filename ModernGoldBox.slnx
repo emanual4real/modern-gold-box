@@ -16,10 +16,16 @@
     <Project Path="src/ModernGoldBox.Import/ModernGoldBox.Import.csproj" />
     <Project Path="src/ModernGoldBox.MonoGame/ModernGoldBox.MonoGame.csproj" />
     <Project Path="src/ModernGoldBox.Presentation/ModernGoldBox.Presentation.csproj" />
+    <Project Path="src/ModernGoldBox.Scripting/ModernGoldBox.Scripting.csproj" />
     <Project Path="src/DeathKnightsOfKrynn.Core/DeathKnightsOfKrynn.Core.csproj" />
     <Project Path="src/DeathKnightsOfKrynn.Formats/DeathKnightsOfKrynn.Formats.csproj" />
     <Project Path="src/DeathKnightsOfKrynn.MonoGame/DeathKnightsOfKrynn.MonoGame.csproj" />
     <Project Path="src/DeathKnightsOfKrynn.Presentation/DeathKnightsOfKrynn.Presentation.csproj" />
+    <Project Path="src/PoolOfRadiance.Audio/PoolOfRadiance.Audio.csproj" />
+    <Project Path="src/PoolOfRadiance.Core/PoolOfRadiance.Core.csproj" />
+    <Project Path="src/PoolOfRadiance.Formats/PoolOfRadiance.Formats.csproj" />
+    <Project Path="src/PoolOfRadiance.Presentation/PoolOfRadiance.Presentation.csproj" />
+    <Project Path="src/PoolOfRadiance.MonoGame/PoolOfRadiance.MonoGame.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ChampionsOfKrynn.Audio.Tests/ChampionsOfKrynn.Audio.Tests.csproj" />
@@ -33,8 +39,13 @@
     <Project Path="tests/Krynn.Core.Tests/Krynn.Core.Tests.csproj" />
     <Project Path="tests/ModernGoldBox.Formats.Tests/ModernGoldBox.Formats.Tests.csproj" />
     <Project Path="tests/ModernGoldBox.Presentation.Tests/ModernGoldBox.Presentation.Tests.csproj" />
+    <Project Path="tests/ModernGoldBox.Scripting.Tests/ModernGoldBox.Scripting.Tests.csproj" />
     <Project Path="tests/DeathKnightsOfKrynn.Core.Tests/DeathKnightsOfKrynn.Core.Tests.csproj" />
     <Project Path="tests/DeathKnightsOfKrynn.Formats.Tests/DeathKnightsOfKrynn.Formats.Tests.csproj" />
     <Project Path="tests/DeathKnightsOfKrynn.Presentation.Tests/DeathKnightsOfKrynn.Presentation.Tests.csproj" />
+    <Project Path="tests/PoolOfRadiance.Audio.Tests/PoolOfRadiance.Audio.Tests.csproj" />
+    <Project Path="tests/PoolOfRadiance.Core.Tests/PoolOfRadiance.Core.Tests.csproj" />
+    <Project Path="tests/PoolOfRadiance.Formats.Tests/PoolOfRadiance.Formats.Tests.csproj" />
+    <Project Path="tests/PoolOfRadiance.Presentation.Tests/PoolOfRadiance.Presentation.Tests.csproj" />
   </Folder>
 </Solution>

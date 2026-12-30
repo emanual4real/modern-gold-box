@@ -31,7 +31,28 @@ original wording, so some describe the code as it was on that date.
 | 2026-12-26 | One word wrap for both games (`TextWindowFlow`, textrend.pas:DisplayMessageWindow): CoK's second routine, which kept a word ending on the right column before a space, is gone, so CoK wraps as its source does |
 | 2026-12-26 | Death Knights of Krynn uses the shared `GameClock`, with CoK's fix: the year wraps at 256 and the party is aged once (replaces DKK's source behavior) |
 | 2026-12-26 | Strength and Dexterity past the source tables give no bonus in both games (`StrengthRules`, `DexterityRules`): CoK no longer stops with an error on Strength above 25 or gives +6 armor for Dexterity above 25 |
+| 2026-12-27 | Both games: the hit-point maximum of Modify Character is DKK's `HitPointCap`, now `Krynn.Core.Characters.HitPointCapRules`. Replaces CoK's `HpMaximum` (`chargen.pas:1560-1605`), which added no Constitution bonus past the hit-dice limit, assigned that class's points over the running total, and gave a Paladin at most +2 |
+| 2026-12-27 | Pool of Radiance uses DKK's title keys: a key skips to the credits, which wait for a key. Replaces PoR's own (`OVL01.PAS`), where a key moves on one picture and the credits are held ten seconds |
+| 2026-12-27 | Pool of Radiance gives every fighting class (fighter, paladin, ranger) the higher Constitution hit-point bonus, as the Krynn games do. Replaces PoR's rule (`OVL16.PAS:1996-2001`), where only a single-class fighter had it |
+| 2026-12-27 | Pool of Radiance rolls hit points as the Krynn games do: hit dice rolled twice keeping the better, one die above level 1, the Constitution bonus once per die. Replaces PoR's `RollHitPoints` (`OVL16.PAS:2103-2119`: one roll, raised to two thirds of the die at level 1) and its bonus once per class (`OVL16.PAS:877-888`). PoR's own dice per class are unchanged |
+| 2026-12-27 | Pool of Radiance uses the shared screens, with DKK's layout and words, for the character sheet and creation. Replaces PoR's own sheet (`OVL19.PAS:83-330`) and prompts (`OVL16.PAS:363-916`, such as "Keep this character? "). PoR keeps its own features, such as the head and body portraits |
+| 2026-12-27 | Pool of Radiance joins stacks of items whatever their weight, as the Krynn games do. The joined stack keeps the chosen item's weight and value. Replaces the equal-weight test of `OVL19.PAS:687-736` |
+| 2026-12-27 | Pool of Radiance stores a thief skill below 0 as 0, as the Krynn games do. Replaces `OVL23.PAS:124-139`, which wraps it to about 250 (a human thief with Dexterity 9 moves silently on 251) |
+| 2026-12-27 | Pool of Radiance adds the Paladin (Human) and Ranger (Human, Half-Elf) classes, which its race table offers to no one. They follow DKK: ability minimums, Lawful Good paladins and good rangers, an exceptional strength roll, the extra attack at high level, Lay on Hands, and the party's refusals (no evil beside a paladin, at most three rangers). Replaces the unused PoR rows (`POOLVARS.PAS:2091`, any alignment for a ranger) |
+| 2026-12-27 | Pool of Radiance uses the Krynn games' money rules, now `ModernGoldBox.Core.Treasure.PartyMoneyRules`, with the 2026-12-23 fixes. Replaces `OVL21.PAS`: a traded coin's weight going back to the giver (204-219, so repeated trades can overload the taker), the odd coin of a share given only when the whole remainder fits (298-303), animated members counted but not paid and the room of an overloaded member wrapping (244-336), and a take refused for the amount asked when the pool holds less (359-375) |
+| 2026-12-27 | Pool of Radiance's paladins and rangers train to level 8, the fighter's limit, on Death Knights of Krynn's experience values. Replaces the empty rows of PoR's experience table (DS:409B) |
 | 2026-12-24 | Shared screens, tested once: the menus, the main (party) menu, camp and combat become shared code that each game configures, so a feature is written, unit-tested and accepted once. Built from DKK's screens (the newer game); CoK moves onto them as well, system by system. Order: menu widgets, main menu, camp, combat. Acceptance and structure: see CLAUDE.md, "Shared screens" and "Status values" |
+| 2026-12-28 | Pool of Radiance: Subtract in Modify Character stops at the class minimum, as in CoK and DKK. Replaces the drop to the race minimum (`OVL16.PAS:1043-1100`), which could leave a score below what the class needs |
+| 2026-12-28 | Pool of Radiance pays in shops and temples as the Krynn games do (`ShopPaymentRules`): the character pays what they have and the pool pays the rest. Replaces `OVL06.PAS:121-182` and `OVL04.PAS:96-135`, where one of the two pays the whole price |
+| 2026-12-28 | Champions of Krynn's temple also takes a short character's money first and the rest from the pool. Replaces `temple.pas:52-79`, where the character or the pool pays the whole price |
+| 2026-12-28 | A stack bought in a Pool of Radiance shop joins a matching one, as in the Krynn games. Replaces `OVL06.PAS:74-119`, which adds a line |
+| 2026-12-28 | Pool of Radiance: the character sheet is the shared one in a second arrangement, `CharacterSheetLayout.PortraitRight`, which leaves the top right free for the head and body portrait. CoK and DKK keep DKK's arrangement |
+| 2026-12-28 | All three games: Keep in Modify Character refuses a name with no letter, digit, '-' or '_', and the screen stays. The check is in the shared `CharacterModifyScreen`. Replaces DKK's keeping of any name (`chargen.pas:895-1198`) |
+| 2026-12-28 | Pool of Radiance: loading a saved game, in a training hall too, stays in the party menu until Begin Adventuring, as in the Krynn games. Replaces `OVL16.PAS:276-279`, which goes straight into a game saved during play |
+| 2026-12-28 | All three games: Remove Character saves a non-player character and takes it out of the party, as a player character. Replaces CoK and DKK's drop of it, files deleted (`chargen.pas:197-201`, DKK the same); PoR keeps its own behavior |
+| 2026-12-28 | Pool of Radiance: bonus experience follows the Krynn games' rule (`ExperienceShareRules`): a cleric from 15 Wisdom, and a paladin or ranger with high scores. Replaces `OVL05.PAS:152-185`, 16 Wisdom and no paladin or ranger bonus |
+| 2026-12-29 | All three games: a Paladin's Cure Disease works, once a week and once more for each five levels, removing what the game's temple cure does (DKK: the games' shared diseases, as its temple cures none). Replaces DKK's `PaladinCureDisease`, which does nothing (`viewchar.pas:1222-1234`), and CoK's empty one |
+| 2026-12-29 | Pool of Radiance: an encounter's check of the party's movement counts haste and slow for every member, the first included. It replaces OVL07.PAS:MovementRange, which starts the fastest and slowest from the first member's movement without them |
 
 ## Further decisions and completed work
 
@@ -112,6 +133,82 @@ original wording, so some describe the code as it was on that date.
   script handler reads the zone 0 moon words); the camp spell command gets it
   from the camp session's world. Post-combat loot casts (cure and detect
   spells) and monster dispels pass none, so no moon applies there.
+
+## Pool of Radiance camp
+
+- Decided 2026-12-27 (user): PoR has **Fix** in camp, as CoK and DKK do (`OVL15.PAS:857-900` has none). Built once PoR
+  clerics can memorize spells.
+- Decided 2026-12-27 (user): PoR's Alter menu has DKK's difficulty **Level** (the original has no difficulty). It is saved
+  with the game and takes effect with fights.
+- Decided 2026-12-27 (user): PoR drops Alter's **Pics** (`OVL15.PAS:809-855`, monster pictures and portraits on or off), as
+  CoK did. The Alter menu is DKK's.
+
+## Choosing a party member in camp
+
+- Decided 2026-12-27 (user): CoK and PoR match DKK: in the camp menus Up and Down choose the member before and after, and
+  other keys do nothing. In CoK's source (`viewchar.pas:1088-1108`) another key chooses the first member; PoR's
+  (`OVL19.PAS:1172-1204`) takes Home and End.
+
+## Pool of Radiance plan questions
+
+- Decided 2026-12-29 (user, D1 of `docs/PoR/PLAN.md`): PoR has the same mouse controls and the same message pacing as the
+  Krynn games, and its area map shows the explored squares. This replaces PoR's own behaviour in all three. The pacing is
+  DKK's Speed setting, so a new PoR game starts at speed 4.
+- Decided 2026-12-29 (user): PoR's locked doors follow CoK's rules. Strength 19 and more can bash a plain lock
+  (`OVL14.PAS:120-145` gives it no chance), and Knock is offered only when memorized (`OVL14.PAS:530-537` also offers it
+  at a held door to any party with a magic-user).
+- Decided 2026-12-29 (user, D3): CoK moves to the shared script machine after PoR runs.
+- Decided 2026-12-29 (user, D1): a PoR spell stays memorized after it is cast, as in the Krynn games, so the next rest
+  memorizes it again. So the camp keeps the spells waiting to be memorized when it opens and closes, which the source
+  drops (`OVL15.PAS:172`); scribing marks are still cleared, as in CoK and DKK.
+- Decided 2026-12-30 (user): a PoR member who is down memorizes nothing while the party rests, as in DKK
+  (`gametime.pas:344`). The source has no such check (`OVL20.PAS:447`), but there a downed member has no spell waiting.
+- Decided 2026-12-30 (user): PoR offers a cleric Turn only in a fight with undead, as the Krynn games do. The source
+  offers it in every fight (`OVL08.PAS:298`). It is still once per cleric per fight.
+- Decided 2026-12-30 (user): PoR shows a hireling's "takes and hides his share." line in column 1, as the battle result
+  is, wrapped at the window's edge. The source draws it at column 5, wrapped at column 34 (`OVL05.PAS:641`).
+- Decided 2026-12-29 (user, D6): PoR loads no original saves or character files, and moves no party to a sequel; there is
+  none in this project for now.
+- Decided 2026-12-29 (user): PoR's difficulty works as DKK's: an enemy's hit points are scaled by (difficulty + 1) / 4
+  as it is loaded (`eclvm.pas:405-415`; CoK `eclvm.pas:258-265` is the same). Replaces a Level that changed nothing;
+  the original has no difficulty.
+- Accepted 2026-12-29 (user), PoR keeps these differences from its source: Enter chooses the highlighted word in script
+  and encounter menus; Up and Down choose the member a script asks for; Modify Character works the rolled hit points out
+  from the maximum; copies of a spell are counted on one line; a camp a script asks for opens after the command's other
+  script entries.
+- Decided 2026-12-29 (user): PoR keeps these fight behaviours of the shared components, in place of its source's: equal
+  initiatives are settled by coin flips as the round starts (`OVL08.PAS:109-137` rolls a d100 as each turn is picked); the
+  space bar takes a Quick member back from the next turn (`OVL09.PAS:651-708` can give back the rest of the turn); the
+  move, aim and speed menus and the turning messages are the Krynn games' (`OVL08.PAS:376-377, 510-530`,
+  `OVL13.PAS:731, 751`); and a finished fight waits for a key (`OVL03.PAS:1218-1219` goes straight to the result).
+- Decided 2026-12-29 (user): PoR's Alt-X victory cheat (`OVL13.PAS:2095-2130`) works in developer mode, in place of the
+  original's `STING` command line.
+- Decided 2026-12-29 (user): Lay on Hands is not offered in a PoR fight, as in DKK (`viewchar.pas:1179-1185`).
+- Decided 2026-12-29 (user): PoR's `J` training cheat (`OVL16.PAS:305-310`) and CoK's `J` "Free training" switch
+  (`chargen.pas:237-243`) work in developer mode, as Alt-X does.
+- Fixed 2026-12-29: PoR's added ranger uses the items a fighter does. No mask in `ITEMS` has the ranger's bit, so a
+  ranger could ready nothing.
+- Decided 2026-12-29 (user): PoR's fights use the Krynn games' one-line combat menu. Replaces `OVL08.PAS:282-305` and
+  `449-482` (a `Done` word with a second menu: Guard Delay Quit Bandage Speed Exit).
+- Decided 2026-12-29 (user): PoR takes the Krynn games' behaviour, in place of its source's, for Blink (after the
+  creature's turn), the end of Slow Poison (collapse), a ghoul's paralysis (100 minutes), Mirror Image (images take weapon
+  blows), Silence (the spell being cast is lost), Detect Invisibility (no penalty to hit), Dispel Magic (every target),
+  Magic Missile ((level + 1) div 2 missiles) and a charm's end (quick fight comes off).
+- Decided 2026-12-29 (user): PoR fixes its magic resistance wrap-around and the ogre, troll and giant penalty's name, and
+  the computer casts nothing where no magic works. Its training cheat keeps saying "not enough experience" with no class
+  to raise, as the Krynn trainers do.
+- Fixed 2026-12-29 (user), CoK and DKK: each Mirror Image struck takes one image (16 off the strength), so the last one
+  can go. Replaces both sources' 1 off the strength.
+- Decided 2026-12-30 (user), CoK and PoR: a fallen body in a fight lies on the ground it covers. Replaces the whole body
+  tile with its plain floor, which hid the walls and growth of the cell. DKK already drew bodies this way.
+- Decided 2026-12-30 (user), PoR: a character with a level to gain has a light magenta name, as in CoK and DKK.
+  Replaces PoR's light cyan (`RES12.PAS:1062-1076`).
+- Decided 2026-12-30 (user), PoR: the area map marks doors in yellow, as CoK's does. A wall the party can walk through
+  looks like a wall until the party has walked through it, then shows dotted, and saves keep it. Replaces doors drawn as
+  plain walls (`OVL29.PAS:77-114`).
+- Decided 2026-12-30 (user), PoR: a door that leads to another area is magenta on the area map, as in CoK. Ways out with
+  no door, and stairs, are not marked.
+- Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided
 

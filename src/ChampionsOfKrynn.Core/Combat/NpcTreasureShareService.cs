@@ -1,4 +1,5 @@
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Treasure;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -13,45 +14,27 @@ public static class NpcTreasureShareService
     {
         ArgumentNullException.ThrowIfNull(party);
         ArgumentNullException.ThrowIfNull(treasure);
-        var npcShares = 0;
-        var total = 0;
-        foreach (var member in party.Members)
-        {
-            if (member.Identity.Npc > 0x7F &&
-                member.Status == CreatureStatus.Okay)
-            {
-                var weight = member.Runtime.Modified & 0x07;
-                npcShares += weight;
-                total += weight;
-            }
-            else
-            {
-                total++;
-            }
-        }
-
-        if (npcShares == 0)
+        int?[] shares =
+        [
+            .. party.Members.Select(member => member.Identity.Npc > 0x7F && member.Status == CreatureStatus.Okay
+                ? member.Runtime.Modified & 0x07
+                : (int?)null),
+        ];
+        var coins = Enum.GetValues<CoinType>();
+        long[] amounts = [.. coins.Select(coin => (long)treasure[coin])];
+        var took = HirelingShareRules.Take(shares, amounts);
+        if (!shares.Any(share => share > 0))
         {
             return new(treasure, [], false);
         }
 
         var remaining = treasure;
-        var took = false;
-        foreach (var coin in Enum.GetValues<CoinType>())
+        for (var index = 0; index < coins.Length; index++)
         {
-            var amount = treasure[coin];
-            if (amount <= 0)
+            if (treasure[coins[index]] > 0)
             {
-                continue;
+                remaining = remaining.With(coins[index], checked((int)amounts[index]));
             }
-
-            // SOURCE DEFECT: postcbt.pas stores this LongInt quotient in a Byte.
-            var cut =
-                unchecked((byte)(amount / total));
-            remaining = remaining.With(
-                coin,
-                amount - npcShares * cut);
-            took = true;
         }
 
         var recipients = took

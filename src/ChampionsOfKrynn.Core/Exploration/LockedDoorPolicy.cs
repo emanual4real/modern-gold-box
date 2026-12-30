@@ -1,4 +1,5 @@
 using Krynn.Core.Characters;
+using ModernGoldBox.Core.Exploration;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
@@ -28,27 +29,5 @@ public static class LockedDoorPolicy
             pickAllowed && party.HasClass((int)CharacterClass.Thief),
             knockAllowed &&
                 party.FindMemorizedSpell(new(SpellKind.Knock)) is not null);
-    }
-
-    /// <summary>The menu text when only Exit is left (explore.pas, lines 491 and 512).</summary>
-    public const string ExitOnlyMenuText = " Exit";
-
-    /// <summary>
-    /// explore.pas:ResolveMovement, lines 482-490 and 503-511: 'Bash',
-    /// ' Pick', ' Knock' for each open choice, then ' Exit'. With no Bash
-    /// the text starts with a space, which MenuHorizontal draws.
-    /// </summary>
-    public static string MenuText(DoorOptions options)
-    {
-        var text = options.Bash ? "Bash" : string.Empty;
-        if (options.Pick)
-        {
-            text += " Pick";
-        }
-        if (options.Knock)
-        {
-            text += " Knock";
-        }
-        return text + ExitOnlyMenuText;
     }
 }

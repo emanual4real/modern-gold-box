@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
 using ModernGoldBox.Core;
@@ -21,6 +22,9 @@ public static class CharacterMovement
     /// <summary>charhlp.pas:WeightAllowance (lines 922-940).</summary>
     public static int WeightAllowance(DeathKnightsCharacter character) =>
         CarryingRules.WeightAllowance(TranslatedStrength(character));
+
+    /// <summary>The most the character may carry.</summary>
+    public static int Capacity(DeathKnightsCharacter character) => CarryingRules.Capacity(TranslatedStrength(character));
 
     /// <summary>
     /// charhlp.pas:RecalcMovement (lines 786-809): the movement of a character. It starts at the base movement, takes the

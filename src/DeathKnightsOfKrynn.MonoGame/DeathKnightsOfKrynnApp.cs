@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using DeathKnightsOfKrynn.Formats.Characters;
 using DeathKnightsOfKrynn.Formats.Import;
 using DeathKnightsOfKrynn.Formats.Items;
@@ -61,11 +62,7 @@ public static class DeathKnightsOfKrynnApp
             if (!archives.TryGetValue(name, out var bytes))
             {
                 var path = Path.Combine(contentDirectory, name);
-                if (new FileInfo(path).Length > MaximumArchiveBytes)
-                {
-                    throw new InvalidDataException($"{name} is too large.");
-                }
-                bytes = File.ReadAllBytes(path);
+                bytes = BoundedFile.Read(path, MaximumArchiveBytes);
                 archives.Add(name, bytes);
             }
             return bytes;

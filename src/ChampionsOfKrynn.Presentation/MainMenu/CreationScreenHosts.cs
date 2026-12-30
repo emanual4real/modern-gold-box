@@ -96,7 +96,7 @@ internal sealed class ChampionsCreationHost(
             case KrynnCreationChoice.Race:
                 return [.. KrynnNames.Races.Take(7)];
             case KrynnCreationChoice.Gender:
-                return ["Male", "Female"];
+                return KrynnNames.Genders;
             case KrynnCreationChoice.Class:
                 classes = CharacterRaceClassRules.For(race);
                 return [.. classes.Select(value => KrynnNames.Classes[(int)value])];
@@ -251,14 +251,9 @@ internal sealed class ChampionsModifyHost(
 
     public void Restore() => modification.Cancel(member, snapshot!);
 
-    public bool Keep()
+    public void Keep()
     {
-        if (CharacterSaveFileName.CreateStem(name).Length == 0)
-        {
-            return false;
-        }
         member.Identity.Rename(name);
         modification.Finalize(member);
-        return true;
     }
 }

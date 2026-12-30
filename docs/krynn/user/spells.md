@@ -1028,7 +1028,7 @@ Spell 32. Mage, level 2. Camp or combat.
 - saving throw: none
 - casting time: 2 initiative steps
 
-Mirror Image: 1d4 images appear. An attack that would hit the caster may hit an image instead.
+Mirror Image: 1d4 images appear. An attack that would hit the caster may hit an image instead, which then disappears.
 
 ### Ray of Enfeeblement
 

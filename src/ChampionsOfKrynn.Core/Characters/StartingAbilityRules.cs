@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core;
 
@@ -170,31 +171,8 @@ public static class StartingAbilityRules
                 nameof(character.Identity.Gender));
         }
 
-        value = ability switch
-        {
-            Ability.Strength => ApplyStrengthAge(
-                value,
-                age,
-                limits),
-            Ability.Intelligence =>
-                value + (limits[1] < age ? 1 : 0) +
-                (limits[3] < age ? 1 : 0),
-            Ability.Wisdom =>
-                value - (limits[0] >= age ? 1 : 0) +
-                (limits[1] < age ? 1 : 0) +
-                (limits[2] < age ? 1 : 0) +
-                (limits[3] < age ? 1 : 0),
-            Ability.Dexterity =>
-                value -
-                (limits[2] < age ? 2 : 0) -
-                (limits[3] < age ? 1 : 0),
-            Ability.Constitution =>
-                value -
-                (limits[1] < age ? 1 : 0) -
-                (limits[2] < age ? 1 : 0) -
-                (limits[3] < age ? 1 : 0),
-            _ => value,
-        };
+        value = AbilityAgeRules.Adjust(
+            (int)ability, value, age, new AgeBrackets(limits[0], limits[1], limits[2], limits[3]));
 
         var bounded = ability switch
         {
@@ -244,39 +222,6 @@ public static class StartingAbilityRules
                 gender),
             random.Next(1, 100));
         return bounded;
-    }
-
-    private static int ApplyStrengthAge(
-        int value,
-        int age,
-        IReadOnlyList<int> limits)
-    {
-        if (value <= 0)
-        {
-            return value;
-        }
-
-        if (limits[0] < age)
-        {
-            value++;
-        }
-
-        if (limits[1] < age)
-        {
-            value--;
-        }
-
-        if (limits[2] < age)
-        {
-            value -= 2;
-        }
-
-        if (limits[3] < age)
-        {
-            value--;
-        }
-
-        return value;
     }
 
     private static byte Clamp(

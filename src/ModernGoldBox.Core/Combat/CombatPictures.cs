@@ -81,3 +81,51 @@ public interface ICombatScene<TCreature>
 
     CombatArenaGrid Arena { get; }
 }
+
+/// <summary>How a thing in flight is drawn.</summary>
+public enum FlightShape
+{
+    /// <summary>An arrow or bolt, pointing the way of the shot: cells 13 and 14.</summary>
+    Aimed,
+
+    /// <summary>Spinning: cell 16.</summary>
+    SpinningBlade,
+
+    /// <summary>Spinning: cell 17.</summary>
+    SpinningSecond,
+
+    /// <summary>A two-picture shot: cell 21.</summary>
+    Shot,
+
+    /// <summary>Any other thing thrown: cell 20, two pictures.</summary>
+    Thrown,
+}
+
+/// <summary>The pictures and pace of each shape of flight, which every game shares (cbtacts.pas:AnimateMissile; OVL13.PAS:ShowAttackAnimation).</summary>
+public static class FlightShapes
+{
+    public static (IReadOnlyList<MissileFrame> Frames, int Pace) Of(FlightShape shape, GridDirection direction)
+    {
+        var way = (int)direction;
+        return shape switch
+        {
+            FlightShape.Aimed => ([AimedFrame(way)], 10),
+            FlightShape.SpinningBlade => (FlightPath.Spinning(16), 50),
+            FlightShape.SpinningSecond => (FlightPath.Spinning(17), 50),
+            FlightShape.Shot => ([new(21, 0, false), new(21, 1, false)], 10),
+            _ => ([new(20, 0, false), new(20, 1, false)], 20),
+        };
+    }
+
+    private static MissileFrame AimedFrame(int way)
+    {
+        if ((way & 1) == 0)
+        {
+            return new((byte)((way % 4) + 13), (byte)(way / 4), false);
+        }
+
+        return way is (int)GridDirection.SouthEast or (int)GridDirection.SouthWest
+            ? new(14, 1, way == (int)GridDirection.SouthWest)
+            : new(14, 0, way == (int)GridDirection.NorthWest);
+    }
+}

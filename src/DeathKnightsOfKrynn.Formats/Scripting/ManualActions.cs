@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Combat.Spells;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -21,7 +23,7 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
     private readonly IReadOnlyList<RoundCreature> creatures;
 
     internal ManualActions(FightAiServices fight, CombatLoop loop, IReadOnlyList<RoundCreature> creatures)
-        : base(loop, creatures, new DeathKnightsCombatPolicy())
+        : base(loop, creatures, new DeathKnightsCombatPolicy(), fight)
     {
         this.fight = fight;
         this.creatures = creatures;
@@ -68,16 +70,7 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
     /// </summary>
     public CastStep UseItem(RoundCreature creature, int itemIndex, byte spell, IReadOnlyList<CastAnswer> answers)
     {
-        var next = 0;
-        var spells = fight.Spells;
-        var state = fight.Effects.State;
-        state.CurrentCreature = creature;
-        spells.ManualAim = (_, ground) => next < answers.Count
-            ? answers[next++].Aim
-            : throw new NeedAnswer(new CastStep(CastStatus.NeedAim, ground));
-        spells.ConfirmAbort = () => next < answers.Count
-            ? answers[next++].Yes
-            : throw new NeedAnswer(new CastStep(CastStatus.NeedAbort, false));
+        fight.Effects.State.CurrentCreature = creature;
         // Fire Shield's menu is asked whole before the cast begins (see FlameAsked): the player's answer is the flame (0 hot, 1 cold) or -1 for
         // an abort already confirmed, which the spell takes as one answer to its menu and to its abort question.
         fight.Caster.FlameChoice = () => answers.Count > 0 ? answers[0].Flame : -1;
@@ -86,35 +79,15 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
         {
             return new CastStep(CastStatus.NeedFlame, false);
         }
-        state.UsingItem = true;
-        try
+        var step = CastFromItem(
+            creature, spell, answers, creature.Character.Combat.QuickFight != 0, (SpellTable.Get(spell) ?? default).CombatOk != 0,
+            () => ItemUseRules.Spend(creature.Character, itemIndex, spell));
+        if (step.Status == CastStatus.Done)
         {
-            var quick = creature.Character.Combat.QuickFight != 0;
-            var done = fight.Caster.CastSpell(
-                spell, true, quick, () => spells.SelectCombatTargets(spell, quick), () => spells.ConfirmAbort(), () => { }, () => false);
-            if ((SpellTable.Get(spell) ?? default).CombatOk != 0)
-            {
-                done = CombatAi.EndActions(creature);
-            }
-            TurnOver = done;
-            if (done)
-            {
-                ItemUseRules.Spend(creature.Character, itemIndex, spell);
-            }
+            // combat.pas:350: CbtActs.RecalcAttacksLeft(cr) after the item menu.
+            fight.RecalcAttacksLeft(creature);
         }
-        catch (NeedAnswer need)
-        {
-            return need.Step;
-        }
-        finally
-        {
-            state.UsingItem = false;
-            spells.ManualAim = null;
-            spells.ConfirmAbort = null;
-        }
-        // combat.pas:350: CbtActs.RecalcAttacksLeft(cr) after the item menu.
-        fight.RecalcAttacksLeft(creature);
-        return new CastStep(CastStatus.Done, false);
+        return step;
     }
 
     /// <summary>combat.pas:ManualControl, View (#10, 333-336): after the character sheet, CbtActs.RecalcAttacksLeft(cr).</summary>
@@ -126,11 +99,11 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
     /// <summary>combat.pas:ClearTarget for a creature of a fight, with no player's turn under way.</summary>
     public static void SetQuickFight(RoundCreature creature) => CombatRules.ClearTarget(creature);
 
-    protected override Krynn.Core.Combat.Effects.KrynnEffectEngine<RoundCreature> Engine => fight.Effects;
+    protected override ModernGoldBox.Core.Combat.Effects.GoldBoxEffectEngine<RoundCreature> Engine => fight.Effects;
 
-    protected override Krynn.Core.Combat.Spells.SpellCaster<RoundCreature> Caster => fight.Caster;
+    protected override ModernGoldBox.Core.Combat.Spells.SpellCaster<RoundCreature> Caster => fight.Caster;
 
-    protected override Krynn.Core.Combat.Spells.CombatSpellActions<RoundCreature> Spells => fight.Spells;
+    protected override ModernGoldBox.Core.Combat.Spells.CombatSpellActions<RoundCreature> Spells => fight.Spells;
 
     protected override bool AntiMagic => fight.AntiMagic;
 
@@ -176,48 +149,18 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
         return SpellRules.CalcSpellRange(spell, fight.CasterLevel(spell), false);
     }
 
-    protected override AiProbe Probe(RoundCreature creature, int direction) => fight.Probe(creature, direction);
-
-    protected override void BeginStep(RoundCreature creature, int direction) => fight.BeginStep(creature, direction, false);
-
     protected override void MoveOwnStep(RoundCreature creature)
     {
         fight.ShowTurn = false;
         fight.MoveCreature(creature);
     }
 
-    protected override void ConsiderTerrainEffects(RoundCreature creature) => fight.ConsiderTerrainEffectsAfterStep(creature);
-
-    protected override bool IsHelpless(RoundCreature creature) => fight.IsHelpless(creature);
-
-    protected override bool AttemptFlee(RoundCreature creature) => fight.AttemptFlee(creature);
-
-    protected override bool HasRangedWeapon(RoundCreature creature) => fight.HasRangedWeapon(creature);
-
-    protected override bool HasThrowableWeapon(RoundCreature creature) => fight.HasThrowableWeapon(creature);
-
-    protected override bool FindDamagingRangedWeapon(RoundCreature creature) => fight.FindDamagingRangedWeapon(creature);
-
-    protected override byte WeaponRange(RoundCreature creature) => fight.WeaponRange(creature);
-
-    protected override bool SweepAttack(RoundCreature attacker, RoundCreature foe) => fight.SweepAttack(attacker, foe);
-
-    protected override void NoteAttackDirection(RoundCreature attacker, RoundCreature foe) => fight.NoteAttackDirection(attacker, foe);
-
     protected override bool MakeManualAttack(RoundCreature attacker, RoundCreature foe) => fight.MakeManualAttack(attacker, foe);
 
-    protected override IEnumerable<RoundCreature> BuildTargetList(RoundCreature creature, byte range) => ((Krynn.Core.Combat.Effects.IKrynnEffectHost<RoundCreature>)fight).BuildTargetList(creature, range);
-
-    protected override bool CanTarget(RoundCreature creature, RoundCreature target) => fight.CanTarget(creature, target);
+    protected override IEnumerable<RoundCreature> BuildTargetList(RoundCreature creature, byte range) => ((ModernGoldBox.Core.Combat.Effects.IGoldBoxEffectHost<RoundCreature>)fight).BuildTargetList(creature, range);
 
     protected override bool CanTargetAllowingAllies(RoundCreature creature, RoundCreature target) =>
         fight.CanTargetAllowingAllies(creature, target);
-
-    // cbtacts.pas:1415-1424 AimTargetMenu: WalkLine from the aimer's cell to the target's with terrain ignored (distMode 1); the doubled distance.
-    protected override int HalfSquares(RoundCreature creature, RoundCreature target) =>
-        GridLineWalker.Walk(new GridPoint(creature.X, creature.Y), new GridPoint(target.X, target.Y), 255, 0, _ => 0).DoubledDistance;
-
-    protected override int CountTargets(RoundCreature creature, byte range) => fight.CountTargets(creature, range);
 
     protected override bool WalkLine(RoundCreature creature, int x, int y, ref ushort walked) => fight.WalkLine(creature, x, y, ref walked);
 
@@ -233,8 +176,6 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
     protected override bool IsPlayerCharacter(RoundCreature creature) => creature.Character.Identity.Npc < 128;
 
     protected override void NoteAllyAttacked() => fight.Effects.Combat.AttackedAlly = true;
-
-    protected override bool GuardCreature(RoundCreature creature) => CombatAi.Guard(creature, fight);
 
     protected override bool BandageDying(bool bandage) => fight.Map.BandageDying(bandage);
 

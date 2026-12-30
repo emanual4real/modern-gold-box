@@ -3,6 +3,7 @@ using ModernGoldBox.Desktop;
 using ModernGoldBox.Formats;
 using ChampionsOfKrynn.MonoGame;
 using DeathKnightsOfKrynn.MonoGame;
+using PoolOfRadiance.MonoGame;
 
 // MonoGame crashes opening a second window in one process, so the startup
 // screen runs in a child process and the game gets this process's only window.
@@ -79,6 +80,18 @@ else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
             SkipCopyProtection: SkipsCopyProtection(),
             DeveloperUnlocked: DeveloperIsUnlocked(),
             ForeignImporters: [new ModernGoldBox.Import.ChampionsPartyImporter()]));
+}
+else if (game?.Id == GameCatalog.PoolOfRadiance.Id)
+{
+    var directory = Option("--content") ??
+        GameCatalog.Configured(settingsPath, args)
+            .FirstOrDefault(entry => entry.Id == game.Id)?.ContentDirectory;
+    if (directory is null)
+    {
+        Console.Error.WriteLine("Pool of Radiance content is not configured: set gameContent in appsettings.json or pass --content.");
+        return 1;
+    }
+    PoolOfRadianceApp.Run(directory, SaveDirectory(), args.Contains("--skip-intro"), DeveloperIsUnlocked(), DkkSoundMode());
 }
 return 0;
 

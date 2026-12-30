@@ -42,22 +42,14 @@ public sealed record ChampionsFightScreenSetup
 /// </summary>
 public sealed class ChampionsFightScreen : IDisposable
 {
-    private const double StepMilliseconds = 250;
-    private const double PoseMilliseconds = 100;
-    private const double EndMilliseconds = 1000;
-
     private readonly ChampionsFightSession session;
     private readonly ChampionsFightScreenSetup setup;
     private readonly IndexedCanvas canvas;
     private readonly ChampionsCombatArt art;
     private readonly ChampionsCombatView view;
     private readonly ChampionsCombatCuePlayer cues;
-    private readonly Queue<ModernGoldBox.Core.Combat.FlightPath> flights = new();
+    private readonly CombatPlayback<CombatantState> playback;
     private readonly ChampionsFightSpellList spellList;
-    private double timer;
-    private double poseTimer;
-    private bool ending;
-    private bool ended;
 
     public ChampionsFightScreen(
         ChampionsFightSession session, ChampionsFightScreenSetup setup, IndexedCanvas canvas, CanvasText text, PartyRosterPanel panel)
@@ -81,6 +73,19 @@ public sealed class ChampionsFightScreen : IDisposable
         session.Services.ContinueBattle = Control.ContinueBattle;
         session.Services.ShowAging = Control.ShowAging;
         session.Actions.ItemName = item => ItemDisplayNameService.Format(item);
+        playback = new(view, cues, Control, session, new FightFeed<CombatantState>
+        {
+            Step = session.Step,
+            Showing = () => session.Showing,
+            TakeTurnCursor = session.TakeTurnCursor,
+            TakeMoves = session.TakeMoves,
+            TakePoses = session.TakePoses,
+            TakeFlights = () => [.. session.TakeFlights().Select(ChampionsFlightPaths.For).OfType<ModernGoldBox.Core.Combat.FlightPath>()],
+            TakeCues = session.TakeCues,
+        })
+        {
+            HurryInTurn = true,
+        };
 
         // Preparing the fight puts the view on the party, so it comes before the screen is first drawn.
         session.Services.PrepareFight();
@@ -97,7 +102,7 @@ public sealed class ChampionsFightScreen : IDisposable
     public ChampionsCombatControl Control { get; }
 
     /// <summary>The fight is over and its last picture has been seen.</summary>
-    public bool Finished => ended;
+    public bool Finished => playback.Ended;
 
     /// <summary>Draws the combat screen again, after the host's own screens.</summary>
     public void Open() =>
@@ -155,109 +160,7 @@ public sealed class ChampionsFightScreen : IDisposable
         }
     }
 
-    // The fight stops after each thing to be shown, so only one of these has something to play at a time.
-    public void Advance(double milliseconds)
-    {
-        if (ended)
-        {
-            return;
-        }
-
-        Control.Advance(canvas, milliseconds);
-        if (view.Stepping)
-        {
-            view.AdvanceSteps(canvas, session, milliseconds);
-            return;
-        }
-
-        if (poseTimer > 0)
-        {
-            // cbtacts.pas:912: the attacker's second pose is seen before the attack goes on.
-            poseTimer -= milliseconds;
-            return;
-        }
-
-        if (view.Flying)
-        {
-            if (!view.AdvanceFlight(canvas, session, milliseconds))
-            {
-                view.Draw(canvas, session);
-            }
-
-            return;
-        }
-
-        if (flights.TryDequeue(out var flight))
-        {
-            view.BeginFlight(canvas, session, flight);
-            return;
-        }
-
-        if (cues.Busy)
-        {
-            cues.Advance(canvas, session, milliseconds);
-            return;
-        }
-
-        if (Control.Announcing || Control.Noticing)
-        {
-            return;
-        }
-
-        timer += milliseconds;
-        if (ending)
-        {
-            ended = timer >= EndMilliseconds;
-            return;
-        }
-
-        // The source waits between turns only; inside one it goes straight on, so the player's keys are answered at once.
-        if (!session.Showing && !Control.InTurn && timer < StepMilliseconds)
-        {
-            return;
-        }
-
-        timer = 0;
-        var more = session.Step();
-        ShowWhatHappened();
-        if (!more)
-        {
-            ending = true;
-            // After "no" to "continue battle?" there is no wait.
-            if (Control.EndedByPlayer)
-            {
-                timer = EndMilliseconds;
-            }
-        }
-    }
+    public void Advance(double milliseconds) => playback.Advance(canvas, milliseconds);
 
     public void Dispose() => session.Dispose();
-
-    private void ShowWhatHappened()
-    {
-        // combat.pas:204-208: the turn's creature wears the cursor until the view is drawn again.
-        if (session.TakeTurnCursor() is { } shown && !Control.InTurn)
-        {
-            view.DrawCursor(canvas, session, shown.X, shown.Y, 2);
-        }
-
-        view.QueueSteps(session.TakeMoves());
-        var posed = session.TakePoses();
-        if (posed.Count > 0)
-        {
-            view.Posed = [.. view.Posed, .. posed];
-            view.Draw(canvas, session);
-            poseTimer = PoseMilliseconds;
-        }
-
-        foreach (var flight in session.TakeFlights())
-        {
-            if (ChampionsFlightPaths.For(flight) is { } path)
-            {
-                flights.Enqueue(path);
-            }
-        }
-
-        cues.Queue(session.TakeCues());
-    }
 }

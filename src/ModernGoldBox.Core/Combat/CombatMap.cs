@@ -19,8 +19,6 @@ public sealed class CombatMap<TCreature>(
     where TCreature : CombatCreature
 {
     private const byte CorpseTerrain = 31;
-    private const byte CloudkillTerrain = 28;
-    private const byte StinkingCloudTerrain = 29;
     private const byte Impassable = 255;
 
     // gdconsts.pas:1538-1542: sub-tile offsets by icon size 1..4, in each of four directions; a negative dx marks a tile the icon lacks.
@@ -267,7 +265,7 @@ public sealed class CombatMap<TCreature>(
     public byte ResolveTerrain(int x, int y)
     {
         var terrain = state.Arena.TerrainId(x, y);
-        if (terrain is CloudkillTerrain or StinkingCloudTerrain)
+        if (IsCloud(terrain))
         {
             foreach (var cloud in state.Clouds)
             {
@@ -295,6 +293,11 @@ public sealed class CombatMap<TCreature>(
 
         return terrain;
     }
+
+    // c_terr.pas: each game numbers its clouds for itself (CoK 30, DKK 29 and 28, Pool of Radiance 30).
+    private bool IsCloud(byte terrain) =>
+        state.Arena.Policy.SpecialTerrains is var special &&
+        (terrain == special.StinkingCloud || terrain == special.Cloudkill);
 
     /// <summary>
     /// CbtMap.IsValidCreatureLoc: outside a fight any cell will do. In a fight the creature is put at the cell with its icon's size, and
@@ -372,7 +375,7 @@ public sealed class CombatMap<TCreature>(
             var x = creature.X;
             var y = creature.Y;
             var terrain = ResolveTerrain(x, y);
-            if (state.Arena.TerrainId(x, y) is not (CloudkillTerrain or StinkingCloudTerrain))
+            if (!IsCloud(state.Arena.TerrainId(x, y)))
             {
                 state.Arena.SetTerrain(x, y, CorpseTerrain);
             }

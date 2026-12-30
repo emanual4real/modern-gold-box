@@ -242,7 +242,7 @@ public sealed class CombatAiTests
     {
         var creature = Creature();
         creature.Character = creature.Character.With(_w => {
-            _w.Items = [new DeathKnightsOfKrynn.Core.Characters.Item("Wand", 10, [0, 0, 0], 0, 0, true, 0, false, 0, 0, 0, 2, effect, 0, null)];
+            _w.Items = [new ModernGoldBox.Core.Items.Item("Wand", 10, [0, 0, 0], 0, 0, true, 0, false, 0, 0, 0, 2, effect, 0, null)];
         });
         creature.CanUseItem = true;
         return creature;

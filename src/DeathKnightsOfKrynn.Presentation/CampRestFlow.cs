@@ -1,4 +1,3 @@
-using Krynn.Core.Camp;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Presentation.Menus;
 using ModernGoldBox.Core.Characters;

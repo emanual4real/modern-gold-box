@@ -197,7 +197,7 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
         switch (kind)
         {
             case 1 or 2 or 3:
-                engine.RestoreHitPoints(creature, (byte)TempleCureRules.WoundCure(kind, Roll), false);
+                engine.RestoreHitPoints(creature, (byte)WoundCureRules.Amount(kind, Roll), false);
                 break;
             case 4:
                 var hp = creature.Character.HitPoints;

@@ -30,8 +30,6 @@ public interface IPartyMenuHost
 
     void Select(int index);
 
-    bool IsNonPlayer(int index);
-
     /// <summary>Whether Train and the promotion are offered (the zone's train mask).</summary>
     bool TrainingOffered { get; }
 
@@ -100,6 +98,12 @@ public interface IPartyMenuHost
     bool MouseOn { get; }
 
     void SwitchMouse(bool on);
+
+    /// <summary>
+    /// The 'J' key on the list of functions, the developers' training cheat (CoK chargen.pas:237-243, PoR OVL16.PAS:305-310). Returns the message
+    /// to show when the game takes it, and the list is drawn again; else null, and the key does nothing.
+    /// </summary>
+    string? TrainingCheat() => null;
 }
 
 /// <summary>
@@ -109,7 +113,6 @@ public interface IPartyMenuHost
 /// </summary>
 // DECIDED (user, 2026-12-27; compare/chargen.md PM-1 to PM-5): DKK's labels, drop messages and exit order for both games, and a party
 // emptied by Drop or Remove resets the game (PM-2).
-// Unimplemented: CoK chargen.pas:MainMenu's 'J' (237-243), the developer's "Free training on/off" switch.
 // DECIDED (user, 2026-12-27; PM-6): entries are picked as the originals pick them; CoK's port also took an entry's first letter, and F1.
 public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceState, PartyRosterPanel panel, IPartyMenuHost host) : FlowScreen(text, interfaceState)
 {
@@ -148,6 +151,9 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
     private char? slot;
     private bool quick;
     private bool begun;
+    private bool listing;
+    private string? notice;
+    private int index;
 
     /// <summary>What the host is to run, while the menu waits on it.</summary>
     public PartyMenuTask Task => WaitsOnHost ? task : PartyMenuTask.None;
@@ -171,6 +177,18 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
         Exit,
     }
 
+    public override void PressKey(IndexedCanvas canvas, char key, bool extendedKey)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (listing && !extendedKey && key is 'j' or 'J' && host.TrainingCheat() is { } message)
+        {
+            notice = message;
+            Open(canvas);
+            return;
+        }
+        base.PressKey(canvas, key, extendedKey);
+    }
+
     protected override MenuClickContext ClickContext()
     {
         var context = base.ClickContext();
@@ -190,10 +208,25 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
         {
             return [Entry.Create, Entry.Add, Entry.Load, Entry.Mouse, Entry.Exit];
         }
+        // A game with no promotion gives no caption, and the entry is left out.
         return host.TrainingOffered
-            ? [Entry.Create, Entry.Drop, Entry.Modify, Entry.Train, Entry.Promote, Entry.View, Entry.Add, Entry.Remove, Entry.Save,
-                Entry.Begin, Entry.Exit]
+            ? TrainingEntries()
             : [Entry.Create, Entry.Drop, Entry.Modify, Entry.View, Entry.Add, Entry.Remove, Entry.Save, Entry.Begin, Entry.Exit];
+    }
+
+    // A game with no promotion gives no caption, and the entry is left out.
+    private List<Entry> TrainingEntries()
+    {
+        List<Entry> entries =
+        [
+            Entry.Create, Entry.Drop, Entry.Modify, Entry.Train, Entry.Promote, Entry.View, Entry.Add, Entry.Remove, Entry.Save,
+            Entry.Begin, Entry.Exit,
+        ];
+        if (host.PromotionCaption.Length == 0)
+        {
+            entries.Remove(Entry.Promote);
+        }
+        return entries;
     }
 
     private string Caption(Entry entry) => entry switch
@@ -236,15 +269,32 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
 
     protected override IEnumerable<bool> Run(IndexedCanvas canvas)
     {
-        var index = 0;
+        // A game can open the menu again later, as Pool of Radiance's training halls do.
+        begun = false;
+        listing = false;
+        // The cheat opens the menu again, on the row it was on.
+        if (notice is null)
+        {
+            index = 0;
+        }
         while (!begun)
         {
             Redraw(canvas);
+            if (notice is { } message)
+            {
+                notice = null;
+                foreach (var step in BottomLine(canvas, message, host.MessageMilliseconds))
+                {
+                    yield return step;
+                }
+            }
             var entries = Entries();
             var list = List();
             var rows = entries.Select(entry => new VerticalMenuRow(Caption(entry), false)).ToList();
             list.Open(canvas, "", SelectWord, rows, 9, 12, 38, 22, false, 0, 0, Math.Min(index, rows.Count - 1), true);
+            listing = true;
             yield return WaitForList(list);
+            listing = false;
             Entry entry;
             if (ListResult?.Row is { } row)
             {
@@ -405,8 +455,9 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
         }
     }
 
-    // chargen.pas:MainMenu, 'R' (CoK 197-204, DKK 195-203): the member goes back to its file and leaves; a non-player character is
-    // dropped instead.
+    // chargen.pas:MainMenu, 'R' (CoK 197-204, DKK 195-203): the member goes back to its file and leaves.
+    // DECIDED (user, 2026-12-28): a non-player character is saved and removed too. CoK chargen.pas:197-201 (and DKK) send one to
+    // DropCharacterMenu instead, which deletes it.
     private IEnumerable<bool> Remove(IndexedCanvas canvas)
     {
         foreach (var step in Pick(canvas))
@@ -415,15 +466,6 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
         }
         if (!picked)
         {
-            yield break;
-        }
-        if (host.IsNonPlayer(host.CurrentIndex))
-        {
-            // PORT DEFECT: DropCharacterMenu asks "Pick Character" again (CoK chargen.pas:865, DKK 876); the port drops the member picked.
-            foreach (var step in DropPicked(canvas))
-            {
-                yield return step;
-            }
             yield break;
         }
         // saveload.pas:SaveChar (CoK 383-393, DKK 360-369): a name already saved is overwritten, or a new one is asked for.

@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Combat;
+using ModernGoldBox.Core.Items;
 using Krynn.Core.Combat;
 using Krynn.Core.Items;
 using ModernGoldBox.Core.Characters;
@@ -149,7 +151,7 @@ public sealed class CreatureEquipment : IEquipmentServices<Item>
         {
             if (item.Cursed)
             {
-                host.PrintBottomLine("It's Cursed");
+                host.PrintBottomLine(ReadyRules.CursedText);
                 return;
             }
 
@@ -200,7 +202,7 @@ public sealed class CreatureEquipment : IEquipmentServices<Item>
     // equipped[] as RecalcStats fills it, mapped back to the items the run started with.
     private void Refresh(DeathKnightsCharacter character)
     {
-        var slots = EquippedSlots.Of(character, table);
+        var slots = DeathKnightsSlots.Of(character, table);
         for (var slot = 0; slot < cache.Length; slot++)
         {
             var found = slots[slot];

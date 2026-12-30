@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Shared;
 using ChampionsOfKrynn.Core.Items;
@@ -48,7 +49,8 @@ public sealed class ChampionsEquipmentServices : IEquipmentServices<Item>
             unchecked((byte)character.Identity.Alignment),
             runtime.UnarmedRolls[0],
             runtime.UnarmedDice[0],
-            runtime.UnarmedModifiers[0]);
+            runtime.UnarmedModifiers[0],
+            HolyWaterType: 54);
         WeaponAndArmorRules.Equip(
             wielder,
             [.. character.Inventory],

@@ -29,8 +29,11 @@ public static class MoneyRules
         return ModernGoldBox.Core.CarryingRules.WeightAllowance(CharacterCombatAdjustments.TranslatedStrength(character));
     }
 
-    public static long CarryingCapacity(Character character) =>
-        checked((long)WeightAllowance(character) + 1500);
+    public static long CarryingCapacity(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return ModernGoldBox.Core.CarryingRules.Capacity(CharacterCombatAdjustments.TranslatedStrength(character));
+    }
 
     public static void SetCharacterMoney(
         Character character,

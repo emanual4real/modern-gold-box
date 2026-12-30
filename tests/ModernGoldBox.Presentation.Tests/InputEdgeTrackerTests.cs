@@ -47,4 +47,34 @@ public sealed class InputEdgeTrackerTests
         Assert.False(tracker.IsPressed("B"));
         Assert.False(tracker.IsReleased("B"));
     }
+
+    [Fact]
+    public void AHeldKeyRepeatsAfterTheDelayAndThenAtTheInterval()
+    {
+        var tracker = new InputEdgeTracker<string>(key => key != "shift");
+        var presses = new List<int>();
+        for (var update = 0; update <= 40; update++)
+        {
+            tracker.Update(["a", "shift"]);
+            if (tracker.IsPressed("a"))
+            {
+                presses.Add(update);
+            }
+        }
+
+        Assert.Equal([0, 30, 34, 38], presses);
+    }
+
+    [Fact]
+    public void AKeyTakenAsSeenDoesNotRepeat()
+    {
+        var tracker = new InputEdgeTracker<string>(_ => true);
+        tracker.Update(["a"]);
+        tracker.Reset(["a"]);
+        for (var update = 0; update < 100; update++)
+        {
+            tracker.Update(["a"]);
+            Assert.False(tracker.IsPressed("a"));
+        }
+    }
 }

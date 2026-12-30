@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Items;
+
 namespace Krynn.Core.Items;
 
 /// <summary>Why an item cannot be readied (the error numbers of viewchar.pas:ToggleReadyItem).</summary>
@@ -33,53 +35,40 @@ public static class ReadyItemRules
     public static (ReadyRefusal Refusal, int Slot) Check(in ReadiedItemInfo item, in ItemWearer wearer, Func<int, bool> occupied)
     {
         ArgumentNullException.ThrowIfNull(occupied);
-        // Each test that fails replaces the one before it, as in the source.
-        var refusal = ReadyRefusal.None;
-        var slot = (int)item.Slot;
-        if (wearer.HandsEquipped + item.Hands > 2)
-        {
-            refusal = ReadyRefusal.HandsFull;
-        }
-
-        if ((item.Slot <= 8 && occupied(item.Slot)) || (item.Slot == 9 && occupied(10)))
-        {
-            refusal = ReadyRefusal.SlotOccupied;
-        }
-
+        ReadyRefusal? own = null;
         // DECIDED (user, 2026-12-26): CoK (viewchar.pas:644-648 there) has no thief exception and always says
         // "Wrong Magical Order"; this is DKK's rule (viewchar.pas:645-655 there) for both.
         if (item.Type == MageScroll && !Moons.RobeRules.ScrollSuits(wearer.RobeOrder, item.UnidentifiedMask) &&
             wearer.ThiefLevel <= 9)
         {
-            refusal = wearer.ThiefLevel > 0 ? ReadyRefusal.ThiefLevelTooLow : ReadyRefusal.WrongMagicalOrder;
+            own = wearer.ThiefLevel > 0 ? ReadyRefusal.ThiefLevelTooLow : ReadyRefusal.WrongMagicalOrder;
         }
 
         if (item.Type == Hoopak && !wearer.IsKender)
         {
-            refusal = ReadyRefusal.KenderOnly;
+            own = ReadyRefusal.KenderOnly;
         }
 
-        var ammunition = item.Type == Arrows ? 11 : item.Type == Quarrels ? 12 : 0;
-        if (ammunition != 0 && occupied(ammunition))
+        var (failure, slot) = ReadyRules.Check(
+            item.Type, item.Slot, item.Hands, item.ClassMask, wearer.HandsEquipped, wearer.ClassMask, occupied,
+            Arrows, Quarrels, own is not null);
+        var refusal = failure switch
         {
-            refusal = ReadyRefusal.SlotOccupied;
-            slot = ammunition;
-        }
-
-        if ((item.ClassMask & wearer.ClassMask) == 0)
-        {
-            refusal = ReadyRefusal.WrongClass;
-        }
-
+            ReadyFailure.None => ReadyRefusal.None,
+            ReadyFailure.HandsFull => ReadyRefusal.HandsFull,
+            ReadyFailure.SlotOccupied => ReadyRefusal.SlotOccupied,
+            ReadyFailure.WrongClass => ReadyRefusal.WrongClass,
+            _ => own!.Value,
+        };
         return (refusal, slot);
     }
 
     /// <summary>The bottom line a refusal prints; <paramref name="occupant"/> names the item in an occupied slot.</summary>
     public static string Message(ReadyRefusal refusal, string occupant = "") => refusal switch
     {
-        ReadyRefusal.WrongClass => "Wrong Class",
-        ReadyRefusal.SlotOccupied => "already using " + occupant,
-        ReadyRefusal.HandsFull => "Your hands are full!",
+        ReadyRefusal.WrongClass => ReadyRules.WrongClassText,
+        ReadyRefusal.SlotOccupied => ReadyRules.AlreadyUsing(occupant),
+        ReadyRefusal.HandsFull => ReadyRules.HandsFullText,
         ReadyRefusal.WrongMagicalOrder => "Wrong Magical Order",
         ReadyRefusal.KenderOnly => "Usable Only By Kender",
         ReadyRefusal.ThiefLevelTooLow => "Thief Level Too Low",

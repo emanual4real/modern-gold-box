@@ -40,7 +40,7 @@ public sealed class CharacterSaveReader
                 $"Character save '{fileStem}' was not found.",
                 Path.Combine(fullDirectory, name));
         var save = codec.Read(
-            SaveFiles.ReadBounded(path, KrynnCharacterFileCodec.MaximumLength));
+            BoundedFile.Read(path, KrynnCharacterFileCodec.MaximumLength));
         return mapper.ToDomain(save, id, itemIdFactory);
     }
 }

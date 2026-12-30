@@ -48,6 +48,13 @@ public sealed class ItemStackRulesTests
         Assert.True(ItemStackRules.CannotCarry(1, joins, 99, 100, item));
     }
 
+    [Theory]
+    [InlineData(0, 10, 10)]
+    [InlineData(3, 10, 30)]
+    [InlineData(2, 40000, 14464)]
+    public void AStackWeighsItsItemsAsAWord(int quantity, int weight, int expected) =>
+        Assert.Equal(expected, ItemStackRules.StackWeight(new Stack { Quantity = (byte)quantity, Weight = (ushort)weight }));
+
     [Fact]
     public void HalvingRoundsDownAndRefusesASingleItem()
     {

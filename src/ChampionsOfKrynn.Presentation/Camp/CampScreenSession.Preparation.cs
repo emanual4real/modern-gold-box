@@ -9,6 +9,7 @@ using ChampionsOfKrynn.Presentation.MainMenu;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
+using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Presentation.Camp;
 

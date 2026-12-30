@@ -264,9 +264,7 @@ public sealed class SpellPreparationScreen(CanvasText text, PartyRosterPanel pan
     // charhlp.pas:PrintCreatureMessage(current, message, 10, True): the name and the message, a pause, and the window cleared.
     private void Message(IndexedCanvas canvas, string message)
     {
-        CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-        panel.DisplayCreatureName(canvas, host.Member, 1, 18, false, InterfaceState.Camping);
-        new MessageWindow(text).Print(canvas, 1, 19, 38, 22, LightGreen, 0, true, message);
+        panel.PrintCreatureMessage(canvas, host.Member, message, InterfaceState.Camping);
         pause.TextDelay = host.TextDelay;
         pause.PauseOnly();
         clearAfterPause = true;

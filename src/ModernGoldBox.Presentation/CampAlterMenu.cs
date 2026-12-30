@@ -267,9 +267,7 @@ public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, Part
     // charhlp.pas:PrintCreatureMessage (1009-1027), not in combat: the name, then the message under it.
     private void PrintCreatureMessage(IndexedCanvas canvas, string message)
     {
-        CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-        panel.DisplayCreatureName(canvas, state.Party[state.CurrentIndex], 1, 18, false, state.Interface);
-        text.DisplayString(canvas, 1, 19, LightGreen, 0, message);
+        panel.PrintCreatureMessage(canvas, state.Party[state.CurrentIndex], message, state.Interface);
     }
 
     // camp.pas:1323-1330, 889-895 and others: DisplayRoster(current, False), SelectAdjacentCharacter, DisplayRoster(current, True).

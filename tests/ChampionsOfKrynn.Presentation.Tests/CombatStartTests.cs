@@ -53,24 +53,4 @@ public sealed class CombatStartTests
         Assert.False(pause.Active);
         Assert.False(pause.Advance(1));
     }
-
-    [Fact]
-    public void OpeningLineIsTheSourceTextInLightGreen()
-    {
-        Assert.Equal("A battle begins...", CombatOpeningLine.Text);
-        Assert.Equal(10, CombatOpeningLine.Color);
-    }
-
-    [Fact]
-    public void OpeningLineStaysUntilRowTwentyFourIsWritten()
-    {
-        var line = new CombatOpeningLine();
-        Assert.False(line.Visible);
-
-        line.Begin();
-        Assert.True(line.Visible);
-
-        line.Overwritten();
-        Assert.False(line.Visible);
-    }
 }

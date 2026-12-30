@@ -1,3 +1,4 @@
+using ModernGoldBox.Scripting;
 using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Core;
 
@@ -558,7 +559,7 @@ public sealed class EclVirtualMachineTests
         Assert.Equal(
             new ushort[] { 0x23, 2, 0x29, 0, 3, 0, 3, 4, 12, 12 },
             result.Event?.Values);
-        var setup = EclEncounterMenuSetup.FromEvent(result.Event!);
+        var setup = EclEncounterMenuEvent.FromEvent(result.Event!);
         Assert.Equal((ushort)0x7F79, setup.ResultAddress);
         Assert.Equal(new byte[] { 0, 3, 0, 3, 4 }, setup.Reactions);
     }

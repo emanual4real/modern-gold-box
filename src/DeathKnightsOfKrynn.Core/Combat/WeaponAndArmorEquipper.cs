@@ -1,6 +1,7 @@
+using ModernGoldBox.Core.Items;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Items;
-using Krynn.Core.Combat;
+using ModernGoldBox.Core.Combat;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
 
@@ -27,7 +28,8 @@ public static class WeaponAndArmorEquipper
             unchecked((byte)character.Identity.Alignment),
             unarmed.Rolls,
             unarmed.Dice,
-            unarmed.Modifier);
+            unarmed.Modifier,
+            HolyWaterType: 54);
         WeaponAndArmorRules.Equip(
             wielder,
             [.. character.Items],
@@ -37,25 +39,5 @@ public static class WeaponAndArmorEquipper
     }
 
     /// <summary>An item as the rule reads it.</summary>
-    public static ArmingItem Describe(BaseItemTable table, Item item)
-    {
-        ArgumentNullException.ThrowIfNull(table);
-        ArgumentNullException.ThrowIfNull(item);
-        var info = table[item.Type];
-        return new(
-            item.Type,
-            info.Slot,
-            info.Hands,
-            info.ClassMask,
-            info.Flags,
-            info.Range,
-            info.RateOfFire,
-            info.DamageRolls,
-            info.DamageDice,
-            info.SignedDamageModifier,
-            item.Plus,
-            item.Cursed,
-            item.Effect,
-            item.Special);
-    }
+    public static ArmingItem Describe(BaseItemTable table, Item item) => ArmingItem.Of(table, item);
 }

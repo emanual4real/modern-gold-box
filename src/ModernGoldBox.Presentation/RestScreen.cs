@@ -408,12 +408,15 @@ public sealed class RestScreen(CanvasText text, PartyRosterPanel panel, IRestScr
                 break;
             case RestNotice.Creature creature:
                 var top = creature.Resting ? 18 : 17;
-                CanvasText.ClearRect(canvas, 1, top, 38, 22);
                 if (creature.Member is { } member)
                 {
-                    panel.DisplayCreatureName(canvas, member, 1, top + 1, false, InterfaceState.Camping);
+                    panel.PrintCreatureMessage(canvas, member, creature.Text, InterfaceState.Camping, top);
                 }
-                new MessageWindow(text).Print(canvas, 1, top + 2, 38, 22, LightGreen, 0, true, creature.Text);
+                else
+                {
+                    CanvasText.ClearRect(canvas, 1, top, 38, 22);
+                    new MessageWindow(text).Print(canvas, 1, top + 2, 38, 22, LightGreen, 0, true, creature.Text);
+                }
                 afterPause = ClearMessage;
                 break;
             case RestNotice.BottomLine line:

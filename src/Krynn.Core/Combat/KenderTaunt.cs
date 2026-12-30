@@ -1,4 +1,5 @@
 using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Combat.Effects;
 using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
@@ -16,7 +17,7 @@ public static class KenderTaunt
     /// </summary>
     // The message is a TString40 (fxengine.pas:152): 'wants to kill ' plus the name, cut at 40 characters.
     public static void Yell<T>(
-        KrynnEffectEngine<T> engine, IEnumerable<T> creatures, T yeller, string name, Func<T, int> intelligence, Func<T, bool> isHelpless)
+        GoldBoxEffectEngine<T> engine, IEnumerable<T> creatures, T yeller, string name, Func<T, int> intelligence, Func<T, bool> isHelpless)
         where T : CombatCreature, IKrynnEffectSubject
     {
         engine.State.YellTarget = yeller;

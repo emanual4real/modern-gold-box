@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation.Menus;
 using Krynn.Core.Characters;
@@ -27,7 +28,6 @@ public sealed partial class CampMenu
     private static readonly string[] RobeNames = [.. Krynn.Core.Moons.RobeRules.Names];
     private static readonly string[] GenderNames = CharacterCreation.GenderNames;
     private static readonly string[] MoneyNames = ["Silver", "Copper", "Bronze", "Platinum", "Steel", "Gems", "Jewelry"];
-    private static readonly string[] StatusNames = ["Okay", "Animated", "tempgone", "Running", "Unconscious", "Dying", "Dead", "Stoned", "Gone"];
     private static readonly string[] StatNames = ["STR ", "INT ", "WIS ", "DEX ", "CON ", "CHA "];
 
     private CharacterViewScreen? viewScreen;
@@ -184,6 +184,18 @@ public sealed partial class CampMenu
             owner.Pnl.DisplayParty(canvas, State.Party, member, Interface, false);
 
         // viewchar.pas:1200-1220 PaladinLayOnHands: the member is healed twice the paladin's level.
+        public string CureDisease(int member)
+        {
+            owner.BeginWork();
+            var caster = owner.work!;
+            var paladin = caster.Creatures[Math.Max(State.CurrentIndex, 0)];
+            var target = caster.Creatures[member];
+            var name = target.Character.Identity.Name;
+            var cured = PaladinAbilities.CureDisease(caster.Engine, paladin, target);
+            caster.Commit();
+            return name + (cured ? " is cured" : " is unaffected");
+        }
+
         public string LayOnHands(int member)
         {
             owner.BeginWork();
@@ -238,7 +250,7 @@ public sealed partial class CampMenu
             heading += KnightRules.Title(c.Identity.KnightOrder);
         }
         var parts = levels.Where(level => level > 0).Select(level => ((byte)level).ToString()).ToList();
-        var slots = state.BaseItems is { } table ? EquippedSlots.Of(Sheet, table) : null;
+        var slots = state.BaseItems is { } table ? DeathKnightsSlots.Of(Sheet, table) : null;
         var detect = DetectMagic();
         // The combat numbers are worked out first (charhlp.pas:RecalcStats, PrintCombatStats 229-283).
         RecalculateForSheet();
@@ -249,19 +261,10 @@ public sealed partial class CampMenu
     private CharacterSheetContents SheetView(DeathKnightsCharacter c, string heading, List<string> parts, EquippedSlots? slots, bool detect)
     {
         var attack = c.Combat.Current[0];
-        var damage = $"{attack.Rolls}d{attack.Dice}";
-        if (attack.Modifier > 0)
-        {
-            damage += $"+{attack.Modifier}";
-        }
-        if (attack.Modifier < 0)
-        {
-            damage += $"-{-attack.Modifier}";
-        }
         return new CharacterSheetContents
         {
             Member = c,
-            Status = StatusNames[(int)c.Status],
+            Status = CharacterWords.Statuses[(int)c.Status],
             Gender = Name(GenderNames, c.Identity.Gender),
             Age = c.Identity.Age,
             Alignment = Name(AlignmentNames, c.Identity.Alignment),
@@ -274,7 +277,7 @@ public sealed partial class CampMenu
             Encumbrance = c.Encumbrance,
             Thac0 = 60 - c.Combat.AdjustedThac0,
             Movement = c.Combat.CurrentMovement,
-            Damage = damage,
+            Damage = CharacterWords.Damage(attack.Rolls, attack.Dice, attack.Modifier),
             Weapon = slots?[0] is { } weapon ? ItemNames.Build(weapon, false, detect) : null,
             Armor = slots?[2] is { } armor ? ItemNames.Build(armor, false, detect) : null,
         };
@@ -286,7 +289,7 @@ public sealed partial class CampMenu
         string? exceptional = null;
         if (stat == 0 && ability.Current == 18 && c.ExceptionalStrength > 0)
         {
-            exceptional = c.ExceptionalStrength == 100 ? "00" : c.ExceptionalStrength < 10 ? "0" + c.ExceptionalStrength : c.ExceptionalStrength.ToString();
+            exceptional = CharacterWords.ExceptionalStrength(c.ExceptionalStrength);
         }
         var changed = ability.Current != ability.Base || (stat == 0 && c.BaseExceptionalStrength != c.ExceptionalStrength);
         return new SheetAbility(StatNames[stat], ability.Current, exceptional, changed);

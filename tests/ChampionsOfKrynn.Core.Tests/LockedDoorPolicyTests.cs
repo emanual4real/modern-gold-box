@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Exploration;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
@@ -60,7 +61,7 @@ public sealed class LockedDoorPolicyTests
     {
         Assert.Equal(
             expected,
-            LockedDoorPolicy.MenuText(new(bash, pick, knock)));
+            LockedDoorRules.MenuText(new(bash, pick, knock)));
     }
 
     private static Character CreateCharacter(

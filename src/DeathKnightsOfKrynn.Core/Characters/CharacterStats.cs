@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -52,16 +53,12 @@ public static class CharacterStats
         ArgumentNullException.ThrowIfNull(table);
         unchecked
         {
-            var slots = EquippedSlots.Of(character, table);
+            var slots = DeathKnightsSlots.Of(character, table);
             ushort encumbrance = 0;
             ushort equippedWeight = 0;
             foreach (var item in character.Items)
             {
-                var itemWeight = item.Weight;
-                if (item.Quantity > 0)
-                {
-                    itemWeight = (ushort)(item.Quantity * itemWeight);
-                }
+                var itemWeight = ItemStackRules.StackWeight(item);
 
                 encumbrance = (ushort)(encumbrance + itemWeight);
                 if (item.Equipped)
@@ -86,11 +83,8 @@ public static class CharacterStats
                  });
             }
 
-            var adjustments = new sbyte[5];
-            var magicBody = false;
-            sbyte saveBonus = 0;
+            var armor = new ArmorClassBonuses(DexterityArmorAdjustment(character.Abilities[(int)AbilityIndex.Dexterity].Current));
             var thac0 = combat.BaseThac0;
-            adjustments[0] = DexterityArmorAdjustment(character.Abilities[(int)AbilityIndex.Dexterity].Current);
             var weapon = slots[0];
             if (weapon is null)
             {
@@ -104,35 +98,20 @@ public static class CharacterStats
 
             foreach (var item in character.Items.Where(item => item.Equipped))
             {
-                AddItemArmorAdjust(table[item.Type], item, adjustments, ref magicBody, ref saveBonus);
-            }
-
-            if (magicBody)
-            {
-                adjustments[3] = 0;
+                // charhlp.pas:407-438.
+                var info = table[item.Type];
+                armor.Add(info.Slot, info.ArmorBonus, item.Plus, item.SaveBonus);
             }
 
             // The character holds armor class as it is shown, 60 minus the byte the source stores (charhlp.pas:616-625).
-            var armorClass = (byte)(ArmorClassOffset - combat.BaseArmorClass);
-            if (adjustments[4] < armorClass)
-            {
-                adjustments[4] = (sbyte)armorClass;
-            }
-
-            armorClass = 0;
-            for (var index = 4; index >= 0; index--)
-            {
-                armorClass = (byte)(armorClass + adjustments[index]);
-            }
-
-            var rear = (byte)(adjustments[4] + adjustments[2] + adjustments[3] - 1 - 1);
+            var (front, rear) = armor.Totals((byte)(ArmorClassOffset - combat.BaseArmorClass));
             character.Encumbrance = encumbrance;
             character.ItemCount = (byte)character.Items.Count;
             character.Combat = combat.With(_w => {
                 _w.HandsEquipped = slots.HandsEquipped;
                 _w.Current = current;
-                _w.SaveBonus = saveBonus;
-                _w.FrontArmorClass = ArmorClassOffset - armorClass;
+                _w.SaveBonus = armor.SaveBonus;
+                _w.FrontArmorClass = ArmorClassOffset - front;
                 _w.RearArmorClass = ArmorClassOffset - rear;
                 _w.AdjustedThac0 = thac0;
              });
@@ -150,97 +129,28 @@ public static class CharacterStats
         Item weapon,
         AttackProfile profile)
     {
-        unchecked
+        var info = table[weapon.Type];
+        var race = character.Identity.Race;
+        sbyte racial = 0;
+        if ((race is Race.SilvanestiElf or Race.QualinestiElf) &&
+            (weapon.Type is > 21 and < 27 || weapon.Type == 19 || weapon.Type == 18))
         {
-            var info = table[weapon.Type];
-            var thac0 = character.Combat.BaseThac0;
-            if ((info.Flags & 0x02) != 0)
-            {
-                thac0 = (byte)(DexterityRules.MissileAdjustment(character.Abilities[(int)AbilityIndex.Dexterity].Current) + thac0);
-            }
-
-            var modifier = (sbyte)info.DamageModifier;
-            if ((info.Flags & 0x04) != 0)
-            {
-                thac0 = (byte)(StrToHitAdjust(character) + thac0);
-                modifier = (sbyte)(StrDamageAdjust(character) + modifier);
-            }
-
-            var plus = weapon.Plus;
-            if (info.Flags > 0x7F && slots[QuarrelsSlot] is { } quarrels)
-            {
-                plus = (sbyte)(plus + quarrels.Plus);
-            }
-
-            if ((info.Flags & 0x01) > 0 && slots[ArrowsSlot] is { } arrows)
-            {
-                plus = (sbyte)(plus + arrows.Plus);
-            }
-
-            modifier = (sbyte)(modifier + plus);
-            var race = character.Identity.Race;
-            if ((race is Race.SilvanestiElf or Race.QualinestiElf) &&
-                (weapon.Type is > 21 and < 27 || weapon.Type == 19 || weapon.Type == 18))
-            {
-                plus++;
-            }
-
-            if (race == Race.Kender && weapon.Type == 67)
-            {
-                plus = (sbyte)(plus + 2);
-            }
-
-            thac0 = (byte)(thac0 + plus);
-            return (thac0, profile.With(_w => { _w.Rolls = info.DamageRolls; _w.Dice = info.DamageDice; _w.Modifier = modifier; }));
+            racial = 1;
         }
-    }
 
-    // charhlp.pas:407-438. Folds one readied item into the armor class adjustments.
-    private static void AddItemArmorAdjust(
-        BaseItem info,
-        Item item,
-        sbyte[] adjustments,
-        ref bool magicBody,
-        ref sbyte saveBonus)
-    {
-        unchecked
+        if (race == Race.Kender && weapon.Type == 67)
         {
-            var points = info.ArmorBonus;
-            if (points <= 0x7F)
-            {
-                return;
-            }
-
-            points &= 0x7F;
-            var slot = info.Slot;
-            if (slot == 1)
-            {
-                adjustments[1] = (sbyte)(points + item.Plus);
-            }
-            else if (points == 0)
-            {
-                if (slot == 9)
-                {
-                    if (item.Plus > adjustments[3])
-                    {
-                        adjustments[3] = item.Plus;
-                    }
-                }
-                else
-                {
-                    adjustments[2] = (sbyte)(adjustments[2] + item.Plus);
-                }
-
-                saveBonus = (sbyte)(saveBonus + item.SaveBonus);
-            }
-            else if (points + item.Plus > adjustments[4])
-            {
-                adjustments[4] = (sbyte)(points + item.Plus);
-                if (item.Plus > 0 && slot == 2)
-                {
-                    magicBody = true;
-                }
-            }
+            racial = 2;
         }
+
+        var user = new WeaponUser(
+            character.Combat.BaseThac0,
+            DexterityRules.MissileAdjustment(character.Abilities[(int)AbilityIndex.Dexterity].Current),
+            StrToHitAdjust(character),
+            StrDamageAdjust(character));
+        var (thac0, modifier) = WeaponBonusRules.Apply(
+            info.Flags, info.SignedDamageModifier, weapon.Plus, user,
+            slots[ArrowsSlot]?.Plus ?? 0, slots[QuarrelsSlot]?.Plus ?? 0, racial);
+        return (thac0, profile.With(_w => { _w.Rolls = info.DamageRolls; _w.Dice = info.DamageDice; _w.Modifier = modifier; }));
     }
 }

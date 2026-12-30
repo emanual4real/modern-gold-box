@@ -1,6 +1,7 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
-using Krynn.Core.Treasure;
+using ModernGoldBox.Core.Treasure;
 using ModernGoldBox.Core;
 
 namespace DeathKnightsOfKrynn.Core.Characters;
@@ -44,7 +45,7 @@ public static class MoneyRules
 
     /// <summary>money.pas:CarryingCapacity (78): the weight allowance plus 1500.</summary>
     public static ushort CarryingCapacity(DeathKnightsCharacter character) =>
-        unchecked((ushort)(CharacterMovement.WeightAllowance(character) + 1500));
+        unchecked((ushort)CharacterMovement.Capacity(character));
 
     /// <summary>
     /// Sets the coins of a type in place.
@@ -97,7 +98,7 @@ public static class MoneyRules
     // The overload message, the pause and the key flush are the screen's when this returns true (CampMoneyMenu, CampLootTake).
     public static bool GiveSteel(DeathKnightsCharacter character, MoneyPool pool, ushort amount)
     {
-        return PartyMoneyRules.GiveSteel(new Holder(character), pool.Coins, Steel, amount);
+        return PartyMoneyRules.Give(new Holder(character), pool.Coins, Steel, amount);
     }
 
     /// <summary>money.pas:TradeMoney (183-): coins and their weight from one character to another if the receiver can carry them; false (overloaded) if not.</summary>
@@ -174,7 +175,7 @@ public static class MoneyRules
 
     /// <summary>Whether the Keep choice is offered: the character can carry one more and has fewer than 16 items.</summary>
     public static bool MayKeepAppraised(DeathKnightsCharacter character) =>
-        !CheckOverload(character, 1, out _) && character.ItemCount < 16;
+        AppraisalValues.MayKeep(character.Encumbrance, CarryingCapacity(character), character.ItemCount);
 
     /// <summary>
     /// money.pas:AppraiseMenu (438-): the appraised stone is kept as an item (type 47, weight 1, name 122 for a gem, 123 for a jewel) when
@@ -189,7 +190,7 @@ public static class MoneyRules
     {
         if (keep && MayKeepAppraised(character))
         {
-            var stone = new Item("", 47, [0, 0, (byte)(gem ? 122 : 123)], 0, 0, false, 0, false, 1, 0, value, 0, 0, 0, null);
+            var stone = AppraisalValues.Stone(47, (byte)(gem ? 122 : 123), value);
             character.Items = [.. character.Items, stone];
 
             return false;

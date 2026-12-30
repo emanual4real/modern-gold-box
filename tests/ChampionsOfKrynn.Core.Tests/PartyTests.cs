@@ -21,6 +21,21 @@ public sealed class PartyTests
             party.Members.Select(member => member.Identity.Id.Value));
     }
 
+    // DKK viewchar.pas:1112-1150 (user, 2026-12-27): only Up (72) and Down (80) choose.
+    [Theory]
+    [InlineData(72, 3)]
+    [InlineData(80, 2)]
+    [InlineData(71, 1)]
+    [InlineData(73, 1)]
+    public void OnlyTheArrowsChooseAnotherMember(byte key, int expected)
+    {
+        var party = CreateParty();
+
+        party.SelectAdjacent(key);
+
+        Assert.Equal(expected, party.Current!.Identity.Id.Value);
+    }
+
     [Fact]
     public void MoveUpWrapsFirstMemberToEnd()
     {
