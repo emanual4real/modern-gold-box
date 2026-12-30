@@ -161,6 +161,8 @@ How this version differs, for the better, from the original games.
   walls and plants around it.
 - A character with enough experience to gain a level has a magenta name, as in
   the *Krynn* games.
+- A spell you cast stays chosen, and your next rest memorizes it again. Your
+  choices are also kept when you leave camp.
 - The combat menu is the *Krynn* games' one menu; the original kept Guard,
   Delay, Quit, Bandage and Speed behind a Done word.
 - Text and pauses are paced by the camp's Speed setting as in *Death Knights of

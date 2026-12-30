@@ -159,7 +159,10 @@ original wording, so some describe the code as it was on that date.
   at a held door to any party with a magic-user).
 - Decided 2026-12-29 (user, D3): CoK moves to the shared script machine after PoR runs.
 - Decided 2026-12-29 (user, D1): a PoR spell stays memorized after it is cast, as in the Krynn games, so the next rest
-  memorizes it again.
+  memorizes it again. So the camp keeps the spells waiting to be memorized when it opens and closes, which the source
+  drops (`OVL15.PAS:172`); scribing marks are still cleared, as in CoK and DKK.
+- Decided 2026-12-30 (user): a PoR member who is down memorizes nothing while the party rests, as in DKK
+  (`gametime.pas:344`). The source has no such check (`OVL20.PAS:447`), but there a downed member has no spell waiting.
 - Decided 2026-12-29 (user, D6): PoR loads no original saves or character files, and moves no party to a sequel; there is
   none in this project for now.
 - Decided 2026-12-29 (user): PoR's difficulty works as DKK's: an enemy's hit points are scaled by (difficulty + 1) / 4

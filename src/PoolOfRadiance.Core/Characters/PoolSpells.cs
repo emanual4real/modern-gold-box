@@ -87,12 +87,14 @@ public static class PoolSpells
     }
 
     /// <summary>OVL15.PAS:172, CancelPartyStudy: run when the camp opens and when it closes.</summary>
+    // DECIDED (user, 2026-12-29, D1): the source also drops the spells waiting to be memorized, which would lose every
+    // cast spell; they are kept, as in the Krynn games.
     public static void CancelStudy(IEnumerable<PoolCharacter> party)
     {
         ArgumentNullException.ThrowIfNull(party);
         foreach (var member in party)
         {
-            SpellStorageRules.ResetMemorize(member);
+            member.RestHours = 0;
             SpellStorageRules.ResetScribe(member);
         }
     }

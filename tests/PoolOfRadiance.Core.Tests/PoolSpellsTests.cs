@@ -1,4 +1,5 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Magic;
@@ -64,6 +65,27 @@ public sealed class PoolSpellsTests
         Assert.Equal(2, resting.Notices.Count(notice => notice is RestNotice.SpellPrepared { Scribed: false }));
     }
 
+    // DECIDED (user, 2026-12-30): a member who is down memorizes nothing, as in DKK (gametime.pas:344).
+    [Fact]
+    public void ADownedMemberMemorizesNothingWhileTheOthersRest()
+    {
+        var member = Cleric(1);
+        PoolSpells.TryMemorize(member, Bless);
+        member.Status = CreatureStatus.Unconscious;
+        var time = new RestTime();
+        time.SetHoursAndMinutes(480);
+        var resting = new PoolRestingParty([member], time, () => new GameClock());
+        var progress = new RestProgress();
+        progress.Begin();
+
+        while (!time.IsZero)
+        {
+            progress.Step(resting, interactive: false);
+        }
+
+        Assert.Contains(member.MemorizedSpells, held => held.Spell == Bless && held.Pending);
+    }
+
     [Fact]
     public void ScribingLearnsTheSpellAndTakesItOffTheScroll()
     {
@@ -91,8 +113,9 @@ public sealed class PoolSpellsTests
         Assert.Equal(ScribeResult.AlreadyKnown, PoolSpells.TryScribe(member, Sleep));
     }
 
+    // DECIDED (user, 2026-12-29, D1): OVL15.PAS:172 drops the waiting spells too; they are kept for the next rest.
     [Fact]
-    public void LeavingCampDropsWhatIsStillBeingStudied()
+    public void LeavingCampKeepsTheSpellsWaitingToBeMemorized()
     {
         var member = Cleric(1);
         PoolSpells.TryMemorize(member, Bless);
@@ -100,7 +123,7 @@ public sealed class PoolSpellsTests
 
         PoolSpells.CancelStudy([member]);
 
-        Assert.All(member.MemorizedSpells, held => Assert.Equal(default, held));
+        Assert.Contains(member.MemorizedSpells, held => held.Spell == Bless && held.Pending);
         Assert.Equal(0, member.RestHours);
     }
 }

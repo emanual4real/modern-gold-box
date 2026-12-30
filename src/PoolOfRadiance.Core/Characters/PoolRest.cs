@@ -150,6 +150,10 @@ public sealed class PoolRestingParty(
     public byte CheckScribeDone(int member, ref bool done) =>
         SpellFinishing.Scribe(new PoolPreparingCaster(party[member], Notices), FixRest, ref done);
 
+    // DECIDED (user, 2026-12-30): a member who is down memorizes nothing, as in DKK (gametime.pas:344). OVL20.PAS:447-469
+    // has no such check, but there a downed member has no spell waiting: a cast empties the slot and the camp drops the
+    // rest (OVL15.PAS:172), both of which D1 changed here.
     public byte CheckMemorizeDone(int member, ref bool done) =>
-        SpellFinishing.Memorize(new PoolPreparingCaster(party[member], Notices), FixRest, enabled: true, ref done);
+        SpellFinishing.Memorize(new PoolPreparingCaster(party[member], Notices), FixRest,
+            enabled: party[member].Status == CreatureStatus.Okay, ref done);
 }
