@@ -589,6 +589,47 @@ public sealed class ExplorationScreenTests
         Assert.Contains((byte)39, arena.Pixels.ToArray());
     }
 
+    // OVL13.PAS:1318: Cast in a fight picks on the full-screen list, and Escape gives the turn's menu back.
+    [Fact]
+    public void CastInAFightOpensTheSpellList()
+    {
+        var member = new PoolOfRadiance.Core.Characters.PoolCharacter
+        {
+            Name = "ONE", CombatSize = 1, CurrentHitPoints = 10, MaximumHitPoints = 10, Movement = 12,
+            Classes = PoolOfRadiance.Core.Characters.ClassCombination.Cleric,
+        };
+        member.MemorizedSpells[0] = new(1, false);
+        var monster = new PoolOfRadiance.Core.Characters.PoolCharacter
+        {
+            Name = "ORC", Side = 1, CombatSize = 1, CurrentHitPoints = 10, MaximumHitPoints = 10, Movement = 6,
+        };
+        var screen = new PoolBattleScreen(Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]));
+        var canvas = new IndexedCanvas(320, 200);
+        screen.Show(
+            canvas, new BattleEvent([member], [new EncounterGroup([monster], 1)], 2, 50, 0, 0),
+            new PoolBattleGround(null, LandBlock: 1), MapFacing.North, new BaseItemTable([]), new SystemRandom(new Random(1)), 1);
+        void Run()
+        {
+            for (var tick = 0; tick < 500 && !screen.Waiting; tick++)
+            {
+                screen.Advance(canvas, 100);
+            }
+        }
+        Run();
+
+        screen.PressKey(canvas, 'C', false);
+        screen.Advance(canvas, 100);
+        Assert.True(screen.SpellListShown);
+
+        screen.PressKey(canvas, (char)27, false);
+        screen.Advance(canvas, 100);
+        Run();
+
+        Assert.False(screen.SpellListShown);
+        Assert.True(screen.Waiting);
+        Assert.Contains(member.MemorizedSpells, held => held.Spell == 1);
+    }
+
     // OVL13.PAS:2106-2110: Alt-X wins the fight only with the cheat turned on, in the port by developer mode.
     [Theory]
     [InlineData(false, 10)]

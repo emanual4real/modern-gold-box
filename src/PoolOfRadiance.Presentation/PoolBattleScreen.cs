@@ -8,6 +8,8 @@ using ModernGoldBox.Core.Characters;
 using PoolOfRadiance.Core;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Combat;
+using PoolOfRadiance.Core.Items;
+using PoolOfRadiance.Core.Magic;
 using PoolOfRadiance.Formats.Scripting;
 
 namespace PoolOfRadiance.Presentation;
@@ -18,7 +20,7 @@ namespace PoolOfRadiance.Presentation;
 /// </summary>
 public sealed class PoolBattleScreen
 {
-    private const byte Black = 0, LightGreen = 10, DarkGray = 8;
+    private const byte Black = 0, LightGreen = 10, DarkGray = 8, White = 15;
     private const double TurnStartMilliseconds = 120;
 
     private readonly PoolOfRadianceGraphics graphics;
@@ -28,6 +30,7 @@ public sealed class PoolBattleScreen
     private PoolFightSession? session;
     private PoolCombatView? view;
     private PoolCombatControl? control;
+    private CombatSpellList? spellList;
     private CombatPlayback<PoolCreature>? playback;
 
     /// <summary>Alt-X, the victory cheat, works only here.</summary>
@@ -94,8 +97,30 @@ public sealed class PoolBattleScreen
         }
     }
 
-    /// <summary>A menu or a message of the player's turn waits for a key.</summary>
-    public bool Waiting => control?.Waiting ?? false;
+    // OVL13.PAS:1318: a spell is picked on the full-screen list, by level, and the arena is drawn again after it.
+    private IEnumerable<bool> SpellList(PoolCreature creature, string title, IEnumerable<byte> spells, Action<byte> picked)
+    {
+        List<byte> listed = [];
+        var rows = PoolOfRadianceFrontEnd.SpellRows(spells, listed) ?? [];
+        var chosen = -1;
+        foreach (var wait in spellList!.Pick(
+            work, creature.Member.Name, White, title, rows,
+            row => chosen = row is { } index ? rows.Take(index).Count(line => !line.Heading) : -1))
+        {
+            yield return wait;
+        }
+
+        DrawFrame(work);
+        view!.Draw(work, session!.Fight);
+        view.DrawCursor(work, session.Fight, creature.X, creature.Y, 2);
+        picked(chosen < 0 ? (byte)0 : PoolSpellCaster.Spell(listed[chosen]));
+    }
+
+    /// <summary>The list of spells to cast is up.</summary>
+    public bool SpellListShown => spellList?.IsOpen ?? false;
+
+    /// <summary>A menu, a list or a message of the player's turn waits for a key.</summary>
+    public bool Waiting => (control?.Waiting ?? false) || (spellList?.IsOpen ?? false);
 
     /// <summary>Told the new game speed when the Speed command changes it.</summary>
     public Action<byte>? SpeedChanged { get; set; }
@@ -111,7 +136,12 @@ public sealed class PoolBattleScreen
             return;
         }
 
-        if (control.Waiting)
+        if (spellList is { IsOpen: true })
+        {
+            spellList.PressKey(work, key, extended);
+            Present(canvas);
+        }
+        else if (control.Waiting)
         {
             control.PressKey(work, key, extended);
             Present(canvas);
@@ -126,7 +156,12 @@ public sealed class PoolBattleScreen
     public void PressClick(IndexedCanvas canvas, int column, int row)
     {
         ArgumentNullException.ThrowIfNull(canvas);
-        if (control is { Waiting: true } && !Over)
+        if (spellList is { IsOpen: true } && !Over)
+        {
+            spellList.PressClick(work, column, row);
+            Present(canvas);
+        }
+        else if (control is { Waiting: true } && !Over)
         {
             control.PressClick(work, column, row);
             Present(canvas);
@@ -184,6 +219,17 @@ public sealed class PoolBattleScreen
         control.DeveloperUnlocked = DeveloperUnlocked;
         control.ViewSheet = (creature, mayUse, use) => Sheet((PoolCharacter)creature.Character, mayUse, use, itemsFirst: false);
         control.PickItem = (creature, mayUse, use) => Sheet((PoolCharacter)creature.Character, mayUse, use, itemsFirst: true);
+        spellList = new(text, surface =>
+        {
+            surface.Clear();
+            PoolOfRadianceFrame.Window(surface, graphics, 1, 1, 38, 22);
+        });
+        control.PickSpell = (creature, picked) => SpellList(
+            creature, CastScreen.MemoryTitle,
+            creature.Member.MemorizedSpells.Where(held => held.Spell > 0 && !held.Pending).Select(held => held.Spell), picked);
+        control.PickScrollSpell = (creature, itemIndex, picked) => SpellList(
+            creature, CastScreen.ScrollTitle,
+            PoolItemUse.Spells(creature.Member, creature.Member.Items[itemIndex], items), picked);
         control.TextDelayChanged = delay =>
         {
             cues.TextDelay = delay;

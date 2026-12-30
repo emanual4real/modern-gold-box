@@ -354,7 +354,7 @@ public sealed partial class PoolOfRadianceFrontEnd
     }
 
     // The spells by level under their headings, those listed kept in the rows' order; null for none.
-    private static IReadOnlyList<VerticalMenuRow>? SpellRows(IEnumerable<byte> spells, List<byte> listed)
+    internal static IReadOnlyList<VerticalMenuRow>? SpellRows(IEnumerable<byte> spells, List<byte> listed)
     {
         listed.Clear();
         List<VerticalMenuRow> rows = [];
