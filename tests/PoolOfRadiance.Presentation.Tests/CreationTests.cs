@@ -463,9 +463,13 @@ public sealed class CreationTests
 
     private sealed class NoView : IPoolCampView
     {
-        public void DrawCamp(IndexedCanvas canvas, int current)
-        {
-        }
+        public int CampDrawn { get; private set; }
+
+        public void DrawCamp(IndexedCanvas canvas, int current) => CampDrawn++;
+
+        public int AreaDrawn { get; private set; }
+
+        public void DrawArea(IndexedCanvas canvas) => AreaDrawn++;
 
         public void DrawLocation(IndexedCanvas canvas)
         {
@@ -513,6 +517,16 @@ public sealed class CreationTests
         Type("IREE");
         Assert.False(front.Viewing);
         Assert.True(member.Items[0].Equipped);
+
+        // OVL19.PAS:413-545: Trade chooses the member on the screen the sheet was opened from, not over the sheet.
+        member.Items[0].Equipped = false;
+        var area = new NoView();
+        front.View(canvas, around: area);
+        Type("IT");
+        Assert.Equal(1, area.AreaDrawn);
+        front.PressKey(canvas, (char)27, extended: false);
+        Type("EE");
+        Assert.False(front.Viewing);
         member.Items.Clear();
 
         // OVL19.PAS:332-376: View's Spells lists what is memorized; Escape returns to the sheet.

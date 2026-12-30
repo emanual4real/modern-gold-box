@@ -255,6 +255,12 @@ public sealed class ExplorationScreen : IPoolCampView
         roster.DisplayParty(canvas, party, current, InterfaceState.Loot, false);
     }
 
+    public void DrawArea(IndexedCanvas canvas)
+    {
+        Draw(canvas);
+        CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+    }
+
     public void DrawCamp(IndexedCanvas canvas, int current)
     {
         Draw(canvas);

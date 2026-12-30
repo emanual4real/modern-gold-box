@@ -107,6 +107,8 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
     // In a fight, told the item to use; null when none may be used.
     private Action<int>? useInFight;
 
+    private IPoolCampView? viewedFrom;
+
     private CastScreen? itemCast;
 
     /// <summary>
@@ -116,10 +118,13 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
     /// <param name="use">In a fight, told the item to use, with the screens closed; null when none may be used.</param>
     /// <param name="itemsFirst">Opens the item list at once (the fight's Use).</param>
     // The port's Lay on Hands, from the Krynn games (OVL19.PAS:312-374 has none), is not offered in a fight.
-    public void View(IndexedCanvas canvas, bool fighting = false, Action<int>? use = null, bool itemsFirst = false)
+    /// <param name="around">The area screen, drawn again when a member is chosen from the party list.</param>
+    public void View(IndexedCanvas canvas, bool fighting = false, Action<int>? use = null, bool itemsFirst = false,
+        IPoolCampView? around = null)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         viewingFight = fighting;
+        viewedFrom = around;
         Viewing = true;
         current = Math.Clamp(current, 0, party.Count - 1);
         useInFight = use;
@@ -152,7 +157,37 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         Viewing = false;
         viewingFight = false;
         useInFight = null;
+        viewedFrom = null;
     }
+
+    // charhlp's "interface": the screen a sheet was opened from, with its party list. A member is chosen on it (Trade, Heal,
+    // Cure), so it takes the sheet's place.
+    private void DrawInterface(IndexedCanvas canvas)
+    {
+        if (loot is not null || town is not null)
+        {
+            DrawTown(canvas);
+        }
+        else if (camp is not null)
+        {
+            campView!.DrawCamp(canvas, current);
+        }
+        else if (Viewing && viewedFrom is not null)
+        {
+            viewedFrom.DrawArea(canvas);
+        }
+        else
+        {
+            canvas.Clear();
+            PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
+            roster.DisplayParty(canvas, party, current, InterfaceState.MainMenu, false);
+        }
+    }
+
+    // Where the interface puts the party list.
+    private InterfaceState RosterState =>
+        loot is not null ? InterfaceState.Loot : town is not null ? InterfaceState.ShopTemple :
+        camp is not null ? InterfaceState.Camping : Viewing ? InterfaceState.View3D : InterfaceState.MainMenu;
 
     /// <summary>The host has made a new area screen.</summary>
     public void AreaRebuilt() => AreaReplaced = false;
@@ -418,7 +453,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
             }
             else if (items is { Request: ItemsRequest.Redraw })
             {
-                DrawSheet(canvas);
+                DrawInterface(canvas);
                 items.Continue(canvas);
             }
             else if (items is not null)
@@ -480,6 +515,11 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
                     campView!.DrawCamp(canvas, current);
                     camp.Open(canvas);
                 }
+            }
+            else if (view is { Request: CharacterViewRequest.Redraw })
+            {
+                DrawInterface(canvas);
+                view.Continue(canvas);
             }
             else if (view is { Request: not CharacterViewRequest.None })
             {
@@ -846,7 +886,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         public int TradeTarget { get; set; } = end.current;
 
         public void ShowTarget(IndexedCanvas canvas, int member) =>
-            end.roster.DisplayParty(canvas, end.party, member, InterfaceState.MainMenu, false);
+            end.roster.DisplayParty(canvas, end.party, member, end.RosterState, false);
 
         public bool Give(int item, int member)
         {
@@ -1002,7 +1042,7 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
         public int TradeTarget { get; set; }
 
         public void ShowTarget(IndexedCanvas canvas, int member) =>
-            end.roster.DisplayParty(canvas, end.party, member, InterfaceState.MainMenu, false);
+            end.roster.DisplayParty(canvas, end.party, member, end.RosterState, false);
 
         // The Krynn games' Lay on Hands (PaladinRules): twice the paladin's level, once a day.
         // The temple's Cure Disease; a use is spent whether or not there was one.
