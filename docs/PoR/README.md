@@ -1,9 +1,8 @@
 # Pool of Radiance: source to C# mapping
 
 This maps the Pool of Radiance routines in
-`origin source/poolrad-decomp/` to the C# that already exists in `src/`. Only
-the foundations of a port exist, so each row names the closest existing code a
-port would start from.
+`origin source/poolrad-decomp/` to the C# in `src/`. Each row names the C# that
+does the routine's job, or the closest existing code.
 
 | File | Holds |
 |---|---|
@@ -26,20 +25,26 @@ future PoR game module.
 
 ## Status
 
-| Status | Meaning here | Routines |
-|---|---|---:|
-| Partial | C# code exists for this job. Its behavior has **not** been compared with the PoR routine. | 686 |
-| Not started | No C# counterpart was found. | 53 |
-| Not applicable | DOS, EGA, heap or runtime plumbing that C# or the host replaces. | 85 |
+The status values and their requirements are in `CLAUDE.md`. Counts on
+2026-12-30:
 
-No row is **Implemented** or **Verified** yet. Both name a C# owner and, in the
-Test column, a test class or `Class.Method` under `tests/` whose expectations come
-from the PoR source; the script checks that both exist. **Verified** also needs a
-reference observation or the user's acceptance (see `CLAUDE.md`).
+| Status | Routines |
+|---|---:|
+| Implemented | 360 |
+| Partial | 372 |
+| Not started | 6 |
+| Not applicable | 86 |
+
+No row is **Verified** yet. **Implemented** and **Verified** name a C# owner and,
+in the Test column, a test class or `Class.Method` under `tests/` whose
+expectations come from the PoR source; the script checks that both exist.
+**Verified** also needs a reference observation or the user's acceptance.
 
 ## How much to trust a row
 
-- Pairings were made by reading each PoR routine's header comment (the first
+- An **Implemented** row has tests from the PoR source. The points below are
+  about rows that are still **Partial**.
+- Their pairings were first made by reading each PoR routine's header comment (the first
   170 characters) and matching it to C# class and member names, using the DKK
   and CoK code as the reference. The routine bodies and the C# bodies were not
   compared line by line.
@@ -111,19 +116,12 @@ or corrected owner, so a count taken now differs.
 Merging into `Krynn.*` does not make code usable by PoR. It has to reach
 `ModernGoldBox.*`, after comparing it with the PoR source.
 
-## Main gaps (Not started)
+## Not started
 
-- **Code wheel** copy protection, and the ending narrative and door animation.
-- **Monster abilities:** blood drain, rake, camouflage, gaseous form, troll
-  self-revival, mummy rot, acid spit and thrown oil.
-- **Items:** training manuals, alignment-bound and giant-only items, vampire
-  wards.
-- **Outdoor and area view:** the wilderness combat bridge and block flags,
-  map-cell marks, the overhead area blocks and wall view descriptors.
-- **Animate Dead** (no working handler in either Krynn game).
-- **Script commands** with no handler: party value (29), special screen (56)
-  and glyph run (60, only the text drawing exists).
-- **Tune data** of the PoR sound driver.
+- **Code wheel** copy protection (`CheckCodeWheel`); decision D4 in the plan.
+- **Save prompt** before changing disks (`SaveAndExit`).
+- **Wall view descriptors** of the area view (`WallDesc2FromCode` to
+  `WallDesc4FromCode`, `SetWallDescriptors`).
 
 ## Differences that run through many rows
 
@@ -137,4 +135,5 @@ These were seen in the source comments and affect more than one routine:
   character field addresses.
 - Spells are levels 1 to 3, with monster and item spells numbered 57 to 67.
 - Affect (effect) ids and the hook lists need their own table.
-- Monster, character and save record formats are not decoded in C#.
+- Original saved games are not loaded (decision D6). Character and save files are
+  the port's own; monster records are read by `PoolMonsterRecord`.

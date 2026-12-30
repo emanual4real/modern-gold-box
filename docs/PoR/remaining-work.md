@@ -174,7 +174,7 @@ machine in phase 3.
 - [x] Camp: Memorize and Scribe with PoR's spell memory, on the shared `SpellPreparationScreen`; rest takes the study time
       and finishes the spells (`PoolSpells`, `PoolRestingParty`). Not yet seen in a window.
 - [x] Camp: the Magic menu's Display (`PoolEffectList`, on the shared list). Effects are named by the rule all
-      three games share (`EffectListRows.NameOf`). No character can have a listed effect until Cast is ported.
+      three games share (`EffectListRows.NameOf`).
 - [x] Camp: the Magic menu's Cast, on the shared `CastScreen` and the fights' spell caster (`PoolCampMagic`). A cast
       spell stays memorized (user, 2026-12-29, D1). Effects that run out in camp or on the road end as they do in a
       fight. Not yet done: the messages such an end makes are not shown.
