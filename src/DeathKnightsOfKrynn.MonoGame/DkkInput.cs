@@ -20,7 +20,7 @@ public readonly record struct GameInput(char Key, bool Extended, int? ClickColum
 // mouse are the only inputs.
 public sealed class DkkInput(GameKeyState keyState)
 {
-    private readonly InputEdgeTracker<Keys> keys = new();
+    private readonly InputEdgeTracker<Keys> keys = new(MenuKeys.Repeats);
     private readonly MouseButtons buttons = new();
     private readonly Queue<char> typed = new();
 

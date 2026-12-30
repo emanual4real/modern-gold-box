@@ -39,7 +39,7 @@ public sealed class MonoGameMainMenu
     private readonly ScreenPointerMapper pointerMapper = new();
     private readonly GamePointer gamePointer;
     private readonly InputEdgeTracker<bool> pointer = new();
-    private readonly InputEdgeTracker<Keys> input = new();
+    private readonly InputEdgeTracker<Keys> input = new(MenuKeys.Repeats);
     private readonly MonoGameStatusToast menuToast = new();
     private readonly MonoGameCombatSpriteResources? spriteResources;
     private readonly BaseItemCatalog? baseItems;

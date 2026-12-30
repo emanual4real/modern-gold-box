@@ -28,7 +28,7 @@ internal sealed class MonoGameFight(DaxPicture? borderSymbols) : IDisposable
     // The sheet's frame is under it; the sheet and its menus are drawn here and let the frame show through.
     private readonly CanvasLayer viewLayer = new();
     private readonly CanvasLayer frameLayer = new();
-    private readonly InputEdgeTracker<Keys> input = new();
+    private readonly InputEdgeTracker<Keys> input = new(MenuKeys.Repeats);
     private readonly ScreenPointerMapper pointerMapper = new();
     private ButtonState previousLeft;
     private ButtonState previousRight;

@@ -30,7 +30,7 @@ public sealed class MonoGameCamp
     private Texture2D? pictureTexture;
     private CampScreenSession? session;
     private readonly bool skipSaveRuleBookCheck;
-    private readonly InputEdgeTracker<Keys> input = new();
+    private readonly InputEdgeTracker<Keys> input = new(MenuKeys.Repeats);
     private CampScreenMode? lastUpdateMode;
     private bool textInputChangedMode;
     private readonly MonoGameCampMenus menus;

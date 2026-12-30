@@ -14,6 +14,13 @@ public static class MenuKeys
     // In order of precedence, when more than one key went down at once.
     private static readonly (Keys Key, char Character, bool Extended)[] Table = Build();
 
+    /// <summary>
+    /// Whether a held key repeats (<see cref="ModernGoldBox.Presentation.InputEdgeTracker{T}"/>): every key but the
+    /// function keys, which switch the display, and the modifiers.
+    /// </summary>
+    public static bool Repeats(Keys key) => key is not (>= Keys.F1 and <= Keys.F24 or Keys.LeftShift or Keys.RightShift
+        or Keys.LeftControl or Keys.RightControl or Keys.LeftAlt or Keys.RightAlt);
+
     /// <summary>The first of the keys that went down, or null for none.</summary>
     public static (char Character, bool Extended)? Of(Func<Keys, bool> pressed)
     {

@@ -1,3 +1,4 @@
+using ModernGoldBox.MonoGame;
 using Krynn.Presentation;
 using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Formats.World;
@@ -55,7 +56,7 @@ public sealed class MonoGameExploration
         new Texture2D?[3];
     private Texture2D? pixel;
     private ExplorationSession? session;
-    private readonly InputEdgeTracker<Keys> input = new();
+    private readonly InputEdgeTracker<Keys> input = new(MenuKeys.Repeats);
     private readonly CanvasPointer pointer = new();
     // A button still held from another screen's closing click is not a click here.
     private bool ignoreClick;
