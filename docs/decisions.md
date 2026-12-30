@@ -196,6 +196,9 @@ original wording, so some describe the code as it was on that date.
   tile with its plain floor, which hid the walls and growth of the cell. DKK already drew bodies this way.
 - Decided 2026-12-30 (user), PoR: a character with a level to gain has a light magenta name, as in CoK and DKK.
   Replaces PoR's light cyan (`RES12.PAS:1062-1076`).
+- Decided 2026-12-30 (user), PoR: the area map marks doors in yellow, as CoK's does. A wall the party can walk through
+  looks like a wall until the party has walked through it, then shows dotted, and saves keep it. Replaces doors drawn as
+  plain walls (`OVL29.PAS:77-114`). Ways out and stairs are not marked yet.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

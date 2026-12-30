@@ -617,8 +617,8 @@ public sealed class ExplorationScreen : IPoolCampView
         yield break;
     }
 
-    // PORT DEFECT: OVL29.PAS:DrawWallMap draws a door as a plain wall. The port marks it, as in CoK (user). A wall the
-    // party can walk through stays a wall until it has walked through it.
+    // DECIDED (user, 2026-12-30): OVL29.PAS:77-114, DrawWallMap, draws a door as a plain wall. The port marks it, as in CoK.
+    // A wall the party can walk through stays a wall until it has walked through it.
     private AreaMapSide Door(byte mapId, int x, int y, MapFacing side)
     {
         var type = map.WallType(x, y, side);
