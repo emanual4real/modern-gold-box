@@ -1022,6 +1022,12 @@ public sealed class ExplorationScreen : IPoolCampView
                 {
                     ShowCloseUp(canvas, monster.PictureId);
                 }
+                else if (LandPage is null)
+                {
+                    // PORT DEFECT: OVL07.PAS:264-311, ShowEncounterPicture, does not wait; in the original the loading of the
+                    // next picture leaves this one up before an approach (OVL03.PAS:546-557). The port holds it for a moment.
+                    player.Pause(gameSpeed() * 100);
+                }
                 break;
             // DECIDED (user, 2026-12-29): paced as in DKK; RES06.PAS:550, DelayByGameSpeed waits 225 milliseconds a step.
             case PauseEvent:

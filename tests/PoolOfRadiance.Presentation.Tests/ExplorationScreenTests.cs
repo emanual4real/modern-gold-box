@@ -478,6 +478,24 @@ public sealed class ExplorationScreenTests
         new PoolOfRadiance.Core.Exploration.PartyExploration((_, _, _) => 1),
         scripts);
 
+    // OVL03.PAS:418-438 and 546-557: a sprite away from the party is seen before the approach brings it up. The port
+    // holds it for a moment, the original by the loading of the next picture.
+    [Fact]
+    public void ASpriteIsHeldBeforeItComesNearer()
+    {
+        // Show encounter (sprite 4, one step, no close-up), approach, then 1 is stored at $4C40.
+        var scripts = Scripts(
+            step: [0x00], search: [0x00], setUp: [12, 0, 4, 0, 1, 0, 255, 13, 9, 0, 1, 1, 0x40, 0x4C, 0x00]);
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = Screen(scripts);
+
+        screen.Start(canvas);
+        Assert.Equal(0, scripts.Memory[0x4C40]);
+        screen.Advance(canvas, 1000);
+
+        Assert.Equal(1, scripts.Memory[0x4C40]);
+    }
+
     // OVL18.PAS:57-107: the ending plays by itself, keys do not shorten it, and the game goes on after it.
     [Fact]
     public void TheEndingPlaysThroughWithoutKeys()
@@ -644,6 +662,7 @@ public sealed class ExplorationScreenTests
         files["SQRPACI.DAX"] = Archive((1, Squares(128)), (2, Squares(128)));
         files["BACPAC.DAX"] = Archive((1, Squares(40)));
         files["ICON.DAX"] = Archive([.. new[] { 0, 1, 2, 128, 129, 130 }.Select(block => (block, Squares(1)))]);
+        files["SPRIT3.DAX"] = Archive((1, Squares(1)));
         // A fight's ground tiles, and no effect pictures.
         files["WILDCOM.DAX"] = Archive((1, Squares(34)));
         files["RANDCOM.DAX"] = Archive((1, Squares(6)));
