@@ -80,7 +80,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     private ModernGoldBox.Core.Camp.RestTime? rest;
 
     /// <summary>GDVars.restTime, as the Rest menu edits it; a carry out of its hours steps the moons.</summary>
-    public ModernGoldBox.Core.Camp.RestTime Rest => rest ??= new(() => Moons.Step(DrawMoonSymbol));
+    public ModernGoldBox.Core.Camp.RestTime Rest => rest ??= new(() => Moons.Step());
 
     /// <summary>The components of <see cref="Rest"/>.</summary>
     public ushort[] RestTime => Rest.Components;
@@ -112,11 +112,6 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// <summary>zone1^.interruptPct.</summary>
     public byte InterruptPercent { get; set; }
 
-    /// <summary>The border redraw of the moons.</summary>
-    // Unimplemented: nothing sets this, so gametime.pas:ClockDisplay's redraw of a moon's symbol as its phase changes (gametime.pas:48)
-    // waits for the next window frame: during a rest or Fix the top border still shows the old phase.
-    public Action<int, int>? DrawMoonSymbol { get; set; }
-
     /// <summary>
     /// gametime.pas:ValidateClock (144-163): carries each unit into the next (the shared <see cref="GameClock.Validate"/>); a day carry
     /// steps the moons, and a year of 256 ages the party and wraps.
@@ -126,7 +121,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
         var advance = GameClock.Validate(clock);
         for (long day = 0; day < advance.HourCarries; day++)
         {
-            Moons.Step(DrawMoonSymbol);
+            Moons.Step();
         }
 
         if (advance.YearBoundaryCrossings > 0)

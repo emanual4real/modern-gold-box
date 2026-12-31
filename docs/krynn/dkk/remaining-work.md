@@ -114,7 +114,8 @@ Exploration and scripts:
 - [x] A dungeon step sends the step sound twice (2026-12-31; not heard in a
       window).
 - [ ] The disk the party is on; the 50 ms pause before the party moves.
-- [ ] The moon symbol is not redrawn as its phase changes during rest or Fix.
+- [x] The moon symbol is redrawn as its phase changes (2026-12-31; not tried in
+      a window).
 
 Combat:
 
@@ -141,8 +142,8 @@ Combat:
 
 Camp, town and characters:
 
-- [ ] The "Spells" word on the character sheet is missing while every memorized
-      spell is pending.
+- [x] The "Spells" word goes once no memorized spell is ready (decided
+      2026-12-27; no change).
 - [ ] The vault's drop-money form uses the full-screen one.
 - [ ] The disk-full question when saving a character.
 - [ ] Loading a Champions saved game is not offered (old saves need not load).

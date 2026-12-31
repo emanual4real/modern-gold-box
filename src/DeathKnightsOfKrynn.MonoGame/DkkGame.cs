@@ -61,6 +61,7 @@ public sealed class DkkGame : GoldBoxHost
     private bool wasActive;
     private CampMenu? camp;
     private PartyPanel? campPanel;
+    private MoonWatch? moons;
     private bool campPending;
     private bool townActive;
 
@@ -1623,6 +1624,10 @@ public sealed class DkkGame : GoldBoxHost
 
     protected override void DrawFrame(SpriteBatch spriteBatch)
     {
+        if (intro is null && titleMenu is null)
+        {
+            (moons ??= new MoonWatch(new DkkFrames(session.Graphics))).Update(canvas, session.Camp.MoonPhases);
+        }
         texture ??= new Texture2D(GraphicsDevice, canvas.Width, canvas.Height);
         for (var index = 0; index < colors.Length; index++)
         {

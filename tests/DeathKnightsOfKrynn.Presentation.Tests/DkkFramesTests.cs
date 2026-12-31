@@ -24,6 +24,23 @@ public sealed class DkkFramesTests
         Assert.Equal(Shown(17 + 2), Cell(canvas, 30, 0));
     }
 
+    // gametime.pas:ClockDisplay 43-48: a changed phase redraws the moons' symbols in the border, and nothing else.
+    [Fact]
+    public void AChangedPhaseRedrawsTheMoonsInTheBorder()
+    {
+        var frames = new DkkFrames(DkkViewRendererTests.Graphics());
+        var watch = new MoonWatch(frames);
+        var canvas = new IndexedCanvas(320, 200);
+        frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, [0, 0, 0]);
+        var expected = new IndexedCanvas(320, 200);
+        frames.DrawWindowFrame(expected, DkkFrames.WindowLayout.Full, [1, 2, 3]);
+
+        watch.Update(canvas, [0, 0, 0]);
+        watch.Update(canvas, [1, 2, 3]);
+
+        Assert.Equal(expected.Pixels.ToArray(), canvas.Pixels.ToArray());
+    }
+
     // border.pas:DrawWindowFrame 44-47: layout 1 has its bottom row at row 22 and clears everything, layout 0 puts it at 23.
     [Fact]
     public void TheBottomRowDependsOnTheLayout()

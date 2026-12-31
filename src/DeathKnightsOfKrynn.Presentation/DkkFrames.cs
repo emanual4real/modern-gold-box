@@ -104,6 +104,17 @@ public sealed class DkkFrames(DkkGraphics graphics)
         }
     }
 
+    /// <summary>gametime.pas:ClockDisplay (43-48): the three moons' symbols alone, over the top border.</summary>
+    public void DrawMoons(IndexedCanvas canvas, IReadOnlyList<int> moonPhases)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(moonPhases);
+        foreach (var column in (int[])[8, 19, 30])
+        {
+            Put(canvas, column, 0, SetBase + TopTile(column, moonPhases));
+        }
+    }
+
     /// <summary>border.pas:DrawViewFrame (63-80): the exploration layout.</summary>
     public void DrawViewFrame(IndexedCanvas canvas, IReadOnlyList<int> moonPhases)
     {
