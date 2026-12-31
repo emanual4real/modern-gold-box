@@ -26,7 +26,10 @@ public enum ExplorationCommand
     /// <summary>The View word (explore.pas:115): the current member's character sheet.</summary>
     View,
 
-    /// <summary>An up or down arrow in the main menu (explore.pas:130-134): another member becomes current; <see cref="ExplorationMenus.MemberKey"/> says which.</summary>
+    /// <summary>
+    /// An up or down arrow in the main menu (explore.pas:130-134), or a click on the party list: another member becomes current;
+    /// <see cref="ExplorationMenus.ClickedMember"/> or else <see cref="ExplorationMenus.MemberKey"/> says which.
+    /// </summary>
     SelectMember,
 
     /// <summary>The Encamp word (explore.pas:118, eclvm.pas:1822-1823).</summary>
@@ -47,7 +50,6 @@ public enum ExplorationCommand
 // the rest.
 // DECIDED (user, 2026-12-27): the menu remembers its own last word, in both games (DKK explore.pas:92, 101-103). CoK keeps one highlight
 // for every bottom-row menu and sets it to the first word after Cast, View and Encamp (CoK explore.pas:346-357).
-// Unimplemented: a click on the party panel (menucore.pas:571-621, HandlePartyClick) does not choose a member on this screen.
 public sealed class ExplorationMenus(HorizontalMenuView view)
 {
     /// <summary>gdconsts.pas:dungeonMenu (1237) and exitMenu (1239).</summary>
@@ -63,6 +65,18 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
 
     /// <summary>The extended key (72 up, 80 down) of the last <see cref="ExplorationCommand.SelectMember"/>.</summary>
     public byte MemberKey { get; private set; }
+
+    /// <summary>The member, from 0, a click chose for the last <see cref="ExplorationCommand.SelectMember"/>; null for an arrow key.</summary>
+    public int? ClickedMember { get; private set; }
+
+    /// <summary>The party list's size and current member, for a click on it (menucore.pas:HandlePartyClick, DKK 242-263).</summary>
+    public void SetPartyList(int count, int current)
+    {
+        Click.PartyCount = count;
+        Click.CurrentIndex = current;
+        // The list is at columns 17 to 38 from row 4, a row to a member (charhlp.pas:530-533, DKK).
+        Click.PartyPanel = (17, 38, 4, 3 + count);
+    }
 
     private bool extendedMode;
     private int savedChoice = 1;
@@ -119,6 +133,7 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
     /// <summary>One key. Returns the command when the arrow keys of the move mode ask for one; the menu is open again afterwards.</summary>
     public ExplorationCommand? PressKey(IndexedCanvas canvas, char key, bool extended, CanvasText text)
     {
+        ClickedMember = null;
         var answer = view.PressKey(canvas, key, extended);
         if (answer is null && !extendedMode)
         {
@@ -138,9 +153,19 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
         Click.Interface = Overland ? InterfaceState.Overland : InterfaceState.View3D;
         Click.WildernessOn = Overland;
         Click.Wild = WildCell;
-        return view.PressClick(canvas, column, row, Click) is { } answer
-            ? Handle(canvas, answer.Value, answer.Extended, text)
-            : null;
+        ClickedMember = null;
+        if (view.PressClick(canvas, column, row, Click) is not { } answer)
+        {
+            return null;
+        }
+        if (answer.PartyIndex is { } member)
+        {
+            // The click rules allow it only in the main menu of the 3D view.
+            ClickedMember = member;
+            Open(canvas);
+            return ExplorationCommand.SelectMember;
+        }
+        return Handle(canvas, answer.Value, answer.Extended, text);
     }
 
     private ExplorationCommand? Handle(IndexedCanvas canvas, byte answer, bool extendedKey, CanvasText text)

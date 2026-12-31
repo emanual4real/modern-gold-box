@@ -126,6 +126,25 @@ public sealed class ScriptPlayerTests
         Assert.False(player.Active);
     }
 
+    // DKK menucore.pas:HandlePartyClick (242-263): a click on another member makes it current and the prompt stays; a click on the
+    // current one accepts the word.
+    [Fact]
+    public void AClickOnThePartyListChoosesAMemberAndOnTheCurrentOneAnswers()
+    {
+        var current = 0;
+        var player = new ScriptPlayer(Text()) { PartyList = () => (3, current), SelectMember = index => current = index };
+        var canvas = new IndexedCanvas(320, 200);
+        player.Start(canvas, Run(_ => { }, new WhoEvent("Who will buy?")));
+
+        player.PressClick(canvas, 20, 6);
+
+        Assert.Equal((2, true), (current, player.Active));
+
+        player.PressClick(canvas, 20, 6);
+
+        Assert.False(player.Active);
+    }
+
     [Fact]
     public void YesNoAnswersYesOnEnter()
     {

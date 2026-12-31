@@ -199,7 +199,7 @@ public sealed class ScriptPlayer
                 }
                 break;
             case Wait.Continue or Wait.HorizontalMenu or Wait.Who:
-                Selected(canvas, select.PressClick(canvas, column, row, click));
+                Selected(canvas, select.PressClick(canvas, column, row, PartyClicks()));
                 break;
             case Wait.VerticalMenu:
                 if (vertical.PressClick(canvas, column, row, click) is { } result)
@@ -601,6 +601,25 @@ public sealed class ScriptPlayer
     /// <summary>Moves the current party member for a WHO prompt: the key is 72 (Up) or 80 (Down), as viewchar.pas:SelectAdjacentCharacter takes it.</summary>
     public Action<byte>? SelectAdjacent { get; set; }
 
+    /// <summary>The party list's size and current member, for a click on it; unset, the list takes no clicks.</summary>
+    public Func<(int Count, int Current)>? PartyList { get; set; }
+
+    /// <summary>Makes the clicked member, from 0, the current one.</summary>
+    public Action<int>? SelectMember { get; set; }
+
+    // The party list is at columns 17 to 38 from row 4, a row to a member (charhlp.pas:530-533, DKK).
+    private MenuClickContext PartyClicks()
+    {
+        var context = new MenuClickContext { Interface = InterfaceState.View3D };
+        if (PartyList?.Invoke() is { } party)
+        {
+            context.PartyCount = party.Count;
+            context.CurrentIndex = party.Current;
+            context.PartyPanel = (17, 38, 4, 3 + party.Count);
+        }
+        return context;
+    }
+
     // charhlp.pas:SelectChar (1657-1717): the menu 'Select' (allowNil False) under the prompt.
     private void OpenWho(IndexedCanvas canvas) =>
         select.Open(canvas, whoPrompt, ScriptMenuSelect.SelectWord, enterAllowed: false);
@@ -611,6 +630,10 @@ public sealed class ScriptPlayer
         if (answer.MemberKey != 0)
         {
             SelectAdjacent?.Invoke(answer.MemberKey);
+        }
+        if (answer.Member is { } member)
+        {
+            SelectMember?.Invoke(member);
         }
         if (answer.Choice is not { } choice)
         {

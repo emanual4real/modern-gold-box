@@ -96,11 +96,14 @@ public sealed class DkkGame : GoldBoxHost
                 SelectAdjacent = key =>
                 {
                     this.session.Camp.SelectAdjacent(key);
-                    // The overland map has no party panel to draw again.
-                    if (!(this.session.Movement.Overland && this.session.Movement.WildernessOn))
-                    {
-                        campPanel!.DisplayParty(canvas, this.session.Party, this.session.CurrentCharacter, InterfaceState.View3D, false);
-                    }
+                    DrawScriptRoster();
+                },
+                // The overland map has no party panel to click.
+                PartyList = () => OnOverlandMap ? (0, -1) : (this.session.Party.Count, this.session.Camp.CurrentIndex),
+                SelectMember = index =>
+                {
+                    this.session.Camp.SelectMember(index);
+                    DrawScriptRoster();
                 },
                 Failed = message => Console.Error.WriteLine($"A script stopped: {message}"),
             };
@@ -1253,6 +1256,7 @@ public sealed class DkkGame : GoldBoxHost
                     continue;
                 }
                 menus.WildCell = session.Movement.WildCell;
+                menus.SetPartyList(session.Party.Count, session.Camp.CurrentIndex);
                 var command = press.IsClick
                     ? menus.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value, text)
                     : menus.PressKey(canvas, press.Key, press.Extended, text);
@@ -1284,6 +1288,17 @@ public sealed class DkkGame : GoldBoxHost
     // Where the party stands: its cell on the overland map, else on the 3D map.
     private (int, int) Position() =>
         session.Movement.Overland ? session.Movement.WildCell : session.Scene is { } scene ? (scene.X, scene.Y) : (-1, -1);
+
+    private bool OnOverlandMap => session.Movement.Overland && session.Movement.WildernessOn;
+
+    // The party list again under a script's menu, after its current member changed.
+    private void DrawScriptRoster()
+    {
+        if (!OnOverlandMap)
+        {
+            campPanel!.DisplayParty(canvas, session.Party, session.CurrentCharacter, InterfaceState.View3D, false);
+        }
+    }
 
     private void Apply(ExplorationCommand command)
     {
@@ -1359,7 +1374,14 @@ public sealed class DkkGame : GoldBoxHost
                 break;
             case ExplorationCommand.SelectMember:
                 // explore.pas:130-134: DisplayRoster off, SelectAdjacentCharacter, DisplayRoster on, PrintMiscInfo (the interface draws the roster).
-                session.Camp.SelectAdjacent(menus!.MemberKey);
+                if (menus!.ClickedMember is { } clicked)
+                {
+                    session.Camp.SelectMember(clicked);
+                }
+                else
+                {
+                    session.Camp.SelectAdjacent(menus.MemberKey);
+                }
                 DrawInterface();
                 break;
             case ExplorationCommand.Encamp:

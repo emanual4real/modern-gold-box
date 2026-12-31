@@ -81,8 +81,9 @@ Exploration and scripts:
       and the continue prompt, and the script's animation step (2026-12-31; not
       checked by eye). As in the source, the shop, temple and vault menus show a
       still picture; their Take menu animates it.
-- [ ] A click on the party panel does not choose a member on the map and script
-      menus, and a click does not move the field on the Modify sheet.
+- [x] A click on the party list chooses that member on the map and in script
+      menus (2026-12-31; not tried in a window).
+- [ ] A click does not move the field on the Modify sheet.
 - [ ] Choosing a party member by arrow key in the wilderness.
 - [x] The party panel is redrawn after each hit of script damage and after a
       script removes a member (2026-12-31; not tried in a window).

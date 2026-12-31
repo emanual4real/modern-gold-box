@@ -105,8 +105,6 @@ These are not in the originals and do not improve the game.
 - In CoK, a reflected spell is not shown over the creature that reflects it, and
   the view does not scroll to revived creatures or at the end of a round.
 - Clicking a field on the Modify Character sheet does nothing.
-- In DKK, clicking a name on the party list does not choose that member on the
-  map or in a script menu.
 
 ### Timing and display
 

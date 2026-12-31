@@ -6,7 +6,8 @@ namespace ModernGoldBox.Presentation;
 /// <summary>What one key or click did to a script menu.</summary>
 /// <param name="Choice">The number of the chosen word, which ends the menu; null while the menu stays up.</param>
 /// <param name="MemberKey">72 (Up) or 80 (Down) when the current party member is to change; otherwise 0.</param>
-public readonly record struct ScriptMenuAnswer(int? Choice, byte MemberKey = 0);
+/// <param name="Member">The place, from 0, of the party member a click on the party list makes current; null otherwise.</param>
+public readonly record struct ScriptMenuAnswer(int? Choice, byte MemberKey = 0, int? Member = null);
 
 /// <summary>
 /// The loop of a script's horizontal menu (eclmenu.pas:MenuHorizontalCharacterSelect, CoK 938-966, DKK 762-785) and of its party member
@@ -17,7 +18,6 @@ public readonly record struct ScriptMenuAnswer(int? Choice, byte MemberKey = 0);
 // Other extended keys do nothing; CoK viewchar.pas:1104-1105 takes them to the party's first member.
 // A one-word menu is drawn like any other; CoK eclvm.pas:EclHMenu draws it in white.
 // Escape does nothing in the party member prompt; DKK charhlp.pas:1674 ends the prompt on it.
-// Unimplemented: a click on the party panel does not choose a member (menucore.pas, HandlePartyClick).
 public sealed class ScriptMenuSelect(HorizontalMenuView view)
 {
     private const byte Up = 72;
@@ -91,8 +91,23 @@ public sealed class ScriptMenuSelect(HorizontalMenuView view)
     public ScriptMenuAnswer PressKey(IndexedCanvas canvas, char key, bool extended) =>
         view.PressKey(canvas, key, extended) is { } answer ? Answer(canvas, answer, view.Menu.ExtendedKey) : default;
 
-    public ScriptMenuAnswer PressClick(IndexedCanvas canvas, int column, int row, MenuClickContext context) =>
-        view.PressClick(canvas, column, row, context) is { } answer ? Answer(canvas, answer.Value, answer.Extended) : default;
+    /// <summary>
+    /// A click. On the party list, where <paramref name="context"/> gives its place, another member becomes current
+    /// (menucore.pas:HandlePartyClick, DKK 242-263, with charhlp.pas:SelectChar 1699-1705) and the current one accepts the word.
+    /// </summary>
+    public ScriptMenuAnswer PressClick(IndexedCanvas canvas, int column, int row, MenuClickContext context)
+    {
+        if (view.PressClick(canvas, column, row, context) is not { } answer)
+        {
+            return default;
+        }
+        if (answer.PartyIndex is { } member)
+        {
+            view.Open(canvas, query, words, allowExitKeys: true);
+            return new(null, Member: member);
+        }
+        return Answer(canvas, answer.Value, answer.Extended);
+    }
 
     // The menu is open again unless a word was chosen.
     private ScriptMenuAnswer Answer(IndexedCanvas canvas, byte answer, bool extended)

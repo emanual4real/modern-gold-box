@@ -81,6 +81,22 @@ public sealed class ExplorationMenusTests
     }
 
     // User decision of 2026-12-27: Escape leaves the arrow menu without a step (DKK explore.pas:173-183 also steps).
+    // DKK menucore.pas:PartyClick (230-238) and HandlePartyClick (242-263): in the 3D view a click on another member makes it current.
+    [Fact]
+    public void AClickOnThePartyListAsksForThatMember()
+    {
+        var text = new CanvasText(new byte[CanvasText.GlyphCount * 8]);
+        var canvas = new IndexedCanvas(320, 200);
+        var menus = new ExplorationMenus(new HorizontalMenuView(text, new HorizontalMenu()));
+        menus.Open(canvas);
+        menus.SetPartyList(3, 0);
+
+        Assert.Equal(ExplorationCommand.SelectMember, menus.PressClick(canvas, 20, 5, text));
+        Assert.Equal(1, menus.ClickedMember);
+        // Below the last member there is nothing to click.
+        Assert.Null(menus.PressClick(canvas, 20, 7, text));
+    }
+
     [Fact]
     public void EscapeOverlandLeavesTheMenuWithoutAStep()
     {
