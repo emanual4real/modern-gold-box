@@ -148,7 +148,7 @@ Camp, town and characters:
 
 - [x] The "Spells" word goes once no memorized spell is ready (decided
       2026-12-27; no change).
-- [ ] The vault's drop-money form uses the full-screen one.
+- [x] The vault's drop-money list is in the lower window (2026-12-31; not tried in a window).
 - [ ] The disk-full question when saving a character.
 - [ ] Loading a Champions saved game is not offered (old saves need not load).
 

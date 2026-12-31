@@ -71,7 +71,6 @@ public interface ICharacterViewHost
 /// procedure waits on a menu, so each is an iterator that yields at a wait and is resumed by the answer. The host feeds it keys, clicks
 /// and time, and after each looks at <see cref="Request"/>.
 /// </summary>
-// Unimplemented: DropMoneyMenu's lower-window form (onSheet = False) and the vault's wording (giving instead of dropping).
 public sealed class CharacterViewScreen(CanvasText text, ICharacterViewHost host)
 {
     public const string SelectCoinQuery = "select type of coin ";
@@ -134,8 +133,11 @@ public sealed class CharacterViewScreen(CanvasText text, ICharacterViewHost host
         Start(canvas, ViewFlow(canvas));
     }
 
-    /// <summary>The coin list of Drop (or Deposit) alone, which the town menus call.</summary>
-    public void OpenDropMoney(IndexedCanvas canvas) => Start(canvas, DropFlow(canvas));
+    /// <summary>
+    /// The coin list of Drop (or Deposit) alone, which the town menus call. viewchar.pas:DropMoneyMenu (DKK 994-1080): on the sheet the
+    /// list is in the money box; else (the vault, vault.pas:64-66) it is in the lower window and nothing else is drawn.
+    /// </summary>
+    public void OpenDropMoney(IndexedCanvas canvas, bool onSheet = true) => Start(canvas, DropFlow(canvas, onSheet));
 
     /// <summary>The host has done what <see cref="Request"/> asked for.</summary>
     public void Continue(IndexedCanvas canvas)
@@ -356,12 +358,21 @@ public sealed class CharacterViewScreen(CanvasText text, ICharacterViewHost host
         chosenMember = targetAnswer == PartyTargetAnswer.Select ? cursor : -1;
     }
 
-    // The coin list in the box beside the stats; the chosen place is left in chosenCoin, -1 for none.
-    private IEnumerable<bool> CoinFlow(IndexedCanvas canvas, bool trade)
+    // The coin list, in the box beside the stats or the lower window; the chosen place is left in chosenCoin, -1 for none.
+    private IEnumerable<bool> CoinFlow(IndexedCanvas canvas, bool trade, bool onSheet = true)
     {
-        host.DrawMoney(canvas);
+        if (onSheet)
+        {
+            host.DrawMoney(canvas);
+        }
         var (left, right) = host.MoneyBox;
+        // Both forms of the drop list pad to the money box's width.
         var width = right - left + 1;
+        var (top, bottom) = (9, 15);
+        if (!onSheet)
+        {
+            (left, right, top, bottom) = (1, 38, 17, 22);
+        }
         var rows = host.Coins.Select(coin =>
         {
             var number = coin.Amount.ToString();
@@ -376,7 +387,7 @@ public sealed class CharacterViewScreen(CanvasText text, ICharacterViewHost host
         menu.Menu.EnableChoices(trade ? (byte)0 : (byte)1);
         menu.Menu.SelectedChoice = 1;
         wait = Wait.List;
-        if (List.Open(canvas, SelectCoinQuery, SelectWord, rows, left, 9, right, 15, true, trade ? 0 : 1, 0, 0, true) is null)
+        if (List.Open(canvas, SelectCoinQuery, SelectWord, rows, left, top, right, bottom, true, trade ? 0 : 1, 0, 0, true) is null)
         {
             yield return true;
         }
@@ -422,11 +433,11 @@ public sealed class CharacterViewScreen(CanvasText text, ICharacterViewHost host
     }
 
     // viewchar.pas:994-1080: choose a coin, say how much, drop it; again while coins are left.
-    private IEnumerable<bool> DropFlow(IndexedCanvas canvas)
+    private IEnumerable<bool> DropFlow(IndexedCanvas canvas, bool onSheet = true)
     {
         do
         {
-            foreach (var step in CoinFlow(canvas, false))
+            foreach (var step in CoinFlow(canvas, false, onSheet))
             {
                 yield return step;
             }

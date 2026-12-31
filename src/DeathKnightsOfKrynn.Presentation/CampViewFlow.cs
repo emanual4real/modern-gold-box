@@ -54,11 +54,11 @@ public sealed partial class CampMenu
     }
 
     // The town menus' Drop (or Deposit) of money, then <paramref name="after"/>.
-    private void StartDropMoney(IndexedCanvas canvas, Action<IndexedCanvas> after)
+    private void StartDropMoney(IndexedCanvas canvas, Action<IndexedCanvas> after, bool onSheet = true)
     {
         viewEnd = after;
         mode = Mode.View;
-        ViewScreen.OpenDropMoney(canvas);
+        ViewScreen.OpenDropMoney(canvas, onSheet);
         ViewAnswered(canvas);
     }
 

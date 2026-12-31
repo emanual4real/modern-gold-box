@@ -28,7 +28,8 @@ public sealed class CharacterViewScreenTests
         public byte TextDelay => 1;
         public ViewCharacterOffer Offer => new(true, true, Money.Count > 0, true, false, true, true);
         public void DrawSheet(IndexedCanvas canvas) { }
-        public void DrawMoney(IndexedCanvas canvas) { }
+        public int MoneyDrawn { get; private set; }
+        public void DrawMoney(IndexedCanvas canvas) => MoneyDrawn++;
         public IReadOnlyList<SheetMoney> Coins => Money.ToArray();
 
         public void DropCoins(int coin, ushort amount)
@@ -133,6 +134,30 @@ public sealed class CharacterViewScreenTests
     }
 
     // viewchar.pas:907-992: the member first, then the coins.
+    // viewchar.pas:DropMoneyMenu (DKK 994-1080, onSheet = False), as vault.pas:64-66 call it: the list is in the lower window, and the
+    // sheet's money box is not drawn.
+    [Fact]
+    public void DropBelowTheViewListsInTheLowerWindow()
+    {
+        var font = new byte[CanvasText.GlyphCount * 8];
+        Array.Fill(font, (byte)0xAA);
+        var host = new Host();
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = new CharacterViewScreen(new CanvasText(font), host);
+
+        screen.OpenDropMoney(canvas, onSheet: false);
+
+        var drawn = canvas.Pixels.ToArray().Select((colour, at) => (colour, row: at / canvas.Width / 8)).Where(pixel => pixel.colour != 0);
+        Assert.All(drawn, pixel => Assert.InRange(pixel.row, 17, 24));
+        Assert.Contains(drawn, pixel => pixel.row == 17);
+        Assert.Equal(0, host.MoneyDrawn);
+        screen.PressKey(canvas, '\r', false);
+        Keys(screen, canvas, "100");
+        screen.PressKey(canvas, '\r', false);
+        Assert.Equal(["drop 100"], host.Done);
+        Assert.Equal(CharacterViewRequest.Closed, screen.Request);
+    }
+
     [Fact]
     public void TradeGivesCoinsToTheChosenMember()
     {
