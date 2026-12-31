@@ -384,6 +384,7 @@ public sealed class Party : IEffectAuraScope
                 60 - frontArmorClass, member.Runtime.AdjustedThac0 ?? 0);
         }
 
+        // PORT DEFECT: the source adds these up in a byte, which wraps past 255; this throws instead.
         return checked((byte)strength);
     }
 

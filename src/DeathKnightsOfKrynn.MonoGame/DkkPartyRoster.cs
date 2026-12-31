@@ -14,6 +14,8 @@ public sealed class DkkPartyRoster(string directory, IReadOnlyList<IForeignParty
 {
     private readonly DkkCharacterRoster roster = new(directory);
 
+    // PORT DEFECT: saveload.pas:LoadCharlist (135) leaves a saved non-player character (npc > $7F) out of the list; here the game's own
+    // saved characters are all listed.
     public IReadOnlyList<RosterEntry> List(RosterSource source)
     {
         var entries = new List<RosterEntry>();

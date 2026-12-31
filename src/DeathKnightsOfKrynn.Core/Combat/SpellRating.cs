@@ -9,7 +9,6 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// <param name="finder">Finds the creatures in range (pathing.pas:BuildTargetList, charhlp.pas:CountTargets, cbtacts.pas:AcquireTarget).</param>
 /// <param name="spellRange">magic.pas:CalcSpellRange for the creature that is casting (GDVars.currentCharacter).</param>
 /// <param name="current">GDVars.currentCharacter.</param>
-// Unimplemented: effect 91 (the yell target) that CountTargets lets swap a target to the front (see TargetFinder).
 public sealed class SpellRating(TargetFinder finder, Func<byte, byte> spellRange, Func<RoundCreature?> current)
     : IComputerSpellHost<RoundCreature>
 {

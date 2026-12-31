@@ -78,8 +78,8 @@ public sealed class CreatureEquipment : IEquipmentServices<Item>
     /// character is replaced as the items are readied and the statistics recalculated.
     /// </summary>
     /// <param name="partyMoveModifier">zone1^.modPartyMove, for the movement RecalcStats works out.</param>
-    // PORT DEFECT: ToggleReadyItem takes GDVars.currentCharacter as the creature whose item it readies. combat.pas:251
-    // sets that to the creature whose turn it is, which is the one that calls this; the port uses the creature it is given.
+    // ToggleReadyItem takes GDVars.currentCharacter as the creature whose item it readies. combat.pas:251 sets that to the
+    // creature whose turn it is, which is the one that calls this; here the creature is passed in.
     // The equipped[] cache starts from the creature's items as if RecalcStats had just run (see EquippedSlots); the
     // hands start from the stored count.
     public static ushort Equip(

@@ -34,6 +34,8 @@ public sealed class PoolCombatControl(
 
     protected override string? CreatureState(PoolCreature creature) => PanelState(creature);
 
+    // PORT DEFECT: RES12.PAS:579-581 and 594-596 (DrawCharacterPanel) print 'Hitpoints' and wrap a long weapon line onto
+    // the next rows; the shared panel prints "hitpoints" and cuts the weapon to 16 characters.
     /// <summary>RES12.PAS:598-603, the panel's last line: the status of a creature out of the fight, else whether it is
     /// helpless; null for neither.</summary>
     public static string? PanelState(PoolCreature creature)

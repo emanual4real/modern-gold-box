@@ -6,8 +6,8 @@ using DeathKnightsOfKrynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Magic;
 
 /// <summary>viewchar.pas:UseItem (762-830): the rules of casting a spell through an item, without its screens (camp or combat).</summary>
-// Unimplemented: the combat half of UseItem (viewchar.pas:785-787, 817-820: DisplayCombatInterface when not quick fight, the "Item:" line,
-// and CharHlp.EndActions after a spell with combatOk); they belong to the combat screens (E2).
+// The combat half (the message, and ending the actions after a combatOk spell) is CombatControl.UseCarriedItem with
+// CastingManualActions.UseItem for a player, and CombatSpellActions.UseItem for a computer creature.
 public static class ItemUseRules
 {
     private const int Cleric = 0;

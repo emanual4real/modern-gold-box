@@ -41,8 +41,8 @@ public sealed partial class SpellCaster
             : MissileFlight.PlanAimed(18, 1, 30, breather.X, breather.Y, x, y));
 
     /// <summary>magic.pas:EffStoredFireball (2651): casts Fireball without a prompt; once it is cast the effect is spent.</summary>
-    // PORT DEFECT: magic.pas:2651-2660 use the monster's own Fireball memory through CastSpell, which also spends a memorized copy; ported
-    // the same, through CharacterRules.RemoveSpell.
+    // magic.pas:2651-2660 use the monster's own Fireball memory through CastSpell, which also spends a memorized copy; here through
+    // CharacterRules.RemoveSpell.
     public void EffStoredFireball(EffectCall call)
     {
         var cast = CastSpell(

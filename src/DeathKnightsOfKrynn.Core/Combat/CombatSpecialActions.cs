@@ -13,7 +13,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// <param name="finder">Finds the creatures in range.</param>
 /// <param name="attacks">Makes the sweep's attacks.</param>
 /// <param name="random">The random numbers.</param>
-// Unimplemented: the leadership window (Border.DrawWindowFrame, TextRend.DisplayMessageWindow); the pairs are returned to the caller to show.
+// The leadership window is the combat screen's (CombatControl.Announce); the pairs are returned to the caller to show.
 public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver attacks, IRandom random)
     : Krynn.Core.Combat.CombatSpecialActions<RoundCreature>(finder, random)
 {

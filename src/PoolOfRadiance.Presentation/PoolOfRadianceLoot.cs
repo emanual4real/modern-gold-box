@@ -76,6 +76,7 @@ public sealed partial class PoolOfRadianceFrontEnd
             text.DisplayString(target, 1, 5, 10, 0, (battle?.DuelWon is null ? "Each character receives " : "The duelist receives ") + experience);
             text.DisplayString(target, 1, 7, 10, 0, "experience points.");
         });
+        // PORT DEFECT: OVL05.PAS:365 (ChooseLootItem) titles the item list's window 'Loot'; the shared screen does not.
         loot = new TreasureScreen(text, InterfaceState.Loot, new TakeHost(this, loot: true));
         ShowNotice(canvas);
         Pump(canvas);

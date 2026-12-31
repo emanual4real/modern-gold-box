@@ -9,6 +9,7 @@ namespace ModernGoldBox.MonoGame;
 // Death Knights of Krynn does not match and reads its own (DeathKnightsOfKrynn.MonoGame.DkkInput): the number pad with Num
 // Lock off is the arrows, Home, End, Page Up and Page Down there; it takes letters, digits and Space as typed characters;
 // and it has Backspace and the Ctrl and Alt commands.
+// Unimplemented: CoK's gameio.pas:ReadGameKey also turns the sound off and on with Ctrl-S; no Ctrl command is read here.
 public static class MenuKeys
 {
     // In order of precedence, when more than one key went down at once.

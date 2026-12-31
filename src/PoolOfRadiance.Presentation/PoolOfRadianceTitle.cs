@@ -23,6 +23,8 @@ public static class PoolOfRadianceTitle
         // DECIDED (user, 2026-12-27): DKK's keys for PoR too. OVL01.PAS:89-151, ShowTitleScreen, moves on one picture on
         // a key, and OVL01.PAS:37-87, ShowCredits, holds the credits ten seconds; here a key skips to the credits, which
         // wait for a key.
+        // PORT DEFECT: OVL01.PAS:39-40, ShowCredits, draws two framed windows round the credits (rows 1-3 and 5-23);
+        // here the text is drawn on black with no frames.
         return new([Screen(1), Screen(2)], canvas => DrawCredits(canvas, text));
     }
 

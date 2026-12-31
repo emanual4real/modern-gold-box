@@ -133,7 +133,7 @@ public static class SaveRules
 
     /// <summary>saveload.pas:AddCreatureToParty (632-): a monster joins the party unless it has 8 members; its creature id is the monster number.</summary>
     /// <returns>The new party size and the creature's order slot (null when the party was full).</returns>
-    // Unimplemented: the combat icon from CPIC (MapTiles.LoadIconAnim), which a screen loads for the order slot.
+    // The combat icon from CPIC (MapTiles.LoadIconAnim) is loaded by the combat screen from the creature id (CombatView.LoadIcon).
     public static (int PartySize, int? OrderSlot) AddCreatureToParty(
         IList<DeathKnightsCharacter> party, byte id, int partySize, Func<byte, DeathKnightsCharacter> loadCreature, BaseItemTable? table)
     {

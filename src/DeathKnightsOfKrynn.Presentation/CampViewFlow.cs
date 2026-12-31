@@ -126,6 +126,8 @@ public sealed partial class CampMenu
                 var character = Current;
                 return new ViewCharacterOffer(
                     HasItems: character.Items.Count > 0,
+                    // PORT DEFECT: DKK viewchar.pas:341-345 also offer Spells when every memorized spell still waits on a rest; choosing it
+                    // lists nothing. The port leaves the word out then.
                     HasSpells: CharacterRules.HasReadySpell(character),
                     HasMoney: HasCoins(character),
                     MayTrade: (character.Identity.Npc < NonPlayer || !character.Enabled || character.Status == CreatureStatus.Animated)

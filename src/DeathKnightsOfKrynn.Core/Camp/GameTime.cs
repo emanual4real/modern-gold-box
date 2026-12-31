@@ -113,6 +113,8 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     public byte InterruptPercent { get; set; }
 
     /// <summary>The border redraw of the moons.</summary>
+    // Unimplemented: nothing sets this, so gametime.pas:ClockDisplay's redraw of a moon's symbol as its phase changes (gametime.pas:48)
+    // waits for the next window frame: during a rest or Fix the top border still shows the old phase.
     public Action<int, int>? DrawMoonSymbol { get; set; }
 
     /// <summary>

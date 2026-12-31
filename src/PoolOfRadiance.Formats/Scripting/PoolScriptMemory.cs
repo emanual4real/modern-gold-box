@@ -18,10 +18,6 @@ public sealed record PoolScriptState(ushort[] Game, ushort[] Second, ushort[] Th
 /// The addresses a Pool of Radiance script reads and writes (OVL07.PAS:MemRegion, ReadVmWord and WriteVmWord): three blocks of
 /// words, the bytes of the loaded script, and the party's place on the map. A word block holds one word at each address.
 /// </summary>
-// Unimplemented: of the selected character's fields (OVL07.PAS:GetCharacterVar and SetCharacterVar, 373-515): the memorized
-// spells a write at $20 to $70 changes, the byte at $B8, the monster experience at $F7 and $F9, and the status, side and
-// quick fight a write at $100 and $10C sets; nor the wall sets a write at $322 to $326 loads. Those addresses are plain
-// words.
 public sealed class PoolScriptMemory : IScriptMemory
 {
     private const ushort GameVariables = 0x4900;

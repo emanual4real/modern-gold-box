@@ -1670,6 +1670,8 @@ public sealed class MonoGameExploration
             return;
         }
         var row = 17;
+        // PORT DEFECT: eclmenu.pas:EclInflictDamage, lines 1138-1147, waits for Enter and starts a new page when the
+        // window is full; only the first six lines are drawn here, so later damage lines are not seen.
         foreach (var line in MessageLines(textReveal.VisibleText)
                      .Take(6))
         {

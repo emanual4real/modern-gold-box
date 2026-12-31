@@ -61,6 +61,7 @@ public abstract class CombatSpecialActions<TCreature>(TargetFinder<TCreature> fi
     /// cbtacts.pas:CombatTurnUndead: turns the undead in sight (<see cref="TurnUndeadRules"/>) and ends the creature's turn.
     /// </summary>
     /// <returns>Whether any undead was turned or destroyed.</returns>
+    // Unimplemented: the view is not centred on each undead turned or destroyed, and its panel is not shown (DKK cbtacts.pas:723-725).
     public bool CombatTurnUndead(TCreature creature)
     {
         ArgumentNullException.ThrowIfNull(creature);

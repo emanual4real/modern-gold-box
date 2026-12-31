@@ -115,7 +115,6 @@ public abstract class ManualActions<TCreature>(
     /// combat.pas:ManualControl, Yell (#9, 330): FxEngine.YellTaunt and the end of the creature's actions. The creatures that now want to kill
     /// the yeller are returned.
     /// </summary>
-    // PORT DEFECT: fxengine.pas:201-202 print each "wants to kill" message as the effect is added; here the caller shows them afterwards.
     public IReadOnlyList<TCreature> Yell(TCreature creature)
     {
         Engine.State.CurrentCreature = creature;

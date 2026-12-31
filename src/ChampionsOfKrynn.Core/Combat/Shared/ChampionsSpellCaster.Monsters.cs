@@ -34,6 +34,8 @@ public sealed partial class ChampionsSpellCaster
     protected override bool RefillsBreaths(Effect node) => node.Strength > 3 && node.Id is
         (byte)EffectKind.ColdBreath or (byte)EffectKind.ShortColdBreath or (byte)EffectKind.Effect104;
 
+    // Unimplemented: the breather turns toward the target before the breath flies (SetCreatureFacing, magic.pas:2427,
+    // 2460, 2498 and 2565), which also sets the facing that rear attacks read.
     protected override void ShowBreath(CombatantState breather, int x, int y, bool bolt) =>
         Flew?.Invoke(new(bolt ? (byte)SpellKind.LightningBolt : AimSpell, breather.X, breather.Y, x, y, Burst: false));
 

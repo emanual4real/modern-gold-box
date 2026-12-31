@@ -185,7 +185,7 @@ public static class MoneyRules
     // its weight; ported as it is.
     // PORT DEFECT (fix): the same lines lose the stone when the character has no items (the source assigns the local `item`); the stone is
     // kept. User decision 2026-12-23. The full-pool check (M-D5) is MayKeepAppraised.
-    // The Sell or Keep menu and the screen text are CampAppraise's. Unimplemented: CharHlp.RecalcStats afterwards.
+    // The Sell or Keep menu, the screen text and CharHlp.RecalcStats afterwards are the shop screen's (ShopTempleScreen).
     public static bool ResolveAppraised(DeathKnightsCharacter character, MoneyPool pool, bool gem, ushort value, bool keep)
     {
         if (keep && MayKeepAppraised(character))

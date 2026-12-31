@@ -86,6 +86,7 @@ public sealed class EclRobService
         Character character,
         Item item)
     {
+        // Unimplemented: the "It's Cursed" bottom line (viewchar.pas:623-624) when a readied cursed item is taken.
         if (item.Equipped && equipment is not null)
         {
             equipment.Toggle(character, item);

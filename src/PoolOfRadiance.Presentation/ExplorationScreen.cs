@@ -577,6 +577,8 @@ public sealed class ExplorationScreen : IPoolCampView
     {
         switch (word)
         {
+            // PORT DEFECT: OVL14.PAS:359-365 flashes 'Not Here' and keeps the view where the area's word 251 forbids the area
+            // map; the port switches to it anywhere.
             case 0:
                 AreaMapShown = !AreaMapShown;
                 Redraw(canvas, null);
@@ -1005,7 +1007,8 @@ public sealed class ExplorationScreen : IPoolCampView
                 break;
             // The shared screen for a destroyed party draws its words in this frame.
             // PORT DEFECT: OVL03.PAS:1857-1866 titles the window 'The END!' and ends on 'press <enter>/<return> to
-            // continue'; the shared screen has no title and its own prompt.
+            // continue'; the shared screen has no title and its own prompt. A lost battle shows the same screen (OVL05.PAS,
+            // EndBattle), whose sentence starts with a capital there.
             case PartyDestroyedEvent:
                 PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
                 break;
@@ -1209,7 +1212,9 @@ public sealed class ExplorationScreen : IPoolCampView
                 (MapFacing)Party.Facing, (x, y) => explored.Contains(mapId, x, y), (x, y, side) => Door(mapId, x, y, side));
             return;
         }
-        // OVL29.PAS:DrawWallDescriptors: the ceiling or sky, a black line, two gray lines and the floor.
+        // OVL29.PAS:DrawWallDescriptors: the ceiling or sky, a line, two gray lines and the floor.
+        // PORT DEFECT: OVL26.PAS:94-136 gives the line, the gray lines and the floor their colors from the view codes
+        // ($0F, 7 and 6 by default; a script write to $C059 or $C05F changes them); here the line is black and they are fixed.
         var interior = map.EventAt(Party.Column, Party.Row) > 0x7F;
         // OVL26.PAS:139-143: the script names the color.
         var sky = scripts is not null
@@ -1309,7 +1314,6 @@ public sealed class ExplorationScreen : IPoolCampView
     }
 
     // RES12.PAS:DrawPartyRoster.
-    // Unimplemented: choosing the selected character, and the colors for one who is down or charmed (phase 2).
     public void DrawLocation(IndexedCanvas canvas)
     {
         var clock = Party.Clock;

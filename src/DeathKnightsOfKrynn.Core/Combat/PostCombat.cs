@@ -65,8 +65,8 @@ public sealed class PostCombatState
 /// <param name="isNotPcNpc">combat.notPcNpc = 1: a monster or ally the roster does not hold.</param>
 /// <param name="removeCreature">CharGen.RemoveCreature(False, True): takes a creature out of the party.</param>
 // The summary and the treasure menus (View, Take, Pool, Share, Detect, Exit) are CampLoot's and the loot screens' (audited 2026-12-23).
-// Unimplemented: PrintItemString for the collected items (the identification side effect), and
-// PostCombatCreatureCleanup's freeing of the monsters (memory).
+// PrintItemString (postcbt.pas:68, 75) only writes the item's name, which the screens build when they list it; the monsters
+// PostCombatCreatureCleanup frees are memory.
 public sealed class PostCombat(
     EffectEngine engine, PostCombatState state, IReadOnlyList<RoundCreature> creatures, Func<RoundCreature, bool> isNotPcNpc,
     Action<RoundCreature> removeCreature)

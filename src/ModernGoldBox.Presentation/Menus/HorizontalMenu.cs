@@ -6,7 +6,7 @@ namespace ModernGoldBox.Presentation.Menus;
 /// mouse and joystick are the screen's.
 /// </summary>
 // This class is the keyboard model only. HorizontalMenuView does the drawing, the mouse clicks and the timeout.
-// Unimplemented: the portrait animation (menucore.pas:526-545; CoK menucore.pas:221-237) and the joystick (CoK menucore.pas:426-429).
+// Unimplemented: the portrait animation (menucore.pas:526-545; CoK menucore.pas:221-237; PoR OVL25.PAS:115, ReadPromptChoice, on its PIC pictures) and the joystick (CoK menucore.pas:426-429).
 public sealed class HorizontalMenu
 {
     private const int ChoiceSlots = 20;

@@ -784,7 +784,7 @@ public sealed class PoolScriptMachine : ScriptInterpreter
     }
 
     // OVL03.PAS:AddEncounterGroupCommand.
-    // Unimplemented: the CPIC picture, which the battle screen draws.
+    // The CPIC picture number is kept with the group; the battle screen loads and draws it.
     private void AddMonsters(byte number, byte count, byte picture)
     {
         var size = MonsterGroupRules.Size(count, monsters.Sum(group => group.Members.Count));

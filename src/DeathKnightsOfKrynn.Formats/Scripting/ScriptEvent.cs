@@ -6,8 +6,8 @@ public sealed record SoundEvent(byte Cue) : ScriptEvent;
 
 /// <summary>
 /// COMBAT with monsters loaded (eclvm.pas:EclCombat, lines 955-1001): the host
-/// plays the fight. Nothing does yet, so the machine counts every monster as
-/// defeated.
+/// plays <see cref="CombatEvent.Fight"/>. With no arena to fight on, the machine
+/// counts every monster as defeated.
 /// </summary>
 public sealed record CombatEvent(
     IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.DeathKnightsCharacter> Monsters,

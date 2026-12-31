@@ -196,6 +196,7 @@ public sealed partial class CampScreenSession
                 [.. targets.Select(index => members[index])],
                 new(
                     FireShieldHot: flame is { } chosen ? chosen == 0 : null,
+                    // magic.pas:SpellFireShield (2182-2203): the cast screen has asked "Abort spell?" and got Yes.
                     AbortFireShield: AsksFlame && flame is null,
                     AnnounceCast: false,
                     MiscastChecked: true));

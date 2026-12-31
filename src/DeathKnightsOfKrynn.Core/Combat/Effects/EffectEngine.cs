@@ -64,7 +64,7 @@ public interface IEffectServices : IGoldBoxEffectHost<RoundCreature>, IRobeMoonS
 // Of the 113 numbered slots of effhndlr.pas:InitEffectHandlers, 24 have no registration here: EffNone (5, 12, 14, 16, 19, 38, 43,
 // 44, 46, 51, 61, 82, 102, 116, 119, 120), EffNoneB (40), EffNoneC (56) or empty procedures (55 EffPoisoned, 91 EffWantsToKill, 109 EffLayOnHandsUsed,
 // 113 Frost Giant Strength, 9 EffMagicalBoots), so there is nothing to port; effect 6 (EffEndActions) was missing and is registered now.
-// Unimplemented: the callers of CallItemHandler (Magic's curse removal).
+// CallItemHandler is also called by curse removal (SpellCaster.UncurseItem).
 public sealed class EffectEngine : GoldBoxEffectEngine<RoundCreature>
 {
     private const byte SpiritualHammerEffect = (byte)EffectKind.SpiritualHammer;

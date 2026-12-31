@@ -32,7 +32,8 @@ public sealed class NoncombatInterface(DkkViewRenderer renderer, PartyPanel pane
     /// PICTURE command last loaded; PIC 59 for the camp, PIC 60 for the loot), the party and, for a shop, temple or vault, the position line.
     /// </summary>
     // PORT DEFECT: the source draws the frame only when noncombatPrepared is set (charhlp.pas:1511-1545); the port always draws it, because
-    // it redraws the whole screen. The picture shows its first frame only (portrait.pas:LoadAnimation animates the others).
+    // it redraws the whole screen.
+    // Unimplemented: the picture's animation (portrait.pas:LoadAnimation 99-122, menucore.pas:526-545); it shows its first frame only.
     public void DrawTown(
         IndexedCanvas canvas,
         DkkGraphics graphics,

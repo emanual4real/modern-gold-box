@@ -12,15 +12,14 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// combat.pas and cbtacts.pas (DKK): the small rules of the combat commands: AgingDeaths (combat.pas:123), MeleeAttack (551),
 /// ClearTarget (591), the move menu's UndoMove (474) and VictoryCheat (cbtacts.pas:1890).
 /// </summary>
-// Unimplemented: the messages ("The Gods intervene!", "Not with that weapon") and the map redraws; the caller shows them from what is
-// returned.
+// The messages ("The Gods intervene!", "Not with that weapon") and the map redraws are CombatControl's, from what is returned.
 public static class CombatRules
 {
     /// <summary>combat.pas:AgingDeaths over the fight's creatures; the rule both games share is <see cref="Krynn.Core.Combat.AgingDeaths"/>.</summary>
     /// <param name="creatures">The combatants in party-list order.</param>
     /// <param name="isNotPcNpc">combat.notPcNpc = 1: a monster or ally that the roster does not hold.</param>
     /// <param name="kill">FxEngine.KillCreature(creature, Gone).</param>
-    // PORT DEFECT: the source clears agePassFlag at the end (combat.pas:182); the caller (CombatLoop) clears it.
+    // The source clears agePassFlag at the end (combat.pas:185); here the caller (CombatLoop) clears it.
     public static IReadOnlyList<AgeEvent<RoundCreature>> AgingDeaths(
         IReadOnlyList<RoundCreature> creatures, Func<RoundCreature, bool> isNotPcNpc, Action<RoundCreature, CreatureStatus> kill) =>
         WalkAgingDeaths(creatures, isNotPcNpc, kill).Where(found => !found.Collapsing).ToList();

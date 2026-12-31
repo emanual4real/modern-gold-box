@@ -10,8 +10,7 @@ namespace ModernGoldBox.Presentation;
 /// each one that waits for the player and goes on when the key, click or time it waits for comes.
 /// </summary>
 // Unimplemented: the portrait animation of the continue prompt and the menus (the animate flag of MenuHorizontalCharacterSelect, eclmenu.pas:
-// 762-785), and the selection of another party member by an arrow key while the wilderness is on (eclmenu.pas:777-782), which need the
-// portraits (A5) and the character screens (D2). Events that are not text or prompts go to the host's handler.
+// 762-785), which needs the picture animation. Events that are not text or prompts go to the host's handler.
 public sealed class ScriptPlayer
 {
     /// <summary>The continue prompt's menu (DKK gdconsts.pas:pressToContinueMenu, 406).</summary>
@@ -269,6 +268,8 @@ public sealed class ScriptPlayer
                 {
                     events.Dispose();
                     events = null;
+                    // PORT DEFECT: DKK eclvm.pas:244-245 (EclExit) puts the message cursor at row 17, column 1; the port leaves it, so a
+                    // later script that prints without starting a new page goes on from there.
                     if (continuedSinceText && !BottomClear)
                     {
                         // PORT DEFECT (unverified): no Pascal line clears the message window when a script ends after a continue prompt; the
