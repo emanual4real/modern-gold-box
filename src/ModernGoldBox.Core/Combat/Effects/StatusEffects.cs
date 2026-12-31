@@ -7,7 +7,7 @@ namespace ModernGoldBox.Core.Combat.Effects;
 /// The shared handlers of a creature's condition: helpless, silenced, coughing, charmed, confused, berserk, afraid, hasted and slowed
 /// (effhndlr.pas of both games).
 /// </summary>
-// Unimplemented: the pause after the confusion messages (ClearMessageWindow) and the redraw of a coughing creature's information.
+// Unimplemented: the redraw of the current creature's information when it coughs (the screen draws it at each turn).
 // SOURCE DEFECT (C# requirement): the berserk and confused berserk handlers take the creature targetList[2], the nearest after the
 // creature itself; with no other creature in the arena both sources read a stale entry (CoK effhndlr.pas:1717-1745, 1997-2019; DKK
 // 1498, 1728). C# has no such entry and leaves the creature without a target and its side as it was.
@@ -171,6 +171,7 @@ internal static class StatusEffects
                 break;
             case <= 60:
                 engine.Messages.NameAnimation(creature, true, engine.Texts.Confused);
+                engine.Messages.ClearWindow();
                 engine.Host.EndActions(creature);
                 break;
             case <= 80:
@@ -179,6 +180,7 @@ internal static class StatusEffects
                 break;
             default:
                 engine.Messages.NameAnimation(creature, true, engine.Texts.Enraged);
+                engine.Messages.ClearWindow();
                 break;
         }
 

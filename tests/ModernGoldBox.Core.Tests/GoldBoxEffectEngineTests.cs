@@ -101,6 +101,14 @@ public sealed class GoldBoxEffectEngineTests
         public void CreatureMessage(Subject creature, string text, bool pause) => Log.Add(text);
         public void NameAnimation(Subject creature, bool effect, string text) => Log.Add("*" + text);
         public void SpellLine(string text) => Log.Add(text);
+        public bool LogsClears { get; init; }
+        public void ClearWindow()
+        {
+            if (LogsClears)
+            {
+                Log.Add("(clear)");
+            }
+        }
         public void Pause() => Log.Add("pause");
     }
 
@@ -330,12 +338,17 @@ public sealed class GoldBoxEffectEngineTests
     [InlineData(81, "*enraged")]
     public void ConfusionDoesOneOfFourThings(int roll, string first)
     {
-        var game = new Game();
+        var game = new Game { LogsClears = true };
         var creature = new Subject { Effects = [Node(EffectKind.Confused)] };
 
         Run(Make(game, true, roll), EffectKind.Confused, creature);
 
         Assert.Equal(first, game.Log[0]);
+        // The window is cleared straight after the two that only show the name's animation.
+        if (roll is 60 or 81)
+        {
+            Assert.Equal("(clear)", game.Log[1]);
+        }
         Assert.Equal(roll == 10, creature.Panicked);
         Assert.Equal(roll != 10, Has(creature, EffectKind.Confused)); // the save failed
     }

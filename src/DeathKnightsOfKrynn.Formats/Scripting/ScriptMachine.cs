@@ -1874,8 +1874,6 @@ public sealed class ScriptMachine : ScriptInterpreter
         return loads;
     }
 
-    // Unimplemented: eclvm.pas:684-692 redraws the frame, party and position line when a script loads a map and wall sets on leaving
-    // the overland map; the host redraws only the view and party, so the frame may keep the overland picture (not checked on screen).
     private ScriptEvent? LoadFiles(byte opcode, IReadOnlyList<EclOperand> operands)
     {
         var ids = operands.Select(operand => (byte)Value(operand)).ToArray();
