@@ -375,6 +375,10 @@ public sealed class DkkGame : GoldBoxHost
                 sprite = null;
                 RedrawView();
                 break;
+            case MonsterArtForgottenEvent:
+                monsterPictureShown = false;
+                spriteLoaded = false;
+                break;
             case MonsterEvent monster:
                 ShowMonster(monster);
                 break;
@@ -460,9 +464,7 @@ public sealed class DkkGame : GoldBoxHost
     private int pictureFrame;
 
     // GDVars.monsterFlags[1]: a picture is up (eclvm.pas:EclPicture 514, eclmenu.pas:DisplayMonster 351-360); cleared by PICTURE 255 and by
-    // UpdateEclDisplay's redraw.
-    // Unimplemented: eclvm.pas:639 (NEWECL) and 992 (after COMBAT) also clear monsterFlags; the port keeps them until a redraw, so a
-    // monster set up later in the same script run may not be drawn.
+    // UpdateEclDisplay's redraw, and by NEWECL and COMBAT (MonsterArtForgottenEvent).
     private bool monsterPictureShown;
 
     // eclmenu.pas:DisplayMonster (322-362): the monster's picture, in the picture box, when it is next to the party or has no sprite.

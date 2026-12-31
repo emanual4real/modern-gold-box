@@ -88,8 +88,8 @@ Exploration and scripts:
 - [ ] Redraws: the frame when a script leaves the overland map (not checked on
       screen), the party panel after a member regenerates outside a fight, and
       the message window and monster sprite on a script's redraw-and-exit.
-- [ ] A monster set up after a fight or a new script in the same run may not be
-      drawn.
+- [x] A monster set up after a fight or a new script in the same run is drawn
+      (2026-12-31; not tried in a window).
 - [x] The character a script started with is restored before the party menu or
       camp it opens, and after a new script's entries (2026-12-31).
 - [x] A camp a script opens runs the camp-interrupted entry (2026-12-31; the

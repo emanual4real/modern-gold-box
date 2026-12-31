@@ -106,7 +106,8 @@ public sealed class ScriptMachineTests
         var events = machine.StartNewGame().ToArray();
 
         Assert.Equal(
-            [new MapLoadedEvent(36), new ContinueEvent(), new TextEvent("BEFORE", true), new TextEvent("AFTER", true)],
+            // eclvm.pas:639: NEWECL also forgets the loaded monster art.
+            [new MonsterArtForgottenEvent(), new MapLoadedEvent(36), new ContinueEvent(), new TextEvent("BEFORE", true), new TextEvent("AFTER", true)],
             events);
         Assert.Equal(36, machine.Memory[ScriptMachine.ScriptIdAddress]);
         Assert.Equal(36, machine.Memory[ScriptMachine.GeoMapAddress]);
@@ -737,6 +738,19 @@ public sealed class ScriptMachineTests
     }
 
     // postcbt.pas:540-546 (DKK): every member is recalculated after a fight or a settle step; a stale encumbrance shows it.
+    // eclvm.pas:992.
+    [Fact]
+    public void CombatForgetsTheLoadedMonsterArt()
+    {
+        var machine = Machine((16, Main([0x24, 0x00])));
+        machine.BaseItems = new ModernGoldBox.Core.Items.BaseItemTable([]);
+        machine.Party = [Member(true)];
+
+        var events = machine.StartNewGame().ToArray();
+
+        Assert.IsType<MonsterArtForgottenEvent>(events[0]);
+    }
+
     [Fact]
     public void ThePartyIsRecalculatedAfterTheSettleStep()
     {

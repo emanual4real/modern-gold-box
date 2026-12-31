@@ -1390,7 +1390,8 @@ public sealed class ScriptMachine : ScriptInterpreter
                 Load((byte)Value(operands[0]));
                 changedScript = true;
                 Stopped = true;
-                return null;
+                // eclvm.pas:639.
+                return new MonsterArtForgottenEvent();
             case 0x21 or 0x37:
                 return LoadFiles(instruction.Opcode, operands);
             case 0x22:
@@ -1402,6 +1403,8 @@ public sealed class ScriptMachine : ScriptInterpreter
                 Exit();
                 return null;
             case 0x24:
+                // eclvm.pas:992. Sent ahead of the fight or menu, during which no script draws a monster.
+                pending.Enqueue(new MonsterArtForgottenEvent());
                 Combat();
                 return null;
             case 0x29:

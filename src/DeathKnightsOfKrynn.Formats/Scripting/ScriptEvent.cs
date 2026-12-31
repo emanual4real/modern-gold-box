@@ -78,6 +78,12 @@ public sealed record PartyRedrawEvent(
     : ScriptEvent;
 
 /// <summary>
+/// GDVars.monsterFlags is zeroed (eclvm.pas:639, NEWECL, and 992, COMBAT): no monster sprite or picture counts as loaded, so the
+/// next monster set up is drawn. The screen is left as it is.
+/// </summary>
+public sealed record MonsterArtForgottenEvent : ScriptEvent;
+
+/// <summary>
 /// The party has stepped (explore.pas:ResolveMovement, then MapView.DisplayMapView, eclvm.pas:1850-1851), before the after-move script runs: the
 /// host draws the view and the position line for the new cell.
 /// </summary>
