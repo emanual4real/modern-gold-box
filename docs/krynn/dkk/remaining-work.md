@@ -77,9 +77,10 @@ Wrong behaviour (fix first):
 
 Exploration and scripts:
 
-- [ ] Portrait and picture animation (menus, prompts, camp, shop, temple and
-      vault show the first frame); the first animation call from a script skips
-      the repeat of frame 1.
+- [x] Portrait and picture animation in the camp, treasure and script menus
+      and the continue prompt, and the script's animation step (2026-12-31; not
+      checked by eye). As in the source, the shop, temple and vault menus show a
+      still picture; their Take menu animates it.
 - [ ] A click on the party panel does not choose a member on the map and script
       menus, and a click does not move the field on the Modify sheet.
 - [ ] Choosing a party member by arrow key in the wilderness.

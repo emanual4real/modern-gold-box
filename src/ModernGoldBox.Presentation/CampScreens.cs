@@ -130,6 +130,12 @@ public sealed class CampScreens(
     public bool ShowsParty => screen is Screen.Commands or Screen.Alter or Screen.Rest or Screen.SaveSlot or Screen.Quit || (screen == Screen.Magic && magic.OnMenu);
 
     /// <summary>
+    /// True while a menu that plays the camp picture waits (DKK camp.pas:682, 772, 832, 859, 890 and 1319, saveload.pas:887). Rest
+    /// (gametime.pas:270) and the quit question (menucore.pas:1002) do not.
+    /// </summary>
+    public bool AnimatesPicture => screen is Screen.Commands or Screen.Alter or Screen.SaveSlot || (screen == Screen.Magic && magic.OnMenu);
+
+    /// <summary>
     /// Enters camp: the message window is cleared, the heading is written once, and the camp menu opens with its first word
     /// selected (camp.pas CoK 1145-1147, DKK 1309-1311).
     /// </summary>

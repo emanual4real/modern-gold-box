@@ -125,11 +125,11 @@ public sealed class DkkGraphics : ICombatArt, IDungeonViewArt
     public DaxPicture? EveningSky { get; private set; }
 
     /// <summary>
-    /// portrait.pas:LoadAnimation('PIC', id): the picture, or null when the archive has no such entry. Only the first frame is drawn
-    /// (<see cref="Disk"/> picks the archive; see <see cref="DkkArchiveNumbers.Picture"/>).
+    /// portrait.pas:LoadAnimation('PIC', id): the picture, or null when the archive has no such entry. The menus play the later frames
+    /// (PictureAnimation). (<see cref="Disk"/> picks the archive; see <see cref="DkkArchiveNumbers.Picture"/>).
     /// </summary>
     // PORT DEFECT: portrait.pas:LoadAnimation (91-97) reports 'PIC not found' for a missing entry; this returns null and the screen
-    // is drawn without the picture. Animation frames after the first are not played (the shop, temple and vault show frame 1).
+    // is drawn without the picture.
     public DaxPicture? LoadPicture(byte id)
     {
         var archive = readArchive($"PIC{DkkArchiveNumbers.Picture(id, Disk)}.DAX");

@@ -10,7 +10,7 @@ public sealed record ClickAnswer(byte Value, bool Extended, int? PartyIndex, int
 /// current one highlighted, and the keys. <see cref="HorizontalMenu"/> holds the rules; this draws them and feeds it the keys one at a
 /// time, so the host's update loop never blocks.
 /// </summary>
-// Unimplemented: the portrait animation (menucore.pas:526-545), which belongs to the screens that have a portrait; the waiting for the
+// The picture animation of the key loop (menucore.pas:526-545) is PictureAnimation, which the host runs; the waiting for the
 // mouse button's release (menucore.pas:632-640) is the host's edge-triggered click.
 public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
 {

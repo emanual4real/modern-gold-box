@@ -120,6 +120,8 @@ public sealed class ScriptPlayerTests
         var canvas = new IndexedCanvas(320, 200);
         player.Start(canvas, Run(_ => { }, new ContinueEvent()));
         Assert.True(player.Active);
+        // DKK eclvm.pas:1097-1098: the continue prompt plays a picture that is up.
+        Assert.True(player.AnimatesPicture);
         player.PressKey(canvas, '\r', false);
         Assert.False(player.Active);
     }

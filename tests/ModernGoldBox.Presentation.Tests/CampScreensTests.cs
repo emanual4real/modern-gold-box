@@ -113,6 +113,20 @@ public sealed class CampScreensTests
         Assert.Equal(CampScreenResult.Exit, screens.PressKey(canvas, 'E', false));
     }
 
+    // DKK camp.pas:890 and 1319 pass the redraw flag to MenuHorizontal; the quit question (menucore.pas:1002) does not.
+    [Fact]
+    public void TheCampMenusAnimateThePictureAndTheQuitQuestionDoesNot()
+    {
+        var (screens, _, _, canvas) = Open();
+        Assert.True(screens.AnimatesPicture);
+
+        screens.PressKey(canvas, 'A', false);
+        Assert.True(screens.AnimatesPicture);
+
+        screens.OpenQuit(canvas);
+        Assert.False(screens.AnimatesPicture);
+    }
+
     // camp.pas:1309-1311 (DKK): the message window is cleared and the heading written on entry.
     [Fact]
     public void EnteringCampWritesTheHeading()

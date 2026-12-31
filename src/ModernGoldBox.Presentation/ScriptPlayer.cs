@@ -9,8 +9,7 @@ namespace ModernGoldBox.Presentation;
 /// menus, a typed string or number, the journal entry and the delay. The machine's events are pulled one at a time; the player stops at
 /// each one that waits for the player and goes on when the key, click or time it waits for comes.
 /// </summary>
-// Unimplemented: the portrait animation of the continue prompt and the menus (the animate flag of MenuHorizontalCharacterSelect, eclmenu.pas:
-// 762-785), which needs the picture animation. Events that are not text or prompts go to the host's handler.
+// The picture animation of the continue prompt and the menus (eclmenu.pas:762-785) is the host's, told by AnimatesPicture. Events that are not text or prompts go to the host's handler.
 public sealed class ScriptPlayer
 {
     /// <summary>The continue prompt's menu (DKK gdconsts.pas:pressToContinueMenu, 406).</summary>
@@ -91,6 +90,12 @@ public sealed class ScriptPlayer
 
     /// <summary>A typed string or number is being read, so the host passes characters rather than menu keys.</summary>
     public bool TakesText => wait is Wait.InputString or Wait.InputNumber;
+
+    /// <summary>
+    /// True while a script menu or a continue prompt waits, which play a picture that is up (DKK eclvm.pas:836-841, 1097-1098,
+    /// 1554-1555; the host knows whether one is, GDVars.eclGraphics).
+    /// </summary>
+    public bool AnimatesPicture => Active && wait is Wait.Continue or Wait.HorizontalMenu;
 
     /// <summary>The message window's cursor (GDVars.currentColumn and currentRow).</summary>
     public MessageWindow Window => window;

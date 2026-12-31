@@ -361,7 +361,7 @@ eclvm,EclClearBox,Partial,DkkGame,,origin source/death-knights-of-krynn/src/eclv
 eclvm,EclWho,Implemented,ScriptPlayer,ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:145,AUDIT 2026-12-31: WhoEvent played by ScriptPlayer
 eclvm,EclAddNpc,Partial,ScriptMachine.AddNpc,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:149,AUDIT 2026-12-31 gap: with a full party the source still makes the current character an NPC
 eclvm,EclSpell,Implemented,ScriptMachine.FindSpell,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:153,"Tests derived from eclvm.pas:1318-1355. Reads the party from ScriptMachine.Party; the healing branch of script 36 that follows a found spell has not been run."
-eclvm,EclCall,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:157,AUDIT 2026-12-31 gap: first animation-step call skips the repeat of frame 1
+eclvm,EclCall,Implemented,ScriptMachine,ScriptMachineTests; PictureAnimationTests,origin source/death-knights-of-krynn/src/eclvm.pas:157,Fixed 2026-12-31: the animation step draws the current frame before moving on
 eclvm,EclDump,Implemented,ScriptMachine.RemoveCurrent,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:161,Fixed 2026-12-31: party panel redrawn after the member is removed
 eclvm,EclFindSpecial,Implemented,ScriptMachine.FindSpecial,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1453,"Opcode $3F; the current character's effect."
 eclvm,EclDestroyItems,Implemented,ScriptMachine.DestroyItems,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1466,"AUDIT 2026-12-31: all members, readied items unreadied; cursed case commented"
@@ -697,7 +697,7 @@ mapview,FloorColorOf,Implemented,ViewColorRules.WallColor,ViewColorRulesTests,or
 menucore,MenuRowAt,Implemented,VerticalMenuList.RowAt,VerticalMenuListTests,origin source/death-knights-of-krynn/src/menucore.pas:19,"List rows are a managed list"
 menucore,AppendChoice,Implemented,HorizontalMenu.AppendChoice,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:24,"Tests derived from the Pascal. rule only"
 menucore,EnableChoices,Implemented,HorizontalMenu.EnableChoices,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:28,"Tests derived from the Pascal. rule only"
-menucore,MenuHorizontal,Partial,HorizontalMenu,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:40,"AUDIT 2026-12-31 gap: Keys, two rows, clicks and timeout ported (HorizontalMenu, HorizontalMenuView). Missing: the portrait animation (menucore.pas:526-544), commented in HorizontalMenuView."
+menucore,MenuHorizontal,Implemented,HorizontalMenu,HorizontalMenuTests; PictureAnimationTests,origin source/death-knights-of-krynn/src/menucore.pas:40,Fixed 2026-12-31: the picture animation of the key loop (PictureAnimation and the AnimatesPicture flags)
 menucore,ClearBottomLine,Implemented,ExplorationMenus,HorizontalMenuViewTests,origin source/death-knights-of-krynn/src/menucore.pas:43,"Row 24, 40 cells"
 menucore,MenuVertical,Implemented,VerticalMenuView,MenuClickAndVerticalTests,origin source/death-knights-of-krynn/src/menucore.pas:61,"A key or click at a time; menuIndex, page top and redraw are passed in and read back"
 menucore,YesNoMenu,Implemented,HorizontalMenuView.OpenYesNo,HorizontalMenuViewTests,origin source/death-knights-of-krynn/src/menucore.pas:69,"Tests derived from menucore.pas"
@@ -778,7 +778,7 @@ pathing,WalkLine,Implemented,GridLineWalker (via GridTargetListBuilder; CombatMo
 pathing,BuildTargetList,Implemented,TargetFinder.BuildTargetList (GridTargetListBuilder),TargetFinderTests,origin source/death-knights-of-krynn/src/pathing.pas:61,"Tests derived from pathing.pas:241-311. PORT DEFECT: one start clearance for the whole icon."
 pathing,SortTargets,Implemented,GridTargetListBuilder,TargetFinderTests,origin source/death-knights-of-krynn/src/pathing.pas:76,"Shared with CoK."
 portrait,DisplayImageBuf,Partial,DkkGame; NoncombatInterface,,origin source/death-knights-of-krynn/src/portrait.pas:15,"AUDIT 2026-12-31 complete, untested: Draws the picture."
-portrait,LoadAnimation,Partial,PicAnimationCodec; DkkGraphics,,origin source/death-knights-of-krynn/src/portrait.pas:27,"AUDIT 2026-12-31 gap: Frames decode (PicAnimationCodec, SpriteAnimationCodec). Missing: playing a picture's animation; only frame 1 is shown (commented in NoncombatInterface)."
+portrait,LoadAnimation,Implemented,PicAnimationCodec; DkkGraphics,PictureAnimationTests,origin source/death-knights-of-krynn/src/portrait.pas:27,Fixed 2026-12-31: playing the frames (PictureAnimation); the loading message and animations-off count of 1 are not used
 portrait,FreeAnimation,Not applicable,,,origin source/death-knights-of-krynn/src/portrait.pas:31,"Frees animation frames (memory)."
 portrait,Show3DSprite,Implemented,DungeonViewRenderer,DungeonViewRendererTests,origin source/death-knights-of-krynn/src/portrait.pas:37,AUDIT 2026-12-31: DungeonViewRenderer.DrawSprite; the row had not been updated.
 portrait,LoadBigPic,Implemented,DkkGraphics.LoadBigPicture,DkkGraphicsTests,origin source/death-knights-of-krynn/src/portrait.pas:42,AUDIT 2026-12-31: DkkGraphics.LoadBigPicture.

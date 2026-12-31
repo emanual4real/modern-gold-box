@@ -105,15 +105,14 @@ These are not in the originals and do not improve the game.
 - In CoK, a reflected spell is not shown over the creature that reflects it, and
   the view does not scroll to revived creatures or at the end of a round.
 - Clicking a field on the Modify Character sheet does nothing.
-- In DKK, pictures are not animated, and clicking a name on the party list does
-  not choose that member on the map or in a script menu.
+- In DKK, clicking a name on the party list does not choose that member on the
+  map or in a script menu.
 
 ### Timing and display
 
 - Messages from a move, spell or effect are often shown together after it
   finishes instead of one at a time (for example turn undead results).
-- In CoK the camp picture starts from its first frame every time. In DKK, shop,
-  temple and vault pictures show only their first frame.
+- In CoK the camp picture starts from its first frame every time.
 - Some messages the original printed in yellow use the normal colours.
 - "OverLoaded" notices appear on the first post-combat screen instead of before
   the results.

@@ -166,6 +166,9 @@ public sealed class TreasureScreen(CanvasText text, InterfaceState interfaceStat
     /// <summary>True while the leave question is up: its notice is in rows 17 to 22.</summary>
     public bool AskingToLeave { get; private set; }
 
+    /// <summary>True while the treasure or Take menu waits, which play the picture (DKK postcbt.pas:372, 450).</summary>
+    public bool AnimatesPicture => wait == Wait.Row && !OverWindow;
+
     /// <summary>The treasure menu, with the leave question behind Exit.</summary>
     public void Open(IndexedCanvas canvas)
     {

@@ -225,6 +225,7 @@ public sealed class DkkGame : GoldBoxHost
         journalCheck = null;
         copyChecked = false;
         lastPicture = null;
+        pictureAnimation.Free();
         sprite = null;
         spriteLoaded = false;
         monsterPictureShown = false;
@@ -340,7 +341,6 @@ public sealed class DkkGame : GoldBoxHost
                 if (picture.Id < 112)
                 {
                     lastPicture = session.Graphics.LoadPicture(picture.Id);
-                    pictureFrame = 1;
                     if (lastPicture is not null)
                     {
                         // Portrait.DisplayImageBuf(3, 3, True, frames[1]): cell (3, 3), counted from 1 like ShowPic (1, 1) at pixel (8, 8), is pixel (24, 24): the inside of the frame. Only frame 1 is drawn.
@@ -447,21 +447,42 @@ public sealed class DkkGame : GoldBoxHost
                 }
                 break;
             case 0xE804:
-                // The next frame of the picture box's animation, then PauseOnly (a text delay of tenths of a second).
-                // PORT DEFECT: after a picture loads, currentFrame is 1 (portrait.pas:97), so eclvm.pas:1378-1383 shows the first frame
-                // again on the first call; the port goes to the second at once.
+                // The current frame of the picture box's animation, then PauseOnly (a text delay of tenths of a second).
                 if (lastPicture is { } picture)
                 {
-                    pictureFrame %= picture.Frames.Count;
-                    canvas.Draw(picture.Frames[pictureFrame], picture.PixelWidth, picture.Height, 24, 24);
-                    pictureFrame++;
+                    pictureAnimation.Step(canvas, picture, PictureLeft, PictureTop);
                 }
                 player?.Pause(session.TextDelay * 100);
                 break;
         }
     }
 
-    private int pictureFrame;
+    // portraitAnimation's current frame, and the picture box's place: cell (3, 3).
+    private readonly PictureAnimation pictureAnimation = new();
+    private const int PictureLeft = 24;
+    private const int PictureTop = 24;
+
+    // The picture a waiting menu animates (menucore.pas:526-545): PIC 59 in camp, PIC 60 over treasure, else the picture of the last
+    // PICTURE command. The shop, temple and vault menus do not animate (shop.pas:192, temple.pas:309); their Take menu does.
+    private DaxPicture? AnimatedPicture()
+    {
+        if (fight is not null || journalCheck is not null)
+        {
+            return null;
+        }
+        if (camp is { IsOpen: true } open)
+        {
+            return !open.AnimatesPicture ? null : open.Interface switch
+            {
+                InterfaceState.Camping => campPicture,
+                InterfaceState.Loot => lootPicture,
+                InterfaceState.ShopTemple or InterfaceState.InVault => lastPicture,
+                _ => null,
+            };
+        }
+        // eclvm.pas:836: a script's menu animates when a picture is up.
+        return player is { AnimatesPicture: true } && monsterPictureShown ? lastPicture : null;
+    }
 
     // GDVars.monsterFlags[1]: a picture is up (eclvm.pas:EclPicture 514, eclmenu.pas:DisplayMonster 351-360); cleared by PICTURE 255 and by
     // UpdateEclDisplay's redraw, and by NEWECL and COMBAT (MonsterArtForgottenEvent).
@@ -482,7 +503,6 @@ public sealed class DkkGame : GoldBoxHost
         if (session.Graphics.LoadPicture(monster.PictureId) is { } picture)
         {
             lastPicture = picture;
-            pictureFrame = 1;
             monsterPictureShown = true;
             canvas.Draw(picture.Frames[0], picture.PixelWidth, picture.Height, 24, 24);
         }
@@ -922,6 +942,7 @@ public sealed class DkkGame : GoldBoxHost
         {
             // explore.pas:MovePartyWilderness (66-81) and eclvm.pas:EnterCamp (1406): the overland map with the marker.
             lastPicture = null;
+            pictureAnimation.Free();
             DrawOverlandMap();
             if (menus is not null)
             {
@@ -932,6 +953,7 @@ public sealed class DkkGame : GoldBoxHost
         }
         // explore.pas:238: the map's main menu frees portraitAnimation.
         lastPicture = null;
+        pictureAnimation.Free();
         if (interfaceDrawn && sprite is not null)
         {
             // eclvm.pas:1783-1793: the loop goes straight to the map menu, which draws nothing, so a monster's sprite stays in the view until
@@ -1254,6 +1276,7 @@ public sealed class DkkGame : GoldBoxHost
                     Settle();
                 }
             }
+            pictureAnimation.Advance(canvas, AnimatedPicture(), PictureLeft, PictureTop, gameTime.ElapsedGameTime.TotalMilliseconds);
         }
         base.Update(gameTime);
     }

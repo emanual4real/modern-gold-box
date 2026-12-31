@@ -195,6 +195,18 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         mode = Mode.Pause;
     }
 
+    /// <summary>
+    /// True while a menu that plays the picture waits: the camp's menus, the treasure menus, and in camp or over treasure the member
+    /// prompt (charhlp.pas:1680-1683).
+    /// </summary>
+    public bool AnimatesPicture => IsOpen && mode switch
+    {
+        Mode.Camp => Screens.AnimatesPicture,
+        Mode.Treasure => TreasureMenus.AnimatesPicture,
+        Mode.Target => state.Interface is InterfaceState.Camping or InterfaceState.Loot,
+        _ => false,
+    };
+
     /// <summary>True from <see cref="Begin"/> until Exit.</summary>
     public bool IsOpen { get; private set; }
 

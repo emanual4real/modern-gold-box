@@ -28,6 +28,18 @@ public sealed class TreasureScreenTests
         Assert.Empty(host.Taken);
     }
 
+    // DKK postcbt.pas:450 passes the redraw flag to MenuHorizontal; the item list (MenuVertical) does not animate.
+    [Fact]
+    public void TheTreasureMenuAnimatesThePictureAndAListDoesNot()
+    {
+        var (screen, _, canvas) = Open(items: 3);
+        Assert.True(screen.AnimatesPicture);
+
+        screen.PressKey(canvas, 'T', false);
+
+        Assert.False(screen.AnimatesPicture);
+    }
+
     [Fact]
     public void PoolAndShareGoToTheHost()
     {
