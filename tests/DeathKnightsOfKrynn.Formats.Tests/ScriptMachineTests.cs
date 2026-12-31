@@ -502,6 +502,18 @@ public sealed class ScriptMachineTests
         Assert.Equal(2, machine.Memory[0x7F3E]);
     }
 
+    // eclvm.pas:EclRedrawExit: the window and the view are the screen's to draw, and nothing after the command runs.
+    [Fact]
+    public void RedrawExitAsksForTheRedrawAndEndsTheScript()
+    {
+        var machine = Machine((16, Main([0x23, .. Print("NEVER"), 0x00])));
+
+        var events = machine.StartNewGame().ToArray();
+
+        Assert.Single(events.OfType<CommandEvent>(), item => item.Opcode == 0x23);
+        Assert.Empty(events.OfType<TextEvent>());
+    }
+
     // eclvm.pas:1748-1771 and 1750-1752: the demo runs script 2 from its main entry, and the party it built is removed at its end.
     [Fact]
     public void TheDemoPlaysScriptTwoAndRemovesItsParty()

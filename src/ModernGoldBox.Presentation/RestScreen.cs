@@ -411,6 +411,9 @@ public sealed class RestScreen(CanvasText text, PartyRosterPanel panel, IRestScr
                 if (creature.Member is { } member)
                 {
                     panel.PrintCreatureMessage(canvas, member, creature.Text, InterfaceState.Camping, top);
+                    // The member's line on the party list follows the message: charhlp.pas:AnnounceHealStatus (DKK 1361-1362) and
+                    // fxengine.pas:KillCreature (223) draw it again outside a fight.
+                    host.DrawParty(canvas);
                 }
                 else
                 {

@@ -361,6 +361,21 @@ public sealed class DkkGame : GoldBoxHost
                     }
                 }
                 break;
+            case CommandEvent { Opcode: 0x23 }:
+                // eclvm.pas:EclRedrawExit and EclExit (244-245): the window is cleared and the cursor goes to its corner; then
+                // eclmenu.pas:UpdateEclDisplay draws the view when a picture or sprite is up.
+                CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+                player!.Window.Column = 1;
+                player.Window.Row = 17;
+                player.BottomClear = true;
+                if (interfaceDrawn && (monsterPictureShown || sprite is not null))
+                {
+                    monsterPictureShown = false;
+                    spriteLoaded = false;
+                    sprite = null;
+                    RedrawView();
+                }
+                break;
             case CommandEvent { Opcode: 0x36 }:
                 // eclvm.pas:EclAddNpc (1315): CharHlp.DisplayParty.
                 if (interfaceDrawn)

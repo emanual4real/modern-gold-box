@@ -1400,11 +1400,10 @@ public sealed class ScriptMachine : ScriptInterpreter
             case 0x22:
                 return new YesNoEvent();
             case 0x23:
-                // Unimplemented: eclvm.pas:1561-1562 (EclRedrawExit) clears the message window and redraws the view over a monster's sprite
-                // or picture; the port raises no event, so the text stays and so can a sprite.
+                // eclvm.pas:EclRedrawExit: the message window is cleared, the view drawn over a picture or sprite, and the script ends.
                 RefreshView();
                 Exit();
-                return null;
+                return new CommandEvent(0x23, []);
             case 0x24:
                 // eclvm.pas:992. Sent ahead of the fight or menu, during which no script draws a monster.
                 pending.Enqueue(new MonsterArtForgottenEvent());

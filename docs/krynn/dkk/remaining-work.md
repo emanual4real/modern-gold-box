@@ -89,9 +89,11 @@ Exploration and scripts:
       ignores Up and Down (`explore.pas`); camp and script menus take them.
 - [x] The party panel is redrawn after each hit of script damage and after a
       script removes a member (2026-12-31; not tried in a window).
-- [ ] Redraws: the frame when a script leaves the overland map (not checked on
-      screen), the party panel after a member regenerates outside a fight, and
-      the message window and monster sprite on a script's redraw-and-exit.
+- [x] The frame when a script leaves the overland map: the border is right
+      (user, 2026-12-31).
+- [x] The party panel after a member's message during a rest, and the message
+      window and monster sprite on a script's redraw-and-exit (2026-12-31; not
+      tried in a window).
 - [x] A monster set up after a fight or a new script in the same run is drawn
       (2026-12-31; not tried in a window).
 - [x] The character a script started with is restored before the party menu or

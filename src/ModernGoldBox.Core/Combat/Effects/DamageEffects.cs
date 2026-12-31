@@ -154,7 +154,7 @@ internal static class DamageEffects
 
     // EffConRegeneration (CoK 1395-1400, DKK 1192-1197): each tick puts the effect back for 60 minutes and heals 1 hit point, which
     // AnnounceHealStatus (charhlp.pas, CoK 1341-1353, DKK 1353-1363) tells.
-    // Unimplemented: the redraw of the party outside combat.
+    // The redraw of the party outside combat is the screen's (RestScreen).
     private static void ConstitutionRegeneration<T>(GoldBoxEffectEngine<T> engine, EffectCall<T> call)
         where T : CombatCreature, IGoldBoxEffectSubject
     {

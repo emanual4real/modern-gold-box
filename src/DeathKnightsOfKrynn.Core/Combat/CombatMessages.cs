@@ -112,7 +112,7 @@ public static class CombatMessageText
 public static class CombatMessageRules
 {
     /// <summary>charhlp.pas:AnnounceHealStatus (1353): "is fully healed" at full hit points, else "is partially healed".</summary>
-    // Unimplemented: the redraw of the party roster outside combat.
+    // The redraw of the party list outside combat (1361-1362) is the screen's (RestScreen).
     public static void AnnounceHealStatus(ICombatMessages messages, RoundCreature creature)
     {
         var hp = creature.Character.HitPoints;

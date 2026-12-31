@@ -185,7 +185,7 @@ charhlp,CombatAnimateMovingIcon,Implemented,MissileFlight.Plan; CombatView.Begin
 charhlp,PrintNameStringAnim,Implemented,CombatMessages.ICombatMessages.NameAnimation,CombatCuePlayerTests,origin source/death-knights-of-krynn/src/charhlp.pas:172,AUDIT 2026-12-31: CombatCuePlayer
 charhlp,HasEffect,Implemented,CharacterRules.HasEffect,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:179,"Tests derived from the Pascal."
 charhlp,InflictDamage,Implemented,CombatRolls.InflictDamage; AttackResolver.InflictDamage,CombatRollsTests; AttackResolverTests,origin source/death-knights-of-krynn/src/charhlp.pas:187,"Tests derived from charhlp.pas:1323-1351. In combat the resolver adds the dying turns and the initiative; the team count is IAttackServices."
-charhlp,AnnounceHealStatus,Partial,CombatMessageRules.AnnounceHealStatus,CombatMessagesTests,origin source/death-knights-of-krynn/src/charhlp.pas:192,AUDIT 2026-12-31 gap: the party list is not redrawn at this point outside a fight (commented at CombatMessages)
+charhlp,AnnounceHealStatus,Implemented,CombatMessageRules.AnnounceHealStatus,CombatMessagesTests; RestScreenTests,origin source/death-knights-of-krynn/src/charhlp.pas:192,Fixed 2026-12-31: the party list is drawn again after the message (RestScreen)
 charhlp,EnemyTeam,Implemented,CharacterRules.EnemyTeam,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:197,"Tests derived from the Pascal."
 charhlp,CountTeams,Implemented,CombatLoop.CountTeams,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:200,"Tests derived from the Pascal. Ported earlier with the combat loop."
 charhlp,CountTargets,Partial,TargetFinder.CountTargets,TargetFinderTests,origin source/death-knights-of-krynn/src/charhlp.pas:209,"AUDIT 2026-12-31 complete, untested: effect 91 yell swap is ported (TargetFinder) but has no test"
@@ -342,7 +342,7 @@ eclvm,EclReturn,Implemented,ScriptInterpreter; ScriptMachine,ScriptInterpreterTe
 eclvm,EclCompareAnd,Implemented,ScriptInterpreter; ScriptMachine,ScriptInterpreterTests,origin source/death-knights-of-krynn/src/eclvm.pas:70,AUDIT 2026-12-31: both pairs
 eclvm,EclIf,Implemented,ScriptInterpreter; ScriptMachine,ScriptInterpreterTests,origin source/death-knights-of-krynn/src/eclvm.pas:73,AUDIT 2026-12-31: run or skip
 eclvm,EclNewEcl,Implemented,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:77,Fixed 2026-12-31: monster art flags cleared
-eclvm,EclLoadFiles,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:83,"AUDIT 2026-12-31 gap: frame and position line not redrawn when maps load on leaving the overland map (684-692), from reading the code"
+eclvm,EclLoadFiles,Implemented,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:83,Fixed 2026-12-31: no change needed; the user checked the border on leaving the overland map
 eclvm,EclAndOr,Implemented,ScriptInterpreter; ScriptMachine,ScriptInterpreterTests,origin source/death-knights-of-krynn/src/eclvm.pas:87,AUDIT 2026-12-31: result and compare flags
 eclvm,EclGetTable,Implemented,ScriptInterpreter; ScriptMachine,ScriptInterpreterTests,origin source/death-knights-of-krynn/src/eclvm.pas:91,AUDIT 2026-12-31: indexed read
 eclvm,EclSaveTable,Implemented,ScriptInterpreter; ScriptMachine,ScriptInterpreterTests,origin source/death-knights-of-krynn/src/eclvm.pas:94,AUDIT 2026-12-31: indexed write
@@ -365,7 +365,7 @@ eclvm,EclCall,Implemented,ScriptMachine,ScriptMachineTests; PictureAnimationTest
 eclvm,EclDump,Implemented,ScriptMachine.RemoveCurrent,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:161,Fixed 2026-12-31: party panel redrawn after the member is removed
 eclvm,EclFindSpecial,Implemented,ScriptMachine.FindSpecial,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1453,"Opcode $3F; the current character's effect."
 eclvm,EclDestroyItems,Implemented,ScriptMachine.DestroyItems,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1466,"AUDIT 2026-12-31: all members, readied items unreadied; cursed case commented"
-eclvm,EclRedrawExit,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:172,AUDIT 2026-12-31 gap: message window not cleared and a monster sprite can stay
+eclvm,EclRedrawExit,Implemented,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:172,Fixed 2026-12-31: the message window is cleared and the view drawn over a picture or sprite
 eclvm,EclPlaySound,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:176,"AUDIT 2026-12-31 complete, untested: host plays cue or music"
 eclvm,EclNoOperation,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:179,"AUDIT 2026-12-31 complete, untested: no effect"
 eclvm,EclShop,Implemented,ScriptMachine; TownRules,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:183,AUDIT 2026-12-31: stock lists and shop event
