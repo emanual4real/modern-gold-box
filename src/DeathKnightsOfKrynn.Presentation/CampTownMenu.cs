@@ -24,9 +24,6 @@ public enum TownKind
 /// The town screens: vault.pas:PoolVault (11-) here, the shop and temple on <see cref="ShopTempleScreen"/>. The view, items and spells of
 /// a character are the camp's flows, which read <see cref="ICampState.Interface"/> for the words that apply.
 /// </summary>
-// Unimplemented: the vault file on disk (saveload.pas:LoadVault, WriteVaultFile); the session keeps the vault in memory.
-// Unimplemented: the picture behind the screens (charhlp.pas:DisplayNoncombatInterface for SHOP_TEMPLE and IN_VAULT draw a portrait,
-// which needs the picture formats, A5); the host draws the exploration view instead.
 public sealed partial class CampMenu
 {
     public const string VaultWords = "View Take Pool Money Items Exit";

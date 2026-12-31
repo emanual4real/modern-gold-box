@@ -34,7 +34,6 @@ public static class ItemRules
     /// ViewChar.HalveItem: splits a stack: the new stack, put after the item, has half (rounded down) and is not readied. False, with
     /// the character unchanged, when there is no half ("Can't halve that").
     /// </summary>
-    // Unimplemented: the "Can't halve that" message (CharHlp.PrintBottomLine); the slot pool and heap allocation of the new item.
     public static bool HalveItem(DeathKnightsCharacter character, Item item)
     {
         var items = character.Items.ToList();
@@ -51,7 +50,6 @@ public static class ItemRules
     /// ViewChar.CheckItemAvail: whether an item may be traded or dropped: not while readied; and a scroll or case that holds a spell (charges,
     /// effect or special above $7F) only when the player agrees to lose it (<paramref name="confirmLoss"/>).
     /// </summary>
-    // Unimplemented: the "Must be unreadied" message and the screen of the question (the scribe message, MenuCore.YesNoMenu).
     public static bool CheckItemAvail(Item item, Func<bool> confirmLoss)
     {
         return ItemStackRules.CheckRemoval(item, ItemReadable(item)) switch

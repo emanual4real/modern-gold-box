@@ -9,8 +9,7 @@ namespace ModernGoldBox.Core.Combat.Spells;
 /// (1187), CheckAttackAlly (1382) and AimAreaSpell (2063). A game derives from it to answer what they ask of its spell table and
 /// characters.
 /// </summary>
-// Unimplemented: the messages "Already been targeted" and "Cannot target yourself" when a manual pick is refused (DKK cbtacts.pas:1113,
-// 1166-1168). The arena redraws (CbtMap.RedrawArenaCell), "Camp Only Spell" and "Begins Casting" are the combat screen's (CombatControl).
+// The arena redraws (CbtMap.RedrawArenaCell), "Camp Only Spell" and "Begins Casting" are the combat screen's (CombatControl).
 public abstract class CombatSpellActions<TCreature>(
     GoldBoxEffectEngine<TCreature> engine, SpellCaster<TCreature> caster, ISpellShapes shapes)
     where TCreature : CombatCreature, IGoldBoxEffectSubject

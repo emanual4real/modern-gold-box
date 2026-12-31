@@ -55,8 +55,6 @@ public sealed partial class ChampionsSpellCaster : ChampionsSpellCasterBase
     public Action<GridPoint, GridPoint>? Stretched { get; set; }
 
     /// <summary>The caster takes its second pose as the spell goes out (magic.pas:947-954, CoK).</summary>
-    // Unimplemented: the turn toward the aimed cell before the pose (magic.pas:949-954). SetCreatureFacing also sets the
-    // creature's facing, so a caster keeps its old one, which flanking and rear attacks read.
     public Action<CombatantState>? Posed { get; set; }
 
     protected override ICombatField<CombatantState> Field => fight.State;

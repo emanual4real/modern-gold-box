@@ -37,8 +37,7 @@ public static class DeathKnightsOfKrynnApp
     private const long MaximumArchiveBytes = 4 * 1024 * 1024;
     private const int MaximumScriptLength = 0x1E00;
 
-    // Unimplemented: the disk the party is on. The new game starts on disk 1
-    // (eclvm.pas new game script 16), and nothing moves it yet.
+    // The new game starts on disk 1 (eclvm.pas new game script 16); scripts move it (ScriptMachine.DiskChanged).
     private const int NewGameDisk = 1;
 
     public static void Run(string contentDirectory, DkkOptions options)

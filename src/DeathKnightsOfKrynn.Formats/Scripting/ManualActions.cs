@@ -16,7 +16,6 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// steps, the aim menu's targets and the attack itself, each from the source's routine of that name. The screen asks the player and calls these.
 /// </summary>
 // Audited 2026-12-23: Use, Cast, Turn, Yell, View, Speed and the aim menu's manual cursor are built (CombatControl drives them).
-// Unimplemented: the attack-of-opportunity and missile animations (E3).
 public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreature>, ICombatCommands<RoundCreature>
 {
     private readonly FightAiServices fight;

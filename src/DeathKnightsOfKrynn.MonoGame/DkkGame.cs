@@ -562,7 +562,6 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     // eclvm.pas:EclCombat (no monsters): Shop.ShopMainMenu, Temple.TempleMainMenu or Vault.PoolVault runs, and the script goes on after it.
-    // Unimplemented: the picture behind the screens (A5); the exploration view stands in for it.
     // portrait.pas:LoadBigPic and DisplayBigPic (146-163): the row divider frame and the picture at cell (1, 1).
     private void ShowBigPicture(byte id)
     {

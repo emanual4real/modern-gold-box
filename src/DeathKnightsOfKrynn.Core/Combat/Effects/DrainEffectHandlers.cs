@@ -6,8 +6,6 @@ using DeathKnightsOfKrynn.Core.Magic;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>Drain one (67) and Drain two (68): a hit drains levels from the target (effhndlr.pas:1253-1380).</summary>
-// Unimplemented: the "drained", "drained to death" and "collapses" messages and the pause (CharHlp.PrintCreatureMessage,
-// TextRend.PauseOnly, and KillCreature's text).
 internal static class DrainEffectHandlers
 {
     private const byte DrainOne = 67;

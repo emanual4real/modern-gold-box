@@ -11,7 +11,6 @@ namespace Krynn.Core.Combat;
 /// </summary>
 /// <param name="finder">Finds the creatures in range.</param>
 /// <param name="random">The random numbers.</param>
-// Unimplemented: the messages ("Nothing happens") and the map centering.
 public abstract class CombatSpecialActions<TCreature>(TargetFinder<TCreature> finder, IRandom random)
     where TCreature : CombatCreature, IKrynnEffectSubject
 {

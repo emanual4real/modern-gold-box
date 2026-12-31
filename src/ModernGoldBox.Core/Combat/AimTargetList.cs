@@ -4,8 +4,7 @@ namespace ModernGoldBox.Core.Combat;
 /// cbtacts.pas (DKK): the creatures a player's aim may cycle through (ManualAimCursor's nested BuildAimTargets, 1718, and
 /// AdvanceAimTarget, 1689): those the aimer can target, nearest first, and a selection that moves through them and wraps.
 /// </summary>
-// Unimplemented: the moving icon between the old and the new selection (CharHlp.CombatAnimateMovingIcon) and the menu choice BuildAimTargets
-// presets (GDVars.menuResetByte and selectedChoice).
+// Unimplemented: the menu choice BuildAimTargets presets (GDVars.menuResetByte and selectedChoice).
 public sealed class AimTargetList<TCreature>(TargetFinder<TCreature> finder)
     where TCreature : CombatCreature
 {

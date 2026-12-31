@@ -6,8 +6,7 @@ using DeathKnightsOfKrynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>viewchar.pas (DKK): CanHeal, CanCure, PaladinLayOnHands and PaladinCureDisease.</summary>
-// Unimplemented: the "Heal whom?" and "Cure whom?" choices (CharHlp.SelectChar, the callers pass the chosen creature), the "feels
-// better" and "is unaffected" messages, and the redraw of the sheet.
+// The "Heal whom?" and "Cure whom?" choices, the messages and the redraw are CharacterViewScreen's and its host's.
 public static class PaladinAbilities
 {
     private const int PaladinClass = 3;
