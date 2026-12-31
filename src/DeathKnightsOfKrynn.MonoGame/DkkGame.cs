@@ -1280,6 +1280,7 @@ public sealed class DkkGame : GoldBoxHost
                     Settle();
                 }
             }
+            AdvanceStepSound(gameTime.ElapsedGameTime.TotalMilliseconds);
             pictureAnimation.Advance(canvas, AnimatedPicture(), PictureLeft, PictureTop, gameTime.ElapsedGameTime.TotalMilliseconds);
         }
         base.Update(gameTime);
@@ -1288,6 +1289,25 @@ public sealed class DkkGame : GoldBoxHost
     // Where the party stands: its cell on the overland map, else on the 3D map.
     private (int, int) Position() =>
         session.Movement.Overland ? session.Movement.WildCell : session.Scene is { } scene ? (scene.X, scene.Y) : (-1, -1);
+
+    // explore.pas:50: Delay(50) between a step's first sound and the move.
+    private const double StepPauseMilliseconds = 50;
+
+    // The time until a step's second sound; 0 when none waits.
+    private double secondStepIn;
+
+    private void AdvanceStepSound(double elapsedMilliseconds)
+    {
+        if (secondStepIn <= 0)
+        {
+            return;
+        }
+        secondStepIn -= elapsedMilliseconds;
+        if (secondStepIn <= 0)
+        {
+            PlaySound(SoundCommands.Step);
+        }
+    }
 
     private bool OnOverlandMap => session.Movement.Overland && session.Movement.WildernessOn;
 
@@ -1317,10 +1337,11 @@ public sealed class DkkGame : GoldBoxHost
                 session.Step();
                 if (Position() != before)
                 {
-                    // explore.pas:48 and 152 and 160: a step sounds as the party moves.
-                    // PORT DEFECT: in a dungeon the source sends the step sound twice, before the move (explore.pas:49, then Delay(50)) and
-                    // again after the view is drawn (eclvm.pas:1820-1821); the port sends it once.
+                    // A step sounds twice: before the move (explore.pas:49, then Delay(50)) and after the view is drawn
+                    // (eclvm.pas:1820-1821).
+                    // PORT DEFECT: the source pauses 50 ms before the party moves; the port moves at once and only the second sound waits.
                     PlaySound(SoundCommands.Step);
+                    secondStepIn = StepPauseMilliseconds;
                 }
                 break;
             case ExplorationCommand.TurnLeft:

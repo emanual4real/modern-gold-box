@@ -84,7 +84,9 @@ Exploration and scripts:
 - [x] A click on the party list chooses that member on the map and in script
       menus (2026-12-31; not tried in a window).
 - [ ] A click does not move the field on the Modify sheet.
-- [ ] Choosing a party member by arrow key in the wilderness.
+- [x] Choosing a party member by arrow key in the wilderness: nothing to port
+      (checked 2026-12-31). The overland map has no party list and its map menu
+      ignores Up and Down (`explore.pas`); camp and script menus take them.
 - [x] The party panel is redrawn after each hit of script damage and after a
       script removes a member (2026-12-31; not tried in a window).
 - [ ] Redraws: the frame when a script leaves the overland map (not checked on
@@ -106,8 +108,9 @@ Exploration and scripts:
 - [ ] After a script ends the message cursor stays where it was.
 - [x] The saved flag is kept with the game and cleared as the camp is left
       (2026-12-31).
-- [ ] The step sound plays once in a dungeon (the source sends it twice); the
-      disk the party is on; the 50 ms pause after a step.
+- [x] A dungeon step sends the step sound twice (2026-12-31; not heard in a
+      window).
+- [ ] The disk the party is on; the 50 ms pause before the party moves.
 - [ ] The moon symbol is not redrawn as its phase changes during rest or Fix.
 
 Combat:
