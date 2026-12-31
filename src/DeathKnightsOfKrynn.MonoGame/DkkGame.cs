@@ -302,6 +302,7 @@ public sealed class DkkGame : GoldBoxHost
     private void Attach(DkkSession attached)
     {
         session = attached;
+        attached.MemberDowned = () => PlaySound(SoundCommands.Downed);
         interfaceDrawn = false;
         pendingOpening = attached.Opening;
         attached.Opening = null;

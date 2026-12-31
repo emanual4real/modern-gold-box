@@ -128,7 +128,7 @@ cbtmap,CombatCellY,Implemented,CombatMap.CombatCellY,CombatMapTests,origin sourc
 cbtmap,GetIconSize,Implemented,CombatMap.GetIconSize,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:103,"Tests derived from the Pascal."
 cbtmap,CombatSlot,Implemented,CombatMap.CombatSlot,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:108,"Tests derived from the Pascal."
 cbtmap,ProbeDirection,Implemented,CombatMovement.Probe; ModernGoldBox.Core.Combat.CombatTerrainProbe,CombatMovementTests; CombatTerrainProbeTests,origin source/death-knights-of-krynn/src/cbtmap.pas:118,"Tests derived from cbtmap.pas:495-534 (DKK cloud rule: flags still set after an off-arena cell). Shared with CoK through CombatTerrainProbe since 2026-12-25 (CM-3, CM-4)."
-cbtmap,CreatureDowned,Partial,CombatMap.CreatureDowned,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:125,AUDIT 2026-12-31 gap: no downed sound outside a fight
+cbtmap,CreatureDowned,Implemented,CombatMap.CreatureDowned,CombatMapTests; EffectEngineTests,origin source/death-knights-of-krynn/src/cbtmap.pas:125,Fixed 2026-12-31: the downed sound outside a fight (without the pause)
 cbtmap,IsValidCreatureLoc,Implemented,CombatMap.IsValidCreatureLoc,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:137,AUDIT 2026-12-31: CombatMap.IsValidCreatureLoc
 cbtmap,DisplayMapViewCentered,Partial,CombatView.ScrollTo,,origin source/death-knights-of-krynn/src/cbtmap.pas:144,"AUDIT 2026-12-31 complete, untested: CombatView.ScrollTo at each turn"
 cbtmap,CalcGridDeltas,Implemented,CombatMap.CalcGridDeltas,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:157,"Tests derived from the Pascal."

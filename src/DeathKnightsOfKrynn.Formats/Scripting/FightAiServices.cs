@@ -100,6 +100,9 @@ internal sealed class FightAiServices(
     /// <summary>The ITEMS table, when it is loaded.</summary>
     public BaseItemTable? ItemTable => table;
 
+    /// <summary>cbtmap.pas:CreatureDowned with no fight on (548-550): a member went out of play in camp or in a script.</summary>
+    public Action? DownedOutsideFight { get; set; }
+
     /// <summary>cbtacts.pas:RecalcAttacksLeft.</summary>
     public void RecalcAttacksLeft(RoundCreature creature) => ((ICreatureEquipmentHost)this).RecalcAttacksLeft(creature);
 
@@ -618,9 +621,17 @@ internal sealed class FightAiServices(
         AttackResolver.InflictDamage(creature, damage, state.InCombat, ((IAttackServices)this).TeamMemberDown);
 
     // The engine has printed the message; CbtMap.CreatureDowned prints nothing itself.
-    // Unimplemented: outside a fight cbtmap.pas:CreatureDowned sounds and pauses (548-550); here the sound goes into the fight's cues,
-    // which nothing plays then.
-    void IEffectHost<RoundCreature>.CreatureDowned(RoundCreature creature) => Fall(creature);
+    // PORT DEFECT: outside a fight cbtmap.pas:CreatureDowned sounds the downed cue and pauses (548-550); the port sounds it without the
+    // pause.
+    void IEffectHost<RoundCreature>.CreatureDowned(RoundCreature creature)
+    {
+        if (!state.InCombat)
+        {
+            DownedOutsideFight?.Invoke();
+            return;
+        }
+        Fall(creature);
+    }
 
     void IEffectHost<RoundCreature>.RemoveSpell(RoundCreature creature, byte spell) => RemoveSpell(creature, spell);
 

@@ -131,7 +131,8 @@ Combat:
 - [x] Alt-Q and Alt-A (already ported; checked 2026-12-31). "Ctrl-P" and
       "Ctrl-^" were the same two key codes, 16 and 30.
 - [x] The readied weapon's name on the info panel wraps (2026-12-31).
-- [ ] No downed sound outside a fight.
+- [x] A member who goes down outside a fight sounds (2026-12-31; not heard in
+      a window).
 - [x] The `attackedAllies` script variable is set after a fight (2026-12-31).
 - [ ] The debug-password victory key (developer mode covers it).
 

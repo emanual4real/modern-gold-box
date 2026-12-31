@@ -28,6 +28,9 @@ public sealed class ScriptMachine : ScriptInterpreter
 
     public const byte NewGameScript = 16;
 
+    /// <summary>Told when a member goes out of play outside a fight, which sounds (cbtmap.pas:CreatureDowned 548-550).</summary>
+    public Action? MemberDowned { get; set; }
+
     // Zone 0 and 1 addresses the engine itself uses (types.pas:TZone0, TZone1).
     public const ushort GeoMapAddress = 0x4BC5;
     public const ushort InDungeonAddress = 0x4BE6;

@@ -34,6 +34,20 @@ public sealed class EffectEngineTests
             new CombatRollsTests.Scripted([1]));
     }
 
+    // cbtmap.pas:CreatureDowned (548-550): with no fight on, a member going out of play only sounds.
+    [Fact]
+    public void AMemberGoingDownOutsideAFightIsReportedForItsSound()
+    {
+        var member = Creature(0, 5);
+        var services = Services(inCombat: false, member);
+        var downed = 0;
+        services.DownedOutsideFight = () => downed++;
+
+        services.Effects.KillCreature(member, ModernGoldBox.Core.Characters.CreatureStatus.Dead);
+
+        Assert.Equal(1, downed);
+    }
+
     private static List<(byte Id, bool Removed, Effect? Node)> Record(EffectEngine engine, params byte[] ids)
     {
         var calls = new List<(byte, bool, Effect?)>();

@@ -27,6 +27,7 @@ public sealed class CampWork
         var arena = new CombatArena(Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray());
         var services = new FightAiServices(creatures, new CombatState(arena, [], [], [], []), table, 0, 0, 0, random,
             robeMoonPhase: robe => machine.Memory[(ushort)(MoonPhaseBase + robe)]);
+        services.DownedOutsideFight = () => machine.MemberDowned?.Invoke();
         Engine = services.Effects;
         // The camp casts only spells with a camp target, none of which rolls an attack or looks for an adjacent enemy.
         Caster = new SpellCaster(Engine, (_, _) => true, _ => false);

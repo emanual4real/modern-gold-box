@@ -31,6 +31,13 @@ public sealed class DkkSession(
 
     public DkkGraphics Graphics { get; } = graphics;
 
+    /// <summary><see cref="ScriptMachine.MemberDowned"/>, for the host's sound.</summary>
+    public Action? MemberDowned
+    {
+        get => machine.MemberDowned;
+        set => machine.MemberDowned = value;
+    }
+
     /// <summary>The party as the scripts have left it.</summary>
     public IReadOnlyList<DeathKnightsCharacter> Party => machine.Party;
 
