@@ -1313,6 +1313,8 @@ public abstract class CombatControl<TCreature>(
     }
 
     // charhlp.pas:CombatPrintCreatureInfo (1620-1660): the creature's name, hit points, armor class, readied weapon and state in the panel.
-    private void PrintInfo(TCreature creature, ICombatCommands<TCreature> actions) =>
-        CombatCreaturePanel.Print(Canvas, text, panel, Member(creature), actions.WeaponName(creature), CreatureState(creature));
+    private void PrintInfo(TCreature creature, ICombatCommands<TCreature> actions) => PrintInfo(creature, actions, Canvas);
+
+    internal void PrintInfo(TCreature creature, ICombatCommands<TCreature> actions, IndexedCanvas canvas) =>
+        CombatCreaturePanel.Print(canvas, text, panel, Member(creature), actions.WeaponName(creature), CreatureState(creature));
 }

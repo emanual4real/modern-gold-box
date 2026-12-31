@@ -64,6 +64,7 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
             CreatureDowned = creature => fight.Report.Fall(creature, fight.Map),
             Message = TurnMessage,
             Center = creature => fight.Cues.Focus(creature.X, creature.Y),
+            ShowPanel = creature => fight.Cues.Add(new CombatCue<CombatantState>(creature, string.Empty, false, false, false, Panel: true)),
         };
         Ai = new(this, fight.State.Arena.Policy, random);
     }

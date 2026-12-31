@@ -127,8 +127,9 @@ Undecided whether these belong to a finished CoK:
 - [x] A refused spell pick prints "Already been targeted" or "Cannot target
       yourself" (all three games, 2026-12-31).
 - [ ] No view scroll at round end or centring on revived creatures.
-- [ ] Turning undead shows results afterwards, without the per-target scroll or
-      info panel.
+- [x] Turning undead centres the view on each target and shows its panel, and a
+      computer turn shows the acting creature's panel (2026-12-31; not tried in
+      a window).
 - [x] Yell's "wants to kill" message shows once, as each creature takes it (2026-12-31).
 - [ ] Keys other than Space and Alt-M are ignored on the computer's turn.
 - [ ] Pause after confusion messages; info redraw for a coughing creature; the

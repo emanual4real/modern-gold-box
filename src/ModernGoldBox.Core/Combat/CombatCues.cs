@@ -14,6 +14,7 @@ namespace ModernGoldBox.Core.Combat;
 /// <param name="Clear">The message window is cleared and the poses end (charhlp.pas:ClearMessageWindow); nothing else is shown.</param>
 /// <param name="BottomLine">The text goes on the bottom line, which is cleared after the pause (charhlp.pas:PrintBottomLine 1001-1007).</param>
 /// <param name="Focus">The view moves toward this cell (cbtmap.pas:ScrollView); nothing else is shown.</param>
+/// <param name="Panel">The statistics panel of <paramref name="Creature"/> is drawn (charhlp.pas:CombatPrintCreatureInfo); nothing else is shown.</param>
 /// <param name="ClearFirst">Whether the panel from <paramref name="Row"/> down is cleared before the name (Border.ClearBox, charhlp.pas:1011).</param>
 public sealed record CombatCue<TCreature>(
     TCreature? Creature,
@@ -30,7 +31,8 @@ public sealed record CombatCue<TCreature>(
     bool Clear = false,
     bool Plain = false,
     bool BottomLine = false,
-    (int X, int Y, byte Within, byte Delta)? Focus = null)
+    (int X, int Y, byte Within, byte Delta)? Focus = null,
+    bool Panel = false)
     where TCreature : CombatCreature;
 
 /// <summary>The messages of a fight kept as <see cref="CombatCue{TCreature}"/>s for the screen.</summary>

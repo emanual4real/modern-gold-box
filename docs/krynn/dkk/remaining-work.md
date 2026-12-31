@@ -127,8 +127,9 @@ Combat:
 - [x] The view moves to terrain effects, dispelled clouds, a turning creature,
       a monster's target, turned undead and a creature put out of play
       (2026-12-31; not tried in a window).
-- [ ] A computer's turning of undead does not show each one's panel.
-- [ ] Breath attacks do not show the breather's panel first.
+- [x] The panel on the right shows the creature whose turn the computer is
+      playing, and each undead it turns (CoK and DKK, 2026-12-31; not tried in a
+      window). A breath comes on the breather's own turn, so its panel is up.
 - [x] An attack turns a defender outside the view as the source does (2026-12-31).
 - [x] A surrender or escape takes off the effects that end at 0 hit points
       (2026-12-31).

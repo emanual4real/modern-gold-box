@@ -651,6 +651,7 @@ public sealed class DkkGame : GoldBoxHost
         {
             Step = played.Step,
             Showing = () => played.Showing,
+            Commands = played.Actions,
             TakeTurnCursor = () => played.TakeTurnCursor(),
             TakeMoves = () => played.TakeMoves(),
             TakePoses = () => played.TakePoses(),

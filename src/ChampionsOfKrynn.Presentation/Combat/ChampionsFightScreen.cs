@@ -79,6 +79,7 @@ public sealed class ChampionsFightScreen : IDisposable
         {
             Step = session.Step,
             Showing = () => session.Showing,
+            Commands = session.Actions,
             TakeTurnCursor = session.TakeTurnCursor,
             TakeMoves = session.TakeMoves,
             TakePoses = session.TakePoses,

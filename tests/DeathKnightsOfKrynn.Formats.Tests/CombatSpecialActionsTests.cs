@@ -104,6 +104,23 @@ public sealed class CombatSpecialActionsTests
         Assert.Equal([(cleric, "turns undead...", true), (skeleton, "is turned", true)], said);
     }
 
+    // cbtacts.pas:724-725: each undead affected has its panel shown.
+    [Fact]
+    public void TurningShowsEachAffectedUndeadsPanel()
+    {
+        var cleric = Cleric(5);
+        var skeleton = Undead(7, 1);
+        var (actions, _) = Setup(3, [cleric, skeleton]);
+        var panels = new List<RoundCreature>();
+        actions.ShowPanel = panels.Add;
+        actions.Message = (_, _, _) => { };
+        actions.PutOutOfPlay = (creature, _) => creature.IconSize = 0;
+
+        actions.CombatTurnUndead(cleric);
+
+        Assert.Equal([skeleton], panels);
+    }
+
     [Fact]
     public void TurningSaysWhenNothingHappens()
     {

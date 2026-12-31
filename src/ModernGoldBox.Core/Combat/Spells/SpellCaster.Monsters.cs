@@ -8,7 +8,8 @@ namespace ModernGoldBox.Core.Combat.Spells;
 
 // magic.pas (DKK line numbers): the breaths of the monsters, the same code in both games: EffBreatheLightning (2680) and the cone
 // breaths (decision MG-14), from each game's table.
-// Unimplemented: CharHlp.CombatPrintCreatureInfo.
+// magic.pas:2696 and 2760 draw the breather's panel before the breath. A breath comes on the breather's own turn, so the screen's panel
+// for that turn is already up.
 public abstract partial class SpellCaster<TCreature> : IBreathHost<TCreature>
 {
     private const byte BreathBoltEffect = 85;

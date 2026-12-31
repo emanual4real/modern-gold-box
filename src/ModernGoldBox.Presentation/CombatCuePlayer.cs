@@ -50,6 +50,9 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
     private bool spellLineUp;
     private bool moveLineUp;
 
+    /// <summary>Draws a creature's statistics panel; the playback supplies it.</summary>
+    public Action<IndexedCanvas, TCreature>? ShowPanel { get; set; }
+
     /// <summary>GDVars.textDelay: a pause is this times 100 milliseconds, and an effect flash goes round this many times more than once.</summary>
     public byte TextDelay { get; set; } = 4;
 
@@ -201,6 +204,12 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
                 view.Posed = [];
                 view.Draw(canvas, fight);
             }
+            return;
+        }
+        if (cue.Panel && cue.Creature is { } shown)
+        {
+            ShowPanel?.Invoke(canvas, shown);
+            messageUp = false;
             return;
         }
         if (cue.Sound != 0)

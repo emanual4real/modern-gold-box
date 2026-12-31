@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Presentation;
 using ModernGoldBox.Presentation;
 
@@ -40,6 +41,23 @@ public sealed class CombatCuePlayerTests
 
         player.Advance(canvas, null!, 10_000);
         Assert.False(RowDrawn(canvas, 24));
+    }
+
+    // cbtacts.pas:724-725 (DKK): a turned creature's panel is drawn, and nothing waits on it.
+    [Fact]
+    public void APanelCueDrawsThatCreaturesPanel()
+    {
+        var text = new CanvasText(new byte[CanvasText.GlyphCount * 8]);
+        var player = new CombatCuePlayer(text, new PartyPanel(text), null!);
+        var shown = new List<RoundCreature>();
+        player.ShowPanel = (_, creature) => shown.Add(creature);
+        var skeleton = new RoundCreature(null!);
+
+        player.Queue([new CombatCue(skeleton, string.Empty, false, false, false, Panel: true)]);
+        player.Advance(new IndexedCanvas(320, 200), null!, 0);
+
+        Assert.Same(skeleton, Assert.Single(shown));
+        Assert.False(player.Busy);
     }
 
     private static bool RowDrawn(IndexedCanvas canvas, int row)

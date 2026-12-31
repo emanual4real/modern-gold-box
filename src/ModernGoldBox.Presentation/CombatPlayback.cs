@@ -24,6 +24,12 @@ public sealed record FightFeed<TCreature>
     /// <summary>The missiles that flew since the last call.</summary>
     public Func<IReadOnlyList<FlightPath>> TakeFlights { get; init; } = () => [];
 
+    /// <summary>
+    /// What the panel on the right asks about a creature. With it, the panel shows the creature of each shown turn that is not the
+    /// player's (combat.pas:CreatureAction, CoK 210, DKK 256); without it the host draws that panel itself.
+    /// </summary>
+    public ICombatCommands<TCreature>? Commands { get; init; }
+
     /// <summary>The creature whose shown turn began since the last call, or null.</summary>
     public Func<TCreature?> TakeTurnCursor { get; init; } = () => null;
 }
@@ -159,6 +165,7 @@ public sealed class CombatPlayback<TCreature>(
         if (feed.TakeTurnCursor() is { } shown && control is not { InTurn: true })
         {
             view.DrawCursor(canvas, scene, shown.X, shown.Y, 2);
+            ShowPanel(canvas, shown);
         }
 
         view.QueueSteps(feed.TakeMoves());
@@ -184,6 +191,15 @@ public sealed class CombatPlayback<TCreature>(
             flights.Enqueue(flight);
         }
 
+        cues.ShowPanel = ShowPanel;
         cues.Queue(queued.Skip(first));
+    }
+
+    private void ShowPanel(IndexedCanvas canvas, TCreature creature)
+    {
+        if (feed.Commands is { } commands)
+        {
+            control?.PrintInfo(creature, commands, canvas);
+        }
     }
 }

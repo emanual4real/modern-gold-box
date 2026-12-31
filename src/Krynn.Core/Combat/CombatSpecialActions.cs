@@ -50,6 +50,9 @@ public abstract class CombatSpecialActions<TCreature>(TargetFinder<TCreature> fi
     /// <summary>cbtacts.pas:723, DisplayMapViewCentered on each undead turned or destroyed, for the computer's turning.</summary>
     public Action<TCreature>? Center { get; set; }
 
+    /// <summary>cbtacts.pas:724-725, CombatPrintCreatureInfo on each of them, also for the computer's turning.</summary>
+    public Action<TCreature>? ShowPanel { get; set; }
+
     /// <summary>CharHlp.CountTeams.</summary>
     public Action? CountTeams { get; set; }
 
@@ -64,7 +67,6 @@ public abstract class CombatSpecialActions<TCreature>(TargetFinder<TCreature> fi
     /// cbtacts.pas:CombatTurnUndead: turns the undead in sight (<see cref="TurnUndeadRules"/>) and ends the creature's turn.
     /// </summary>
     /// <returns>Whether any undead was turned or destroyed.</returns>
-    // PORT DEFECT: DKK cbtacts.pas:724-725 also show each affected undead's panel; a computer's turning only centres the view.
     public bool CombatTurnUndead(TCreature creature)
     {
         ArgumentNullException.ThrowIfNull(creature);
@@ -92,16 +94,22 @@ public abstract class CombatSpecialActions<TCreature>(TargetFinder<TCreature> fi
 
         public int UndeadLevel(TCreature candidate) => actions.UndeadLevel(candidate);
 
+        // With the messages held back the player's screen centres the view and draws the panel itself.
+        private void Show(TCreature target)
+        {
+            if (actions.Message is not null)
+            {
+                actions.Center?.Invoke(target);
+                actions.ShowPanel?.Invoke(target);
+            }
+        }
+
         public void Turn(TCreature target)
         {
             // fxengine.pas:710: PutOutOfPlayWithStatus prints the message and pauses.
             if (target.Character.InPlay)
             {
-                // With the messages held back the player's screen centres the view itself.
-                if (actions.Message is not null)
-                {
-                    actions.Center?.Invoke(target);
-                }
+                Show(target);
                 actions.Message?.Invoke(target, "is turned", true);
             }
             actions.PutOutOfPlay?.Invoke(target, CreatureStatus.Running);
@@ -109,10 +117,7 @@ public abstract class CombatSpecialActions<TCreature>(TargetFinder<TCreature> fi
 
         public void Destroy(TCreature target)
         {
-            if (actions.Message is not null)
-            {
-                actions.Center?.Invoke(target);
-            }
+            Show(target);
             actions.Message?.Invoke(target, "is destroyed", false);
             actions.CreatureDowned?.Invoke(target);
             target.Character.Status = CreatureStatus.Gone;

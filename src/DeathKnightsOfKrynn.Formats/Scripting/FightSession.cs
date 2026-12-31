@@ -49,6 +49,9 @@ public sealed class FightSession : ModernGoldBox.Core.Combat.SteppedFight, Moder
     /// <summary>The knights who led an NPC as the fight began (known once the first <see cref="Step"/> has run); the first pair is announced.</summary>
     public IReadOnlyList<(RoundCreature Leader, RoundCreature Led)> Leadership => manual.Leadership;
 
+    /// <summary>The commands of the fight's creatures, which also name their readied weapons.</summary>
+    public ManualActions? Actions => manual.Actions;
+
     /// <summary>The CPIC picture each monster's combat icon is, by the creature's icon slot (Appearance.PartyOrder): the script's LOAD MONSTER picture (eclvm.pas:429).</summary>
     public IReadOnlyDictionary<int, byte> MonsterIcons { get; internal init; } = new Dictionary<int, byte>();
 

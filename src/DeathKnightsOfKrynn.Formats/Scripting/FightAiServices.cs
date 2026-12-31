@@ -119,6 +119,7 @@ internal sealed class FightAiServices(
         PutOutOfPlay = Surrender,
         CreatureDowned = Fall,
         Center = creature => Cues.Focus(creature.X, creature.Y),
+        ShowPanel = creature => Cues.Add(new CombatCue(creature, string.Empty, false, false, false, Panel: true)),
         Message = (creature, text, pause) => Cues.Add(new CombatCue(creature, text, false, false, pause)),
     };
 
