@@ -109,6 +109,8 @@ public sealed partial class CampMenu
 
         public void SetIcon(IconLook look) => Apply(made.Appearance, look);
 
+        public string? SaveFailure => state.Roster?.SaveFailure;
+
         public string? Save(bool overwrite)
         {
             if (!itemsGiven && state.BaseItems is { } table)

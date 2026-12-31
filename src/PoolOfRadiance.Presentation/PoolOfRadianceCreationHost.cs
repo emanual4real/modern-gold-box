@@ -102,5 +102,19 @@ public sealed class PoolOfRadianceCreationHost(
 
     public void SetIcon(IconLook look) => PoolOfRadianceFrontEnd.Apply(Character, look);
 
-    public string? Save(bool overwrite) => files.Save(Character, overwrite);
+    public string? SaveFailure { get; private set; }
+
+    public string? Save(bool overwrite)
+    {
+        SaveFailure = null;
+        try
+        {
+            return files.Save(Character, overwrite);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            SaveFailure = exception.Message;
+            return null;
+        }
+    }
 }

@@ -55,16 +55,25 @@ public sealed class DkkPartyRoster(string directory, IReadOnlyList<IForeignParty
         return entries;
     }
 
+    public string? SaveFailure { get; private set; }
+
     public string? Save(DeathKnightsCharacter character, bool overwrite = true)
     {
-        Directory.CreateDirectory(directory);
+        SaveFailure = null;
         try
         {
+            Directory.CreateDirectory(directory);
             roster.Save(character, overwrite: overwrite);
         }
         catch (DkkCharacterConflictException)
         {
             return DkkSaveFileNames.StemFor(character.Identity.Name);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // saveload.pas:334 (diskFullMessage): the player is told, and the character is not lost.
+            Console.Error.WriteLine($"Could not save the character: {exception.Message}");
+            SaveFailure = "Can't save the character.";
         }
         return null;
     }

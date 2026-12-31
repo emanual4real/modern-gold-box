@@ -1468,6 +1468,8 @@ public sealed class CampMenuTests
         public IReadOnlyList<RosterEntry> List(RosterSource source) =>
             source == RosterSource.Death ? [.. characters.Select(c => new RosterEntry(c.Identity.Name, c))] : [];
 
+        public string? SaveFailure { get; init; }
+
         public string? Save(DeathKnightsCharacter character, bool overwrite = true)
         {
             Saved.Add(character.Identity.Name);
@@ -1701,6 +1703,19 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, '\r', false); // Pick the current member
         Assert.Equal(["Tas"], roster.Saved);
         Assert.Equal("Caramon", Assert.Single(state.Machine!.Party).Identity.Name);
+    }
+
+    // saveload.pas:334: a character that cannot be written is not lost: Remove tells the player and leaves them in the party.
+    [Fact]
+    public void RemoveKeepsAMemberWhoCannotBeSaved()
+    {
+        var state = CampingTwo();
+        state.Roster = new FakeRoster { SaveFailure = "Can't save the character." };
+        var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 5); // Remove
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false);
+        Assert.Equal(2, state.Machine!.Party.Count);
     }
 
     // User decision 2026-12-28: Remove keeps a non-player character too (chargen.pas:197-201 drops one).

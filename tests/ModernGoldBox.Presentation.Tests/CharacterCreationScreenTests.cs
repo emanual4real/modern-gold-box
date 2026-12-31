@@ -56,7 +56,19 @@ public sealed class CharacterCreationScreenTests
         {
         }
 
-        public string? Save(bool overwrite) => null;
+        /// <summary>How many writes fail before one succeeds.</summary>
+        public int Failures { get; set; }
+
+        public int Saves { get; private set; }
+
+        public string? SaveFailure { get; private set; }
+
+        public string? Save(bool overwrite)
+        {
+            Saves++;
+            SaveFailure = Saves <= Failures ? "no room" : null;
+            return null;
+        }
 
         public byte MaximumHead => 1;
 
@@ -65,6 +77,28 @@ public sealed class CharacterCreationScreenTests
         public IconImage[]? LoadIcon(byte head, byte body, byte size, IReadOnlyList<byte> colors) => null;
 
         public IconImage? LoadBacking() => null;
+    }
+
+    // saveload.pas:SaveChar (DKK 329-336): a character that cannot be written is offered again, and No gives it up.
+    [Theory]
+    [InlineData("YY", 2, false)]
+    [InlineData("YN", 1, false)]
+    [InlineData("Y", 1, true)]
+    public void AFailedSaveIsOfferedAgain(string answers, int saves, bool open)
+    {
+        var host = new Host { Failures = 1 };
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = new CharacterCreationScreen(
+            new CanvasText(new byte[CanvasText.GlyphCount * 8]), InterfaceState.MainMenu, host);
+        screen.Open(canvas);
+
+        // Keep the roll, name the character, keep the head and body, leave the icon editor and accept the icon.
+        foreach (var key in "NAB\rKEY" + answers)
+        {
+            screen.PressKey(canvas, key, extendedKey: false);
+        }
+
+        Assert.Equal((saves, open), (host.Saves, screen.IsOpen));
     }
 
     [Fact]

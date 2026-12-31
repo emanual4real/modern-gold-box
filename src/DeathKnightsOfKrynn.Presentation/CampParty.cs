@@ -30,6 +30,9 @@ public interface IPartyRoster
     /// </summary>
     string? Save(DeathKnightsCharacter character, bool overwrite = true);
 
+    /// <summary>Why the last <see cref="Save"/> could not write the character, or null.</summary>
+    string? SaveFailure => null;
+
     /// <summary>saveload.pas:DeleteCharacterFiles: removes the character's files.</summary>
     void Delete(DeathKnightsCharacter character);
 }
@@ -190,7 +193,7 @@ public sealed partial class CampMenu
             return true;
         }
 
-        public string? SaveFailure => null;
+        public string? SaveFailure => state.Roster?.SaveFailure;
 
         public void RemoveCurrent() => state.RemoveCurrent();
 

@@ -181,6 +181,7 @@ internal sealed class ChampionsCreationHost(
     public string? Save(bool overwrite)
     {
         var stem = CharacterSaveFileName.CreateStem(made!.Identity.Name);
+        SaveFailure = null;
         try
         {
             save?.Invoke(made, stem, overwrite);

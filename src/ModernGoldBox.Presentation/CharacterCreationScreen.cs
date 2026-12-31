@@ -54,6 +54,9 @@ public interface ICharacterCreationHost
     /// false; else null, the character saved or the attempt given up.
     /// </summary>
     string? Save(bool overwrite);
+
+    /// <summary>Why the last <see cref="Save"/> could not write the character, or null.</summary>
+    string? SaveFailure => null;
 }
 
 /// <summary>chargen.pas:CreateCharacterMenu (CoK 258-832, DKK 259-869): a list for each choice, the rolled sheet, the name, the icon and the save.</summary>
@@ -70,6 +73,7 @@ public sealed class CharacterCreationScreen(CanvasText text, InterfaceState inte
     public const string CharacterNameQuery = "character name: ";
     public const string PortraitWords = "Head Body Keep";
     public const string SaveCharacterQuery = "save character? ";
+    public const string SaveFailedQuery = "save failed. try again? ";
     public const string OverwritePrefix = "overwrite ";
     public const string OverwriteSuffix = "? ";
     public const string NewFileNameQuery = "new file name : ";
@@ -158,31 +162,42 @@ public sealed class CharacterCreationScreen(CanvasText text, InterfaceState inte
         yield return WaitForIcon(icons);
         host.SetIcon(Look!);
 
-        Menu.OpenYesNo(canvas, SaveCharacterQuery, 0);
-        yield return WaitForQuestion();
-        if (Answer != 0)
+        // PORT DEFECT: the port writes its own file (user, 2026-12-22), and saveload.pas:SaveChar's disk-space check and "try another disk" menu
+        // (DKK 329-336) are replaced: a write that fails is offered again, and No gives the character up.
+        var query = SaveCharacterQuery;
+        while (true)
         {
-            yield break;
-        }
-
-        // saveload.pas:SaveChar (CoK 383-393, DKK 360-369): a name already saved is overwritten, or a new one is asked for.
-        var taken = host.Save(overwrite: false);
-        while (taken is not null)
-        {
-            Menu.OpenYesNo(canvas, OverwritePrefix + taken + OverwriteSuffix, 1);
+            Menu.OpenYesNo(canvas, query, 0);
             yield return WaitForQuestion();
-            if (Answer == 0)
+            if (Answer != 0)
             {
-                host.Save(overwrite: true);
                 yield break;
             }
-            do
+
+            // saveload.pas:SaveChar (CoK 383-393, DKK 360-369): a name already saved is overwritten, or a new one is asked for.
+            var taken = host.Save(overwrite: false);
+            while (taken is not null)
             {
-                prompt.Begin(canvas, NewFileNameQuery, LightGreen, 0, 8);
-                yield return WaitForLine(prompt);
+                Menu.OpenYesNo(canvas, OverwritePrefix + taken + OverwriteSuffix, 1);
+                yield return WaitForQuestion();
+                if (Answer == 0)
+                {
+                    host.Save(overwrite: true);
+                    break;
+                }
+                do
+                {
+                    prompt.Begin(canvas, NewFileNameQuery, LightGreen, 0, 8);
+                    yield return WaitForLine(prompt);
+                }
+                while (Typed.Length == 0 || !host.Rename(Typed));
+                taken = host.Save(overwrite: false);
             }
-            while (Typed.Length == 0 || !host.Rename(Typed));
-            taken = host.Save(overwrite: false);
+            if (host.SaveFailure is null)
+            {
+                yield break;
+            }
+            query = SaveFailedQuery;
         }
     }
 }
