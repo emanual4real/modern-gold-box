@@ -210,6 +210,10 @@ original wording, so some describe the code as it was on that date.
   no door, and stairs, are not marked.
 - Decided 2026-12-31 (user), PoR: computer magic (Alt-M) keeps the player's setting from one fight to the next, as in
   CoK and DKK (CS-6). Replaces PoR turning it off at the start of each fight, as its source does. Not yet implemented.
+- Decided 2026-12-31 (user), CoK and DKK: a script adding an NPC to a full party says the party is full and offers to
+  dismiss an NPC; declining, or having none to dismiss, changes nothing. Replaces adding no one without a message and
+  giving the current character the newcomer's NPC morale (CoK `eclvm.pas:1649-1665`, `saveload.pas:585`; DKK
+  `eclvm.pas:1300-1316`, `saveload.pas:640`).
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

@@ -39,8 +39,6 @@ someone decides to fix them.
   larger than the hit points rolled, the character is left with no hit points.
 - A player character can join a full party of eight as a sixth player
   character.
-- In CoK, adding an NPC to a full party adds no one, says nothing, and can turn
-  one of your characters into an NPC.
 - In DKK, items that raise Intelligence or Wisdom have no effect, and a Strength
   item can take its value from another item.
 - Strength above 25 gives no bonus.

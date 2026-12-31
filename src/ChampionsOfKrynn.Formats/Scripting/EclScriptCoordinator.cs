@@ -209,6 +209,13 @@ public sealed class EclScriptCoordinator
             return;
         }
 
+        if (eclEvent.Answered is { } answered)
+        {
+            answered(response?.Number ?? throw new InvalidOperationException(
+                $"ECL event {eclEvent.Kind} requires a number response."));
+            return;
+        }
+
         if (eclEvent.Kind == EclEventKind.Combat)
         {
             // eclvm.pas:EclCombat, lines 920-952: a shop or temple run by

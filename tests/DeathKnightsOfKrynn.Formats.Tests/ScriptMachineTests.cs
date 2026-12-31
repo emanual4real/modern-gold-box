@@ -514,6 +514,63 @@ public sealed class ScriptMachineTests
         Assert.Empty(events.OfType<TextEvent>());
     }
 
+    // DECIDED (user, 2026-12-31): a full party is offered the dismissal of an NPC in place of eclvm.pas:1310-1314 changing a member.
+    [Theory]
+    [InlineData(2, "M1,M3,M4,M5,M6,M7,M8,M9")]
+    [InlineData(0, "M1,M2,M3,M4,M5,M6,M7,M8")]
+    public void AddNpcToAFullPartyAsksWhichNpcToDismiss(int choice, string names)
+    {
+        var machine = Machine((16, Main([
+            .. Enumerable.Range(1, 9).SelectMany(n => new byte[] { 0x36, 0, (byte)n, 0, 100 }),
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 0, hitPoints: 40);
+
+        foreach (var item in machine.StartNewGame())
+        {
+            if (item is MenuEvent menu)
+            {
+                Assert.Equal("Your party is full. Dismiss whom?", menu.Prompt);
+                Assert.Equal("No one", menu.Options[0]);
+                Assert.Equal(9, menu.Options.Count);
+                menu.Choice = choice;
+            }
+        }
+
+        Assert.Equal(names, string.Join(',', machine.Party.Select(member => member.Identity.Name)));
+        Assert.All(machine.Party, member => Assert.Equal(0x80 | 50, member.Identity.Npc));
+    }
+
+    [Fact]
+    public void AddNpcToAFullPartyWithNoNpcOnlySaysSo()
+    {
+        var machine = Machine((16, Main([
+            .. Enumerable.Range(1, 8).SelectMany(n => new byte[] { 0x36, 0, (byte)n, 0, 100 }),
+            0x36, .. Byte(9), .. Byte(100),
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 0, hitPoints: 40);
+        var menus = new List<MenuEvent>();
+
+        foreach (var item in machine.StartNewGame())
+        {
+            // The eight become the player's own characters before the ninth asks.
+            if (machine.Party.Count == 8)
+            {
+                foreach (var member in machine.Party)
+                {
+                    member.Identity.Npc = 0;
+                }
+            }
+            if (item is MenuEvent menu)
+            {
+                menus.Add(menu);
+            }
+        }
+
+        Assert.Equal(["Continue"], Assert.Single(menus).Options);
+        Assert.Equal(8, machine.Party.Count);
+        Assert.All(machine.Party, member => Assert.Equal(0, member.Identity.Npc));
+    }
+
     // eclvm.pas:1748-1771 and 1750-1752: the demo runs script 2 from its main entry, and the party it built is removed at its end.
     [Fact]
     public void TheDemoPlaysScriptTwoAndRemovesItsParty()

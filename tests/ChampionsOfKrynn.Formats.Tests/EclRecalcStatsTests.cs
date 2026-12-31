@@ -155,27 +155,51 @@ public sealed class EclRecalcStatsTests
         Assert.Equal(new CharacterId(1003), party.Members[2].Identity.Id);
     }
 
-    [Fact]
-    public void AddNpcAtPartySizeEightChangesTheCurrentMember()
+    // DECIDED (user, 2026-12-31): a full party is offered the dismissal of an NPC in place of eclvm.pas:1660-1663 changing a member.
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    public void AddNpcToAFullPartyAsksWhichNpcToDismiss(ushort choice, bool joins)
     {
-        // saveload.pas:AddCreatureToParty, line 585, adds no one when the
-        // party-size word is above 7. SOURCE DEFECT: eclvm.pas, lines
-        // 1660-1663 still give the current member the NPC's morale.
-        var member = Character(1);
+        var hero = Character(1);
+        var follower = Character(2);
+        follower.Identity.SetNpc(0x90);
         var npc = Character(7);
-        var party = new Party([member]) { SizeWord = 8 };
-        var handler = new EclPartyEventHandler(
-            party,
-            new SingleCreatureCatalog(npc));
+        var party = new Party([hero, follower]) { SizeWord = 8 };
+        var menu = new MenuRecorder();
+        var handler = new EclPartyEventHandler(party, new SingleCreatureCatalog(npc), menu);
 
-        handler.Handle(
-            new(EclEventKind.AddNpc, Values: [60, 100]),
-            Session());
+        handler.Handle(new(EclEventKind.AddNpc, Values: [60, 100]), Session());
 
-        Assert.Equal([member], party.Members);
+        var offer = menu.Event!;
+        Assert.Equal(EclEventKind.VerticalMenu, offer.Kind);
+        Assert.Equal("Your party is full. Dismiss whom?", offer.Text);
+        Assert.Equal(["No one", "Hero 2"], offer.Options!);
+        Assert.Equal([hero, follower], party.Members);
+
+        new EclScriptCoordinator(new EclVirtualMachine(new FixedRandom()), new()).Resume(Session(), offer, new(Number: choice));
+
+        Assert.Equal(joins ? [hero, npc] : [hero, follower], party.Members);
         Assert.Equal(8, party.SizeWord);
-        Assert.Equal(0x80 | 50, member.Identity.Npc);
-        Assert.Equal(0, npc.Identity.Npc);
+        Assert.Equal(0, hero.Identity.Npc);
+        Assert.Equal(joins ? 0x80 | 50 : 0, npc.Identity.Npc);
+    }
+
+    [Fact]
+    public void AddNpcToAFullPartyWithNoNpcOnlySaysSo()
+    {
+        var hero = Character(1);
+        var party = new Party([hero]) { SizeWord = 8 };
+        var menu = new MenuRecorder();
+        var handler = new EclPartyEventHandler(party, new SingleCreatureCatalog(Character(7)), menu);
+
+        handler.Handle(new(EclEventKind.AddNpc, Values: [60, 100]), Session());
+
+        Assert.Equal("Your party is full.", menu.Event!.Text);
+        Assert.Equal(["Continue"], menu.Event.Options!);
+        menu.Event.Answered!(0);
+        Assert.Equal([hero], party.Members);
+        Assert.Equal(0, hero.Identity.Npc);
     }
 
     [Fact]
@@ -267,6 +291,17 @@ public sealed class EclRecalcStatsTests
     {
         public Character Create(byte creatureId, int encounterIndex) =>
             Character(1000 + encounterIndex);
+    }
+
+    private sealed class MenuRecorder : IEclEventHandler
+    {
+        public EclEvent? Event { get; private set; }
+
+        public EclEventResponse? Handle(EclEvent eclEvent, EclSession session)
+        {
+            Event = eclEvent;
+            return null;
+        }
     }
 
     private sealed class FixedRandom : IRandom

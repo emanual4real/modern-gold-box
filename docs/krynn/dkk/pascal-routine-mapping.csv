@@ -359,7 +359,7 @@ eclvm,EclClock,Implemented,ScriptMachine.Clock; GameTime,ScriptMachineTests,orig
 eclvm,EclPrintReturn,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:138,Shown by ScriptPlayer in the message window.
 eclvm,EclClearBox,Partial,DkkGame,,origin source/death-knights-of-krynn/src/eclvm.pas:141,"AUDIT 2026-12-31 complete, untested: host redraws frame, party, position and picture"
 eclvm,EclWho,Implemented,ScriptPlayer,ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:145,AUDIT 2026-12-31: WhoEvent played by ScriptPlayer
-eclvm,EclAddNpc,Partial,ScriptMachine.AddNpc,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:149,AUDIT 2026-12-31 gap: with a full party the source still makes the current character an NPC
+eclvm,EclAddNpc,Implemented,ScriptMachine.AddNpc,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:149,"DECIDED (user, 2026-12-31): a full party is offered the dismissal of an NPC"
 eclvm,EclSpell,Implemented,ScriptMachine.FindSpell,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:153,"Tests derived from eclvm.pas:1318-1355. Reads the party from ScriptMachine.Party; the healing branch of script 36 that follows a found spell has not been run."
 eclvm,EclCall,Implemented,ScriptMachine,ScriptMachineTests; PictureAnimationTests,origin source/death-knights-of-krynn/src/eclvm.pas:157,Fixed 2026-12-31: the animation step draws the current frame before moving on
 eclvm,EclDump,Implemented,ScriptMachine.RemoveCurrent,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:161,Fixed 2026-12-31: party panel redrawn after the member is removed

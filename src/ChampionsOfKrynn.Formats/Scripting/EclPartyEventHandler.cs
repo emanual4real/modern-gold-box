@@ -238,8 +238,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 DumpCharacter();
                 return null;
             case EclEventKind.AddNpc:
-                AddNpc(eclEvent);
-                return null;
+                return AddNpc(eclEvent, session);
             default:
                 if (next is null)
                 {
@@ -256,7 +255,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     /// saveload.pas:AddCreatureToParty, lines 577-591, and AddCharToParty,
     /// lines 593-623.
     /// </summary>
-    private void AddNpc(EclEvent eclEvent)
+    private EclEventResponse? AddNpc(EclEvent eclEvent, EclSession session)
     {
         var add = RequireValues(eclEvent, 2);
         if (catalog is null)
@@ -268,49 +267,64 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         var creatureId = RequireByte(add[0], eclEvent.Kind);
         var morale = (byte)(RequireByte(add[1], eclEvent.Kind) / 2 | 0x80);
         // saveload.pas, line 585: a party-size word above 7 adds no one.
-        // SOURCE DEFECT: eclvm.pas, lines 1660-1663 still run, so the
-        // current member gets the NPC's morale as its NPC byte (making a
-        // player character an NPC) and is recalculated.
-        if (party.SizeWord <= 7)
+        // The port's party also holds at most eight members.
+        if (party.SizeWord <= 7 && party.Members.Count < Party.MaximumMembers)
         {
-            if (party.Members.Count >= Party.MaximumMembers)
-            {
-                // PORT DEFECT: saveload.pas, line 585 tests only the
-                // party-size word; when it has fallen below the member
-                // count the source adds a ninth member. The port's party
-                // holds at most eight and adds no one, leaving the NPC
-                // byte unchanged.
-                return;
-            }
-
-            var character = CreateUniqueNpc(catalog, creatureId);
-            // saveload.pas, line 588.
-            character.Identity.SetCreatureId(creatureId);
-            // saveload.pas:AddCharToParty, lines 600-620: appended, current
-            // and counted in the party-size word.
-            party.Add(character);
-            party.TrySelect(character);
-            // saveload.pas, lines 621-622: RecalcClassStats when the
-            // creature's own NPC byte (before line 1661) is above 127.
-            if (character.Identity.Npc > 127)
-            {
-                classStats?.Recalculate(character);
-            }
-            // Unimplemented: MapTiles.LoadIconAnim('CPIC', ...) (line 590);
-            // combat draws an NPC from its picture without slots.
+            Join(catalog, creatureId, morale);
+            return null;
         }
 
-        if (party.Current is not { } current)
+        // DECIDED (user, 2026-12-31): see Krynn.Core.Characters.FullPartyOffer.
+        var npcs = party.Members.Where(member => member.Identity.Npc > 127).ToList();
+        var names = npcs.Select(member => member.Identity.Name).ToList();
+        var offer = new EclEvent(
+            EclEventKind.VerticalMenu,
+            Text: FullPartyOffer.Prompt(names),
+            Options: FullPartyOffer.Options(names),
+            Answered: choice =>
+            {
+                if (choice >= 1 && choice <= npcs.Count)
+                {
+                    Dismiss(npcs[choice - 1]);
+                    Join(catalog, creatureId, morale);
+                }
+            });
+        return (next ?? throw new InvalidOperationException(
+            "ECL ADD NPC with a full party requires a menu handler.")).Handle(offer, session);
+    }
+
+    private void Dismiss(Character npc)
+    {
+        party.TrySelect(npc);
+        party.RemoveCurrentCreature();
+        if (ReferenceEquals(SavedCharacter.Saved, npc))
         {
-            // Unreachable while the word matches the members: an empty
-            // party has a word of 0. C# cannot follow the nil curChar the
-            // source would write through.
-            return;
+            SavedCharacter.ClearRestorePending();
         }
+    }
+
+    // eclvm.pas:EclAddNpc, lines 1649-1665.
+    private void Join(IEclCreatureCatalog creatures, byte creatureId, byte morale)
+    {
+        var character = CreateUniqueNpc(creatures, creatureId);
+        // saveload.pas, line 588.
+        character.Identity.SetCreatureId(creatureId);
+        // saveload.pas:AddCharToParty, lines 600-620: appended, current
+        // and counted in the party-size word.
+        party.Add(character);
+        party.TrySelect(character);
+        // saveload.pas, lines 621-622: RecalcClassStats when the
+        // creature's own NPC byte (before line 1661) is above 127.
+        if (character.Identity.Npc > 127)
+        {
+            classStats?.Recalculate(character);
+        }
+        // Unimplemented: MapTiles.LoadIconAnim('CPIC', ...) (line 590);
+        // combat draws an NPC from its picture without slots.
 
         // eclvm.pas, lines 1660-1663.
-        current.Identity.SetNpc(morale);
-        Recalculate(current);
+        character.Identity.SetNpc(morale);
+        Recalculate(character);
         // PORT DEFECT: CharHlp.DisplayParty (eclvm.pas:1664) is the live
         // roster the screens draw each frame.
     }

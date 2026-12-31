@@ -227,11 +227,9 @@ public sealed class ScriptMachine : ScriptInterpreter
     // The creature's combat icon from CPIC (MapTiles.LoadIconAnim) is loaded by the combat screen from its creature id.
     // DECIDED (user, 2026-12-23, Keep): saveload.pas:AddCreatureToParty reads MON1* files; a monster the source file lacks stops the game there and is a
     // KeyNotFoundException here.
-    // PORT DEFECT: with eight in the party saveload.pas:640 adds no one, yet eclvm.pas:1310-1313 still gives the current character the
-    // NPC morale, making it an NPC; the port does nothing.
     private void AddNpc(byte id, byte morale)
     {
-        if (party.Count > 7 || MonsterSource is null)
+        if (MonsterSource is null)
         {
             return;
         }
@@ -242,17 +240,58 @@ public sealed class ScriptMachine : ScriptInterpreter
             order++;
         }
         creature.Identity.CreatureId = id;
-        creature.Identity.Npc = (byte)((morale >> 1) | 0x80);
         creature.Appearance.PartyOrder = (byte)order;
         if (BaseItems is not null)
         {
+            // saveload.pas:AddCharToParty (674-675), for a creature that is already an NPC in its record.
             ClassCalculator.RecalcClassStats(creature, BaseItems);
-            // eclvm.pas:1314: CharHlp.RecalcStats.
-            CharacterStats.Recalculate(creature, BaseItems, Memory[0x7F72]);
         }
+        MakeNpc(creature, morale);
         party.Add(creature);
         CurrentIndex = party.Count - 1;
         Memory[0x7F3E] = (byte)party.Count;
+    }
+
+    // eclvm.pas:EclAddNpc (1310-1314): half the morale argument with bit 7 set, then CharHlp.RecalcStats.
+    private void MakeNpc(DeathKnightsCharacter member, byte morale)
+    {
+        member.Identity.Npc = (byte)((morale >> 1) | 0x80);
+        if (BaseItems is not null)
+        {
+            CharacterStats.Recalculate(member, BaseItems, Memory[0x7F72]);
+        }
+    }
+
+    private List<DeathKnightsCharacter> Npcs() => party.Where(member => member.Identity.Npc > 127).ToList();
+
+    // DECIDED (user, 2026-12-31): see Krynn.Core.Characters.FullPartyOffer.
+    private MenuEvent OfferToDismiss()
+    {
+        var names = Npcs().Select(member => member.Identity.Name).ToList();
+        return new MenuEvent(Vertical: true, FullPartyOffer.Prompt(names), FullPartyOffer.Options(names));
+    }
+
+    private void DismissForNpc(int choice, byte id, byte morale)
+    {
+        var npcs = Npcs();
+        if (choice < 1 || choice > npcs.Count)
+        {
+            return;
+        }
+        var index = party.IndexOf(npcs[choice - 1]);
+        party.RemoveAt(index);
+        Memory[0x7F3E]--;
+        // The character to restore when the script ends is still the same one; if it left, the newcomer takes its place.
+        if (savedIndex > index)
+        {
+            savedIndex--;
+        }
+        else if (savedIndex == index)
+        {
+            savedIndex = party.Count;
+        }
+        AddNpc(id, morale);
+        pending.Enqueue(new CommandEvent(0x36, []));
     }
 
     public void RemoveCurrent()
@@ -1444,6 +1483,10 @@ public sealed class ScriptMachine : ScriptInterpreter
                 return null;
             case 0x36:
                 // eclvm.pas:1315: the host redraws the party panel.
+                if (party.Count > 7)
+                {
+                    return OfferToDismiss();
+                }
                 AddNpc((byte)Value(operands[0]), (byte)Value(operands[1]));
                 return new CommandEvent(0x36, []);
             case 0x39:
@@ -1513,6 +1556,9 @@ public sealed class ScriptMachine : ScriptInterpreter
             case InputStringEvent input:
                 // A reply of nothing is a space (eclvm.pas:556).
                 Memory.WriteString(instruction.Operands[1].Value, input.Reply.Length == 0 ? " " : input.Reply);
+                break;
+            case MenuEvent menu when instruction.Opcode == 0x36:
+                DismissForNpc(menu.Choice, (byte)Value(instruction.Operands[0]), (byte)Value(instruction.Operands[1]));
                 break;
             case MenuEvent menu:
                 Store(instruction.Operands[0], (ushort)menu.Choice);

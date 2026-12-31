@@ -17,6 +17,11 @@ How this version differs, for the better, from the original games.
 - **Companions can be set aside.** Remove Character saves a computer-run
   companion, and you can add them back later. Champions of Krynn and Death
   Knights of Krynn deleted them.
+- **A full party is asked who should go.** When someone offers to join a full
+  party in Champions of Krynn or Death Knights of Krynn, you can dismiss one of
+  your computer-run companions to make room, or turn the newcomer away. The
+  originals said nothing, left the newcomer behind and turned one of your own
+  characters into a computer-run one.
 
 ### Camp and treasure
 

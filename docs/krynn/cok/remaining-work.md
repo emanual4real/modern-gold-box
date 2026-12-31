@@ -99,10 +99,8 @@ Undecided whether these belong to a finished CoK:
       are in none of the game's archives. Find out whether a player can get to
       those paths; the source reports a missing picture, and quits on a missing
       wall set.
-- [ ] Decision waiting: ADD NPC with a full party (8). Like the source, the port
-      adds no one, says nothing and turns the current player character into an
-      NPC. Proposal: show "Your party is full" and let the player dismiss an
-      NPC.
+- [x] ADD NPC with a full party (8) says so and offers to dismiss an NPC, in CoK
+      and DKK (user, 2026-12-31; not tried in a window).
 
 ## 4. Combat
 

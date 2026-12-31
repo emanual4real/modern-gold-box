@@ -102,8 +102,8 @@ Exploration and scripts:
 - [x] A camp a script opens runs the camp-interrupted entry (2026-12-31; the
       window wiring not tried by hand).
 - [x] `CLEAR MONSTERS` keeps the creatures already loaded (2026-12-31).
-- [ ] With a full party, `ADD NPC` does not turn the current character into an
-      NPC.
+- [x] With a full party, `ADD NPC` offers to dismiss an NPC (user, 2026-12-31;
+      not tried in a window).
 - [x] A string written to the current character's name renames them
       (2026-12-31).
 - [x] Script damage waits for a key when the message window is full

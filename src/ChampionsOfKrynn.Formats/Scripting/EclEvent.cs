@@ -8,4 +8,6 @@ public sealed record EclEvent(
     string? Text = null,
     IReadOnlyList<string>? Options = null,
     bool Clear = false,
-    IReadOnlyList<ushort>? Values = null);
+    IReadOnlyList<ushort>? Values = null,
+    // A question the port asks itself: the answer goes here instead of to script memory.
+    Action<ushort>? Answered = null);
