@@ -120,8 +120,8 @@ Undecided whether these belong to a finished CoK:
 - [x] A computer creature prints "uses an item" and "Begins Casting" (2026-12-31).
 - [x] Camp Fire Shield asks "Abort spell?" when the flame menu is left
       (checked 2026-12-31: the shared cast screen does).
-- [ ] Ctrl-S does not switch the sound; Alt-Q, Alt-A and the debug-password
-      cheat key are not handled.
+- [ ] Ctrl-S does not switch the sound; the debug-password cheat key is not
+      handled. (Alt-Q and Alt-A are; checked 2026-12-31.)
 - [ ] A reflected spell's flight is not shown, and one reflected from an area
       spell always returns to its caster.
 - [ ] Detect Magic's mark on item names is missing.
@@ -132,8 +132,7 @@ Undecided whether these belong to a finished CoK:
 - [ ] Turning undead shows results afterwards, without the per-target scroll or
       info panel.
 - [x] Yell's "wants to kill" message shows once, as each creature takes it (2026-12-31).
-- [ ] Keys other than Space and Alt-M are ignored on the computer's turn;
-      Ctrl-P and Ctrl-^ on the player's turn.
+- [ ] Keys other than Space and Alt-M are ignored on the computer's turn.
 - [ ] Pause after confusion messages; info redraw for a coughing creature; the
       moving icon between aim targets.
 - [ ] Compare the dungeon and wilderness generators with the original,

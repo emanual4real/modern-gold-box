@@ -71,6 +71,20 @@ public sealed class ManualActionsTests
         Assert.DoesNotContain(3, actions.CommandChoices(spent));
     }
 
+    // combat.pas:352-357: the extended keys 16 and 30 (Alt-Q and Alt-A) put every creature on quick-fight and end the turn.
+    [Fact]
+    public void AltQGivesEveryCreatureToTheComputer()
+    {
+        var first = Creature(0, 5);
+        var second = Creature(0, 8);
+        var actions = Actions(first, second);
+
+        actions.QuickAll(first);
+
+        Assert.True(actions.TurnOver);
+        Assert.All(new[] { first, second }, creature => Assert.NotEqual(0, creature.Character.Combat.QuickFight));
+    }
+
     private static void Memorize(RoundCreature creature, bool pending)
     {
         creature.Character.Spells = new DeathKnightsOfKrynn.Core.Characters.SpellBlock(

@@ -162,7 +162,7 @@ charhlp,DisplayParty,Implemented,PartyPanel.DisplayParty,PartyPanelTests,origin 
 charhlp,DisplayRoster,Implemented,PartyPanel.DisplayRoster,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:37,"Tests derived from charhlp.pas"
 charhlp,PrintHitPoints,Implemented,PartyPanel.PrintHitPoints,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:46,"Tests derived from charhlp.pas"
 charhlp,PrintArmorClass,Implemented,PartyPanel.PrintArmorClass,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:53,"Tests derived from charhlp.pas"
-charhlp,CombatPrintCreatureInfo,Partial,CombatControl; WeaponAndArmorEquipper,,origin source/death-knights-of-krynn/src/charhlp.pas:58,AUDIT 2026-12-31 gap: the readied weapon name is cut to 16 columns where the source wraps it over more rows (commented at CombatControl)
+charhlp,CombatPrintCreatureInfo,Implemented,CombatControl; WeaponAndArmorEquipper,CombatCreaturePanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:58,Fixed 2026-12-31: the readied weapon name wraps and the state follows it
 charhlp,IsHelpless,Implemented,HelplessRules; AttackResolver.IsHelpless; FightAiServices.IsHelpless,FightAiServicesTests,origin source/death-knights-of-krynn/src/charhlp.pas:63,"Tests derived from charhlp.pas:683-691. Effect 51 counts too by user decision (CH-11, 2026-12-24); gdconsts.pas:1550 names 31, 52 and 53."
 charhlp,RecalcStats,Implemented,CharacterStats.Recalculate,CharacterStatsTests,origin source/death-knights-of-krynn/src/charhlp.pas:67,AUDIT 2026-12-31: CharacterStats.Recalculate
 charhlp,LongIntToString,Not applicable,string.ToString,,origin source/death-knights-of-krynn/src/charhlp.pas:72,"Tests derived from the Pascal. Str() to decimal text; no routine needed"
@@ -225,7 +225,7 @@ combat,CombatMain,Implemented,CombatLoop,CombatLoopTests,origin source/death-kni
 combat,AgingDeaths,Implemented,CombatRules.AgingDeaths; Krynn.Core.Combat.AgingDeaths; CombatControl.ShowAging,CombatRulesTests,origin source/death-knights-of-krynn/src/combat.pas:22,AUDIT 2026-12-31: messages in the side panel; source defects commented
 combat,OrderCreatures,Implemented,CombatOrder.Order,CombatOrderTests,origin source/death-knights-of-krynn/src/combat.pas:24,Shared with CoK (C3). Tests derived from combat.pas:191-231 (search stops at slot 65; shift runs to 72; an empty slot reads -1). Called by CombatLoop.
 combat,CreatureAction,Implemented,CombatLoop,CombatLoopTests,origin source/death-knights-of-krynn/src/combat.pas:26,AUDIT 2026-12-31: CombatLoop
-combat,ManualControl,Partial,CombatControl; IManualControl; ManualActions,,origin source/death-knights-of-krynn/src/combat.pas:28,AUDIT 2026-12-31 gap: Alt-Q and Alt-A are not handled
+combat,ManualControl,Implemented,CombatControl; IManualControl; ManualActions,ManualActionsTests,origin source/death-knights-of-krynn/src/combat.pas:28,Fixed 2026-12-31: Alt-Q and Alt-A are handled (checked; already ported)
 combat,CombatMenu,Implemented,CombatControl; ManualActions,ManualActionsTests,origin source/death-knights-of-krynn/src/combat.pas:30,AUDIT 2026-12-31: the same choices and conditions
 combat,EndOfRound,Implemented,CombatLoop,CombatLoopTests,origin source/death-knights-of-krynn/src/combat.pas:32,AUDIT 2026-12-31: CombatLoop.EndOfRound
 combat,MoveMenu,Implemented,CombatControl; ManualActions; CombatRules,ManualActionsTests,origin source/death-knights-of-krynn/src/combat.pas:34,AUDIT 2026-12-31: CombatControl.MoveMenu and ManualActions

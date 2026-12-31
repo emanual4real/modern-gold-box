@@ -11,8 +11,8 @@ namespace ModernGoldBox.Presentation;
 /// and <see cref="Advance"/>. The game gives the names of its spells and items and what the panel says of a creature.
 /// </summary>
 // Audited 2026-12-23 (DKK): every command of the menu (Move, Aim, Use, Cast, Turn, Guard, Quick, Delay, Bandage, Yell, View, Speed, End) and the
-// aim menu's Manual cursor are built. Unimplemented: the extended keys Alt-Q and Alt-A (scan codes 16 and 30, combat.pas:352-357: clear every member's target and give the creature its turn again) (the victory cheat is built, in developer
-// mode only); the second panel line of CombatPrintCreatureInfo for the readied weapon's description (PrintItemString).
+// aim menu's Manual cursor are built, as are Alt-Q and Alt-A (scan codes 16 and 30, combat.pas:352-357). The victory cheat is built, in
+// developer mode only.
 public abstract class CombatControl<TCreature>(
     CanvasText text, PartyRosterPanel panel, HorizontalMenuView menu, CombatView<TCreature> view, ICombatScene<TCreature> fight, byte textDelay = 4)
     where TCreature : CombatCreature

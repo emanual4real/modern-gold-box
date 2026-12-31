@@ -9,10 +9,11 @@ public static class CombatCreaturePanel
     private const byte Black = 0;
     private const byte LightGreen = 10;
     private const byte White = 15;
-    private const int WeaponWidth = 16;
-
     /// <summary>The creature's name, hit points, armor class, readied weapon and state.</summary>
-    /// <param name="weapon">The readied weapon's name, or null; cut to 16 characters.</param>
+    /// <param name="weapon">
+    /// The readied weapon's name, or null; wrapped onto up to three lines of 16 characters, and the state follows its last line (CoK and
+    /// DKK charhlp.pas:CombatPrintCreatureInfo, PoR RES12.PAS 564).
+    /// </param>
     /// <param name="state">What holds the creature (a status, helpless, casting), or null.</param>
     public static void Print(IndexedCanvas canvas, CanvasText text, PartyRosterPanel panel, IPartyMember member, string? weapon, string? state)
     {
@@ -25,8 +26,9 @@ public static class CombatCreaturePanel
         var row = 6;
         if (weapon is not null)
         {
-            text.DisplayString(canvas, 23, 7, LightGreen, Black, weapon.Length > WeaponWidth ? weapon[..WeaponWidth] : weapon);
-            row = 8;
+            var window = new MessageWindow(text);
+            window.Print(canvas, 23, 7, 38, 9, LightGreen, Black, true, weapon);
+            row = window.Row + 1;
         }
         if (state is not null)
         {
