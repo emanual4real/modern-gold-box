@@ -130,10 +130,6 @@ These are not in the originals and do not improve the game.
   member regains hit points over time outside a fight, and possibly when a
   script takes you off the wilderness map.
 - Treasure items that should be shown as labels can be picked.
-- In CoK, when a script damages many characters at once, lines after the sixth
-  are never shown.
-- In CoK, the view is not scrolled to a creature that surrenders, stands in a
-  cloud or is about to attack you.
 - In CoK, Ctrl-S does not switch the sound off.
 
 ## Pool of Radiance (early)

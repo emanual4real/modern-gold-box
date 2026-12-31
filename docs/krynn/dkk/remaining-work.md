@@ -115,8 +115,10 @@ Combat:
 - [x] "Already been targeted" and "Cannot target yourself" (2026-12-31).
 - [ ] The moving icon between aim targets; the attack-of-opportunity animation
       and the step before a free attack.
-- [ ] The view does not scroll to terrain effects, dispelled clouds, a turning
-      creature, a monster's target, turned undead or a creature put out of play.
+- [x] The view moves to terrain effects, dispelled clouds, a turning creature,
+      a monster's target, turned undead and a creature put out of play
+      (2026-12-31; not tried in a window).
+- [ ] A computer's turning of undead does not show each one's panel.
 - [ ] Breath attacks do not show the breather's panel first.
 - [x] An attack turns a defender outside the view as the source does (2026-12-31).
 - [x] A surrender or escape takes off the effects that end at 0 hit points

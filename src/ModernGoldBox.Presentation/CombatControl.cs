@@ -895,6 +895,9 @@ public abstract class CombatControl<TCreature>(
         var affected = actions.TurnUndead(creature);
         foreach (var turned in affected)
         {
+            // cbtacts.pas:723-725: the view is centred on the creature and its panel is shown.
+            view.ScrollTo(Canvas, fight, turned.Creature);
+            PrintInfo(turned.Creature, actions);
             foreach (var wait in Message(turned.Creature.Character.Name + " " + (turned.Destroyed ? DestroyedText : TurnedText)))
             {
                 yield return wait;

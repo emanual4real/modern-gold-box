@@ -374,6 +374,17 @@ public abstract class CombatView<TCreature>(ICombatArt art)
         Draw(canvas, fight);
     }
 
+    /// <summary>A cue that moves the view (<see cref="CombatCue{TCreature}.Focus"/>).</summary>
+    public void Focus(IndexedCanvas canvas, ICombatScene<TCreature> fight, CombatCue<TCreature> cue)
+    {
+        if (cue.Focus is { } focus &&
+            CombatScroll.Moves(fight.Map.ViewOriginX, fight.Map.ViewOriginY, focus.X, focus.Y, focus.Within) &&
+            fight.Map.ScrollViewTo(focus.X, focus.Y, focus.Delta))
+        {
+            Draw(canvas, fight);
+        }
+    }
+
     private readonly Queue<MoveStep<TCreature>> steps = new();
     private MoveStep<TCreature>? stepping;
     private double stepClock;

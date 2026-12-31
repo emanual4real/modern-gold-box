@@ -3,6 +3,14 @@ namespace ModernGoldBox.Core.Combat;
 /// <summary>cbtmap.pas:ScrollView and ViewCoordsValid: how the 7 by 7 view moves over the arena.</summary>
 public static class CombatScroll
 {
+    /// <summary>The cell beside one in a direction (gdconsts.pas:directionX and directionY).</summary>
+    public static (int X, int Y) Beside(int x, int y, GridDirection direction)
+    {
+        ReadOnlySpan<sbyte> across = [0, 1, 1, 1, 0, -1, -1, -1];
+        ReadOnlySpan<sbyte> down = [-1, -1, 0, 1, 1, 1, 0, -1];
+        return (x + across[(int)direction & 7], y + down[(int)direction & 7]);
+    }
+
     /// <summary>CbtMap.ViewCoordsValid: a cell of the 7 by 7 view.</summary>
     public static bool ViewCoordsValid(int x, int y) => x is >= 0 and <= 6 && y is >= 0 and <= 6;
 

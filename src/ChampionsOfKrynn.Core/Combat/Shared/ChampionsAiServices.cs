@@ -63,6 +63,7 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
             PutOutOfPlay = (creature, status) => PutOutOfPlay(creature, status, string.Empty),
             CreatureDowned = creature => fight.Report.Fall(creature, fight.Map),
             Message = TurnMessage,
+            Center = creature => fight.Cues.Focus(creature.X, creature.Y),
         };
         Ai = new(this, fight.State.Arena.Policy, random);
     }
@@ -297,9 +298,12 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
 
     public byte Distance(CombatantState creature, CombatantState target) => fight.Targets.Distance(creature, target);
 
-    // Unimplemented: the view scroll toward the target before a monster attacks (CoK combatai.pas:559-561).
+    // CoK combatai.pas:559-561: the view is kept within two cells of the attacker's cell toward the target.
     public void ScrollViewToward(CombatantState creature, CombatantState target)
     {
+        var toward = CombatGeometry.DirectionToward(creature.X, creature.Y, target.X, target.Y);
+        var (x, y) = CombatScroll.Beside(creature.X, creature.Y, toward);
+        fight.Cues.Focus(x, y, 2, 2);
     }
 
     public bool SweepAttack(CombatantState creature, CombatantState target) => Special.SweepAttack(creature, target);
@@ -331,7 +335,6 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
     }
 
     // fxengine.pas:658-677 PutOutOfPlayWithStatus.
-    // Unimplemented: DisplayMapViewCentered (line 663) scrolls the view to the creature before its message.
     private void PutOutOfPlay(CombatantState creature, CreatureStatus status, string message)
     {
         if (!creature.Character.InPlay)
@@ -339,6 +342,8 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
             return;
         }
 
+        // fxengine.pas:663: DisplayMapViewCentered.
+        fight.Cues.Focus(creature.X, creature.Y);
         if (message.Length > 0)
         {
             fight.Cues.CreatureMessage(creature, message, true);

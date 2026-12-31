@@ -31,6 +31,20 @@ public sealed class ChampionsComputerTurnTests
         Assert.Equal(0, monster.Initiative);
     }
 
+    // combatai.pas:559-561: ScrollView(the attacker's cell, 2, DirTowardTarget) before the attack.
+    [Fact]
+    public void TheViewMovesTowardTheTargetBeforeAnAttack()
+    {
+        var (fight, ai, monster, fighter) = Setup(distance: 1);
+        fight.Cues.Added = () => { };
+
+        ai.Ai.Control(monster);
+
+        var toward = CombatGeometry.DirectionToward(monster.X, monster.Y, fighter.X, fighter.Y);
+        var (x, y) = CombatScroll.Beside(monster.X, monster.Y, toward);
+        Assert.Equal((x, y, (byte)2, (byte)2), fight.Cues.Cues.First(cue => cue.Focus is not null).Focus);
+    }
+
     // combatai.pas:108-112 (CoK): a spell begun in an earlier round goes off on the caster's next turn.
     [Fact]
     public void ABegunSpellIsCast()

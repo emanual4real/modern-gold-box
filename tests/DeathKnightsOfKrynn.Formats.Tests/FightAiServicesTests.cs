@@ -143,6 +143,35 @@ public sealed class FightAiServicesTests
         Assert.Empty(monster.Character.Effects);
     }
 
+    // fxengine.pas:710-711: DisplayMapViewCentered comes before the message.
+    [Fact]
+    public void ASurrenderMovesTheViewToTheCreatureBeforeItsMessage()
+    {
+        var monster = Fighter(1);
+        var services = Services([monster]);
+        services.Cues.Added = () => { };
+
+        services.Surrender(monster, CreatureStatus.Unconscious);
+
+        Assert.Equal((monster.X, monster.Y, (byte)3, (byte)3), services.Cues.Cues[0].Focus);
+        Assert.Equal("surrenders", services.Cues.Cues[1].Text);
+    }
+
+    // combatai.pas:461-463: ScrollView(the attacker's cell, 2, DirTowardTarget).
+    [Fact]
+    public void BeforeAnAttackTheViewMovesTowardTheTarget()
+    {
+        var monster = Fighter(1);
+        var foe = Fighter(0);
+        var services = Services([foe, monster]);
+        services.Cues.Added = () => { };
+
+        services.ScrollViewToward(monster, monster);
+
+        // The same cell reads as north.
+        Assert.Equal((monster.X, monster.Y - 1, (byte)2, (byte)2), Assert.Single(services.Cues.Cues).Focus);
+    }
+
     [Fact]
     public void AFleeingCreatureKeepsItsHitPoints()
     {

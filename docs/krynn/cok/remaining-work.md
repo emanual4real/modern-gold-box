@@ -115,8 +115,8 @@ Undecided whether these belong to a finished CoK:
       (all three games, 2026-12-31).
 - [ ] The combat Fire Shield menu starts on a fixed word.
 - [x] Casters turn toward the cell aimed at (2026-12-31); breathers already did.
-- [ ] The view is not scrolled to a surrendering creature, to one in a cloud,
-      or before a monster attacks.
+- [x] The view moves to a surrendering creature, to one in a cloud and before a
+      monster attacks (2026-12-31; not tried in a window).
 - [x] A computer creature prints "uses an item" and "Begins Casting" (2026-12-31).
 - [x] Camp Fire Shield asks "Abort spell?" when the flame menu is left
       (checked 2026-12-31: the shared cast screen does).

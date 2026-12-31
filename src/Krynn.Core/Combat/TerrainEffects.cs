@@ -36,7 +36,7 @@ public interface ITerrainEffectServices<TCreature>
 // DECIDED (user, 2026-12-24, MG-1): CoK takes DKK's Cloud Kill (fxengine.pas:550-580, DKK); CoK's source has none.
 // DECIDED (user, 2026-12-24, EH-2): a creature that starts to cough loses the spell it was casting (fxengine.pas:543-548, DKK);
 // CoK (528-530) leaves it to be cast.
-// Unimplemented: the ScrollView to a creature in a cloud (fxengine.pas:529-530, DKK), and what the engine leaves out.
+// Unimplemented: what the engine leaves out.
 public sealed class TerrainEffects<TCreature>(ITerrainEffectServices<TCreature> services, GoldBoxEffectEngine<TCreature> engine)
     where TCreature : CombatCreature, IKrynnEffectSubject
 {
@@ -59,6 +59,12 @@ public sealed class TerrainEffects<TCreature>(ITerrainEffectServices<TCreature> 
         }
 
         var probe = services.ProbeOwnCells(creature);
+        // fxengine.pas:532-533 (DKK): a creature in a cloud outside the view is put in its middle.
+        if ((probe.StinkingCloud || probe.Cloudkill) && terrain != 0)
+        {
+            engine.Messages.Focus(creature.X, creature.Y, 3, 255);
+        }
+
         if (probe.StinkingCloud && terrain != 0 &&
             services.UndeadLevel(creature) == 0 &&
             EffectEngine<TCreature>.Find(creature, Helpless) is null &&

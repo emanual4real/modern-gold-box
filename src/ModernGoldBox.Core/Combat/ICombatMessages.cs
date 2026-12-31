@@ -31,6 +31,14 @@ public interface ICombatMessages<in TCreature>
     {
     }
 
+    /// <summary>
+    /// cbtmap.pas:ScrollView toward a cell: a view whose middle is more than <paramref name="within"/> cells from it moves, by
+    /// <paramref name="delta"/> (255 puts the cell in the middle).
+    /// </summary>
+    void Focus(int x, int y, byte within = 3, byte delta = 3)
+    {
+    }
+
     /// <summary>The points of damage from a spell or an effect; <paramref name="text"/> says them.</summary>
     void DamageTaken(TCreature creature, byte damage, byte elementMask, string text) => NameAnimation(creature, false, text);
 

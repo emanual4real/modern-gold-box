@@ -323,7 +323,6 @@ public abstract partial class SpellCaster<TCreature>
     /// </summary>
     // DECIDED (user, 2026-12-25): each target is dispelled, as DQK (spellfx.c spell_dispel_magic); DKK (magic.pas:1790) took targets[1]
     // on every pass of the loop, so the first was dispelled once per target and the others never.
-    // Unimplemented: CbtMap.ScrollView of the cloud.
     public void SpellDispelMagic()
     {
         State.AreaSpellActive = 1;
@@ -379,6 +378,8 @@ public abstract partial class SpellCaster<TCreature>
                 continue;
             }
 
+            // magic.pas:1827 (DKK).
+            engine.Messages.Focus(State.TargetX, State.TargetY);
             var count = cell == terrains.StinkingCloud ? 4 : 9;
             foreach (var cloud in Field.Clouds)
             {

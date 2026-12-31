@@ -187,6 +187,11 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
     private void Begin(IndexedCanvas canvas, ICombatScene<TCreature> fight, CombatCue<TCreature> cue)
     {
         current = cue;
+        if (cue.Focus is not null)
+        {
+            view.Focus(canvas, fight, cue);
+            return;
+        }
         if (cue.Clear)
         {
             ClearWindow(canvas);

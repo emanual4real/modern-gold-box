@@ -398,10 +398,19 @@ internal sealed partial class PoolFightServices :
     {
         // OVL13.PAS:701-757.
         Cues.CreatureMessage(creature, "turns undead...", true);
+        // OVL13.PAS:723: the view is centred on each undead affected.
         var any = Turn(
             creature,
-            target => Cues.CreatureMessage(target, "is turned", true),
-            target => Cues.CreatureMessage(target, "Is destroyed", true));
+            target =>
+            {
+                Cues.Focus(target.X, target.Y);
+                Cues.CreatureMessage(target, "is turned", true);
+            },
+            target =>
+            {
+                Cues.Focus(target.X, target.Y);
+                Cues.CreatureMessage(target, "Is destroyed", true);
+            });
         if (!any)
         {
             Cues.Add(new CombatCue<PoolCreature>(null, "Nothing Happens...", false, false, true, BottomLine: true));
@@ -534,6 +543,8 @@ internal sealed partial class PoolFightServices :
             return;
         }
 
+        // OVL24.PAS:509: the view is centred on the creature.
+        Cues.Focus(creature.X, creature.Y);
         Cues.CreatureMessage(creature, status == CreatureStatus.Running ? "Got Away" : "Surrenders", true);
         creature.IconSize = 0;
         creature.Character.Status = status;
@@ -601,8 +612,12 @@ internal sealed partial class PoolFightServices :
 
     public byte Distance(PoolCreature creature, PoolCreature target) => targets.Distance(creature, target);
 
+    // OVL09.PAS:598: the view is kept within two cells of the attacker's cell toward the target.
     public void ScrollViewToward(PoolCreature creature, PoolCreature target)
     {
+        var toward = CombatGeometry.DirectionToward(creature.X, creature.Y, target.X, target.Y);
+        var (x, y) = CombatScroll.Beside(creature.X, creature.Y, toward);
+        Cues.Focus(x, y, 2, 2);
     }
 
     // OVL13.PAS:595-645, SweepEnemies.

@@ -162,6 +162,15 @@ public sealed class CombatPlayback<TCreature>(
         }
 
         view.QueueSteps(feed.TakeMoves());
+        var queued = feed.TakeCues();
+        // combatai.pas:461-463: the view moves before the attacker's pose and missile, so a leading move of the view is not queued
+        // behind them. After a step it stays queued, to follow the step.
+        var first = 0;
+        while (!view.Stepping && first < queued.Count && queued[first].Focus is not null)
+        {
+            view.Focus(canvas, scene, queued[first++]);
+        }
+
         var posed = feed.TakePoses();
         if (posed.Count > 0)
         {
@@ -175,6 +184,6 @@ public sealed class CombatPlayback<TCreature>(
             flights.Enqueue(flight);
         }
 
-        cues.Queue(feed.TakeCues());
+        cues.Queue(queued.Skip(first));
     }
 }

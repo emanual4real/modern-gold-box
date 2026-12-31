@@ -39,4 +39,12 @@ public sealed class CombatGeometryTests
         Assert.Equal(1, CombatGeometry.FacingAngle(GridDirection.NorthWest, GridDirection.North));
         Assert.Equal(3, CombatGeometry.ChebyshevDistance(0, 0, 3, -2));
     }
+
+    // gdconsts.pas:directionX and directionY.
+    [Theory]
+    [InlineData(GridDirection.North, 5, 4)]
+    [InlineData(GridDirection.SouthEast, 6, 6)]
+    [InlineData(GridDirection.West, 4, 5)]
+    public void TheCellBesideOneLiesInTheDirection(GridDirection direction, int x, int y) =>
+        Assert.Equal((x, y), CombatScroll.Beside(5, 5, direction));
 }

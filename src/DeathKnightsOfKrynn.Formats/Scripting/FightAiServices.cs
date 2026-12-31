@@ -115,6 +115,7 @@ internal sealed class FightAiServices(
         ColumnOffset = ColumnOffset,
         PutOutOfPlay = Surrender,
         CreatureDowned = Fall,
+        Center = creature => Cues.Focus(creature.X, creature.Y),
         Message = (creature, text, pause) => Cues.Add(new CombatCue(creature, text, false, false, pause)),
     };
 
@@ -322,7 +323,6 @@ internal sealed class FightAiServices(
         : CharacterMovement.Recalculate(creature.Character, table, partyMoveModifier);
 
     // fxengine.pas:PutOutOfPlayWithStatus (704-722). Its two messages are combatai.pas:569 and cbtacts.pas:559.
-    // Unimplemented: the map view (fxengine.pas:710).
     // PORT DEFECT: the screen draws the message after the creature is out of play, so its name is red, not its own color.
     public void Surrender(RoundCreature creature, CreatureStatus status)
     {
@@ -331,6 +331,8 @@ internal sealed class FightAiServices(
             return;
         }
 
+        // fxengine.pas:710: the view is centred on the creature.
+        Cues.Focus(creature.X, creature.Y);
         // gdconsts.pas:1023 and 1083: "surrenders" and "got away".
         Cues.Add(new CombatCue(creature, status == CreatureStatus.Running ? "got away" : "surrenders", false, false, true));
 
@@ -489,10 +491,12 @@ internal sealed class FightAiServices(
 
     public byte Distance(RoundCreature creature, RoundCreature target) => Targets.Distance(creature, target);
 
-    // Unimplemented: CbtMap.ScrollView toward the target before a monster attacks (combatai.pas:461-463). The screen scrolls only for a
-    // step, a flight, a flash or a fall, so an attack can begin outside the view.
+    // combatai.pas:461-463: the view is kept within two cells of the attacker's cell toward the target.
     public void ScrollViewToward(RoundCreature creature, RoundCreature target)
     {
+        var toward = CombatGeometry.DirectionToward(creature.X, creature.Y, target.X, target.Y);
+        var (x, y) = CombatScroll.Beside(creature.X, creature.Y, toward);
+        Cues.Focus(x, y, 2, 2);
     }
 
     // DECIDED (user, 2026-12-23, Fix; CH-D2): DKK's cbtacts.pas never sets the sweep budget, so its SweepAttack never fired; the budget is now set at
