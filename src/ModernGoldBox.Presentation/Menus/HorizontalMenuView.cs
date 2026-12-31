@@ -3,7 +3,8 @@ using ModernGoldBox.Presentation;
 namespace ModernGoldBox.Presentation.Menus;
 
 /// <summary>What a click answered: the value as <see cref="HorizontalMenu"/> gives it, and what the click chose beyond a key.</summary>
-public sealed record ClickAnswer(byte Value, bool Extended, int? PartyIndex, int? ModifyRow);
+/// <param name="Modify">The click was on the Modify Character sheet; <paramref name="ModifyRow"/> is the field, if it was on one.</param>
+public sealed record ClickAnswer(byte Value, bool Extended, int? PartyIndex, int? ModifyRow, bool Modify = false);
 
 /// <summary>
 /// The horizontal menu on the screen's bottom lines (menucore.pas:MenuHorizontal and YesNoMenu, DKK): the label, the words with the
@@ -193,7 +194,7 @@ public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
             {
                 return null;
             }
-            answer = Finish(72, true, modifyRow: modifyRow);
+            answer = Finish(72, true, modifyRow: modifyRow, modify: true);
         }
         else if (MenuClickRules.VerticalMenuClicked(context, column))
         {
@@ -233,14 +234,14 @@ public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
         return answer;
     }
 
-    private ClickAnswer Finish(byte value, bool extended, int? partyIndex = null, int? modifyRow = null)
+    private ClickAnswer Finish(byte value, bool extended, int? partyIndex = null, int? modifyRow = null, bool modify = false)
     {
         menu.SetExtendedKey(extended);
         Answers++;
         IsOpen = false;
         yesNo = false;
         timeoutMilliseconds = 0;
-        return new ClickAnswer(value, extended, partyIndex, modifyRow);
+        return new ClickAnswer(value, extended, partyIndex, modifyRow, modify);
     }
 
     /// <summary>menucore.pas:DisplayOption (186-215): the words, the current one in reverse; a hotkey in the highlight color.</summary>

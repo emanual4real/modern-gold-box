@@ -15,6 +15,9 @@ public sealed partial class PoolOfRadianceFrontEnd
 
     private sealed class ModifyHost(PoolOfRadianceFrontEnd end) : ICharacterModifyHost
     {
+        // OVL16.PAS:949 reads keys only.
+        public bool ClicksFields => false;
+
         private PoolModifySnapshot? saved;
         private string name = end.party[end.current].Name;
 

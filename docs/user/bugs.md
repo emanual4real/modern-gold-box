@@ -104,7 +104,6 @@ These are not in the originals and do not improve the game.
 - In CoK, Detect Magic does not mark magic item names in combat menus.
 - In CoK, a reflected spell is not shown over the creature that reflects it, and
   the view does not scroll to revived creatures or at the end of a round.
-- Clicking a field on the Modify Character sheet does nothing.
 
 ### Timing and display
 

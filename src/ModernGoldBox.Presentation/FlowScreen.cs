@@ -67,6 +67,15 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
     /// <summary>The party member the last click on a menu chose, when the click was on the party panel.</summary>
     protected int? ClickedMember { get; private set; }
 
+    /// <summary>The last menu answer was a click on the Modify Character sheet.</summary>
+    protected bool ClickedModify { get; private set; }
+
+    /// <summary>The field of that sheet clicked, or null when the click was beside the fields.</summary>
+    protected int? ClickedModifyRow { get; private set; }
+
+    /// <summary>The key a click stands for while <see cref="WaitForKey"/> waits, or null when clicks are ignored then.</summary>
+    protected virtual char? ClickKey => null;
+
     /// <summary>What a click is tested against; a screen with a party panel adds its place.</summary>
     protected virtual MenuClickContext ClickContext() => new() { Interface = interfaceState };
 
@@ -106,6 +115,7 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
         {
             case Wait.Row or Wait.Question when Menu.PressKey(canvas, key, extendedKey) is { } value:
                 ClickedMember = null;
+                ClickedModify = false;
                 Answered(value, Menu.Menu.ExtendedKey);
                 break;
             case Wait.List when list!.PressKey(canvas, key, extendedKey) is { } picked:
@@ -149,6 +159,12 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
             }
             return;
         }
+        if (wait == Wait.Key && ClickKey is { } clicked)
+        {
+            Key = (clicked, false);
+            Resume();
+            return;
+        }
         if (wait is not (Wait.Row or Wait.Question) || Menu.PressClick(canvas, column, row, context) is not { } click)
         {
             return;
@@ -159,6 +175,8 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
             return;
         }
         ClickedMember = click.PartyIndex;
+        ClickedModify = click.Modify;
+        ClickedModifyRow = click.ModifyRow;
         Answered(click.Value, click.Extended);
     }
 

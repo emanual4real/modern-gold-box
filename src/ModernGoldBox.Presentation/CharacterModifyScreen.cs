@@ -34,13 +34,15 @@ public interface ICharacterModifyHost
     void Keep();
 
     double MessageMilliseconds { get; }
+
+    /// <summary>A click on the name, the hit points or an ability moves to it (CoK and DKK; PoR has no mouse here).</summary>
+    bool ClicksFields => true;
 }
 
 /// <summary>chargen.pas:ModifyCharacterMenu (CoK 887-1152, DKK 895-1198) for the member already picked.</summary>
 // DECIDED (user, 2026-12-27): in the name field Escape abandons the changes and Enter moves on, as in CoK; DKK chargen.pas:944-1060
 // repeats the last menu choice for both.
 // DECIDED (user, 2026-12-27): Left and Right move the name cursor. Both sources ignore them there; CoK's port already moved it.
-// Unimplemented: the mouse (CoK chargen.pas:1011-1012, DKK 1042-1043): clicking a field on the sheet does not move the field.
 public sealed class CharacterModifyScreen(CanvasText text, InterfaceState interfaceState, ICharacterModifyHost host)
     : FlowScreen(text, interfaceState)
 {
@@ -68,6 +70,16 @@ public sealed class CharacterModifyScreen(CanvasText text, InterfaceState interf
 
     private NameEdit edit = new("", 1);
 
+    protected override MenuClickContext ClickContext()
+    {
+        var context = base.ClickContext();
+        context.ModifyActive = host.ClicksFields;
+        return context;
+    }
+
+    // gameio.pas:TranslateMouse: in the name field a click is read as Enter.
+    protected override char? ClickKey => host.ClicksFields ? '\r' : null;
+
     protected override IEnumerable<bool> Run(IndexedCanvas canvas)
     {
         if (!host.CanModify)
@@ -85,6 +97,8 @@ public sealed class CharacterModifyScreen(CanvasText text, InterfaceState interf
         edit = new NameEdit(host.Name, 1);
         DrawField(canvas, HitPointsField, active: false);
         var field = 0;
+        // GDVars.modifyMouseRow: the field last clicked, until an arrow moves the field.
+        int? clickedField = null;
         DrawField(canvas, field, active: true);
         while (true)
         {
@@ -114,9 +128,11 @@ public sealed class CharacterModifyScreen(CanvasText text, InterfaceState interf
                             edit = edit with { Cursor = edit.Cursor >= edit.Name.Length ? 1 : edit.Cursor + 1 };
                             break;
                         case Down:
+                            clickedField = null;
                             moveTo = Next(field);
                             break;
                         case Up:
+                            clickedField = null;
                             moveTo = Previous(field);
                             break;
                         case Escape:
@@ -144,8 +160,20 @@ public sealed class CharacterModifyScreen(CanvasText text, InterfaceState interf
                 Menu.Open(canvas, ModifyQuery, ModifyWords);
                 yield return WaitForRow();
                 DrawField(canvas, field, active: false);
-                if (Extended)
+                if (ClickedModify)
                 {
+                    // CoK chargen.pas:986-987, DKK 1042-1043.
+                    // SOURCE DEFECT: menucore.pas:365-384 (DKK) leaves modifyMouseRow as it was for a click beside the fields on their rows,
+                    // so that click goes back to the field last clicked; kept.
+                    clickedField = ClickedModifyRow ?? clickedField;
+                    moveTo = clickedField ?? field;
+                }
+                else if (Extended)
+                {
+                    if (Answer is Down or Up)
+                    {
+                        clickedField = null;
+                    }
                     moveTo = Answer switch { Down => Next(field), Up => Previous(field), _ => field };
                     leave = Answer == Escape;
                 }

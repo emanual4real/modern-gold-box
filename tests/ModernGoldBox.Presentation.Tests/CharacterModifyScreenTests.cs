@@ -31,9 +31,9 @@ public sealed class CharacterModifyScreenTests
         {
         }
 
-        public void Adjust(int field, bool increase)
-        {
-        }
+        public List<int> Adjusted { get; } = [];
+
+        public void Adjust(int field, bool increase) => Adjusted.Add(field);
 
         public void Restore()
         {
@@ -42,6 +42,28 @@ public sealed class CharacterModifyScreenTests
         public void Keep() => Kept = true;
 
         public double MessageMilliseconds => 0;
+    }
+
+    // DKK menucore.pas:HandleModifyClick (365-384) and chargen.pas:1042-1043: rows 9 to 14 are the abilities and row 3 the hit points;
+    // a click beside the fields on those rows goes back to the one last clicked.
+    [Fact]
+    public void AClickOnAFieldMovesToIt()
+    {
+        var host = new Host();
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = new CharacterModifyScreen(
+            new CanvasText(new byte[CanvasText.GlyphCount * 8]), InterfaceState.MainMenu, host);
+        screen.Open(canvas);
+        void Add() => screen.PressKey(canvas, 'A', false);
+
+        screen.PressClick(canvas, 6, 11);
+        Add();
+        screen.PressClick(canvas, 32, 3);
+        Add();
+        screen.PressClick(canvas, 20, 12);
+        Add();
+
+        Assert.Equal([2, CharacterModifyScreen.HitPointsField, CharacterModifyScreen.HitPointsField], host.Adjusted);
     }
 
     // The user's decision of 2026-12-28: a blank name is not kept.

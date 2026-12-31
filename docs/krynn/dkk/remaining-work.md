@@ -83,7 +83,8 @@ Exploration and scripts:
       still picture; their Take menu animates it.
 - [x] A click on the party list chooses that member on the map and in script
       menus (2026-12-31; not tried in a window).
-- [ ] A click does not move the field on the Modify sheet.
+- [x] A click on the Modify sheet moves to that field, in both Krynn games
+      (2026-12-31; not tried in a window).
 - [x] Choosing a party member by arrow key in the wilderness: nothing to port
       (checked 2026-12-31). The overland map has no party list and its map menu
       ignores Up and Down (`explore.pas`); camp and script menus take them.
