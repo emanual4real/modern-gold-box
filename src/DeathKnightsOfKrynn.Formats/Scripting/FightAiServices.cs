@@ -119,7 +119,7 @@ internal sealed class FightAiServices(
         PutOutOfPlay = Surrender,
         CreatureDowned = Fall,
         Center = creature => Cues.Focus(creature.X, creature.Y),
-        ShowPanel = creature => Cues.Add(new CombatCue(creature, string.Empty, false, false, false, Panel: true)),
+        ShowPanel = creature => Cues.Panel(creature),
         Message = (creature, text, pause) => Cues.Add(new CombatCue(creature, text, false, false, pause)),
     };
 
@@ -419,6 +419,14 @@ internal sealed class FightAiServices(
     // Without the ITEMS table nothing can be attacked with, so no free attack is made.
     void IMoveReactionServices<RoundCreature>.MeleeAttack(RoundCreature attacker, RoundCreature defender, bool fromBehind) =>
         Attacks?.MakeAttack(attacker, defender, fromBehind, null);
+
+    void IMoveReactionServices<RoundCreature>.ReactionAttack(RoundCreature attacker)
+    {
+        ShowTurn = true;
+        Cues.Panel(attacker);
+    }
+
+    void IMoveReactionServices<RoundCreature>.ReactionDone(RoundCreature mover) => Cues.Panel(mover);
 
     // cbtacts.pas:561, gdconsts.pas:1085.
     void IMoveReactionServices<RoundCreature>.EscapeBlocked() =>

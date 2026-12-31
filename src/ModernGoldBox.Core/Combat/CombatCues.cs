@@ -68,6 +68,15 @@ public sealed class CombatCueLog<TCreature> : ICombatMessages<TCreature>
         }
     }
 
+    /// <summary>charhlp.pas:CombatPrintCreatureInfo. Kept only for a screen: with none there is no panel.</summary>
+    public void Panel(TCreature creature)
+    {
+        if (Added is not null)
+        {
+            Add(new CombatCue<TCreature>(creature, string.Empty, false, false, false, Panel: true));
+        }
+    }
+
     public void BottomLine(string text) => Add(new CombatCue<TCreature>(default, text, false, false, true, BottomLine: true));
 
     public void CreatureMessage(TCreature creature, string text, bool pause) => Add(new CombatCue<TCreature>(creature, text, false, false, pause));

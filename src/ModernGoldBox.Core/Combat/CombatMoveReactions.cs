@@ -25,6 +25,19 @@ public interface IMoveReactionServices<TCreature>
     /// <summary>CbtActs.MakeAttack(attacker, defender, fromBehind, nil, done): a melee attack.</summary>
     void MeleeAttack(TCreature attacker, TCreature defender, bool fromBehind);
 
+    /// <summary>
+    /// A free attack or a guard's attack is about to be made. MakeAttack makes the turn shown and draws the attacker's panel (DKK
+    /// cbtacts.pas:895-910).
+    /// </summary>
+    void ReactionAttack(TCreature attacker)
+    {
+    }
+
+    /// <summary>The attack is over and the mover is still in the fight: its panel is drawn again (DKK cbtacts.pas:533-535).</summary>
+    void ReactionDone(TCreature mover)
+    {
+    }
+
     /// <summary>CbtActs.HighestEnemyMovement's CharHlp.RecalcMovement, in half steps.</summary>
     byte RecalcMovement(TCreature creature);
 
@@ -55,7 +68,6 @@ public sealed class CombatMoveReactions<TCreature>(
     /// Each adjacent enemy that is neither helpless, panicked nor entangled and that the step takes the creature out of reach of gets a
     /// free attack from behind on it.
     /// </summary>
-    // Unimplemented: the display (combatInfoDirty, showTurn, CombatPrintCreatureInfo).
     public void AttacksOfOpportunity(TCreature creature, int direction)
     {
         ArgumentNullException.ThrowIfNull(creature);
@@ -135,8 +147,18 @@ public sealed class CombatMoveReactions<TCreature>(
 
         attacker.AttackForm = (byte)phase;
         var saved = attacker.Target;
-        services.MeleeAttack(attacker, creature, true);
+        Strike(attacker, creature, true);
         attacker.Target = saved;
+    }
+
+    private void Strike(TCreature attacker, TCreature mover, bool fromBehind)
+    {
+        services.ReactionAttack(attacker);
+        services.MeleeAttack(attacker, mover, fromBehind);
+        if (mover.Character.InPlay)
+        {
+            services.ReactionDone(mover);
+        }
     }
 
     /// <summary>The step in the creature's facing, then the guarders' attacks; a creature down or helpless after them moves no further.</summary>
@@ -168,7 +190,8 @@ public sealed class CombatMoveReactions<TCreature>(
 
             guarder.Guarding = false;
             AttackFacing.Note(guarder, creature);
-            services.MeleeAttack(guarder, creature, false);
+            // The source leaves the guard's panel up until something else is drawn over it; the port draws the mover's again.
+            Strike(guarder, creature, false);
         }
     }
 

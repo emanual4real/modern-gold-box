@@ -64,7 +64,7 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
             CreatureDowned = creature => fight.Report.Fall(creature, fight.Map),
             Message = TurnMessage,
             Center = creature => fight.Cues.Focus(creature.X, creature.Y),
-            ShowPanel = creature => fight.Cues.Add(new CombatCue<CombatantState>(creature, string.Empty, false, false, false, Panel: true)),
+            ShowPanel = creature => fight.Cues.Panel(creature),
         };
         Ai = new(this, fight.State.Arena.Policy, random);
     }
@@ -321,6 +321,14 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
 
     void IMoveReactionServices<CombatantState>.MeleeAttack(CombatantState attacker, CombatantState defender, bool fromBehind) =>
         fight.Attacks.MakeAttack(attacker, defender, fromBehind, null);
+
+    void IMoveReactionServices<CombatantState>.ReactionAttack(CombatantState attacker)
+    {
+        ShowTurn = true;
+        fight.Cues.Panel(attacker);
+    }
+
+    void IMoveReactionServices<CombatantState>.ReactionDone(CombatantState mover) => fight.Cues.Panel(mover);
 
     void IMoveReactionServices<CombatantState>.EscapeBlocked() =>
         fight.Cues.Add(new CombatCue<CombatantState>(null, "escape is blocked", false, false, true, BottomLine: true));

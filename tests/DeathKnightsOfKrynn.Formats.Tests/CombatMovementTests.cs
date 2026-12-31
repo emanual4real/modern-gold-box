@@ -278,6 +278,25 @@ public sealed class CombatMovementTests
         Assert.Equal(11, monster.X);
     }
 
+    // cbtacts.pas:895-910 and 533-535: a free attack shows the turn, the attacker's panel and then the mover's again.
+    [Fact]
+    public void AFreeAttackShowsTheTurnAndBothPanels()
+    {
+        var monster = Creature(1, 10, 10);
+        monster.Movement = 6;
+        var party = Creature(0, 9, 10);
+        var services = new FightAiServices([monster, party], new CombatState(Arena(), [], [], [], []), null, 0, 0, 0,
+            new CombatRollsTests.Scripted([1]));
+        services.Cues.Added = () => { };
+        services.Map.ViewOriginX = 30;
+
+        services.BeginStep(monster, 2, false);
+        services.MoveCreature(monster);
+
+        Assert.Equal([party, monster], services.Cues.Cues.Where(cue => cue.Panel).Select(cue => cue.Creature));
+        Assert.True(Assert.Single(services.MoveSteps).Shown);
+    }
+
     [Fact]
     public void ADirectionTowardAMissingTargetLooksToTheOrigin()
     {
