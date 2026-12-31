@@ -19,6 +19,8 @@ public sealed class ChampionsCombatControl(
     : ModernGoldBox.Presentation.CombatControl<CombatantState>(text, panel, menu, view, fight, textDelay)
 {
 
+    protected override bool CursorFliesBetweenTargets => true;
+
     protected override IPartyMember Member(CombatantState creature) => new PartyMemberView(creature.Character);
 
     protected override string? CreatureState(CombatantState creature) =>

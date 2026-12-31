@@ -716,10 +716,24 @@ public abstract class CombatControl<TCreature>(
         }
     }
 
+    /// <summary>Whether Next and Prev fly the aim cursor from one target to the next, as the Krynn games do.</summary>
+    protected virtual bool CursorFliesBetweenTargets => false;
+
+    // The playback moves the flight on while the turn waits.
+    private IEnumerable<bool> FlyCursor(TCreature from, TCreature to)
+    {
+        if (CursorFliesBetweenTargets && FlightPath.Cursor(CombatView<TCreature>.CursorSlot, from.X, from.Y, to.X, to.Y) is { } flight)
+        {
+            view.BeginFlight(Canvas, fight, flight);
+            while (view.Flying)
+            {
+                yield return true;
+            }
+        }
+    }
+
     // cbtacts.pas:CombatAimMenu (1665-1860) and AimTargetMenu: Next and Prev walk the targets nearest first, Target attacks, Center
     // recentres the view, Exit goes back.
-    // Unimplemented: Next and Prev fly the cursor icon from one target to the next (cbtacts.pas:AdvanceAimTarget, CoK 1786-1791);
-    // here it jumps.
     private IEnumerable<bool> AimMenu(TCreature creature, ICombatCommands<TCreature> actions)
     {
         var (targets, index) = actions.AimTargets(creature);
@@ -755,11 +769,12 @@ public abstract class CombatControl<TCreature>(
             }
             switch (answer)
             {
-                case 0:
-                    index = (index + 1) % targets.Count;
-                    break;
-                case 1:
-                    index = (index + targets.Count - 1) % targets.Count;
+                case 0 or 1:
+                    index = (index + (answer == 0 ? 1 : targets.Count - 1)) % targets.Count;
+                    foreach (var wait in FlyCursor(target, targets[index]))
+                    {
+                        yield return wait;
+                    }
                     break;
                 case 2:
                     {
@@ -1197,11 +1212,12 @@ public abstract class CombatControl<TCreature>(
             }
             switch (answer)
             {
-                case 0:
-                    index = (index + 1) % targets.Count;
-                    break;
-                case 1:
-                    index = (index + targets.Count - 1) % targets.Count;
+                case 0 or 1:
+                    index = (index + (answer == 0 ? 1 : targets.Count - 1)) % targets.Count;
+                    foreach (var wait in FlyCursor(target, targets[index]))
+                    {
+                        yield return wait;
+                    }
                     break;
                 case 2:
                     {

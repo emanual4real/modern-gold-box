@@ -32,6 +32,8 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
             canvas, first.Leader.Character.Identity.Name, first.Led.Character.Identity.Name,
             surface => frames.DrawWindowFrame(surface, DkkFrames.WindowLayout.Full, moonPhases));
 
+    protected override bool CursorFliesBetweenTargets => true;
+
     protected override IPartyMember Member(RoundCreature creature) => creature.Character;
 
     protected override string? CreatureState(RoundCreature creature) =>

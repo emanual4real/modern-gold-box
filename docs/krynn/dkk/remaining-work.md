@@ -122,7 +122,8 @@ Combat:
 - [x] The "A battle begins..." line (2026-12-31; not tried in a window).
 - [x] Energy drain messages (checked 2026-12-31: they are printed).
 - [x] "Already been targeted" and "Cannot target yourself" (2026-12-31).
-- [ ] The moving icon between aim targets.
+- [x] The cursor flies between aim targets (CoK and DKK, 2026-12-31; not tried in
+      a window).
 - [x] A free attack or a guard's attack shows the turn and the attacker's panel,
       then the mover's (CoK and DKK, 2026-12-31; not tried in a window).
 - [x] The view moves to terrain effects, dispelled clouds, a turning creature,

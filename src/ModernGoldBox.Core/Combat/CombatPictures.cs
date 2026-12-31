@@ -53,6 +53,17 @@ public record FlightPath(
         return new FlightPath(frames, pace, sounds, positions, burst);
     }
 
+    // cbtacts.pas:AdvanceAimTarget passes a delay of 0, leaving the speed to the DOS machine's blits; the port waits this many
+    // milliseconds at each third of a cell so that the flight can be seen.
+    private const int CursorPace = 10;
+
+    /// <summary>
+    /// cbtacts.pas:AdvanceAimTarget (DKK 1689-1715): the aim cursor's flight from one target's cell to the next, or null when they are too
+    /// close for one.
+    /// </summary>
+    public static FlightPath? Cursor(byte cell, int fromX, int fromY, int toX, int toY) =>
+        Between([new MissileFrame(cell, 0, false)], CursorPace, [], fromX, fromY, toX, toY, null);
+
     // charhlp.pas:BuildIconFacings (DKK 1073-1079): the four turns of a spinning thing.
     public static MissileFrame[] Spinning(byte cell) =>
         [new(cell, 0, false), new(cell, 0, true), new(cell, 1, true), new(cell, 1, false)];

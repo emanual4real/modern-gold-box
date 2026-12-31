@@ -132,8 +132,8 @@ Undecided whether these belong to a finished CoK:
       a window).
 - [x] Yell's "wants to kill" message shows once, as each creature takes it (2026-12-31).
 - [ ] Keys other than Space and Alt-M are ignored on the computer's turn.
-- [ ] Pause after confusion messages; info redraw for a coughing creature; the
-      moving icon between aim targets.
+- [ ] Pause after confusion messages; info redraw for a coughing creature.
+      (The aim cursor flies between targets, 2026-12-31.)
 - [ ] Compare the dungeon and wilderness generators with the original,
       including wall-corner combinations.
 
