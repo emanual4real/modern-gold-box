@@ -30,7 +30,8 @@ public sealed class CombatantRulesTests
             new(1, 1),
             false);
 
-        Assert.Equal(18, combatant.Movement);
+        // combatst.pas:530-531 (CoK) zero-fill the combat record; BeginRound gives the movement.
+        Assert.Equal(0, combatant.Movement);
         Assert.Equal(15, combatant.FrontArmorClass);
         Assert.Equal(13, combatant.RearArmorClass);
         Assert.Equal(14, combatant.EffectiveThac0);

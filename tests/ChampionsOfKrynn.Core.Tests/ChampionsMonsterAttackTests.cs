@@ -26,6 +26,22 @@ public sealed class ChampionsMonsterAttackTests
         Assert.Contains(fight.Cues.Cues, cue => cue.Text == "breathes cold");
         Assert.True(fighter.Character.CurrentHitPoints < 100);
         Assert.Equal(2, dragon.Character.Effects.Single().Strength);
+        // magic.pas:2563-2565: it turns toward its first target.
+        Assert.Equal(GridDirection.West, dragon.Facing);
+    }
+
+    // magic.pas:EffBreathePoison (2396-2440) and EffBreatheAcid (2469-2511): the breather turns toward its first target.
+    [Theory]
+    [InlineData(90)]
+    [InlineData((int)EffectKind.PoisonBreath)]
+    public void APoisonOrAcidBreatherTurnsToItsTarget(int effect)
+    {
+        var (fight, dragon, fighter) = Setup((EffectKind)effect, distance: 2);
+
+        fight.Effects.Trigger(14, dragon);
+
+        Assert.True(fighter.Character.CurrentHitPoints < 100);
+        Assert.Equal(GridDirection.West, dragon.Facing);
     }
 
     // magic.pas:EffBreatheLightning (CoK).
@@ -38,6 +54,8 @@ public sealed class ChampionsMonsterAttackTests
 
         Assert.Contains(fight.Cues.Cues, cue => cue.Text == "Breathes!");
         Assert.True(fighter.Character.CurrentHitPoints < 100);
+        // magic.pas:2458-2460.
+        Assert.Equal(GridDirection.West, dragon.Facing);
     }
 
     // magic.pas:EffThrowFireball (CoK): no spell is spent, and the effect is gone.
@@ -64,6 +82,34 @@ public sealed class ChampionsMonsterAttackTests
         Assert.Contains(fight.Cues.Cues, cue => cue.Text == "Breathes!");
         Assert.Equal(80, fighter.Character.CurrentHitPoints);
         Assert.True(fighter.Character.HasEffect(new EffectId(EffectKind.Blind)));
+    }
+
+    // cbtacts.pas:903-909 (CoK): the attack asks CbtMap.CombatIconVisible, so a creature outside the 7 by 7 view does not count as seen.
+    [Fact]
+    public void ACreatureOutsideTheViewIsNotVisibleToAnAttack()
+    {
+        var (fight, user, _) = Setup(EffectKind.Blind, distance: 3);
+        var services = (IAttackServices<CombatantState, Item>)fight;
+
+        fight.Map.ShowOrigin(user.X - 3, user.Y - 3);
+        Assert.True(services.IconVisible(user));
+        fight.Map.ShowOrigin(user.X + 10, user.Y - 3);
+        Assert.False(services.IconVisible(user));
+    }
+
+    // viewchar.pas:UseItem (CoK): done := EndActions for a combat spell in a fight, so a failed cast spends the item too.
+    [Fact]
+    public void AnItemWhoseCastFindsNoTargetIsStillSpent()
+    {
+        var (fight, user, fighter) = Setup(EffectKind.Blind, distance: 3);
+        var actions = new ChampionsCombatSpellActions(fight, new ChampionsSpellCaster(fight));
+        fighter.Character.InPlay = false;
+        var spent = false;
+
+        actions.UseItem(user, (byte)SpellKind.MagicMissile, () => spent = true);
+
+        Assert.True(spent);
+        Assert.Equal(100, fighter.Character.CurrentHitPoints);
     }
 
     // viewchar.pas:UseItem: the computer picks the target and the item is spent once its spell is cast.

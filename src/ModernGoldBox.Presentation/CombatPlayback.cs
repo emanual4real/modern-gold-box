@@ -82,6 +82,7 @@ public sealed class CombatPlayback<TCreature>(
         if (view.Stepping)
         {
             view.AdvanceSteps(canvas, scene, milliseconds);
+            cues.ShowMoveLine(canvas, view.MovesShown);
             return;
         }
 

@@ -372,6 +372,8 @@ public sealed class GbvmMemoryTests
 
         public void Write(ushort offset, ushort value) =>
             Writes.Add((offset, value));
+
+        public bool TryRename(string name) => false;
     }
 
     // eclmenu.pas:WriteGbvm, lines 655-662.

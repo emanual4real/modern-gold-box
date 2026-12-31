@@ -74,10 +74,29 @@ public sealed class ChampionsEncounterTests
         Assert.Equal(hero.Identity.Id, session.Result.Outcome.LastBankOwner);
     }
 
+    // eclvm.pas:266: undeadCount goes up once for each LOAD MONSTER of an undead creature, not once for each copy.
+    [Fact]
+    public void TurnAttemptsAreLimitedByTheUndeadLoadsNotTheCreatures()
+    {
+        var loads = new EclEncounterState();
+        loads.LoadMonster(Skeleton, 3, 9);
+        loads.LoadMonster(7, 2, 9);
+        loads.LoadMonster(Skeleton, 4, 9);
+
+        using var session = Encounter(loads, Member(1, "Hero")).Session;
+
+        Assert.Equal(2, session.Ai.UndeadCount);
+    }
+
     private static ChampionsEncounterFight Encounter(params Character[] members)
     {
         var encounter = new EclEncounterState();
         encounter.LoadMonster(7, 3, 9);
+        return Encounter(encounter, members);
+    }
+
+    private static ChampionsEncounterFight Encounter(EclEncounterState encounter, params Character[] members)
+    {
         return ChampionsEncounter.Create(new ChampionsEncounterSetup(
             new Party(members), encounter, new Catalog(), new BaseItemCatalog([new(new(1), new(0, 1, 1, 8, 0, 2, 0, 0, 0, 1, 8, 0, 0, 0, 0))]), new Highest())
         {
@@ -100,12 +119,15 @@ public sealed class ChampionsEncounterTests
         return character;
     }
 
+    private const byte Skeleton = 8;
+
     private sealed class Catalog : IEclCreatureCatalog
     {
         public Character Create(byte creatureId, int encounterIndex)
         {
             var monster = Character(1_000 + encounterIndex, "Goblin", Race.Monster, 1);
             monster.Runtime.Hostile = 1;
+            monster.Runtime.LevelUndead = (sbyte)(creatureId == Skeleton ? 1 : 0);
             return monster;
         }
     }

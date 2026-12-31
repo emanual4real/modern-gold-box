@@ -178,6 +178,20 @@ public sealed class EclScriptCoordinatorTests
     }
 
     [Fact]
+    public void ClearingMonstersKeepsTheLoadedCreaturesForTheNextFight()
+    {
+        // eclvm.pas:EclClearMonsters, lines 693-715, zeroes the counts and frees no creature.
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(3, 2, 4);
+        var handler = new EclEncounterEventHandler(encounter, false);
+
+        handler.Handle(new(EclEventKind.ClearMonsters), CreateSession([]));
+
+        Assert.Equal(0, encounter.CreatureCount);
+        Assert.Single(encounter.Monsters);
+    }
+
+    [Fact]
     public void ExecuteNextAdvancesClock()
     {
         var clock = new GameClock();

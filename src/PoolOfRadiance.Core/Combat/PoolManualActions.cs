@@ -138,6 +138,9 @@ public sealed class PoolManualActions : CastingManualActions<PoolCreature>, ICom
 
     protected override void SpendSpell(PoolCreature creature, byte spell) => fight.RemoveSpell(creature, spell);
 
+    // OVL22.PAS:2064-2084, ShowSpellMessage.
+    public string CastMessage => "Casts a Spell";
+
     // OVL19.PAS:437-446, RunItemMenu.
     public bool MayUseItems(PoolCreature creature) => !fight.NoCasting && creature.CanUseItem;
 

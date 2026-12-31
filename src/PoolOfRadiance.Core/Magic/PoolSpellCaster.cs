@@ -94,7 +94,11 @@ public sealed partial class PoolSpellCaster : SpellCaster<PoolCreature>
         // OVL22.PAS:545: nothing is said of an item's spell.
         if (!effects.State.UsingItem)
         {
-            effects.Messages.CreatureMessage(Caster, "Casts a Spell", true);
+            if (!CastAnnounced)
+            {
+                effects.Messages.CreatureMessage(Caster, "Casts a Spell", true);
+            }
+
             effects.Messages.SpellLine($"Spell:{SpellNames.All.ElementAtOrDefault(Number(spell))}");
         }
 

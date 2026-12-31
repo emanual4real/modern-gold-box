@@ -282,6 +282,18 @@ public sealed class EclCurrentCharacterWindowTests
         Assert.Equal(1, character.Runtime.QuickFight);
     }
 
+    // eclmenu.pas:WriteGbvmString (797-798) and types.pas:278 (String[15]).
+    [Fact]
+    public void AStringWrittenAtTheZoneOneBaseRenamesTheCurrentCharacter()
+    {
+        var character = CreateCharacter(1);
+        var memory = new GbvmMemory { CharacterWindow = new EclCurrentCharacterWindow(new([character])) };
+
+        memory.WriteString(GbvmMemory.Zone1Base, "Sir Karl of Vingaard");
+
+        Assert.Equal("Sir Karl of Vin", character.Identity.Name);
+    }
+
     private static Character CreateCharacter(int id) =>
         new(
             new CharacterIdentity(

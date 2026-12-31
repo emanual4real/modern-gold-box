@@ -136,7 +136,15 @@ public sealed class ExplorationEncounterMenuTests
         // eclvm.pas:GameLoop, line 2140 runs searchLocation after every
         // step, so the scene's DAMAGE hits again, below the kept line.
         Assert.Equal(EclEventKind.Damage, session.InteractionKind);
-        Assert.Equal(line + " " + line, session.SceneText);
+        // Line 1143: column 38 starts each damage line on its own row. Lines 1137-1141: the seventh row waits for Enter
+        // and starts a new window.
+        Assert.Equal(6, session.SceneText.Split('\n').Length);
+        Assert.StartsWith(Flat(line), Flat(session.SceneText));
+
+        session.SubmitInteraction();
+
+        Assert.Equal(EclEventKind.Damage, session.InteractionKind);
+        Assert.Equal("Member 2 is hit FOR 9 points of\nDamage.", session.SceneText);
     }
 
     [Fact]
@@ -167,7 +175,7 @@ public sealed class ExplorationEncounterMenuTests
         session.ExecuteOverland(ExplorationInput.Up);
 
         Assert.Equal(EclEventKind.Damage, session.InteractionKind);
-        Assert.Equal(line + " " + line, session.SceneText);
+        Assert.StartsWith(Flat(line), Flat(session.SceneText));
     }
 
     [Fact]
@@ -411,6 +419,8 @@ public sealed class ExplorationEncounterMenuTests
     ];
 
     /// <summary>The initial script's DAMAGE line, once its pause is passed.</summary>
+    private static string Flat(string text) => text.Replace('\n', ' ');
+
     private static string PassDamage(ExplorationSession session)
     {
         Assert.Equal(EclEventKind.Damage, session.InteractionKind);

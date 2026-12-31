@@ -113,7 +113,7 @@ public static class DeathKnightsOfKrynnApp
             return new DkkSession(graphics, machine, disk, saved.VaultFunds)
             {
                 TextDelay = saved.TextDelay,
-                VaultStore = new DkkVaultStore(options.SaveDirectory) { Key = DeathKnightsOfKrynn.Formats.Saves.DkkSaveSlots.KeyOf(options.LoadPath!) },
+                VaultStore = OpenVault(options.SaveDirectory, DeathKnightsOfKrynn.Formats.Saves.DkkSaveSlots.KeyOf(options.LoadPath!)),
                 Roster = new DkkPartyRoster(options.SaveDirectory, options.ForeignImporters),
                 PartyMenu = true,
                 AtPartyMenu = true,
@@ -131,7 +131,7 @@ public static class DeathKnightsOfKrynnApp
             return new DkkSession(graphics, machine, disk, saved.VaultFunds)
             {
                 TextDelay = saved.TextDelay,
-                VaultStore = new DkkVaultStore(options.SaveDirectory) { Key = DeathKnightsOfKrynn.Formats.Saves.DkkSaveSlots.KeyOf(options.LoadPath!) },
+                VaultStore = OpenVault(options.SaveDirectory, DeathKnightsOfKrynn.Formats.Saves.DkkSaveSlots.KeyOf(options.LoadPath!)),
                 Roster = new DkkPartyRoster(options.SaveDirectory, options.ForeignImporters),
                 PartyMenu = true,
                 ContinueOnBegin = true,
@@ -148,7 +148,7 @@ public static class DeathKnightsOfKrynnApp
             machine,
             disk,
             party?.VaultFunds ?? 0);
-        session.VaultStore = new DkkVaultStore(options.SaveDirectory);
+        session.VaultStore = OpenVault(options.SaveDirectory, key: null);
         session.Roster = new DkkPartyRoster(options.SaveDirectory, options.ForeignImporters);
         if (options.PartyPath is null)
         {
@@ -161,6 +161,15 @@ public static class DeathKnightsOfKrynnApp
             session.Opening = machine.StartNewGame();
         }
         return session;
+    }
+
+    // gameinit.pas:217-218: a session starts with no pending vault, so one left unsaved is not read again.
+    private static DkkVaultStore OpenVault(string directory, string? key)
+    {
+        var store = new DkkVaultStore(directory);
+        store.Discard();
+        store.Key = key;
+        return store;
     }
 
     private static GeoMap LoadMap(Func<string, byte[]> read, byte id)

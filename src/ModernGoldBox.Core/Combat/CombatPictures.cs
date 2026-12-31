@@ -24,8 +24,8 @@ public record FlightPath(
     /// charhlp.pas:CombatAnimateMovingIcon: the flight between two arena cells, a third of a cell at a time, or null when they are too
     /// close for one (a path under four steps) and there is no burst.
     /// </summary>
-    // PORT DEFECT: charhlp.pas:1128-1250 (DKK) move the view along a long shot, a pass at a time, when an end is outside it; the flight
-    // is one line in the view as it stands (CombatView centres the view on a shot that is out of it).
+    // The view's scrolls along a long shot (charhlp.pas:1128-1250, DKK) are not here: CombatView plays the flight from
+    // CombatMovingIconAnimation's plan between the ends of these positions.
     public static FlightPath? Between(
         IReadOnlyList<MissileFrame> frames, int pace, IReadOnlyList<ushort> sounds, int fromX, int fromY, int toX, int toY, ScatterBurst? burst)
     {
@@ -68,7 +68,11 @@ public sealed record ScatterBurst(byte Cell, int Radius, int X, int Y, ushort So
 /// (cbtacts.pas:CombatMoveCreature sends the step sound whether or not it draws).
 /// </param>
 public sealed record MoveStep<TCreature>(TCreature Creature, int FromX, int FromY, int ToX, int ToY, bool Quick, bool Shown = true)
-    where TCreature : CombatCreature;
+    where TCreature : CombatCreature
+{
+    /// <summary>The whole steps left that the computer's move line names, or null for a step shown without it.</summary>
+    public int? MovesLeft { get; init; }
+}
 
 /// <summary>What the arena view reads of a fight.</summary>
 public interface ICombatScene<TCreature>

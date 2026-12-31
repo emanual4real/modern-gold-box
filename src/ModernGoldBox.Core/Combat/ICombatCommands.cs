@@ -72,6 +72,9 @@ public interface ICombatCommands<TCreature>
 
     ManualActions<TCreature>.CastStep Cast(TCreature creature, byte spell, IReadOnlyList<ManualActions<TCreature>.CastAnswer> answers);
 
+    /// <summary>What is said of the creature as its cast begins (PrintCastSpellMsg).</summary>
+    string CastMessage => "casts a spell";
+
     bool MayUseItems(TCreature creature);
 
     IReadOnlyList<byte> ItemSpells(TCreature creature, int itemIndex);

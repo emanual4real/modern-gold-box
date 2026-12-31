@@ -30,6 +30,9 @@ public interface ICampState : IRobeMoonSource
 {
     IReadOnlyList<DeathKnightsCharacter> Party { get; }
 
+    /// <summary>GDVars.recentlySaved: a save since the camp was last left or the party changed, so quitting does not ask.</summary>
+    bool RecentlySaved { get; set; }
+
     /// <summary>GDVars.currentCharacter, as an index, or -1.</summary>
     int CurrentIndex { get; }
 
@@ -576,6 +579,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     {
         // camp.pas:1351: leaving camp, by Exit or an interrupted rest, clears every member's scroll marks.
         CampRules.ResetPartySpellActivities(state.Party.ToList());
+        // eclvm.pas:1404 (EnterCamp): leaving the camp clears the saved flag, so quitting afterwards asks.
+        state.RecentlySaved = false;
         End(canvas);
         Closed?.Invoke(interrupted);
     }

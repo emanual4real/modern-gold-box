@@ -20,6 +20,8 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     /// <summary>
     /// magic.pas:1028-1036: the caster takes its second pose as the spell goes out (SetCreatureFacing(caster, direction, 1, 0)); the screen shows it.
     /// </summary>
+    // Unimplemented: the turn toward the aimed cell before the pose (magic.pas:1032-1036). SetCreatureFacing also sets combat.direction, so a
+    // caster keeps its old facing, which flanking and rear attacks read.
     public Action<RoundCreature>? Posed { get; set; }
 
     /// <summary>The bolt of a spell going from the caster to its target (magic.pas:1033-1062, 1253-1262), for the screen to show.</summary>
@@ -53,7 +55,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
 
     protected override void AnnounceCast(byte spell)
     {
-        CombatMessageRules.PrintCastSpellMessage(engine.Messages, Caster, Magic.SpellNames.Get(spell));
+        CombatMessageRules.PrintCastSpellMessage(engine.Messages, Caster, Magic.SpellNames.Get(spell), SaysCast);
         Posed?.Invoke(Caster);
         ShowBolt(spell);
     }

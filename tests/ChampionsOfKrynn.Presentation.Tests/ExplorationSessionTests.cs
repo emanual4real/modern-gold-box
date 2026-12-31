@@ -853,6 +853,19 @@ public sealed class ExplorationSessionTests
     }
 
     [Fact]
+    public void AScriptStepForwardMarksThePartyMoved()
+    {
+        // eclmenu.pas:EclMoveForward, line 1031.
+        var handler = new ExplorationEclEventHandler();
+        var scriptSession = new EclSession(
+            new EclScript([0x8000, 0x8000, 0x8000, 0x8000, 0x8000], new byte[1], 0));
+
+        handler.Handle(new(EclEventKind.MoveForward), scriptSession);
+
+        Assert.True(scriptSession.Memory.PartyMoved);
+    }
+
+    [Fact]
     public void RefreshMapWithNothingToRedrawLeavesThePicture()
     {
         var handler = new ExplorationEclEventHandler();
@@ -928,6 +941,8 @@ public sealed class ExplorationSessionTests
             session);
 
         Assert.True(handler.CampProgramRequested);
+        // eclvm.pas:1817-1821: with no area map up the script ends after camp.
+        Assert.True(session.State.Stopped);
         Assert.False(handler.MainMenuProgramRequested);
         Assert.Null(handler.UnsupportedEvent);
     }
@@ -1283,6 +1298,28 @@ public sealed class ExplorationSessionTests
             new FixedRandom(),
             sceneScript,
             scriptLoader: scriptLoader);
+
+    // eclvm.pas:1909-1912: the award says so and waits before the script goes on.
+    [Fact]
+    public void AnExperienceAwardIsAnnounced()
+    {
+        var events = new byte[256];
+        events[0] = 1;
+        var code = new byte[0x40];
+        // AWARD EXPERIENCE ($41) for the whole party, 10 points.
+        byte[] instructions = [0x41, 0, 1, 0, 10, 0x00];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var member = new Character(new(new(1), "Explorer", Race.Human, CharacterClass.Fighter, 0, 0), new(), new());
+        member.Progression.SetClassLevel((int)CharacterClass.Fighter, 1);
+        var session = CreateSession(
+            new Party([member]), new GeoMap(new byte[256], new byte[256], events, new byte[256]), 0, 0,
+            new EclScript([0x8000, 0x8020, 0x8000, 0x8000, 0x8000], code, 0));
+
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.Equal(EclEventKind.Print, session.InteractionKind);
+        Assert.StartsWith("Congratulations the party gains", string.Join(" ", session.Ecl.Messages));
+    }
 
     [Fact]
     public void NumericEclPromptPausesAndResumesCurrentSession()

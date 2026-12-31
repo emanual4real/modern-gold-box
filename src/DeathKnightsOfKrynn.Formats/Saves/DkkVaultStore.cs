@@ -17,6 +17,8 @@ public sealed record DkkVault(long Steel, long Gems, long Jewelry, IReadOnlyList
 // Per slot as in the original (D2, decided 2026-12-23): one vault file per save letter (vaultA.dat to vaultJ.dat) and the vault is
 // copied when a game is saved under another letter (saveload.pas:959-962). The quick save (F5) has its own key, "quick".
 // PORT DEFECT: the files are the port's JSON, dkk-vault-A.json and so on (the original's vault<letter>.dat).
+// The pending file's existence is vaultPending; Discard stands in for the clearing at program start and in ResetGameState
+// (gameinit.pas:217-218, 323-324).
 public sealed class DkkVaultStore(string directory)
 {
     public const string QuickKey = "quick";
@@ -47,6 +49,16 @@ public sealed class DkkVaultStore(string directory)
 
     /// <summary>GDVars.vaultPending: a vault was written and no game has been saved since.</summary>
     public bool Pending => File.Exists(PendingPath);
+
+    /// <summary>gameinit.pas:323-324 (and 217-218): the pending vault is forgotten and the game belongs to no slot.</summary>
+    public void Discard()
+    {
+        if (Pending)
+        {
+            File.Delete(PendingPath);
+        }
+        Key = null;
+    }
 
     /// <summary>The pending vault, or else the saved one; null with no vault file yet.</summary>
     /// <exception cref="InvalidDataException">The file is not a valid vault.</exception>

@@ -369,7 +369,8 @@ public abstract class ManualActions<TCreature>(
     }
 
     /// <summary>The outcome of one try of a cast.</summary>
-    public readonly record struct CastStep(CastStatus Status, bool GroundOk);
+    /// <param name="Refusal">What to say about the last pick before asking for another.</param>
+    public readonly record struct CastStep(CastStatus Status, bool GroundOk, string? Refusal = null);
 
     /// <summary>One answer to a cast's questions: an aim (null when given up) or a yes/no.</summary>
     public readonly record struct CastAnswer(AimResult<TCreature>? Aim, bool Yes, int Flame = -1);

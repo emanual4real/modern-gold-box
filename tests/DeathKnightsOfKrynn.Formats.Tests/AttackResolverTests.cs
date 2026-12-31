@@ -111,6 +111,9 @@ public sealed class AttackResolverTests
 
         public void RemoveInvisibility(RoundCreature creature) => Log.Add("invisible");
         public void RemoveEffectsAtZeroHitPoints(RoundCreature creature) => Log.Add("hp0 effects");
+        // cbtacts.pas:372: "lost a spell" comes before the spell is dropped.
+        public void SpellLost(RoundCreature defender) => Log.Add("lost a spell");
+
         public void RemoveSpell(RoundCreature creature, byte spell) => Log.Add($"spell {spell}");
         public void TeamMemberDown(int side) => Log.Add($"team {side}");
         public bool IconVisible(RoundCreature creature) => Visible;
@@ -406,6 +409,7 @@ public sealed class AttackResolverTests
         resolver.ProcessAttackResult(At(0, 10), defender, 0, 3, 3, true);
 
         Assert.Contains("spell 5", services.Log);
+        Assert.Contains("lost a spell", services.Log);
         Assert.Equal(0, defender.SpellCast);
         Assert.False(defender.CanCast);
     }

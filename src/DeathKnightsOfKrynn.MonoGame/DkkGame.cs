@@ -440,6 +440,8 @@ public sealed class DkkGame : GoldBoxHost
                 break;
             case 0xE804:
                 // The next frame of the picture box's animation, then PauseOnly (a text delay of tenths of a second).
+                // PORT DEFECT: after a picture loads, currentFrame is 1 (portrait.pas:97), so eclvm.pas:1378-1383 shows the first frame
+                // again on the first call; the port goes to the second at once.
                 if (lastPicture is { } picture)
                 {
                     pictureFrame %= picture.Frames.Count;
@@ -455,11 +457,12 @@ public sealed class DkkGame : GoldBoxHost
 
     // GDVars.monsterFlags[1]: a picture is up (eclvm.pas:EclPicture 514, eclmenu.pas:DisplayMonster 351-360); cleared by PICTURE 255 and by
     // UpdateEclDisplay's redraw.
+    // Unimplemented: eclvm.pas:639 (NEWECL) and 992 (after COMBAT) also clear monsterFlags; the port keeps them until a redraw, so a
+    // monster set up later in the same script run may not be drawn.
     private bool monsterPictureShown;
 
     // eclmenu.pas:DisplayMonster (322-362): the monster's picture, in the picture box, when it is next to the party or has no sprite.
-    // Unimplemented: the encounter menu's
-    // monsterPictures option (GDVars.inEncounterMenu, treated as 0).
+    // The source's condition on GDVars.inEncounterMenu and monsterPictures (355) always holds: nothing sets inEncounterMenu above 0.
     private void ShowMonster(MonsterEvent monster)
     {
         if (!monsterPictureShown && monster.SpriteId != 255)
@@ -608,6 +611,9 @@ public sealed class DkkGame : GoldBoxHost
             TakeFlights = () => played.TakeFlights(),
             TakeCues = () => played.TakeCues(),
         });
+        // combatst.pas:831-833: the line stays on row 24 until something is written there.
+        text!.DisplayString(canvas, 0, 24, CombatOpeningLine.Color, 0, CombatOpeningLine.Text);
+        playback.Hold(session.Camp.TextDelay * 100);
         player!.Hold();
     }
 
@@ -726,8 +732,13 @@ public sealed class DkkGame : GoldBoxHost
     private void StartScriptCamp()
     {
         camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
-        camp.Closed = _ =>
+        camp.Closed = interrupted =>
         {
+            if (interrupted)
+            {
+                session.ScriptCampInterrupted();
+            }
+
             scriptCampActive = false;
             interfaceDrawn = false;
             DrawInterface();
@@ -1263,6 +1274,8 @@ public sealed class DkkGame : GoldBoxHost
                 if (Position() != before)
                 {
                     // explore.pas:48 and 152 and 160: a step sounds as the party moves.
+                    // PORT DEFECT: in a dungeon the source sends the step sound twice, before the move (explore.pas:49, then Delay(50)) and
+                    // again after the view is drawn (eclvm.pas:1820-1821); the port sends it once.
                     PlaySound(SoundCommands.Step);
                 }
                 break;
@@ -1439,6 +1452,7 @@ public sealed class DkkGame : GoldBoxHost
             var path = SaveFiles.WriteAtomic(
                 directory, fileName, SaveFiles.Find(directory, fileName), new DkkGameSaveCodec().Write(session.ToSave()));
             session.CommitVault(vaultKey);
+            session.RecentlySaved = true;
             Console.WriteLine($"Saved the game to {path}.");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

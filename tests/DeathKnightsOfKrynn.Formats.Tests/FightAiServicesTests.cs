@@ -131,6 +131,18 @@ public sealed class FightAiServicesTests
         Assert.Equal(0, monster.Initiative);
     }
 
+    // fxengine.pas:719-720: RemoveEffectsHp0 (effect 52 is one of those it takes off).
+    [Fact]
+    public void ASurrenderTakesOffTheEffectsThatEndAtZeroHitPoints()
+    {
+        var monster = Fighter(1);
+        monster.Character = monster.Character.With(_w => { _w.Effects = [new Effect(52, 5, 0, 0)]; });
+
+        Services([monster]).Surrender(monster, CreatureStatus.Unconscious);
+
+        Assert.Empty(monster.Character.Effects);
+    }
+
     [Fact]
     public void AFleeingCreatureKeepsItsHitPoints()
     {

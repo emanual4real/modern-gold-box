@@ -429,7 +429,7 @@ public class CombatAi<TCreature>(ICombatAiServices<TCreature> services, ICombatP
     /// combatai.pas:AiCanStep, lines 261-304: whether the creature can step one way, trying the direction the stance's
     /// pattern gives for <paramref name="attempt"/>. <paramref name="edge"/> is set when the step leaves the arena.
     /// </summary>
-    public bool AiCanStep(TCreature creature, int attempt, int baseDirection, out bool edge)
+    public virtual bool AiCanStep(TCreature creature, int attempt, int baseDirection, out bool edge)
     {
         edge = false;
         var ok = false;
@@ -482,7 +482,7 @@ public class CombatAi<TCreature>(ICombatAiServices<TCreature> services, ICombatP
     // columns are 0..4 (gdconsts.pas:134). Range checks are off, so the read runs on into the next row's first byte,
     // and for stance 6 into the byte declared after the table (aiDirOffsetsTail = 4, which the source calls "never
     // read"). C# has no such overrun, so the table is kept flat in that order, and the read gives the same byte.
-    private static int Offset(int stance, int attempt) => DirectionOffsets[(stance - 1) * 5 + attempt];
+    protected static int Offset(int stance, int attempt) => DirectionOffsets[(stance - 1) * 5 + attempt];
 
     /// <summary>A player character, a non-player one whose side is hurt enough, or a monster closes in.</summary>
     protected virtual bool MayClose(TCreature creature)

@@ -25,6 +25,28 @@ public sealed class EclVirtualMachineTests
                 new(EclOperandKind.WordAddress, 0x4B00)));
     }
 
+    // eclmenu.pas:GetEclVar (243-261): a string's address read as a number is the address.
+    [Fact]
+    public void AStringAddressReadAsANumberIsTheAddress()
+    {
+        var session = CreateSession([]);
+
+        Assert.Equal(
+            0x4B00,
+            new EclVirtualMachine(new FixedRandom(1)).ResolveOperand(session, new(EclOperandKind.StringAddress, 0x4B00)));
+    }
+
+    // eclvm.pas:EclCall (1722-1763): an address outside its cases does nothing.
+    [Fact]
+    public void ACallToAnUnlistedAddressDoesNothing()
+    {
+        var session = CreateSession([0x2D, 2, 0x34, 0x12]);
+
+        var result = new EclVirtualMachine(new FixedRandom(1)).Execute(session);
+
+        Assert.Null(result.Event);
+    }
+
     [Fact]
     public void SaveAndArithmeticWriteResolvedValues()
     {

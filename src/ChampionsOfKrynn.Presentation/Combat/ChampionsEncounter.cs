@@ -123,15 +123,31 @@ public static class ChampionsEncounter
             InDungeon = !setup.Overland,
         };
         fight.State.RoundLimit = RoundLimit;
-        // Unimplemented: zone0^.columnOffset, which moves the turning table's column.
         var settings = new ChampionsAiSettings
         {
-            UndeadCount = placed.Count(combatant => combatant.UndeadLevel > 0),
+            // eclvm.pas:266: one for each LOAD MONSTER of an undead creature, however many copies it loads and whether
+            // or not they find a square. It limits each cleric's turn attempts.
+            UndeadCount = UndeadGroups(setup.Encounter, combatants, party.Length),
             AntiMagic = setup.AntiMagic,
             MoraleBase = setup.HostileMoraleBase,
             MapFacing = (int)placement.Facing,
             Magic = setup.QuickFightMagic ?? new(),
         };
         return new(new ChampionsFightSession(fight, settings, setup.Clock, demoMode: setup.DemoMode), pictures);
+    }
+
+    // The creatures after the party are the groups' copies, in the order of the groups.
+    private static int UndeadGroups(EclEncounterState encounter, IReadOnlyList<CombatantState> combatants, int first)
+    {
+        var undead = 0;
+        foreach (var group in encounter.Monsters)
+        {
+            if (group.Count > 0 && combatants[first].UndeadLevel > 0)
+            {
+                undead++;
+            }
+            first += group.Count;
+        }
+        return undead;
     }
 }

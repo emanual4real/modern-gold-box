@@ -23,6 +23,14 @@ public interface IAttackServices<TCreature, in TWeapon>
     /// <summary>CharHlp.RemoveSpell(creature, spell): the spell it was casting is lost.</summary>
     void RemoveSpell(TCreature creature, byte spell);
 
+    /// <summary>cbtacts.pas (CoK 338-343, DKK 369-375), PoR OVL13.PAS:291-297: "lost a spell" over an interrupted caster.</summary>
+    void SpellLost(TCreature defender)
+    {
+    }
+
+    /// <summary>The Krynn games end an interrupted caster's turn; PoR leaves it to come.</summary>
+    void EndTurnOfHurtCaster(TCreature defender) => CombatAi<TCreature>.EndActions(defender);
+
     /// <summary>zone1^.modPartyThac0.</summary>
     sbyte PartyThac0Modifier { get; }
 
@@ -320,8 +328,9 @@ public abstract class AttackResolver<TCreature, TWeapon> : IAttackHost<TCreature
             defender.CanCast = false;
             if (defender.SpellCast > 0)
             {
+                services.SpellLost(defender);
                 services.RemoveSpell(defender, defender.SpellCast);
-                CombatAi<TCreature>.EndActions(defender);
+                services.EndTurnOfHurtCaster(defender);
             }
         }
 

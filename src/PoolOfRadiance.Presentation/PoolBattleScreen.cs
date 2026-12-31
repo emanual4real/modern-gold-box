@@ -150,6 +150,14 @@ public sealed class PoolBattleScreen
         {
             session.Release();
         }
+        else if (key == (char)50)
+        {
+            // OVL09.PAS:655-667: Alt-M while the computer plays.
+            // SOURCE DEFECT: OVL09.PAS:657-659 reads past an extended prefix without telling the keys apart, so a plain
+            // '2' does the same.
+            control.ToggleMagic(work);
+            Present(canvas);
+        }
     }
 
     /// <summary>A click on the player's menus or, while moving and aiming, on the arena.</summary>
@@ -235,6 +243,7 @@ public sealed class PoolBattleScreen
             cues.TextDelay = delay;
             SpeedChanged?.Invoke(delay);
         };
+        control.QuickFightMagic = session.Magic;
         session.Manual = control;
         session.ShowAsItHappens = true;
         Over = false;

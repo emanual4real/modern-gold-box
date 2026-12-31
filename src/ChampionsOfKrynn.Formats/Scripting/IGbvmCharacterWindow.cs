@@ -19,6 +19,10 @@ public interface IGbvmCharacterWindow
     /// </summary>
     void Write(ushort offset, ushort value);
 
+    /// <summary>Renames the current character.</summary>
+    /// <returns>False when nothing was renamed, so the string is stored as words.</returns>
+    bool TryRename(string name);
+
     /// <summary>The current character's name, if there is one.</summary>
     string? ReadName() => null;
 }

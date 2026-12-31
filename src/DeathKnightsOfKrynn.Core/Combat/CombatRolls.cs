@@ -84,7 +84,8 @@ public sealed class CombatRolls(IRandom random)
     /// and 20 counts as 100. It hits when the roll plus <paramref name="target"/>
     /// (60 minus the attack's THAC0) beats the defender's armor class.
     /// </summary>
-    public bool AttackRollNoAttacker(DeathKnightsCharacter defender, byte target)
+    /// <param name="defenderEffects">The defender's attack-roll effects (condition 16, fxengine.pas:594-595): the roll after them.</param>
+    public bool AttackRollNoAttacker(DeathKnightsCharacter defender, byte target, Func<int, int>? defenderEffects = null)
     {
         ArgumentNullException.ThrowIfNull(defender);
         var roll = (int)dice.Roll(1, 20);
@@ -96,7 +97,9 @@ public sealed class CombatRolls(IRandom random)
         {
             roll = 100;
         }
-        return roll + target > ArmorClassOffset - defender.Combat.FrontArmorClass;
+        roll = defenderEffects?.Invoke(roll) ?? roll;
+        // fxengine.pas:596: an effect may take the roll below 0, which never hits.
+        return roll >= 0 && roll + target > ArmorClassOffset - defender.Combat.FrontArmorClass;
     }
 
     /// <summary>

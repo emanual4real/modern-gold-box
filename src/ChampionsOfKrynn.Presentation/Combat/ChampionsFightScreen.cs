@@ -63,6 +63,8 @@ public sealed class ChampionsFightScreen : IDisposable
         cues = new(text, panel, view) { TextDelay = setup.TextDelay };
         Control.Attach(canvas);
         Control.QuickFightMagic = session.Ai.Magic;
+        session.Ai.ItemName = (creature, index) =>
+            ChampionsOfKrynn.Formats.Items.ItemDisplayNameService.Format(creature.Character.Inventory[index]);
         Control.TextDelayChanged = delay => cues.TextDelay = delay;
         Control.AnnouncementClosed = Open;
         session.ShowAsItHappens = true;

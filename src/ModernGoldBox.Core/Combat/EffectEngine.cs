@@ -465,7 +465,7 @@ public abstract class EffectEngine<TCreature>
             {
                 Messages.SpellLost(creature, tables.Texts.LostSpell);
                 Host.RemoveSpell(creature, creature.SpellCast);
-                Host.EndActions(creature);
+                Host.EndTurnOfHurtCaster(creature);
             }
         }
 

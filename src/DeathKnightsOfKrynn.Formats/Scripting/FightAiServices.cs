@@ -257,13 +257,27 @@ internal sealed class FightAiServices(
     // viewchar.pas:UseItem (781-830): the item is spent when the cast is done.
     public void UseItem(RoundCreature creature, int itemIndex)
     {
-        var spell = ItemUseRules.EffectSpell(creature.Character.Items[itemIndex]);
+        var item = creature.Character.Items[itemIndex];
+        var spell = ItemUseRules.EffectSpell(item);
+        // viewchar.pas:UseItem, also for a creature the computer runs.
+        Cues.CreatureMessage(creature, "uses an item", false);
+        Cues.BottomLine("Item: " + DeathKnightsOfKrynn.Core.Items.ItemNames.Build(item, false, false));
         Spells.UseItem(creature, spell, () => ItemUseRules.Spend(creature.Character, itemIndex, spell));
     }
 
     public byte SpellAiPriority(byte spell) => SpellTable.Get(spell)?.AiPriority ?? 0;
 
-    public bool CastSpellCombat(RoundCreature creature, byte spell) => Spells.CastSpellCombat(spell, true);
+    // cbtacts.pas:1227: 'Begins Casting' over a creature whose spell takes time.
+    public bool CastSpellCombat(RoundCreature creature, byte spell)
+    {
+        var cast = Spells.CastSpellCombat(spell, true);
+        if (cast && creature.SpellCast > 0)
+        {
+            Cues.CreatureMessage(creature, "Begins Casting", true);
+        }
+
+        return cast;
+    }
 
     public void EquipWeaponAndArmor(RoundCreature creature)
     {
@@ -308,7 +322,7 @@ internal sealed class FightAiServices(
         : CharacterMovement.Recalculate(creature.Character, table, partyMoveModifier);
 
     // fxengine.pas:PutOutOfPlayWithStatus (704-722). Its two messages are combatai.pas:569 and cbtacts.pas:559.
-    // Unimplemented: the map view and FxEngine.RemoveEffectsHp0.
+    // Unimplemented: the map view (fxengine.pas:710).
     // PORT DEFECT: the screen draws the message after the creature is out of play, so its name is red, not its own color.
     public void Surrender(RoundCreature creature, CreatureStatus status)
     {
@@ -328,6 +342,8 @@ internal sealed class FightAiServices(
                 ? creature.Character.HitPoints
                 : creature.Character.HitPoints.With(_w => { _w.Current = 0; });
         CombatAi.EndActions(creature);
+        // fxengine.pas:719-720: the effects that end at 0 hit points come off.
+        Effects.RemoveEffectsAtZeroHitPoints(creature);
     }
 
     // GDVars.mapState.facing: the party's facing on the map, 0, 2, 4 or 6 for north, east, south, west.
@@ -473,6 +489,8 @@ internal sealed class FightAiServices(
 
     public byte Distance(RoundCreature creature, RoundCreature target) => Targets.Distance(creature, target);
 
+    // Unimplemented: CbtMap.ScrollView toward the target before a monster attacks (combatai.pas:461-463). The screen scrolls only for a
+    // step, a flight, a flash or a fall, so an attack can begin outside the view.
     public void ScrollViewToward(RoundCreature creature, RoundCreature target)
     {
     }
@@ -503,6 +521,9 @@ internal sealed class FightAiServices(
     void IAttackServices<RoundCreature, Item>.ShowPose(RoundCreature attacker) => Pose(attacker);
 
     void IAttackServices<RoundCreature, Item>.AttackReported() => Cues.ClearWindow();
+
+    void IAttackServices<RoundCreature, Item>.SpellLost(RoundCreature defender) =>
+        ((ICombatMessages<RoundCreature>)Cues).SpellLost(defender, DeathKnightsOfKrynn.Core.Combat.CombatMessageText.LostSpell);
 
     private Action? present;
 
@@ -593,6 +614,8 @@ internal sealed class FightAiServices(
         AttackResolver.InflictDamage(creature, damage, state.InCombat, ((IAttackServices)this).TeamMemberDown);
 
     // The engine has printed the message; CbtMap.CreatureDowned prints nothing itself.
+    // Unimplemented: outside a fight cbtmap.pas:CreatureDowned sounds and pauses (548-550); here the sound goes into the fight's cues,
+    // which nothing plays then.
     void IEffectHost<RoundCreature>.CreatureDowned(RoundCreature creature) => Fall(creature);
 
     void IEffectHost<RoundCreature>.RemoveSpell(RoundCreature creature, byte spell) => RemoveSpell(creature, spell);
@@ -623,8 +646,8 @@ internal sealed class FightAiServices(
     {
     }
 
-    // Unimplemented: CbtMap.CombatIconVisible; the view is not ported, so every icon counts as in view.
-    bool IAttackServices<RoundCreature, Item>.IconVisible(RoundCreature creature) => true;
+    // cbtacts.pas:902-908 (DKK): CbtMap.CombatIconVisible(creature, 0).
+    bool IAttackServices<RoundCreature, Item>.IconVisible(RoundCreature creature) => Map.CombatIconVisible(creature, false);
 
     // Immunity flag 8 hides the dying and killed lines (cbtacts.pas:381, DKK); the fall comes under them (392-393).
     void IAttackServices<RoundCreature, Item>.CreatureDowned(RoundCreature creature)

@@ -61,6 +61,16 @@ public sealed class ScriptMachine : ScriptInterpreter
         : base(memory, DeathKnightsEclOpcodes.Layout, DeathKnightsEclOpcodes.SkipLayout, random)
     {
         Memory = memory;
+        Memory.RenameCurrentCharacter = name =>
+        {
+            if (CurrentCharacter is not { } current)
+            {
+                return false;
+            }
+            // types.pas:133: the name is a String[15], so a longer one is cut.
+            current.Identity.Name = name.Length > 15 ? name[..15] : name;
+            return true;
+        };
         this.loadScript = loadScript ?? throw new ArgumentNullException(nameof(loadScript));
         this.loadMap = loadMap ?? throw new ArgumentNullException(nameof(loadMap));
         window = new CharacterWindow(this);
@@ -211,9 +221,11 @@ public sealed class ScriptMachine : ScriptInterpreter
 
     // eclvm.pas:EclAddNpc (1300-1316), saveload.pas:AddCreatureToParty (632-646) and AddCharToParty (648-676): a monster joins the party
     // as a non-player character whose morale is half the argument, in the first free order slot, and becomes the current character.
-    // Unimplemented: the creature's combat icon from CPIC (MapTiles.LoadIconAnim).
+    // The creature's combat icon from CPIC (MapTiles.LoadIconAnim) is loaded by the combat screen from its creature id.
     // DECIDED (user, 2026-12-23, Keep): saveload.pas:AddCreatureToParty reads MON1* files; a monster the source file lacks stops the game there and is a
     // KeyNotFoundException here.
+    // PORT DEFECT: with eight in the party saveload.pas:640 adds no one, yet eclvm.pas:1310-1313 still gives the current character the
+    // NPC morale, making it an NPC; the port does nothing.
     private void AddNpc(byte id, byte morale)
     {
         if (party.Count > 7 || MonsterSource is null)
@@ -282,7 +294,6 @@ public sealed class ScriptMachine : ScriptInterpreter
 
     /// <summary>
     /// GDVars.baseItems, read from ITEMS at start-up (gameinit.pas:232-234). Null until a host loads it.
-    /// Unimplemented: nothing reads it yet; the stand-in combat turn does not use items or movement.
     /// </summary>
     public BaseItemTable? BaseItems { get; set; }
 
@@ -295,8 +306,7 @@ public sealed class ScriptMachine : ScriptInterpreter
     private readonly List<DeathKnightsCharacter> monsters = [];
     private readonly Dictionary<int, byte> combatIcons = [];
 
-    // eclvm.pas:EclLoadMonster, lines 383-487.
-    // Unimplemented: loading the icon's picture; only the picture id is kept.
+    // eclvm.pas:EclLoadMonster, lines 383-487. Only the icon's picture id is kept here; the combat screen loads the picture.
     // DECIDED (user, 2026-12-23, Keep): a monster that is not in MON1CHA stops the game in the
     // source (saveload.pas:570-573); here it is a KeyNotFoundException.
     private void LoadMonster(byte id, byte count, byte pictureId)
@@ -353,9 +363,7 @@ public sealed class ScriptMachine : ScriptInterpreter
     public bool PartyDefeated { get; private set; }
 
     // eclvm.pas:EclDamage, lines 1155-1246.
-    // Unimplemented: the message window's paging (DisplayMessageWindow, and the
-    // pause when the window is full, eclmenu.pas:915-919) and the party redraw;
-    // each hit is one text. The effects that change a saving throw or an attack
+    // Each hit is one text; ScriptPlayer lays them out in the message window. The effects that change a saving throw or an attack
     // roll are in CombatRolls.
     private void Damage(IReadOnlyList<ushort> values)
     {
@@ -375,6 +383,19 @@ public sealed class ScriptMachine : ScriptInterpreter
         pending.Enqueue(new ContinueEvent());
     }
 
+    // fxengine.pas:594-595: TriggerEffectsWithCondition(COND_ATTACK_ROLL_DEF, defender) on the roll; the current character stays the
+    // script's.
+    private int DefenderEffects(int member, int roll)
+    {
+        var work = BeginCampWork();
+        work.Refresh();
+        work.Engine.State.CurrentCreature = work.Creatures.ElementAtOrDefault(CurrentIndex);
+        work.Engine.CurrentAttackRoll = roll;
+        work.Engine.Trigger(ModernGoldBox.Core.Combat.EffectCondition.AttackRollDefender, work.Creatures[member]);
+        work.Commit();
+        return work.Engine.CurrentAttackRoll;
+    }
+
     private sealed class DamageHost(ScriptMachine machine, byte count, byte sides, byte bonus) : IScriptDamageHost
     {
         public int Count => machine.party.Count;
@@ -388,10 +409,13 @@ public sealed class ScriptMachine : ScriptInterpreter
         public bool Saves(int member, byte kind, byte modifier) => machine.rolls.RollSavingThrow(
             machine.party[member], kind, modifier, robe => machine.Memory[(ushort)(0x4B00 + 0x1F8 + robe)]);
 
-        public bool Hits(int member, byte level) => machine.rolls.AttackRollNoAttacker(machine.party[member], level);
+        public bool Hits(int member, byte level) => machine.rolls.AttackRollNoAttacker(
+            machine.party[member], level, roll => machine.DefenderEffects(member, roll));
 
         // eclmenu.pas:EclInflictDamage, lines 900-925: the dead are skipped, and the damage reaches CharHlp.InflictDamage as
         // a byte.
+        // Unimplemented: the redraw of the party after each hit (eclmenu.pas:922-924), so the party panel shows the old hit points
+        // while the damage lines are printed.
         public void Hurt(int member, ushort amount)
         {
             var hurt = machine.party[member];
@@ -434,8 +458,7 @@ public sealed class ScriptMachine : ScriptInterpreter
     // eclvm.pas:EclCombat, lines 955-1001: with no monsters (and no duel) the
     // command opens the vault, shop or temple the zone asks for, or else settles
     // the encounter; with monsters it runs the fight and settles it.
-    // Unimplemented: the party's manual turns (see FightServices: the computer plays every turn); the interface state, the picture redraws and the cursor, which the
-    // host owns.
+    // The interface state, the picture redraws and the cursor are the host's.
     // PORT DEFECT: the source also stops and restarts the sound driver around
     // each overlay (CoK only; DKK has none), which the port does not have.
     private void Combat()
@@ -509,8 +532,7 @@ public sealed class ScriptMachine : ScriptInterpreter
 
     // combat.pas:CombatMain (98-136) over the creatures CombatStart placed, in the order of the party's list: the party
     // first, then the monsters. The party and the monsters take back what the fight changed.
-    // Unimplemented: a party member's manual turn (FightServices plays it through CombatAi) and the displays. A creature's turn is
-    // CombatAi.Control over FightAiServices, which leaves the attacks of opportunity and the display out.
+    // A creature's turn is CombatAi.Control over FightAiServices; the host plays a party member's manual turn and draws the fight.
     private FightSession PrepareFight(CombatState start)
     {
         var fighters = start.Combatants
@@ -625,6 +647,9 @@ public sealed class ScriptMachine : ScriptInterpreter
 
     private FightSession? activeFight;
 
+    // gdconsts.pas:386 attackedAlliesIndex: byte $333 of zone 1.
+    private const ushort AttackedAlliesAddress = 0x7F33;
+
     // The rest of eclvm.pas:EclCombat (996-1001) once the fight is over: the party and monsters take back what it changed, then the
     // summary and the loot.
     private void FinishFight()
@@ -632,6 +657,8 @@ public sealed class ScriptMachine : ScriptInterpreter
         var fight = activeFight!;
         activeFight = null;
         fight.RunToEnd();
+        // combatst.pas:842 clears zone1^.attackedAllies as a fight starts, and cbtacts.pas:1395 (CheckAttackAlly) sets it.
+        Memory[AttackedAlliesAddress] = (byte)(fight.State.AttackedAlly ? 1 : 0);
         PostCombat();
         DuelFlag = false;
         Memory[PartyMovement.SearchFlagsAddress] &= 1;
@@ -869,6 +896,7 @@ public sealed class ScriptMachine : ScriptInterpreter
     }
 
     // eclvm.pas:EclClearMonsters, lines 846-863.
+    // Only the counts are zeroed and the treasure freed: creatures already loaded stay on the party's list for the next fight.
     private void ClearMonsters()
     {
         UndeadCount = 0;
@@ -876,8 +904,6 @@ public sealed class ScriptMachine : ScriptInterpreter
         IconAnimation = 8;
         PooledMoney = (0, 0, 0);
         treasure.Clear();
-        monsters.Clear();
-        combatIcons.Clear();
         MonstersLoaded = false;
     }
 
@@ -941,6 +967,8 @@ public sealed class ScriptMachine : ScriptInterpreter
         loadedSave = false;
         ForgetCalls();
         ClearMonsters();
+        monsters.Clear();
+        combatIcons.Clear();
         wasReset = true;
     }
 
@@ -950,8 +978,7 @@ public sealed class ScriptMachine : ScriptInterpreter
     /// A new game (gameinit.pas:ResetGameState, lines 236-262, and
     /// eclvm.pas:GameLoop, lines 1748-1791), up to where the map menu opens.
     /// </summary>
-    // Unimplemented: loading a save, and the search and camp
-    // handling of the rest of GameLoop.
+    // A load is Resume and ContinueSaved; Look, Encamp and the host's map menu are the rest of GameLoop.
     public IEnumerable<ScriptEvent> StartNewGame()
     {
         Memory[DifficultyAddress] = 3;
@@ -1035,12 +1062,13 @@ public sealed class ScriptMachine : ScriptInterpreter
     /// that jumps to another runs the new one first (NewEclDone).
     /// </summary>
     /// <param name="resolveMovement">Takes the step (explore.pas:ResolveMovement).</param>
-    // Unimplemented: the search and camp loop before the before-move entry
-    // (eclvm.pas:1796-1815), and the menu choices that do not move.
+    // The search and camp loop before the before-move entry (eclvm.pas:1796-1815) is Look and the host's Encamp.
     public IEnumerable<ScriptEvent> MoveParty(Action resolveMovement)
     {
         ArgumentNullException.ThrowIfNull(resolveMovement);
         changedScript = false;
+        // eclvm.pas:1789 and 1808 (GameLoop): the character current as the player acts.
+        savedIndex = CurrentIndex;
         foreach (var item in Run(Entry.BeforeMove))
         {
             yield return item;
@@ -1080,6 +1108,7 @@ public sealed class ScriptMachine : ScriptInterpreter
         var saved = (byte)(Memory[searchFlags] & 0x01);
         Memory[searchFlags] = 1;
         changedScript = false;
+        savedIndex = CurrentIndex;
         try
         {
             foreach (var item in Run(Entry.AfterMove))
@@ -1101,12 +1130,19 @@ public sealed class ScriptMachine : ScriptInterpreter
     }
 
     /// <summary>
+    /// Set by the screen before it goes on from a <see cref="CampEvent"/> whose rest was interrupted: the camp-interrupted entry then
+    /// runs before the script continues (eclvm.pas:1398-1401).
+    /// </summary>
+    public bool ScriptCampInterrupted { get; set; }
+
+    /// <summary>
     /// eclvm.pas:EnterCamp (1389-1405) calls the script's before-camp entry (entry point 3) or, after an interrupted rest, its
     /// camp-interrupted entry (4), and runs a script it jumps to.
     /// </summary>
     public IEnumerable<ScriptEvent> CampScript(bool afterCamp)
     {
         changedScript = false;
+        savedIndex = CurrentIndex;
         foreach (var item in Run(afterCamp ? Entry.AfterCamp : Entry.BeforeCamp))
         {
             yield return item;
@@ -1146,6 +1182,8 @@ public sealed class ScriptMachine : ScriptInterpreter
             }
         }
         while (changedScript);
+        // eclvm.pas:1720-1721: the character current before the main entry is current again after the three entries.
+        RestoreSavedCharacter();
     }
 
     /// <summary>
@@ -1243,6 +1281,14 @@ public sealed class ScriptMachine : ScriptInterpreter
     private bool restoreCharacter;
     private int savedIndex = -1;
 
+    private void RestoreSavedCharacter()
+    {
+        if (savedIndex >= 0)
+        {
+            CurrentIndex = Math.Min(savedIndex, party.Count - 1);
+        }
+    }
+
     private IEnumerable<ScriptEvent> Run(Entry entry)
     {
         if (entry == Entry.Main)
@@ -1283,19 +1329,33 @@ public sealed class ScriptMachine : ScriptInterpreter
             }
 
             silent = 0;
+            // eclvm.pas:1420-1423 (EclProgram): a character a script chose is put back before the party menu or the camp.
+            if (raised is CommandEvent { Opcode: 0x38 } && restoreCharacter)
+            {
+                RestoreSavedCharacter();
+                restoreCharacter = false;
+            }
+
             yield return raised;
             Answer(instruction, raised);
             if (raised is CommandEvent { Opcode: 0x38, Values: [9, ..] })
             {
                 // eclvm.pas:EclProgram 1437-1441: program 9 enters the camp (EnterCamp: the before-camp entry, then the camp menu) and
                 // the script goes on where it was (eclIp is saved and restored); on the overland map it ends instead (EclExit).
-                // Unimplemented: eclvm.pas:1398-1401, the camp-interrupted entry after an interrupted rest, for a camp entered this way.
                 var savedNext = Next;
                 foreach (var item in Run(Entry.BeforeCamp))
                 {
                     yield return item;
                 }
+                ScriptCampInterrupted = false;
                 yield return new CampEvent();
+                if (ScriptCampInterrupted)
+                {
+                    foreach (var item in Run(Entry.AfterCamp))
+                    {
+                        yield return item;
+                    }
+                }
                 Next = savedNext;
                 Stopped = Memory[PartyMovement.WildOnAddress] == 1;
             }
@@ -1334,6 +1394,8 @@ public sealed class ScriptMachine : ScriptInterpreter
             case 0x22:
                 return new YesNoEvent();
             case 0x23:
+                // Unimplemented: eclvm.pas:1561-1562 (EclRedrawExit) clears the message window and redraws the view over a monster's sprite
+                // or picture; the port raises no event, so the text stays and so can a sprite.
                 RefreshView();
                 Exit();
                 return null;
@@ -1387,12 +1449,9 @@ public sealed class ScriptMachine : ScriptInterpreter
             case 0x3B:
                 FindSpell((byte)Value(operands[0]), operands[1], operands[2]);
                 return null;
-            // Unimplemented: what these do to the game. The host is told.
             case 0x0B when MonsterSource is not null:
                 LoadMonster((byte)Value(operands[0]), (byte)Value(operands[1]), (byte)Value(operands[2]));
                 return null;
-            // Unimplemented: $0B with no MonsterSource is passed on, as it was
-            // before the monster files were read.
             case 0x2E:
                 Damage(operands.Select(Value).ToArray());
                 return null;
@@ -1424,6 +1483,7 @@ public sealed class ScriptMachine : ScriptInterpreter
             case 0x40:
                 DestroyItems((byte)Value(operands[0]));
                 return null;
+            // PROGRAM, DELAY and CLEAR BOX are the host's; LOAD MONSTER comes here only with no MonsterSource.
             case 0x0B or 0x38 or 0x3A or 0x3D:
                 return Command(instruction.Opcode, operands.Select(Value));
             default:
@@ -1485,7 +1545,7 @@ public sealed class ScriptMachine : ScriptInterpreter
     // none (run-time error 200); such a character gets nothing here.
     // SOURCE DEFECT: gdconsts.pas:1001 types partyGainsText as String[40], so the message is cut after "experien".
     // The message is DisplayMessageWindow(1, 17, 38, 22, ..., clearFirst True) at row 17, column 1 (eclvm.pas:1510-1511, 1527-1529), so it is a new page.
-    // Unimplemented: the window frame (DisplayMessageWindow 1, 17, 38, 22). The pause after the message is a PauseEvent (eclvm.pas:1512, 1530).
+    // The pause after the message is a PauseEvent (eclvm.pas:1512, 1530).
     private TextEvent? AwardExperience(bool wholeParty, ushort amount)
     {
         void Give(DeathKnightsCharacter member)
@@ -1550,7 +1610,8 @@ public sealed class ScriptMachine : ScriptInterpreter
     // average, which is what the next lines store. A code that is none of the four reads nothing and stores nothing.
     private void CheckParty(IReadOnlyList<EclOperand> operands)
     {
-        var attribute = Value(operands[0]) - 0x7C00;
+        // eclvm.pas:893-896: a word address is the code itself; it is not read.
+        var attribute = (operands[0].Kind == EclOperandKind.WordAddress ? operands[0].Value : Value(operands[0])) - 0x7C00;
         var effectId = (byte)Value(operands[1]);
         var found = 0;
         IEnumerable<byte>? values = null;
@@ -1759,6 +1820,8 @@ public sealed class ScriptMachine : ScriptInterpreter
         return loads;
     }
 
+    // Unimplemented: eclvm.pas:684-692 redraws the frame, party and position line when a script loads a map and wall sets on leaving
+    // the overland map; the host redraws only the view and party, so the frame may keep the overland picture (not checked on screen).
     private ScriptEvent? LoadFiles(byte opcode, IReadOnlyList<EclOperand> operands)
     {
         var ids = operands.Select(operand => (byte)Value(operand)).ToArray();
@@ -1825,7 +1888,7 @@ public sealed class ScriptMachine : ScriptInterpreter
         // eclvm.pas:230-233: the character the script was started with is current again.
         if (restoreCharacter)
         {
-            CurrentIndex = Math.Min(savedIndex, party.Count - 1);
+            RestoreSavedCharacter();
             restoreCharacter = false;
         }
         base.Exit();

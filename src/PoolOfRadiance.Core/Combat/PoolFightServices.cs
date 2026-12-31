@@ -359,7 +359,11 @@ internal sealed partial class PoolFightServices :
 
     public bool AntiMagic => false;
 
-    public bool MagicOn => false;
+    // OVL08.PAS:226-233 and OVL09.PAS:662-667 (Alt-M), OVL09.PAS:304: the computer casts for party members while it is on.
+    // Each fight starts with it off (OVL10.PAS, the round state reset), unlike the Krynn games, which keep it.
+    public QuickFightMagic Magic { get; } = new();
+
+    public bool MagicOn => Magic.IsOn;
 
     public byte HostileHpPercent => hostileHpPercent;
 
@@ -448,8 +452,19 @@ internal sealed partial class PoolFightServices :
     public bool CastSpellCombat(PoolCreature creature, byte spell)
     {
         effects.State.CurrentCreature = creature;
-        return Spells.CastSpellCombat(spell, true);
+        var cast = Spells.CastSpellCombat(spell, true);
+        // OVL13.PAS:1342.
+        if (cast && creature.SpellCast > 0)
+        {
+            Cues.CreatureMessage(creature, "Begins Casting", true);
+        }
+
+        return cast;
     }
+
+    internal CombatMoveReactions<PoolCreature> Reactions => reactions;
+
+    internal PoolAttackResolver Attacks => attacks;
 
     internal PoolSpellCaster Caster => caster;
 
@@ -500,8 +515,11 @@ internal sealed partial class PoolFightServices :
 
     public bool HasRangedWeapon(PoolCreature creature) => RangedWeaponRules.HasRangedWeapon(Slots(creature), items);
 
+    // OVL24.PAS:546-552 (RemoveExtraDeathAffects), at the start of each morale check (OVL09.PAS:715).
     public void RemoveAiEffects(PoolCreature creature)
     {
+        effects.RemoveEffect(creature, PoolEffectTables.Id(0x4A));
+        effects.RemoveEffect(creature, PoolEffectTables.Id(0x4B));
     }
 
     public byte AdjustMorale(PoolCreature creature, byte morale) => effects.AdjustMorale(creature, morale);
@@ -519,6 +537,8 @@ internal sealed partial class PoolFightServices :
         Cues.CreatureMessage(creature, status == CreatureStatus.Running ? "Got Away" : "Surrenders", true);
         creature.IconSize = 0;
         creature.Character.Status = status;
+        // OVL24.PAS:521-522, DropCombatant: the death affects, charm among them.
+        effects.RemoveEffectsAtZeroHitPoints(creature);
         if (status != CreatureStatus.Running)
         {
             Character(creature).CurrentHitPoints = 0;
@@ -533,9 +553,10 @@ internal sealed partial class PoolFightServices :
 
     public bool RollSavingThrow(PoolCreature creature) => RollSavingThrow(creature, 0, 0);
 
-    public void ShowMovePrompt(int steps)
-    {
-    }
+    // OVL09.PAS:400-401: 'Move/Attack, Move Left = n' stands while the computer's step is shown.
+    private int? moveLine;
+
+    public void ShowMovePrompt(int steps) => moveLine = steps;
 
     // The shared step asks only for a shield, to let a mage with one close in; here a mage never does (OVL09.PAS:415).
     public bool HasEquipped(PoolCreature creature, int slot) => false;
@@ -617,6 +638,7 @@ internal sealed partial class PoolFightServices :
     {
     }
 
+    // OVL13.PAS:952-958 (PoR): a defender in or out of view turns toward the attacker alike, so the view does not matter.
     public bool IconVisible(PoolCreature creature) => true;
 
     public void CreatureDowned(PoolCreature creature)
@@ -655,7 +677,11 @@ internal sealed partial class PoolFightServices :
     // OVL13.PAS:413-490, PartingShots: a shooter strikes too.
     bool IMoveReactionServices<PoolCreature>.HasRangedWeapon(PoolCreature creature) => false;
 
-    bool IMoveReactionServices<PoolCreature>.IsEntangled(PoolCreature creature) => false;
+    // OVL13.PAS:413-493, PartingShots: an enemy holding or draining (affect $4A or $4B) does not strike, a panicked one does.
+    bool IMoveReactionServices<PoolCreature>.IsEntangled(PoolCreature creature) =>
+        PoolEffectEngine.Affect(creature, 0x4A) is not null || PoolEffectEngine.Affect(creature, 0x4B) is not null;
+
+    bool IMoveReactionServices<PoolCreature>.PanickedStrikes => true;
 
     bool IMoveReactionServices<PoolCreature>.HasNoFirstAttack(PoolCreature creature) => Character(creature).Attacks == 0;
 
@@ -669,7 +695,8 @@ internal sealed partial class PoolFightServices :
 
     void IMoveReactionServices<PoolCreature>.Stepped(PoolCreature creature, int fromX, int fromY)
     {
-        Steps.Add(new(creature, fromX, fromY, creature.X, creature.Y, Character(creature).QuickFight, Shown: true));
+        Steps.Add(new(creature, fromX, fromY, creature.X, creature.Y, Character(creature).QuickFight, Shown: true) { MovesLeft = moveLine });
+        moveLine = null;
         Present?.Invoke();
     }
 }

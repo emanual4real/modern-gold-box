@@ -60,6 +60,9 @@ public sealed class PoolFightSession : SteppedFight
 
     public PoolFight Fight { get; }
 
+    /// <summary>Alt-M's setting for this fight; the player's control turns it over.</summary>
+    public QuickFightMagic Magic => services.Magic;
+
     /// <summary>The readied weapon's name, for the panel.</summary>
     public string? WeaponName(PoolCreature creature) => services.WeaponName(creature);
 

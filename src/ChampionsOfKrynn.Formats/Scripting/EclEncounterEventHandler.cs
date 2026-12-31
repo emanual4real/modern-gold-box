@@ -121,7 +121,7 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                 MonsterDisplay.SpriteOff();
                 return null;
             case EclEventKind.ClearMonsters:
-                state.Clear();
+                state.ClearCounts();
                 return null;
             case EclEventKind.EncounterMenu:
                 BeginMenu(eclEvent, session);

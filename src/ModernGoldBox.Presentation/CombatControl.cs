@@ -11,7 +11,7 @@ namespace ModernGoldBox.Presentation;
 /// and <see cref="Advance"/>. The game gives the names of its spells and items and what the panel says of a creature.
 /// </summary>
 // Audited 2026-12-23 (DKK): every command of the menu (Move, Aim, Use, Cast, Turn, Guard, Quick, Delay, Bandage, Yell, View, Speed, End) and the
-// aim menu's Manual cursor are built. Unimplemented: the extended keys Ctrl-P and Ctrl-^ (end the round) (the victory cheat is built, in developer
+// aim menu's Manual cursor are built. Unimplemented: the extended keys Alt-Q and Alt-A (scan codes 16 and 30, combat.pas:352-357: clear every member's target and give the creature its turn again) (the victory cheat is built, in developer
 // mode only); the second panel line of CombatPrintCreatureInfo for the readied weapon's description (PrintItemString).
 public abstract class CombatControl<TCreature>(
     CanvasText text, PartyRosterPanel panel, HorizontalMenuView menu, CombatView<TCreature> view, ICombatScene<TCreature> fight, byte textDelay = 4)
@@ -44,7 +44,6 @@ public abstract class CombatControl<TCreature>(
     public const string SpeedWords = "Faster Slower Exit";
     private const byte Yellow = 14;
     public const string PressToContinue = "Press button or enter to continue";
-    public const string WantsToKill = "wants to kill ";
     public const string TurnsUndeadText = "turns undead...";
     public const string TurnedText = "is turned";
     public const string DestroyedText = "is destroyed";
@@ -500,13 +499,8 @@ public abstract class CombatControl<TCreature>(
                     actions.Bandage(creature);
                     break;
                 case 9:
-                    foreach (var angry in actions.Yell(creature))
-                    {
-                        foreach (var wait in Message(angry.Character.Name + " " + WantsToKill + creature.Character.Name))
-                        {
-                            yield return wait;
-                        }
-                    }
+                    // fxengine.pas:201-202: the engine queues each "wants to kill" message as the effect is added.
+                    actions.Yell(creature);
                     break;
                 case 10:
                     if (ViewSheet is not null)
@@ -724,6 +718,8 @@ public abstract class CombatControl<TCreature>(
 
     // cbtacts.pas:CombatAimMenu (1665-1860) and AimTargetMenu: Next and Prev walk the targets nearest first, Target attacks, Center
     // recentres the view, Exit goes back.
+    // Unimplemented: Next and Prev fly the cursor icon from one target to the next (cbtacts.pas:AdvanceAimTarget, CoK 1786-1791);
+    // here it jumps.
     private IEnumerable<bool> AimMenu(TCreature creature, ICombatCommands<TCreature> actions)
     {
         var (targets, index) = actions.AimTargets(creature);
@@ -1070,10 +1066,11 @@ public abstract class CombatControl<TCreature>(
 
     // CastSpellCombat's casting (Magic.CastSpell, magic.pas:992-): ask for each aim the spell needs, and for the abort of a given-up aim.
     private IEnumerable<bool> RunCast(TCreature creature, ICombatCommands<TCreature> actions, byte spell) =>
-        RunCast(creature, actions, spell == 0 ? creature.SpellCast : spell, answers => actions.Cast(creature, spell, answers));
+        RunCast(creature, actions, spell == 0 ? creature.SpellCast : spell, answers => actions.Cast(creature, spell, answers), announce: true);
 
     private IEnumerable<bool> RunCast(
-        TCreature creature, ICombatCommands<TCreature> actions, byte aimSpell, Func<IReadOnlyList<ManualActions<TCreature>.CastAnswer>, ManualActions<TCreature>.CastStep> attempt)
+        TCreature creature, ICombatCommands<TCreature> actions, byte aimSpell, Func<IReadOnlyList<ManualActions<TCreature>.CastAnswer>, ManualActions<TCreature>.CastStep> attempt,
+        bool announce = false)
     {
         var answers = new List<ManualActions<TCreature>.CastAnswer>();
         while (true)
@@ -1085,6 +1082,23 @@ public abstract class CombatControl<TCreature>(
             }
             if (step.Status == ManualActions<TCreature>.CastStatus.NeedAim)
             {
+                // magic.pas:942-944 (CoK), 1013-1016 (DKK): the announcement comes before the targets are picked.
+                if (announce && answers.Count == 0)
+                {
+                    foreach (var wait in Message(actions.CastMessage))
+                    {
+                        yield return wait;
+                    }
+                }
+
+                if (step.Refusal is { } refusal)
+                {
+                    foreach (var wait in Message(refusal))
+                    {
+                        yield return wait;
+                    }
+                }
+
                 AimResult<TCreature>? aim = null;
                 foreach (var wait in SpellAim(creature, actions, aimSpell, step.GroundOk, result => aim = result))
                 {

@@ -68,6 +68,8 @@ public abstract class CastingManualActions<TCreature>(
         Caster.FlameChoice = () => answers.Count > 0 ? answers[0].Flame : -1;
         Caster.ConfirmFlameAbort = () => true;
         var pending = spell == 0 ? creature.SpellCast : (byte)0;
+        // An answer other than Fire Shield's flame means the player has been aiming, and the screen announced the cast first.
+        Caster.CastAnnounced = answers.Count > 0 && (spell == 0 ? creature.SpellCast : spell) != FireShieldSpell;
         if (NeedsFlame(creature, spell == 0 ? creature.SpellCast : spell, pending > 0, answers))
         {
             return new CastStep(CastStatus.NeedFlame, false);
@@ -90,12 +92,13 @@ public abstract class CastingManualActions<TCreature>(
         catch (NeedAnswer need)
         {
             creature.SpellCast = pending;
-            return need.Step;
+            return need.Step with { Refusal = spells.Refusal };
         }
         finally
         {
             spells.ManualAim = null;
             spells.ConfirmAbort = null;
+            Caster.CastAnnounced = false;
         }
         return new CastStep(CastStatus.Done, false);
     }
@@ -137,7 +140,7 @@ public abstract class CastingManualActions<TCreature>(
         }
         catch (NeedAnswer need)
         {
-            return need.Step;
+            return need.Step with { Refusal = spells.Refusal };
         }
         finally
         {

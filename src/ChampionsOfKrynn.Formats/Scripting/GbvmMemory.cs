@@ -92,11 +92,8 @@ public sealed class GbvmMemory
     /// <summary>
     /// GDVars.floorColorSel, set by a write to $C059 (eclmenu.pas:714-717).
     /// </summary>
-    // Unimplemented: the view does not yet draw with the selected floor
-    // and horizon colours (mapview.pas:83-86), and viewColorsChanged's
-    // redraw request (eclmenu.pas:716, 721; eclvm.pas:1726-1734) is not
-    // tracked; neither are the starting selections of gameinit.pas:181-182
-    // and EclInit (eclmenu.pas:273-274).
+    // The floor and horizon selections colour only the CGA view (mapview.pas:81-90); EGA draws the floor dark gray,
+    // so the view does not use them. viewColorsChanged's redraw request (eclvm.pas:1726-1734) is not tracked.
     public byte FloorColorSelection { get; private set; }
 
     /// <summary>
@@ -215,6 +212,13 @@ public sealed class GbvmMemory
                 nameof(address),
                 address,
                 "The GBVM string crosses a memory-bank boundary.");
+        }
+
+        // eclmenu.pas:WriteGbvmString, lines 797-798: a string written to the zone-1 base address renames the current
+        // character and stores no words.
+        if (address == Zone1Base && CharacterWindow?.TryRename(value) == true)
+        {
+            return;
         }
 
         foreach (var character in value)

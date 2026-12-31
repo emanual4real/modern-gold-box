@@ -46,9 +46,6 @@ public sealed partial class ChampionsSpellCaster : ChampionsSpellCasterBase
         InitSpellFns();
         // magic.pas:SpellStinkingCloud: FxEngine.ConsiderTerrainEffects(creature, 1) for each creature the cloud catches.
         ConsiderTerrainEffects = creature => fight.Terrain.Consider(creature, 1);
-        DirectionToward = (creature, target) => (byte)(target is null
-            ? CombatGeometry.DirectionToward(creature.X, creature.Y, 0, 0)
-            : AttackFacing.Toward(creature, target));
     }
 
     /// <summary>The bolt of a spell, before its rules run (magic.pas:956-961, CoK), for the screen to show.</summary>
@@ -58,6 +55,8 @@ public sealed partial class ChampionsSpellCaster : ChampionsSpellCasterBase
     public Action<GridPoint, GridPoint>? Stretched { get; set; }
 
     /// <summary>The caster takes its second pose as the spell goes out (magic.pas:947-954, CoK).</summary>
+    // Unimplemented: the turn toward the aimed cell before the pose (magic.pas:949-954). SetCreatureFacing also sets the
+    // creature's facing, so a caster keeps its old one, which flanking and rear attacks read.
     public Action<CombatantState>? Posed { get; set; }
 
     protected override ICombatField<CombatantState> Field => fight.State;
@@ -190,7 +189,11 @@ public sealed partial class ChampionsSpellCaster : ChampionsSpellCasterBase
     // "Casts a Spell" and "Spell:" with no space.
     private void PrintCast(byte spell)
     {
-        fight.Effects.Messages.CreatureMessage(Caster, "casts a spell", true);
+        if (SaysCast)
+        {
+            fight.Effects.Messages.CreatureMessage(Caster, "casts a spell", true);
+        }
+
         fight.Effects.Messages.SpellLine("Spell: " + (KnownSpellNames.Get(new SpellId((SpellKind)spell)) ?? $"spell {spell}"));
     }
 

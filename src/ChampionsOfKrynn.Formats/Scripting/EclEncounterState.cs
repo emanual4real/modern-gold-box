@@ -128,9 +128,19 @@ public sealed class EclEncounterState
         SurpriseMask = surpriseMask;
     }
 
+    /// <summary>After a fight: the loaded creatures are gone.</summary>
     public void Clear()
     {
         monsters.Clear();
+        ClearCounts();
+    }
+
+    /// <summary>
+    /// eclvm.pas:EclClearMonsters, lines 693-715: only the counts are zeroed. Creatures already loaded stay linked
+    /// after the party, so the next fight includes them.
+    /// </summary>
+    public void ClearCounts()
+    {
         CreatureCount = 0;
         // Distance is zone1^.monsterDist, which clearing the monsters
         // leaves alone (eclvm.pas:EclClearMonsters, lines 693-710).

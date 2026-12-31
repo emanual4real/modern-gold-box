@@ -35,7 +35,7 @@ public sealed class DkkSession(
     public IReadOnlyList<DeathKnightsCharacter> Party => machine.Party;
 
     /// <summary>zone0^.vaultFunds: the steel (times 100) the vault starts with when it has no file yet.</summary>
-    public ushort VaultFunds { get; } = vaultFunds;
+    public ushort VaultFunds { get; private set; } = vaultFunds;
 
     /// <summary>The vault file's place; null keeps the vault in memory only (tests).</summary>
     public DkkVaultStore? VaultStore { get; set; }
@@ -55,6 +55,9 @@ public sealed class DkkSession(
 
     /// <summary>GDVars.textDelay (gameinit.pas:166, 280): the pause of a timed message is this times 100 ms.</summary>
     public byte TextDelay { get; set; } = 4;
+
+    /// <summary>GDVars.recentlySaved (gameinit.pas:188 and 301, saveload.pas:965, eclvm.pas:1404).</summary>
+    public bool RecentlySaved { get; set; }
 
     public int Disk => machine.Disk;
 
@@ -120,6 +123,21 @@ public sealed class DkkSession(
     public void ResetGame()
     {
         ContinueOnBegin = false;
+        // gameinit.pas:280, 283, 323-324: the game speed, the automap, and the pending vault and its letter.
+        TextDelay = 4;
+        RecentlySaved = false;
+        AutomapOn = false;
+        VaultFunds = 0;
+        vault = null;
+        treasureItems.Clear();
+        try
+        {
+            VaultStore?.Discard();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Could not discard the vault: {exception.Message}");
+        }
         machine.ResetGameState();
     }
 
@@ -182,6 +200,9 @@ public sealed class DkkSession(
 
     /// <summary>eclvm.pas:EnterCamp (1393-1397): after an interrupted rest, the camp-interrupted entry.</summary>
     public void AfterCamp() => Play(machine.CampScript(true));
+
+    /// <summary>The rest in a camp a script opened was interrupted: its camp-interrupted entry runs as the script goes on.</summary>
+    public void ScriptCampInterrupted() => machine.ScriptCampInterrupted = true;
 
     /// <summary>camp.pas:1331-1332: counts a save; true when the rule-book check would come (every tenth).</summary>
     public bool CountSave()
@@ -374,6 +395,12 @@ public sealed class DkkSession(
         {
             get => machine.Memory[DifficultyAddress];
             set => machine.Memory[DifficultyAddress] = value;
+        }
+
+        public bool RecentlySaved
+        {
+            get => session.RecentlySaved;
+            set => session.RecentlySaved = value;
         }
 
         public byte TextDelay

@@ -166,7 +166,11 @@ public sealed partial class CampMenu
         public double MessageMilliseconds => state.TextDelay * 100;
 
         // saveload.pas: recentlySaved starts at 0, so a party that was not saved since it began asks before the game ends.
-        public bool RecentlySaved { get; set; }
+        public bool RecentlySaved
+        {
+            get => state.RecentlySaved;
+            set => state.RecentlySaved = value;
+        }
 
         public void DrawWindow(IndexedCanvas canvas) =>
             frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, state.MoonPhases);

@@ -33,6 +33,11 @@ internal sealed partial class PoolFightServices : IPoolEffectHost
 
     public void EndActions(PoolCreature creature) => CombatAi<PoolCreature>.EndActions(creature);
 
+    // OVL13.PAS:291-297 and OVL24.PAS:677-682: a caster who is hurt loses the spell and keeps the turn to come.
+    public void EndTurnOfHurtCaster(PoolCreature creature) => creature.SpellCast = 0;
+
+    public void SpellLost(PoolCreature defender) => ((ICombatMessages<PoolCreature>)Cues).SpellLost(defender, "lost a spell");
+
     public void InflictDamage(PoolCreature creature, byte damage) => attacks.InflictDamage(creature, damage);
 
     public byte WeaponPlus(PoolCreature creature) =>

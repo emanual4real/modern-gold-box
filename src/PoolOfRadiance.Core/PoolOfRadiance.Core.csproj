@@ -10,4 +10,7 @@
     <ProjectReference Include="..\ModernGoldBox.Core\ModernGoldBox.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="PoolOfRadiance.Core.Tests" />
+  </ItemGroup>
 </Project>

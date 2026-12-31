@@ -388,6 +388,69 @@ public sealed class ScriptMachineTests
         Assert.Equal(3, machine.CombatDirectionFlags);
     }
 
+    // eclvm.pas:1393-1401 (EnterCamp) from PROGRAM 9: an interrupted rest runs the camp-interrupted entry, then the script goes on.
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 7)]
+    public void AScriptsCampRunsTheInterruptedEntry(bool interrupted, int expected)
+    {
+        byte[] main = [0x38, .. Byte(9), 0x00];
+        byte[] resting = [0x09, .. Byte(7), .. At(Scratch), 0x00];
+        const int start = 0x8000 + 20;
+        byte[] Entry(int address) => [0, .. Word(address)];
+        byte[] block =
+        [
+            0, 0,
+            // Before move, after move, before camp, camp interrupted, main; the first three only exit.
+            .. Entry(start + main.Length + resting.Length), .. Entry(start + main.Length + resting.Length),
+            .. Entry(start + main.Length + resting.Length), .. Entry(start + main.Length), .. Entry(start),
+            .. main, .. resting, 0x00,
+        ];
+        var machine = Machine((16, block));
+
+        foreach (var item in machine.StartNewGame())
+        {
+            if (item is CampEvent)
+            {
+                machine.ScriptCampInterrupted = interrupted;
+            }
+        }
+
+        Assert.Equal(expected, machine.Memory[Scratch]);
+    }
+
+    // eclvm.pas:1420-1423 (EclProgram): a character chosen by LOAD CHARACTER is put back before the party menu.
+    [Fact]
+    public void TheScriptsOwnCharacterIsCurrentAgainInThePartyMenu()
+    {
+        var machine = Machine((16, Main([0x0A, .. Byte(1), 0x38, .. Byte(0), 0x00])));
+        machine.Party = [Member(true), Member(true)];
+        var during = -1;
+
+        foreach (var item in machine.StartNewGame())
+        {
+            if (item is CommandEvent { Opcode: 0x38 })
+            {
+                during = machine.CurrentIndex;
+            }
+        }
+
+        Assert.Equal(0, during);
+    }
+
+    // eclmenu.pas:621-636 (WriteGbvmString) and types.pas:133 (String[15]).
+    [Fact]
+    public void AStringWrittenAt7C00RenamesTheCurrentCharacter()
+    {
+        var machine = Machine((16, Main([0x00])));
+        machine.Party = [Member(true), Member(true)];
+        _ = machine.StartNewGame().ToArray();
+
+        machine.Memory.WriteString(0x7C00, "Sir Karl of Vingaard");
+
+        Assert.Equal("Sir Karl of Vin", machine.CurrentCharacter!.Identity.Name);
+    }
+
     // eclvm.pas:489-500 (EclApproach): one cell nearer each time, none once adjacent.
     [Fact]
     public void ApproachBringsTheMonsterNearerUntilItIsAdjacent()
@@ -535,14 +598,15 @@ public sealed class ScriptMachineTests
     }
 
     [Fact]
-    public void ClearMonstersForgetsTheLoadedMonsters()
+    public void ClearMonstersZeroesTheCountAndKeepsTheCreatures()
     {
         var machine = Machine((16, Main([0x0B, .. Byte(5), .. Byte(2), .. Byte(20), 0x1C, 0x00])));
         machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
 
         _ = machine.StartNewGame().ToArray();
 
-        Assert.Empty(machine.Monsters);
+        // eclvm.pas:852-854 zeroes the counts and frees no creature.
+        Assert.Equal(2, machine.Monsters.Count);
         Assert.Equal(0, machine.LoadedMonsterCount);
     }
 
@@ -575,6 +639,31 @@ public sealed class ScriptMachineTests
             (16, Main([0x2E, .. Byte(attack), .. Byte(0), .. Byte(6), .. Byte(12), .. Byte(0), 0x00])));
         machine.Party = [Member(true)];
         var before = machine.Party[0].HitPoints.Current;
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(before - expectedLoss, machine.Party[0].HitPoints.Current);
+    }
+
+    // fxengine.pas:594-596: the defender's attack-roll effects change the roll; Invisible (25) takes 4 from it.
+    [Theory]
+    [InlineData(false, 4)]
+    [InlineData(true, 0)]
+    public void ADefendersEffectChangesAScriptsAttackRoll(bool invisible, int expectedLoss)
+    {
+        var machine = Machine(
+            new CombatRollsTests.Scripted([1, 7]),
+            // One attack of 4 damage, with 6 to add to the roll (the last operand).
+            (16, Main([0x2E, .. Byte(1), .. Byte(0), .. Byte(6), .. Byte(4), .. Byte(6), 0x00])));
+        var member = Member(true);
+        member.Combat.FrontArmorClass = 50;
+        if (invisible)
+        {
+            member.Effects = [new Effect(25, 5, 0, 0)];
+        }
+
+        machine.Party = [member];
+        var before = member.HitPoints.Current;
 
         _ = machine.StartNewGame().ToArray();
 
@@ -860,6 +949,29 @@ public sealed class ScriptMachineTests
         Assert.Equal(1, stepsBefore);
         Assert.True(settledBefore);
         Assert.Equal(fight!.State.RoundLimit, fight.State.RoundNumber);
+    }
+
+    // combatst.pas:842 and cbtacts.pas:1395: zone1^.attackedAllies ($7F33) says whether the party attacked one of its own in the fight.
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public void AFightTellsTheScriptWhetherAnAllyWasAttacked(bool attacked, int expected)
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(0), .. At(ScriptMachine.InDungeonAddress), 0x0B, .. Byte(5), .. Byte(3), .. Byte(20), 0x24, 0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+        machine.Party = [Member(true)];
+        machine.Memory[0x7F33] = 1;
+
+        foreach (var item in machine.StartNewGame())
+        {
+            if (item is CombatEvent { Fight: { } fight })
+            {
+                fight.State.AttackedAlly = attacked;
+            }
+        }
+
+        Assert.Equal(expected, machine.Memory[0x7F33]);
     }
 
     // For a screen that shows each thing as it happens the fight also stops in the middle of turns, and goes the same way: the party's
@@ -1210,6 +1322,18 @@ public sealed class ScriptMachineTests
     {
         var machine = Machine((16, Main([0x1E, .. Word(0x7C19), .. Byte(0), .. At(Scratch), .. At(Scratch + 1), .. At(Scratch + 2), .. At(Scratch + 3), 0x00])));
         machine.Party = [WithCharisma(Member(true), 9), WithCharisma(Member(true), 15), WithCharisma(Member(true), 12)];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal([9, 15, 12, 0], Enumerable.Range(0, 4).Select(i => (int)machine.Memory[(ushort)(Scratch + i)]));
+    }
+
+    // eclvm.pas:893-896: the game's script names the field by its address (operand type 1), which is the code itself.
+    [Fact]
+    public void CheckPartyTakesAWordAddressAsTheCode()
+    {
+        var machine = Machine((16, Main([0x1E, .. At(0x7C19), .. Byte(0), .. At(Scratch), .. At(Scratch + 1), .. At(Scratch + 2), .. At(Scratch + 3), 0x00])));
+        machine.Party = [WithCharisma(Member(true), 9), WithCharisma(Member(true), 15)];
 
         _ = machine.StartNewGame().ToArray();
 

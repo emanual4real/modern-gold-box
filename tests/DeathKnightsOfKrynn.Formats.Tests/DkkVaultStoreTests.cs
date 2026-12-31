@@ -56,6 +56,24 @@ public sealed class DkkVaultStoreTests : IDisposable
         Assert.Single(Directory.GetFiles(directory));
     }
 
+    // gameinit.pas:323-324: a reset forgets the pending vault and the letter; the saved vaults stay.
+    [Fact]
+    public void DiscardingForgetsThePendingVault()
+    {
+        var store = new DkkVaultStore(directory);
+        store.WritePending(new DkkVault(1, 0, 0, []));
+        store.Commit("A");
+        store.WritePending(new DkkVault(2, 0, 0, []));
+
+        store.Discard();
+
+        Assert.False(store.Pending);
+        Assert.Null(store.Key);
+        Assert.Null(store.Load());
+        store.Key = "A";
+        Assert.Equal(1, store.Load()!.Steel);
+    }
+
     [Fact]
     public void ABrokenFileIsRefused()
     {

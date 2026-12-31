@@ -386,6 +386,9 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     /// <summary>True while steps wait to be shown.</summary>
     public bool Stepping => stepping is not null || steps.Count > 0;
 
+    /// <summary>The move line of the step being shown (<see cref="MoveStep{TCreature}.MovesLeft"/>).</summary>
+    public int? MovesShown => stepping?.MovesLeft;
+
     /// <summary>Queues the steps a creature made (cbtacts.pas:CombatMoveCreature) to be shown one at a time.</summary>
     public void QueueSteps(IEnumerable<MoveStep<TCreature>> moves)
     {

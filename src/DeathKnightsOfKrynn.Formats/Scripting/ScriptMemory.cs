@@ -112,8 +112,8 @@ public sealed class ScriptMemory : IScriptMemory
             }
             return;
         }
-        // Unimplemented: the wall and ceiling colours ($C059 and $C05F,
-        // eclmenu.pas:567-574).
+        // The wall and ceiling colour selectors ($C059 and $C05F, eclmenu.pas:567-574) are dropped: DOS-specific, mapview.pas
+        // uses them only in CGA mode.
         switch (address)
         {
             case 0xC04B:
@@ -128,10 +128,18 @@ public sealed class ScriptMemory : IScriptMemory
         }
     }
 
+    /// <summary>Renames the current character; false when there is none to rename.</summary>
+    internal Func<string, bool>? RenameCurrentCharacter { get; set; }
+
     public void WriteString(ushort address, string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (!InZone(address))
+        {
+            return;
+        }
+        // eclmenu.pas:635: a string written at $7C00 is the current character's name and stores no bytes.
+        if (address == 0x7C00 && RenameCurrentCharacter?.Invoke(text) == true)
         {
             return;
         }

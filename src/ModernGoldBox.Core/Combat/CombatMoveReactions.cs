@@ -10,6 +10,9 @@ public interface IMoveReactionServices<TCreature>
     /// <summary>The creature holds its ground: entangled (DKK only; a game without the effect answers false).</summary>
     bool IsEntangled(TCreature creature);
 
+    /// <summary>A panicked enemy still strikes one who walks away (PoR, OVL13.PAS:413-493); in the Krynn games it does not.</summary>
+    bool PanickedStrikes => false;
+
     /// <summary>CharHlp.HasRangedWeapon.</summary>
     bool HasRangedWeapon(TCreature creature);
 
@@ -60,7 +63,8 @@ public sealed class CombatMoveReactions<TCreature>(
         var candidates = new List<TCreature?>();
         for (var scan = 0; scan < count; scan++)
         {
-            if (targets.TargetIndices[scan] is { } foe && !services.IsHelpless(foe) && !foe.Panicked && !services.IsEntangled(foe))
+            if (targets.TargetIndices[scan] is { } foe && !services.IsHelpless(foe) &&
+                (!foe.Panicked || services.PanickedStrikes) && !services.IsEntangled(foe))
             {
                 candidates.Add(foe);
             }

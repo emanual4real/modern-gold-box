@@ -539,6 +539,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         Map = new(map, startX, startY, facing);
         explored = worldState?.ExploredCells ?? new();
         Map.Stepped += MarkStep;
+        Map.OutsideIsEmpty = () => Ecl.CurrentEclId is 0 or 80;
         if (Searching)
         {
             search.ToggleSearch();
@@ -620,6 +621,12 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             classStats: new CharacterDerivedStatCalculator(
                 itemCatalog?.ToClassMasks()),
             moon: worldState);
+        // eclvm.pas:1909-1912 and 1923-1926: the award's message waits for a key, as a print does.
+        partyHandler.ExperienceAwarded = (text, session) =>
+        {
+            Ecl.ShowText(text);
+            throw new EclInteractionRequiredException(new(EclEventKind.Print, Text: text, Clear: true), session);
+        };
         worldMemory.CharacterWindow = partyHandler.CharacterWindow;
         // eclmenu.pas:ReadGbvm/WriteGbvm (lines 741-742, 754-778, 684-712):
         // the script's $C04B..$C04F registers are the party position.
@@ -798,7 +805,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             }
             if (ActiveEncounterMenu is not { } menu)
             {
-                return Window;
+                return DamagePages() is { PageCount: > 1 } pages
+                    ? pages.CurrentPage
+                    : Window;
             }
             return encounterNotice ??
                 EclEncounterMessageWindow.Compose(
@@ -1339,6 +1348,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// TStr40, so the query keeps at most 40 characters
     /// (eclvm.pas:EclWho, line 1643; charhlp.pas, line 242).
     /// </summary>
+    // Unimplemented: picking the character by clicking its name in the party list (charhlp.pas:SelectChar, 1690-1725).
     public string? CharacterPickQuery =>
         InteractionKind == EclEventKind.SelectCharacter
             ? Truncate40(Truncate40(InteractionTitle) + " ")
@@ -1908,6 +1918,19 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
                 Ecl.Messages);
             Status = "Press any key to continue.";
             return true;
+        }
+        if (DamagePages() is { } damage &&
+            damage.Advance())
+        {
+            Status = "Press any key to continue.";
+            return true;
+        }
+
+        // The window was cleared for each new page, so only the last one stays for the text after it.
+        if (DamagePages() is { PageCount: > 1 } lastPage && windowCarry.Count > 0)
+        {
+            windowCarry.Clear();
+            windowCarry.Add("\n" + lastPage.CurrentPage);
         }
 
         string? encounterOutcomeMessage = null;
@@ -2902,14 +2925,37 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     // The carried lines shown ahead of the current run's text.
     private readonly List<string> carriedLinesShown = [];
 
+    private TextWindowPager? damagePager;
+    private string damagePagerText = string.Empty;
+
+    // eclmenu.pas:EclInflictDamage, lines 1137-1141: a line that finds the message window full waits for Enter and starts
+    // a new window, so a DAMAGE step's text is read in pages of six rows.
+    private TextWindowPager? DamagePages()
+    {
+        if (InteractionKind != EclEventKind.Damage)
+        {
+            return null;
+        }
+        if (damagePager is null || damagePagerText != Window)
+        {
+            damagePagerText = Window;
+            damagePager = new(38, 6);
+            damagePager.Write(damagePagerText);
+        }
+        return damagePager;
+    }
+
     // The message window: the carried lines, then this run's text.
     private string Window =>
-        carriedLinesShown.Count == 0
+        (carriedLinesShown.Count == 0
             ? sceneText
             : string.Join(
                 " ",
                 carriedLinesShown.Append(sceneText)
-                    .Where(text => text.Length > 0));
+                    .Where(text => text.Length > 0)))
+        // A damage line's "\n" starts its row, with no blank row or trailing space before it.
+        .Replace(" \n", "\n")
+        .TrimStart('\n');
 
     // Both ENCOUNTER menus have four options (eclvm.pas, lines 1310-1313).
     private const int EncounterMenuOptionCount = 4;
@@ -3275,7 +3321,12 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         // A run stops at DAMAGE, so its printed text was typed before the
         // damage lines.
         messages.AddRange(Ecl.Messages);
-        messages.AddRange(damageLines);
+        // eclmenu.pas:EclInflictDamage, line 1143: column 38 starts every damage line on a row of its own.
+        if (damageLines.Count > 0)
+        {
+            var block = string.Join("\n", damageLines);
+            messages.Add("\n" + block);
+        }
         // eclmenu.pas:EclInflictDamage, line 1144 types into the window
         // without touching bottomClear, so the lines, and the text above
         // them, stay there until the window is next cleared.
@@ -3283,7 +3334,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         if (damagePause || damageLines.Count > 0)
         {
             windowCarry.AddRange(Ecl.Messages);
-            windowCarry.AddRange(damageLines);
+            windowCarry.AddRange(damageLines.Select(line => "\n" + line));
         }
         if (Ecl.PendingMap is { } map)
         {

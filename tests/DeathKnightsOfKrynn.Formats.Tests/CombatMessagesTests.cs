@@ -1,3 +1,4 @@
+using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -66,6 +67,30 @@ public sealed class CombatMessagesTests
         caster.CastSpell(42, true, true, () => { engine.State.SpellTargets.Add(self); return true; }, () => false, () => { }, () => false);
 
         Assert.Equal(["msg:casts a spell:True", "line:Spell: Prayer", "anim:is praying:True"], log.Lines);
+    }
+
+    // magic.pas:2668-2670 (DKK) EffGazeCharm: the gazer turns toward the creature it picked (DirectionToward).
+    [Fact]
+    public void AGazingCreatureTurnsTowardItsTarget()
+    {
+        var gazer = ResistanceEffectTests.Creature(1, 5);
+        var target = ResistanceEffectTests.Creature(0, 12);
+        var engine = ResistanceEffectTests.Engine(true, 1, gazer, target);
+        engine.State.CurrentCreature = gazer;
+        engine.Messages = new Log();
+        var caster = new SpellCaster(engine, (_, _) => true, _ => false)
+        {
+            SelectTargets = _ =>
+            {
+                engine.State.SpellTargets.Clear();
+                engine.State.SpellTargets.Add(target);
+                return true;
+            },
+        };
+
+        caster.EffGazeCharm(new(gazer, null, false));
+
+        Assert.Equal(GridDirection.East, gazer.Facing);
     }
 
     [Fact]

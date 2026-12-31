@@ -52,6 +52,8 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
     private const ushort LastCoin = 0xC3;
     private const ushort Status = 0x100;
     private const ushort CurrentHitPoints = 0x119;
+    // Unimplemented: eclmenu.pas:SpecialWriteZ1, lines 622-640, writes to $322, $324 and $326 above $80 load wall
+    // sets 1 to 3. No CoK script writes them.
     private const ushort PartyPosition = 0x2B1;
     private const ushort PartyPositionAlias = 0x2B4;
 
@@ -218,6 +220,19 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
     /// current character's name.
     /// </summary>
     public string? ReadName() => party.Current?.Identity.Name;
+
+    public bool TryRename(string name)
+    {
+        // types.pas:278: the name is a String[15], so a longer one is cut.
+        // PORT DEFECT: eclmenu.pas:798 also takes a blank name; the port's characters need one, so it is not applied.
+        if (party.Current is not { } character || string.IsNullOrWhiteSpace(name))
+        {
+            return false;
+        }
+
+        character.Identity.Rename(name.Length > 15 ? name[..15] : name);
+        return true;
+    }
 
     public void Write(ushort offset, ushort value)
     {

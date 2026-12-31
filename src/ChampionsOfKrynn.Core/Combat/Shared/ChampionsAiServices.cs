@@ -178,6 +178,13 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
     {
         var item = creature.Character.Inventory[itemIndex];
         var spell = (byte)SpellId.FromChampions((byte)(((StandardItemData)item.Variant).Effect & 0x7F)).Kind;
+        // viewchar.pas:782-791, also for a creature the computer runs.
+        fight.Cues.CreatureMessage(creature, "uses an item", false);
+        if (ItemName?.Invoke(creature, itemIndex) is { } name)
+        {
+            fight.Cues.BottomLine("Item: " + name);
+        }
+
         Spells.UseItem(creature, spell, () => itemUse.CompleteSuccessfulUse(creature.Character, item, new SpellId((SpellKind)spell)));
     }
 
@@ -191,7 +198,20 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
 
     public byte SpellAiPriority(byte spell) => ChampionsFight.Definition(spell)?.AiPriority ?? 0;
 
-    public bool CastSpellCombat(CombatantState creature, byte spell) => Spells.CastSpellCombat(spell, true);
+    // cbtacts.pas:1290: 'Begins Casting' over a creature whose spell takes time.
+    public bool CastSpellCombat(CombatantState creature, byte spell)
+    {
+        var cast = Spells.CastSpellCombat(spell, true);
+        if (cast && creature.SpellCast > 0)
+        {
+            fight.Cues.CreatureMessage(creature, "Begins Casting", true);
+        }
+
+        return cast;
+    }
+
+    /// <summary>The name "uses an item" gives, which the screen supplies; without it the item line is left out.</summary>
+    public Func<CombatantState, int, string>? ItemName { get; set; }
 
     public void EquipWeaponAndArmor(CombatantState creature)
     {
@@ -235,9 +255,10 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
 
     public bool RollSavingThrow(CombatantState creature) => fight.Effects.Host.RollSavingThrow(creature, 0, 0);
 
-    public void ShowMovePrompt(int steps)
-    {
-    }
+    // combatai.pas:380-383: 'Move/Attack, Move Left = n' stands while the computer's step is shown.
+    private int? moveLine;
+
+    public void ShowMovePrompt(int steps) => moveLine = steps;
 
     public bool HasEquipped(CombatantState creature, int slot) => creature.Character.Runtime.Equipped[slot] is not null;
 
@@ -276,6 +297,7 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
 
     public byte Distance(CombatantState creature, CombatantState target) => fight.Targets.Distance(creature, target);
 
+    // Unimplemented: the view scroll toward the target before a monster attacks (CoK combatai.pas:559-561).
     public void ScrollViewToward(CombatantState creature, CombatantState target)
     {
     }
@@ -303,11 +325,13 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
     void IMoveReactionServices<CombatantState>.Stepped(CombatantState creature, int fromX, int fromY)
     {
         // A step that is not drawn is still heard, so it is kept too.
-        Steps.Add(new(creature, fromX, fromY, creature.X, creature.Y, creature.Character.Runtime.QuickFight != 0, ShowTurn));
+        Steps.Add(new(creature, fromX, fromY, creature.X, creature.Y, creature.Character.Runtime.QuickFight != 0, ShowTurn) { MovesLeft = moveLine });
+        moveLine = null;
         fight.Present?.Invoke();
     }
 
     // fxengine.pas:658-677 PutOutOfPlayWithStatus.
+    // Unimplemented: DisplayMapViewCentered (line 663) scrolls the view to the creature before its message.
     private void PutOutOfPlay(CombatantState creature, CreatureStatus status, string message)
     {
         if (!creature.Character.InPlay)

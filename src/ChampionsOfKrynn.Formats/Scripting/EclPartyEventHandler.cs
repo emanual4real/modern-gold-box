@@ -16,6 +16,9 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     private readonly EclRobService rob;
     private readonly EclTreasureService treasure;
     private readonly Action<EclEvent, EclSession>? damageCompleted;
+
+    /// <summary>Told of the words of an experience award, for the screen to show and wait on.</summary>
+    public Action<string, EclSession>? ExperienceAwarded { get; set; }
     private readonly EquipmentCommand? equipment;
     private readonly EquipmentRecalculationService? recalculation;
     // ClassCal.RecalcClassStats for an added NPC (saveload.pas, line 622).
@@ -164,6 +167,15 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                         experience[1],
                         eclEvent.Kind),
                     RequireByte(experience[0], eclEvent.Kind) != 0);
+                // eclvm.pas:1909-1912 and 1923-1926: the message and its pause, which the screen supplies.
+                if (RequireByte(experience[0], eclEvent.Kind) != 0)
+                {
+                    ExperienceAwarded?.Invoke("Congratulations the party gains experience!", session);
+                }
+                else if (party.Current is { } gaining)
+                {
+                    ExperienceAwarded?.Invoke($"Congratulations {gaining.Identity.Name} gains experience!", session);
+                }
                 return null;
             case EclEventKind.Damage:
                 DamageApplications =
@@ -516,7 +528,8 @@ public sealed class EclPartyEventHandler : IEclEventHandler
             .ToArray();
         PartyMetric? metric = null;
         var found = false;
-        if (attribute == 0x8400)
+        // eclvm.pas:795-798: $7C00 is taken from the attribute, so the effect search (case key -$7C00) is a raw 0.
+        if (attribute == 0)
         {
             found = party.HasEffect(
                 EffectId.FromChampions(RequireByte(
@@ -539,7 +552,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
             };
         }
 
-        if (attribute == 0x8400 || metric is not null)
+        if (attribute == 0 || metric is not null)
         {
             session.Memory.WriteWord(
                 addresses[0],

@@ -63,6 +63,14 @@ public abstract partial class SpellCaster<TCreature>(GoldBoxEffectEngine<TCreatu
     /// <summary>A spell goes out in a fight: the message, the caster's pose and the bolt.</summary>
     protected abstract void AnnounceCast(byte spell);
 
+    /// <summary>The screen already said "casts a spell", before the player picked the targets.</summary>
+    public bool CastAnnounced { get; set; }
+
+    /// <summary>
+    /// Whether "casts a spell" is still to be said: never for an item (magic.pas:942-943 CoK, 1013-1014 DKK).
+    /// </summary>
+    protected bool SaysCast => !State.UsingItem && !CastAnnounced;
+
     /// <summary>The bolt to a target after the first.</summary>
     protected abstract void ShowNextBolt(byte spell, TCreature caster, TCreature target);
 
@@ -307,10 +315,8 @@ public abstract partial class SpellCaster<TCreature>(GoldBoxEffectEngine<TCreatu
     /// <param name="itemCastOutside">With an item outside combat: the answer to "use the item anyway?"; with a spell, whether to lose it.</param>
     /// <returns>The source's `cast` flag: true when targets were chosen, or an item was used anyway.</returns>
     // PORT DEFECT: magic.pas:992-1085 draw and ask throughout (the "casts a spell" announcement, the question about losing the spell
-    // or using the item, the facing, ClearMessageWindow and ClearBox; the bolt and the burst are queued for the screen); only the rules are ported, with
+    // or using the item, ClearMessageWindow and ClearBox; the bolt and the burst are queued for the screen); only the rules are ported, with
     // the questions as the callbacks.
-    // SOURCE DEFECT (C# requirement): magic.pas:1016-1020 search for the direction from 0 upward until Pathing.IsDirToward holds, which
-    // never ends when none does; the facing is the caller's.
     public bool CastSpell(
         byte spellId, bool inCombat, bool noPrompt, Func<bool> selectTargets, Func<bool> confirmAbort, Action loseSpell, Func<bool> itemCastOutside)
     {
@@ -354,6 +360,7 @@ public abstract partial class SpellCaster<TCreature>(GoldBoxEffectEngine<TCreatu
                 State.CurrentSpellIndex = spellId;
                 if (inCombat)
                 {
+                    FaceAim();
                     AnnounceCast(spellId);
                 }
 

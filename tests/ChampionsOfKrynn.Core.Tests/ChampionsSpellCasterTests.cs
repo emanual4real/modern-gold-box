@@ -67,6 +67,31 @@ public sealed class ChampionsSpellCasterTests
         Assert.Equal(20, target.Character.CurrentHitPoints);
     }
 
+    // magic.pas:950-956 (CoK): the caster turns to the first direction from north whose arc holds the cell aimed at.
+    [Fact]
+    public void TheCasterTurnsTowardTheAimedCell()
+    {
+        var (fight, caster, _, target) = Setup(new Ones());
+
+        Cast(fight, caster, SpellKind.ItemSpell60, target, () => { });
+
+        Assert.Equal(GridDirection.East, caster.Facing);
+    }
+
+    // magic.pas:942-943 (CoK): 'casts' is printed only when no item is used.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void OnlyASpellIsAnnouncedNotAnItem(bool usingItem, bool said)
+    {
+        var (fight, caster, _, target) = Setup(new Ones());
+        fight.Effects.State.UsingItem = usingItem;
+
+        Cast(fight, caster, SpellKind.ItemSpell60, target, () => { });
+
+        Assert.Equal(said, fight.Cues.Cues.Any(cue => cue.Text == "casts a spell"));
+    }
+
     // magic.pas:1964-1971 (CoK): 1d6 + 20 on the aimed cell, electrical.
     [Fact]
     public void TheJavelinStrikesTheAimedCreature()

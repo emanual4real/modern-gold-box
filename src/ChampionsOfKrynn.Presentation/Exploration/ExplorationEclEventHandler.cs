@@ -268,8 +268,11 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                     PendingPortrait = null;
                 }
                 return null;
-            case EclEventKind.RefreshWall:
             case EclEventKind.MoveForward:
+                // eclmenu.pas:EclMoveForward, line 1031: a following CALL $AE11 redraws the view over a picture.
+                session.Memory.PartyMoved = true;
+                return null;
+            case EclEventKind.RefreshWall:
                 return null;
             case EclEventKind.Picture:
                 if (eclEvent.Value is not { } pictureId ||
@@ -406,6 +409,11 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 if (program == 9)
                 {
                     CampProgramRequested = true;
+                    // eclvm.pas:1817-1821: after camp the script ends, unless the area map is up.
+                    if (session.Memory.ReadWord(KrynnZone0Registers.AreaView) == 0)
+                    {
+                        session.State.Stop();
+                    }
                     return null;
                 }
                 return null;
@@ -433,6 +441,15 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         UnsupportedEvent = eclEvent.Kind.ToString();
         throw new NotSupportedException(
             $"ECL event {eclEvent.Kind} is not yet supported by MonoGame exploration.");
+    }
+
+    /// <summary>Text the engine itself writes into the script's text window, cleared first.</summary>
+    public void ShowText(string text)
+    {
+        BottomClear = false;
+        messages.Write(text, clearFirst: true);
+        WindowCleared = true;
+        HasUnreadText = true;
     }
 
     public bool AdvanceMessagePage() =>

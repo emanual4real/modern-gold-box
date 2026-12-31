@@ -24,9 +24,6 @@ public sealed class CombatantState : CombatCreature, IKrynnEffectSubject
         base.Side = side;
         Position = position;
         IsPartyMember = isPartyMember;
-        // PORT DEFECT: the source has no movement calculation when a
-        // combat record is built; BeginRound (cbtacts.pas:238-255) sets it.
-        Movement = CalculateMovementRate();
         PrimaryHalfAttackRate = character.Runtime.Attacks ?? 2;
         SweepTargets = character.Runtime.AttackLevel;
         UndeadLevel = character.Runtime.LevelUndead < 0

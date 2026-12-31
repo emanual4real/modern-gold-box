@@ -248,6 +248,27 @@ public sealed class ManualActionsTests
         Assert.All(caster.Character.Spells!.Memorized, entry => Assert.True(entry.Pending));
     }
 
+    // cbtacts.pas:1165-1168 (DKK): a pick already made is refused with a message and asked for again.
+    [Fact]
+    public void PickingTheSameTargetTwiceIsRefused()
+    {
+        // A spell that takes several picks: cbtacts.pas reads (targeting and 3) + 1 for the kinds that are not 0, 5 or 8 to 15.
+        var several = SpellWhere(row => row.CombatOk != 0 && (row.Targeting & 0x0F) is 1 or 2 or 3 or 6 or 7);
+        var caster = Creature(0, 5);
+        Memorize(caster, several);
+        var foe = Creature(1, 8);
+        var actions = Actions(caster, foe);
+        ManualActions.CastAnswer pick = new(new AimResult(foe, foe.X, foe.Y), false);
+        // Begun last turn, so that it resolves now whatever its casting time.
+        caster.SpellCast = several;
+
+        Assert.Null(actions.Cast(caster, 0, [pick]).Refusal);
+        var again = actions.Cast(caster, 0, [pick, pick]);
+
+        Assert.Equal(ManualActions.CastStatus.NeedAim, again.Status);
+        Assert.Equal("Already been targeted", again.Refusal);
+    }
+
     // cbtacts.pas:1223-1235: a spell that takes time is begun, not cast, and waits for the caster's next turn.
     [Fact]
     public void ASlowSpellIsBegunAndCastOnTheNextTurn()

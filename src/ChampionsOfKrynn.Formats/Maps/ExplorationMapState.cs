@@ -27,6 +27,12 @@ public sealed class ExplorationMapState
     public byte WallAhead { get; private set; }
     public bool LeaveMap { get; private set; }
 
+    /// <summary>
+    /// view3d.pas:GetWallType, line 248: while script 0 or 80 is loaded there are no walls off the map; otherwise the
+    /// edges wrap.
+    /// </summary>
+    public Func<bool> OutsideIsEmpty { get; set; } = () => false;
+
     public void LoadMap(GeoMap map)
     {
         Map = map ?? throw new ArgumentNullException(nameof(map));
@@ -230,12 +236,13 @@ public sealed class ExplorationMapState
         while (distance < 2 && GetWallType(x, y, Facing) == 0)
         {
             distance++;
+            // eclmenu.pas:359-364: the look ahead can leave the map.
             (x, y) = Facing switch
             {
-                MapFacing.North => (x, WrapCoordinate(y - 1)),
-                MapFacing.East => (WrapCoordinate(x + 1), y),
-                MapFacing.South => (x, WrapCoordinate(y + 1)),
-                MapFacing.West => (WrapCoordinate(x - 1), y),
+                MapFacing.North => (x, y - 1),
+                MapFacing.East => (x + 1, y),
+                MapFacing.South => (x, y + 1),
+                MapFacing.West => (x - 1, y),
                 _ => throw new InvalidOperationException(),
             };
         }
@@ -247,7 +254,9 @@ public sealed class ExplorationMapState
         int x,
         int y,
         MapFacing facing) =>
-        Map.WallType(WrapCoordinate(x), WrapCoordinate(y), facing);
+        (x is < 0 or > 15 || y is < 0 or > 15) && OutsideIsEmpty()
+            ? (byte)0
+            : Map.WallType(WrapCoordinate(x), WrapCoordinate(y), facing);
 
     // view3d.pas:GetMapEvent, lines 268-270: above 15 becomes 0 and below
     // 0 becomes 15.

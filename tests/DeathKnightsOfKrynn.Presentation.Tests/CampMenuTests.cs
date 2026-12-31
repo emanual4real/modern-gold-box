@@ -87,6 +87,8 @@ public sealed class CampMenuTests
 
         public byte TextDelay { get; set; } = 4;
 
+        public bool RecentlySaved { get; set; }
+
         public byte PartyMoveModifier => 0;
 
         public byte PriceLevel { get; set; } = 0x10;
@@ -191,6 +193,20 @@ public sealed class CampMenuTests
         Assert.False(quit);
         Assert.Equal(escape ? null : 'A', saved);
         Assert.Equal(CampChoice.Save, menu.PressKey(canvas, '\r', false)?.Choice);
+    }
+
+    // eclvm.pas:1404 (EnterCamp): leaving the camp, by Exit or an interrupted rest, clears recentlySaved.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LeavingTheCampClearsTheSavedFlag(bool interrupted)
+    {
+        var state = new State { RecentlySaved = true };
+        var (menu, canvas) = Open(state);
+
+        menu.Close(canvas, interrupted);
+
+        Assert.False(state.RecentlySaved);
     }
 
     // camp.pas:843-875: Slower steps the game delay up; Exit goes back to the Alter menu.

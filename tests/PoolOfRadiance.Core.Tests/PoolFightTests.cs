@@ -403,6 +403,26 @@ public sealed class PoolFightTests
         Assert.True(orcs[0].CurrentHitPoints < 60);
     }
 
+    // OVL09.PAS:304: a party member handed to the computer (not an NPC) casts only while Alt-M's toggle is on.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheComputerCastsForAPartyMemberOnlyWithMagicOn(bool magicOn)
+    {
+        var mage = Mage("Ann", 15);
+        mage.QuickFight = true;
+        var session = Session([mage, Fighter("Ben", 60)], [Monster("orc", 250, damage: 1)], 1, new(0, 0, 0, 0, 50, 0));
+        session.Magic.IsOn = magicOn;
+
+        var turns = 0;
+        while (!mage.MemorizedSpells[0].Pending && session.Step())
+        {
+            Assert.True(++turns < 2000, "The fight does not end.");
+        }
+
+        Assert.Equal(magicOn, mage.MemorizedSpells[0].Pending);
+    }
+
     // OVL13.PAS:CastCombatSpell through the Cast command: the aim is asked for, and the cast ends the turn.
     [Fact]
     public void ThePlayerCastsAtTheirAim()
@@ -600,6 +620,115 @@ public sealed class PoolFightTests
         CastAtTheOrc(mage, orc);
 
         Assert.True(orc.CurrentHitPoints <= 50);
+    }
+
+    // OVL09.PAS:340-388, CanAffordStep: two half-moves pay for a straight step over open ground (cost 1), not a diagonal
+    // one; the Krynn rule would refuse both.
+    [Theory]
+    [InlineData(1, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(3, true, true)]
+    public void TheComputerSpendsItsLastMovesOnAStep(byte movesLeft, bool straight, bool diagonal)
+    {
+        var random = new Seeded(1);
+        var map = new Map();
+        var member = Fighter("Ann", 20);
+        var battle = PoolBattleSetup.Create(
+            [member], [Monster("orc", 20)], PoolDungeonArena.Build(map, 8, 8, 0, random),
+            new(GridDirection.North, 1, Map: map, PartyX: 8, PartyY: 8), 50, Items);
+        var fight = new PoolFight(battle, [member]);
+        var services = new PoolFightServices(fight, new(0, 0, 0, 0, 50, 0), Items, random);
+        var creature = fight.Creatures[0];
+        creature.AiStance = 1;
+        creature.Movement = movesLeft;
+        bool Open(int direction) => services.Probe(creature, direction) is { Terrain: > 0, CreatureIndex: 0 } probe &&
+            fight.Arena.Policy.GetTerrain(probe.Terrain).MovementCost == 1;
+        var side = Enumerable.Range(0, 4).Select(i => i * 2).First(Open);
+        var corner = Enumerable.Range(0, 4).Select(i => (i * 2) + 1).First(Open);
+
+        // The first column of the first stance turns by nothing.
+        Assert.Equal(straight, services.Computer.AiCanStep(creature, 0, side, out _));
+        Assert.Equal(diagonal, services.Computer.AiCanStep(creature, 0, corner, out _));
+    }
+
+    // OVL24.PAS:521-522 (DropCombatant) takes the death affects ($0B charm among them) off one who gets away;
+    // OVL24.PAS:546-552 takes $4A and $4B off at a morale check.
+    [Fact]
+    public void GettingAwayAndCheckingMoraleTakeAffectsOff()
+    {
+        var random = new Seeded(1);
+        var member = Fighter("Ann", 20);
+        var map = new Map();
+        var battle = PoolBattleSetup.Create(
+            [member], [Monster("orc", 20)], PoolDungeonArena.Build(map, 8, 8, 0, random),
+            new(GridDirection.North, 1, Map: map, PartyX: 8, PartyY: 8), 50, Items);
+        var fight = new PoolFight(battle, [member]);
+        var services = new PoolFightServices(fight, new(0, 0, 0, 0, 50, 0), Items, random);
+        var (first, second) = (fight.Creatures[0], fight.Creatures[1]);
+        foreach (var number in new byte[] { 0x0B, 0x4A, 0x4B })
+        {
+            first.Member.Effects.Add(new(PoolEffectTables.Id(number), 10, 0, 0));
+            second.Member.Effects.Add(new(PoolEffectTables.Id(number), 10, 0, 0));
+        }
+
+        services.RemoveAiEffects(first);
+        services.Surrender(second, CreatureStatus.Running);
+
+        Assert.Equal([PoolEffectTables.Id(0x0B)], first.Member.Effects.Select(effect => effect.Id));
+        Assert.Empty(second.Member.Effects);
+    }
+
+    // OVL13.PAS:413-493, PartingShots: an adjacent enemy left behind strikes; not one with affect $4A or $4B, but a
+    // panicked one does.
+    [Theory]
+    [InlineData(0, false, true)]
+    [InlineData(0, true, true)]
+    [InlineData(0x4A, false, false)]
+    [InlineData(0x4B, false, false)]
+    public void WhoStrikesAtOneWalkingAway(byte affect, bool panicked, bool struck)
+    {
+        var random = new Seeded(1);
+        var member = Fighter("Ann", 200);
+        var map = new Map();
+        var battle = PoolBattleSetup.Create(
+            [member], [Monster("orc", 20, toHit: 200)], PoolDungeonArena.Build(map, 8, 8, 0, random),
+            new(GridDirection.North, 1, Map: map, PartyX: 8, PartyY: 8), 50, Items);
+        var fight = new PoolFight(battle, [member]);
+        var services = new PoolFightServices(fight, new(0, 0, 0, 0, 50, 0), Items, random);
+        var (hero, orc) = (fight.Creatures[0], fight.Creatures[1]);
+        (orc.X, orc.Y, orc.Initiative, orc.Panicked) = (hero.X + 1, hero.Y, 5, panicked);
+        if (affect != 0)
+        {
+            orc.Member.Effects.Add(new(PoolEffectTables.Id(affect), 10, 0, 0));
+        }
+
+        // West, away from the orc.
+        services.Reactions.AttacksOfOpportunity(hero, 6);
+
+        Assert.Equal(struck, orc.Attacked);
+    }
+
+    // OVL13.PAS:291-297: a hit on a caster says "lost a spell", drops the spell and leaves the turn to come.
+    [Fact]
+    public void AHitCasterLosesTheSpellButNotTheTurn()
+    {
+        var random = new Seeded(1);
+        var mage = Mage("Ann", 15);
+        var map = new Map();
+        var battle = PoolBattleSetup.Create(
+            [mage], [Monster("orc", 20)], PoolDungeonArena.Build(map, 8, 8, 0, random),
+            new(GridDirection.North, 1, Map: map, PartyX: 8, PartyY: 8), 50, Items);
+        var fight = new PoolFight(battle, [mage]);
+        var services = new PoolFightServices(fight, new(0, 0, 0, 0, 50, 0), Items, random);
+        var (caster, orc) = (fight.Creatures[0], fight.Creatures[1]);
+        (caster.SpellCast, caster.Initiative) = (PoolSpellCaster.Spell(15), 5);
+
+        services.Attacks.ProcessAttackResult(orc, caster, 0, 3, 3, true);
+
+        Assert.Contains(services.Cues.Cues, cue => cue.Text == "lost a spell");
+        // D1: a spent slot waits for the next rest.
+        Assert.True(mage.MemorizedSpells[0].Pending);
+        Assert.Equal((0, 5), (caster.SpellCast, caster.Initiative));
     }
 
     private static PoolFightSession Play(PoolCharacter[] party, PoolCharacter[] monsters, int seed)

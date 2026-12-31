@@ -25,6 +25,8 @@ public sealed class ChampionsComputerTurnTests
 
         Assert.Equal(1, fight.Targets.Distance(monster, fighter));
         Assert.NotEmpty(ai.Steps);
+        // combatai.pas:380-383: each step is shown under the whole moves left before it, 24 half-moves at the first.
+        Assert.Equal(12, ai.Steps[0].MovesLeft);
         Assert.True(monster.Attacked || fighter.AttacksTaken > 0);
         Assert.Equal(0, monster.Initiative);
     }
@@ -49,13 +51,18 @@ public sealed class ChampionsComputerTurnTests
     [Fact]
     public void AnEquippedWandIsUsed()
     {
-        var (_, ai, monster, fighter) = Setup(distance: 3);
+        var (fight, ai, monster, fighter) = Setup(distance: 3);
         var wand = new Item(new(1), "wand", new(20), new StandardItemData(3, 15, 0));
         wand.Equipped = true;
         monster.Character.AddItem(wand);
         monster.CanUseItem = true;
 
+        ai.ItemName = (_, _) => "wand";
         Assert.True(ai.Ai.SelectItemToUse(monster));
+
+        // viewchar.pas:782-791.
+        Assert.Contains(fight.Cues.Cues, cue => cue.Text == "uses an item");
+        Assert.Contains(fight.Cues.Cues, cue => cue.Text == "Item: wand");
 
         Assert.True(fighter.Character.CurrentHitPoints < 100);
         Assert.Equal(2, ((StandardItemData)wand.Variant).Charges);

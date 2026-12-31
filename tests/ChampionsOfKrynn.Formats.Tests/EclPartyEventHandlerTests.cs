@@ -358,6 +358,23 @@ public sealed class EclPartyEventHandlerTests
         Assert.Equal(0, session.Memory.ReadWord(0x4B03));
     }
 
+    // eclvm.pas:795-798: $7C00 is taken from the attribute, so the effect search is a raw attribute of 0.
+    [Fact]
+    public void CheckPartyWithAttributeZeroSearchesForTheEffect()
+    {
+        var handler = new EclPartyEventHandler(new([CreateCharacter(1)]));
+        var session = CreateSession();
+        session.Memory.WriteWord(0x4B00, 7);
+        session.Memory.WriteWord(0x4B03, 7);
+
+        handler.Handle(
+            new(EclEventKind.CheckParty, Values: [0, 32, 0x4B00, 0x4B01, 0x4B02, 0x4B03]),
+            session);
+
+        Assert.Equal(0, session.Memory.ReadWord(0x4B00));
+        Assert.Equal(0, session.Memory.ReadWord(0x4B03));
+    }
+
     [Fact]
     public void PartySurpriseModifierFlowsThroughGbvmIntoSurprise()
     {

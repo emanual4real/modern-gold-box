@@ -400,8 +400,8 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
     {
     }
 
-    // Unimplemented: CbtMap.CombatIconVisible; every icon counts as in view.
-    bool IAttackServices<CombatantState, Item>.IconVisible(CombatantState creature) => true;
+    // cbtacts.pas:903-909 (CoK): CbtMap.CombatIconVisible(creature, 0).
+    bool IAttackServices<CombatantState, Item>.IconVisible(CombatantState creature) => Map.CombatIconVisible(creature, false);
 
     // cbtacts.pas:348-360 (CoK): the report's lines, then the fall.
     void IAttackServices<CombatantState, Item>.CreatureDowned(CombatantState creature)
@@ -423,6 +423,8 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
     }
 
     void IAttackServices<CombatantState, Item>.AttackReported() => Cues.ClearWindow();
+
+    void IAttackServices<CombatantState, Item>.SpellLost(CombatantState defender) => ((ICombatMessages<CombatantState>)Cues).SpellLost(defender, "lost a spell");
 
     void IAttackServices<CombatantState, Item>.ShowAttack(
         CombatantState attacker, CombatantState defender, int manner, byte shownDamage, bool hit) =>

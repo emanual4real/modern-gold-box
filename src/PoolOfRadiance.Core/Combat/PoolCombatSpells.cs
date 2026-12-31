@@ -114,7 +114,7 @@ internal sealed class PoolCombatSpells : CombatSpellActions<PoolCreature>
     {
         var held = Memorized(creature);
         var rounds = random.Next(1, 7);
-        if (held.Count == 0 || creature.Member.Npc <= 0x7F || fight.EnemyTeamCount(creature) == 0)
+        if (held.Count == 0 || (creature.Member.Npc <= 0x7F && !fight.MagicOn) || fight.EnemyTeamCount(creature) == 0)
         {
             return 0;
         }

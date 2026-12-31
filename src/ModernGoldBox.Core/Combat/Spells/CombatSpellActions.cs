@@ -9,8 +9,8 @@ namespace ModernGoldBox.Core.Combat.Spells;
 /// (1187), CheckAttackAlly (1382) and AimAreaSpell (2063). A game derives from it to answer what they ask of its spell table and
 /// characters.
 /// </summary>
-// Unimplemented: the messages ("Camp Only Spell", "Begins Casting", "Already been targeted", "Cannot target yourself"), the arena redraws and
-// the combat interface of a manual cast, and the table of effect-on-cell-redraw (CbtMap.RedrawArenaCell).
+// Unimplemented: the messages "Already been targeted" and "Cannot target yourself" when a manual pick is refused (DKK cbtacts.pas:1113,
+// 1166-1168). The arena redraws (CbtMap.RedrawArenaCell), "Camp Only Spell" and "Begins Casting" are the combat screen's (CombatControl).
 public abstract class CombatSpellActions<TCreature>(
     GoldBoxEffectEngine<TCreature> engine, SpellCaster<TCreature> caster, ISpellShapes shapes)
     where TCreature : CombatCreature, IGoldBoxEffectSubject
@@ -50,6 +50,12 @@ public abstract class CombatSpellActions<TCreature>(
 
     /// <summary>The player's aim: ViewChar's aim menu (CbtActs.CombatAimMenu); null when it is abandoned. Ground is whether an empty cell may be chosen.</summary>
     public Func<byte, bool, AimResult<TCreature>?>? ManualAim { get; set; }
+
+    /// <summary>
+    /// The bottom line for the player's last pick when it could not be taken (cbtacts.pas:1175-1176 and 1232-1235 CoK, 1112-1113 and
+    /// 1165-1168 DKK); null once a pick is taken.
+    /// </summary>
+    public string? Refusal { get; private set; }
 
     /// <summary>cbtacts.pas:FindCureTarget (1001-1047, CoK): who the computer's Cure Light Wounds goes to; null for no one.</summary>
     public Func<TCreature, TCreature?>? CureTarget { get; set; }
@@ -119,6 +125,7 @@ public abstract class CombatSpellActions<TCreature>(
         var current = Current;
         var targeting = Targeting(spellId);
         var outcome = true;
+        Refusal = null;
         state.SpellTargets.Clear();
         state.OverBudgetPick = null;
         state.AreaSpellActive = 0;
@@ -171,6 +178,8 @@ public abstract class CombatSpellActions<TCreature>(
         return outcome;
     }
 
+    private const string AlreadyTargeted = "Already been targeted";
+
     private void AddCreaturesNear(int range)
     {
         foreach (var slot in shapes.CreaturesNear(engine.State.TargetX, engine.State.TargetY, range))
@@ -193,6 +202,7 @@ public abstract class CombatSpellActions<TCreature>(
             {
                 if (!state.SpellTargets.Contains(target))
                 {
+                    Refusal = null;
                     state.SpellTargets.Add(target);
                     state.TargetX = unchecked((byte)target.X);
                     state.TargetY = unchecked((byte)target.Y);
@@ -212,6 +222,10 @@ public abstract class CombatSpellActions<TCreature>(
                 else if (aiMode)
                 {
                     threshold = unchecked((byte)(threshold - 1));
+                }
+                else
+                {
+                    Refusal = AlreadyTargeted;
                 }
             }
             else
@@ -234,6 +248,7 @@ public abstract class CombatSpellActions<TCreature>(
                     || (RefusesSelf(spellId) && ReferenceEquals(target, current));
                 if (!duplicate)
                 {
+                    Refusal = null;
                     state.SpellTargets.Add(target);
                     total--;
                     state.TargetX = unchecked((byte)target.X);
@@ -242,6 +257,10 @@ public abstract class CombatSpellActions<TCreature>(
                 else if (aiMode)
                 {
                     total--;
+                }
+                else
+                {
+                    Refusal = ReferenceEquals(target, current) ? "Cannot target yourself" : AlreadyTargeted;
                 }
             }
             else
@@ -263,9 +282,9 @@ public abstract class CombatSpellActions<TCreature>(
 
     /// <summary>
     /// viewchar.pas:UseItem (DKK 781-830) for a computer creature: the item's spell is cast through it, and
-    /// <paramref name="spend"/> is called when the cast is done.
+    /// <paramref name="spend"/> is called when the use is done.
     /// </summary>
-    // Unimplemented: the "Item:" line and the combat interface (viewchar.pas:785-787, 817-820).
+    // The "uses an item" message and the "Item:" line (DKK viewchar.pas:783-794) are the caller's.
     public void UseItem(TCreature creature, byte spell, Action spend)
     {
         ArgumentNullException.ThrowIfNull(spend);
@@ -274,7 +293,15 @@ public abstract class CombatSpellActions<TCreature>(
         state.UsingItem = true;
         try
         {
-            if (caster.CastSpell(spell, true, true, () => SelectCombatTargets(spell, true), () => false, () => { }, () => false))
+            var done = caster.CastSpell(spell, true, true, () => SelectCombatTargets(spell, true), () => false, () => { }, () => false);
+            // viewchar.pas:UseItem (CoK and DKK) and OVL19.PAS:785-805 (PoR): in a fight a combat spell ends the turn and takes its
+            // result from that, so the item is spent even when the cast failed.
+            if (UsableInCombat(spell))
+            {
+                done = CombatAi<TCreature>.EndActions(creature);
+            }
+
+            if (done)
             {
                 spend();
             }
@@ -291,7 +318,7 @@ public abstract class CombatSpellActions<TCreature>(
     /// noted, the initiative drops by a third of the casting time (to 1 at least) and the caster takes a later place in the round's
     /// order. True when a spell was cast or begun.
     /// </summary>
-    // PORT DEFECT: cbtacts.pas:1187-1245 draw the combat interface and print "Camp Only Spell" and "Begins Casting"; only the rules are ported.
+    // Only the rules: the combat interface and the messages of cbtacts.pas:1187-1245 are CombatControl's (CastMenu and RunCast).
     public bool CastSpellCombat(byte spellId, bool aiMode)
     {
         var current = Current;

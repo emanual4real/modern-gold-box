@@ -48,6 +48,7 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
     private int drawnFrame;
     private bool messageUp;
     private bool spellLineUp;
+    private bool moveLineUp;
 
     /// <summary>GDVars.textDelay: a pause is this times 100 milliseconds, and an effect flash goes round this many times more than once.</summary>
     public byte TextDelay { get; set; } = 4;
@@ -157,6 +158,26 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
             // magic.pas:1079-1081 (DKK): the "Spell:" line goes once the spell is done.
             CanvasText.ClearRect(canvas, 0, SpellRow, 39, SpellRow);
             spellLineUp = false;
+        }
+    }
+
+    /// <summary>
+    /// CoK combatai.pas:380-383 and PoR OVL09.PAS:400-401: 'Move/Attack, Move Left = n' stands on the bottom line while the
+    /// computer's step is shown; null takes it away.
+    /// </summary>
+    public void ShowMoveLine(IndexedCanvas canvas, int? movesLeft)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (movesLeft is null && !moveLineUp)
+        {
+            return;
+        }
+
+        CanvasText.ClearRect(canvas, 0, BottomRow, 39, BottomRow);
+        moveLineUp = movesLeft is not null;
+        if (moveLineUp)
+        {
+            text.DisplayString(canvas, 0, BottomRow, LightGreen, 0, $"Move/Attack, Move Left = {movesLeft} ");
         }
     }
 

@@ -45,6 +45,12 @@ public interface IEffectHost<TCreature>
     /// <summary>CharHlp.EndActions(creature).</summary>
     void EndActions(TCreature creature);
 
+    /// <summary>
+    /// A caster hurt in a fight has lost the spell: the Krynn games end their turn (CoK fxengine.pas:1007-1011), PoR does
+    /// not (OVL24.PAS:677-682).
+    /// </summary>
+    void EndTurnOfHurtCaster(TCreature creature) => EndActions(creature);
+
     /// <summary>CharHlp.InflictDamage(creature, damage): takes the hit points off, and in a fight the team count and the initiative.</summary>
     void InflictDamage(TCreature creature, byte damage);
 

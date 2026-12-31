@@ -154,12 +154,16 @@ public sealed class EclVirtualMachine
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(operand);
+        // eclmenu.pas:GetEclVar (243-261): a string's address ($81) is its own number, and an inline string ($80) is read from
+        // the GBVM. SOURCE DEFECT (C# requirement): for $80 the address's high byte is one left over from an earlier command;
+        // here it is 0, leaving the string's length.
         return operand.Kind switch
         {
             EclOperandKind.ByteLiteral or EclOperandKind.WordLiteral =>
                 operand.Value,
-            EclOperandKind.WordAddress or EclOperandKind.ByteAddress =>
+            EclOperandKind.WordAddress or EclOperandKind.ByteAddress or EclOperandKind.InlineString =>
                 session.Memory.ReadWord(operand.Value),
+            EclOperandKind.StringAddress => operand.Value,
             _ => throw new NotSupportedException(
                 $"ECL operand kind 0x{(byte)operand.Kind:X2} is not resolved numerically."),
         };
@@ -655,19 +659,24 @@ public sealed class EclVirtualMachine
     {
         RequireCount(instruction, 1);
         var address = RequireWord(instruction, 0);
-        var kind = (ushort)(address - 0x7FFF) switch
+        EclEventKind? kind = (ushort)(address - 0x7FFF) switch
         {
             0xAE11 => EclEventKind.RefreshMap,
             0x3204 => EclEventKind.SoundEffect,
             0x401F => EclEventKind.MoveForward,
             0x4019 => EclEventKind.RefreshWall,
             0xE804 => EclEventKind.AdvancePictureFrame,
-            _ => throw new NotSupportedException(
-                $"ECL call address 0x{address:X4} is not implemented."),
+            // eclvm.pas:EclCall (1722-1763): any other address does nothing.
+            _ => null,
         };
+        if (kind is not { } called)
+        {
+            return new(instruction, false);
+        }
+
         return Event(
             instruction,
-            kind,
+            called,
             kind == EclEventKind.SoundEffect
                 ? session.Memory.SoundEffect
                 : null);

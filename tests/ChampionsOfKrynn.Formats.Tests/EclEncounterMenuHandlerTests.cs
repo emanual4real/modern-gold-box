@@ -136,6 +136,24 @@ public sealed class EclEncounterMenuHandlerTests
             interaction.EclEvent,
             new(Number: step.Result));
 
+    // view3d.pas:GetWallType, lines 248-252, and eclmenu.pas:355-367: the look ahead from the top row is off the map.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public void TheLookAheadFindsNoWallOffTheMapWhileScript0Or80IsLoaded(bool outsideIsEmpty, byte distance)
+    {
+        // A wall on the north side of the bottom row, which the edge wraps to.
+        var walls = new byte[256];
+        walls[(15 * 16) + 5] = 0x10;
+        var map = new ExplorationMapState(
+            new GeoMap(walls, new byte[256], new byte[256], new byte[256]), 5, 0, MapFacing.North)
+        {
+            OutsideIsEmpty = () => outsideIsEmpty,
+        };
+
+        Assert.Equal(distance, map.MaximumOpenDistance());
+    }
+
     private static (
         EclEncounterEventHandler Handler,
         EclEncounterState State,

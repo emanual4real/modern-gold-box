@@ -17,9 +17,6 @@ public abstract partial class SpellCaster<TCreature> : IBreathHost<TCreature>
     /// <summary>spellServices.selectTargets(spell, 1, selected): picks the monster's targets for a spell (filling the spell's targets and the aimed cell); true when it did.</summary>
     public Func<byte, bool>? SelectTargets { get; set; }
 
-    /// <summary>CharHlp.DirTowardTarget: the direction (0..7) from a creature toward another; the creature turns that way when it attacks.</summary>
-    public Func<TCreature, TCreature?, byte>? DirectionToward { get; set; }
-
     /// <summary>The game's cone breaths, by effect.</summary>
     protected abstract IReadOnlyDictionary<byte, BreathAttack> Breaths { get; }
 
@@ -47,14 +44,29 @@ public abstract partial class SpellCaster<TCreature> : IBreathHost<TCreature>
     /// <summary>spellServices.selectTargets for a monster's attack; false when the fight gives no way to choose.</summary>
     protected bool Select(byte spell) => SelectTargets?.Invoke(spell) ?? false;
 
-    protected void FaceTarget(TCreature creature)
+    /// <summary>
+    /// DirTowardTarget (CoK) or DirectionToward (DKK) and SetCreatureFacing: a monster turns to the first of its targets (magic.pas:2425-2427
+    /// CoK; 2668-2670, 2696-2697 and 2760-2761 DKK). Without a target the source reads cell (0, 0).
+    /// </summary>
+    protected void FaceTarget(TCreature creature) =>
+        creature.Facing = CombatGeometry.DirectionToward(creature.X, creature.Y, First?.X ?? 0, First?.Y ?? 0);
+
+    /// <summary>
+    /// magic.pas:CastSpell (950-956 CoK, 1028-1036 DKK): in a fight the caster turns to the first direction, from north, that holds the
+    /// cell aimed at.
+    /// </summary>
+    private void FaceAim()
     {
-        if (DirectionToward is { } toward)
+        var from = new GridPoint(Caster.X, Caster.Y);
+        var aim = new GridPoint(State.TargetX, State.TargetY);
+        for (var direction = GridDirection.North; direction <= GridDirection.NorthWest; direction++)
         {
-            var direction = toward(creature, First);
-            if (direction <= 7)
+            // SOURCE DEFECT (C# requirement): the source counts on past the eight directions; off the arena none holds, and the
+            // facing is left as it was.
+            if (GridDirectionPolicy.IsToward(from, aim, direction))
             {
-                creature.Facing = (GridDirection)direction;
+                Caster.Facing = direction;
+                return;
             }
         }
     }
