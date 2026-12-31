@@ -100,6 +100,27 @@ public sealed class ChampionsCharacterImporterTests
     }
 
     // saveload.pas (DKK), lines 473-520.
+    // docs/krynn/dkk/unified-ids.md: CoK's Restoration (56) is 17; its ring of fire resistance (effect 61) and unnamed item spell
+    // 60 are not in DKK. viewchar.pas (DKK) 590-597 and 776-778 say which list the byte is from.
+    [Theory]
+    [InlineData(56, 0, 17, 0, false)] // a usable item casting Restoration
+    [InlineData(56 | 0x80, 0, 17 | 0x80, 0, false)]
+    [InlineData(60, 0, 0, 0, true)] // a spell DKK does not have
+    [InlineData(48, 0x80, 70, 0x80, false)] // a worn item: the burning effect
+    [InlineData(61, 0x80, 0, 0, true)] // a worn item: the ring of fire resistance
+    [InlineData(2, 0x85, 2, 0x85, false)] // a strength value, not a number to translate
+    [InlineData(0x21, 0x84, 0x21, 0x84, false)] // an alignment mask
+    public void TranslatesAnItemsPower(int effect, int special, int expectedEffect, int expectedSpecial, bool lost)
+    {
+        var item = Item(43) with { Variant = new(new(4, (byte)effect, (byte)special), null) };
+
+        var result = importer.ImportCharacter(Source(items: [item]));
+
+        var imported = Assert.Single(result.Character.Items);
+        Assert.Equal((expectedEffect, expectedSpecial), ((int)imported.Effect, (int)imported.Special));
+        Assert.Equal(lost, result.Changes.Contains("Item 43 loses its power, which is not in the new game."));
+    }
+
     [Fact]
     public void AppliesAgeCapAndItemListAndReportsThem()
     {

@@ -227,8 +227,11 @@ User decision, 2026-12-22: the import translates through the shared list
 DKK's, so a spell or effect DKK has keeps its meaning (CoK's Restoration
 becomes 17, CoK's Feeblemind effect becomes 61). The 12 CoK-only spells and 32
 CoK-only effects have no DKK number: they are dropped and named in the
-character's changes report. Not translated: a standard item's `effect` byte,
-which the source reads as an effect, a spell or an alignment mask by item.
+character's changes report. A standard item's `effect` byte is translated by
+what the special byte makes of it (2026-12-31): a spell below $80, an effect
+for a worn item of kind 0 or 2, and otherwise copied (an ability, a strength or
+an alignment). An item with a power DKK does not have loses it (effect and
+special 0) and is reported.
 
 ## Dark Queen of Krynn (looked at 2026-12-22, not planned)
 

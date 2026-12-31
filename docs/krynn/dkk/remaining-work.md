@@ -149,7 +149,8 @@ Camp, town and characters:
 
 Data and import:
 
-- [ ] Imported CoK items keep their effect bytes; translate them.
+- [x] Imported CoK items' powers (the effect byte) are translated; one DKK lacks
+      is dropped and reported (2026-12-31).
 - [ ] One ITEMS reader for both games (undecided; bytes 6-8 need comparing).
 
 ## 3. Decisions waiting for the user

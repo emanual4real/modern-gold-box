@@ -332,8 +332,50 @@ public sealed class ChampionsCharacterImporter
         return 0;
     }
 
-    private static Item ConvertItem(KrynnItemSave item, List<string> changes) =>
-        new(
+    // A standard item's effect byte is a number whose list depends on the special byte, so it is translated as the game reads it
+    // (user decision, 2026-12-22, as for spells and effects): below $80 a spell the item casts (bit 7 kept; viewchar.pas, DKK, 776-778);
+    // $80 and up with kind 0 or 2 the effect readying it grants (viewchar.pas, DKK, 590-597). Other kinds hold an ability, a
+    // strength or an alignment (fxengine.pas, DKK, 860-916; combatai.pas, DKK, 597) and are copied.
+    // DECIDED (user, 2026-12-22): the source copies the byte unchanged (saveload.pas, DKK, lines 523-546), so a CoK ring of fire resistance
+    // (effect 61) would make its wearer feebleminded.
+    private static (byte Effect, byte Special) ConvertItemPower(KrynnItemSave item, List<string> changes)
+    {
+        var effect = item.Variant.Standard?.Effect ?? 0;
+        var special = item.Variant.Standard?.Special ?? 0;
+        if (effect == 0)
+        {
+            return (effect, special);
+        }
+
+        int converted;
+        if (special < 0x80)
+        {
+            var kind = (int)ChampionsOfKrynn.Core.Magic.ChampionsMagicIds.ToSpellKind((byte)(effect & 0x7F));
+            converted = kind is >= 1 and <= SpellBlock.SpellCount ? kind | (effect & 0x80) : 0;
+        }
+        else if (ItemToggleRules.ActionFor(special, equipping: true) == ItemToggleAction.ItemEffect)
+        {
+            var kind = (int)ChampionsOfKrynn.Core.Magic.ChampionsMagicIds.ToEffectKind(effect);
+            converted = kind is >= 1 and <= HighestEffect ? kind : 0;
+        }
+        else
+        {
+            return (effect, special);
+        }
+
+        if (converted != 0)
+        {
+            return ((byte)converted, special);
+        }
+
+        changes.Add($"{item.Name} loses its power, which is not in the new game.");
+        return (0, 0);
+    }
+
+    private static Item ConvertItem(KrynnItemSave item, List<string> changes)
+    {
+        var (effect, special) = ConvertItemPower(item, changes);
+        return new(
             item.Name,
             item.Type,
             [item.FirstNameId, item.SecondNameId, item.ThirdNameId],
@@ -346,11 +388,12 @@ public sealed class ChampionsCharacterImporter
             item.Quantity,
             item.Value,
             item.Variant.Standard?.Charges ?? 0,
-            item.Variant.Standard?.Effect ?? 0,
-            item.Variant.Standard?.Special ?? 0,
+            effect,
+            special,
             item.Variant.Scroll?
                 .Select(s => DkkSpell(s.Spell, changes) is var spell and not 0
                     ? new ScrollSpell(spell, s.Pending)
                     : new ScrollSpell(0, false))
                 .ToArray());
+    }
 }

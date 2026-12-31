@@ -128,6 +128,11 @@ How this version differs, for the better, from the original games.
   slots. The party menu offers "Quick" when there is a quick save.
 - **Imported NPCs stay behind.** Bringing in a Champions of Krynn party leaves
   its NPCs out, as the original meant to.
+- **Imported magic items keep their own powers.** A Champions of Krynn item
+  does in Death Knights of Krynn what it did before. The original copied the
+  item's number unchanged, so it could do something else: a ring of fire
+  resistance made its wearer feebleminded. An item whose power Death Knights
+  of Krynn does not have becomes an ordinary item, and the import tells you.
 
 ### Combat
 
