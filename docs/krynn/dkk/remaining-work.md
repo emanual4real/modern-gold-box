@@ -108,7 +108,8 @@ Exploration and scripts:
       (2026-12-31).
 - [x] Script damage waits for a key when the message window is full
       (2026-12-31; not tried in a window).
-- [ ] After a script ends the message cursor stays where it was.
+- [x] After a script ends the message cursor goes back to the window's corner and the monster art flags are cleared
+      (2026-12-31; not tried in a window).
 - [x] The saved flag is kept with the game and cleared as the camp is left
       (2026-12-31).
 - [x] A dungeon step sends the step sound twice (2026-12-31; not heard in a

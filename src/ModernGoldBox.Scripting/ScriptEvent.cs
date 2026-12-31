@@ -4,7 +4,11 @@ namespace ModernGoldBox.Scripting;
 /// Something a script asks its host to show or do. The host answers a question
 /// by setting the event's property before asking for the next event.
 /// </summary>
-public abstract record ScriptEvent;
+public abstract record ScriptEvent
+{
+    /// <summary>A script ended before this was asked for: the text cursor is back at the message window's corner.</summary>
+    public bool CursorHome { get; set; }
+}
 
 /// <summary>
 /// Text for the message window. <paramref name="Damage"/> marks a hit or a death from DAMAGE (eclmenu.pas:EclInflictDamage), which is written in

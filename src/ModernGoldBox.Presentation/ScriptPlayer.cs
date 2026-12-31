@@ -279,8 +279,6 @@ public sealed class ScriptPlayer
                 {
                     events.Dispose();
                     events = null;
-                    // PORT DEFECT: DKK eclvm.pas:244-245 (EclExit) puts the message cursor at row 17, column 1; the port leaves it, so a
-                    // later script that prints without starting a new page goes on from there.
                     if (continuedSinceText && !BottomClear)
                     {
                         // PORT DEFECT (unverified): no Pascal line clears the message window when a script ends after a continue prompt; the
@@ -307,6 +305,12 @@ public sealed class ScriptPlayer
 
     private void Handle(IndexedCanvas canvas, ScriptEvent item)
     {
+        if (item.CursorHome)
+        {
+            // eclvm.pas:EclExit (DKK 244-245): the window keeps its text, and the next is written from its corner.
+            window.Column = WindowLeft;
+            window.Row = WindowTop;
+        }
         switch (item)
         {
             case TextEvent print:

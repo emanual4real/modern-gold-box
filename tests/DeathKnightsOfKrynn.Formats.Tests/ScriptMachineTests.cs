@@ -107,7 +107,9 @@ public sealed class ScriptMachineTests
 
         Assert.Equal(
             // eclvm.pas:639: NEWECL also forgets the loaded monster art.
-            [new MonsterArtForgottenEvent(), new MapLoadedEvent(36), new ContinueEvent(), new TextEvent("BEFORE", true), new TextEvent("AFTER", true)],
+            [new MonsterArtForgottenEvent(), new MapLoadedEvent(36), new ContinueEvent(),
+                // eclvm.pas:244-245: each entry ends with an EXIT, which sends the text cursor home.
+                new TextEvent("BEFORE", true) { CursorHome = true }, new TextEvent("AFTER", true) { CursorHome = true }],
             events);
         Assert.Equal(36, machine.Memory[ScriptMachine.ScriptIdAddress]);
         Assert.Equal(36, machine.Memory[ScriptMachine.GeoMapAddress]);
@@ -512,6 +514,18 @@ public sealed class ScriptMachineTests
 
         Assert.Single(events.OfType<CommandEvent>(), item => item.Opcode == 0x23);
         Assert.Empty(events.OfType<TextEvent>());
+    }
+
+    // eclvm.pas:244-245 (EclExit): the first thing a run asks for after a script ended sends the text cursor home.
+    [Fact]
+    public void TheFirstTextAfterAnExitStartsAtTheCorner()
+    {
+        var machine = Machine((16, Main([.. Print("ONE"), .. Print("TWO"), 0x00])));
+        _ = machine.StartNewGame().ToArray();
+
+        var again = machine.StartNewGame().OfType<TextEvent>().ToArray();
+
+        Assert.Equal([true, false], again.Select(text => text.CursorHome));
     }
 
     // DECIDED (user, 2026-12-31): a full party is offered the dismissal of an NPC in place of eclvm.pas:1310-1314 changing a member.

@@ -23,6 +23,21 @@ public sealed class ScriptPlayerTests
         Assert.False(player.Active);
     }
 
+    // eclvm.pas:EclExit (DKK 244-245): after a script ends the next text starts at the window's corner.
+    [Fact]
+    public void TextAfterAScriptEndedStartsAtTheCorner()
+    {
+        var player = new ScriptPlayer(Text());
+        var canvas = new IndexedCanvas(320, 200);
+        player.Start(canvas, Run(_ => { }, new TextEvent("Hello", true)));
+        var after = player.Window.Column;
+
+        player.Start(canvas, Run(_ => { }, new TextEvent("Hi", false) { CursorHome = true }));
+
+        Assert.Equal((1 + 2, 17), (player.Window.Column, player.Window.Row));
+        Assert.Equal(1 + 5, after);
+    }
+
     // textrend.pas:323: with the slow text on, each character is followed by textDelay x 3 milliseconds, and the script waits for it.
     [Fact]
     public void TextIsWrittenACharacterAtATime()

@@ -959,6 +959,9 @@ public sealed class DkkGame : GoldBoxHost
     // The script has ended: the interface is there, and the map menu comes back under the last text.
     private void ScriptEnded()
     {
+        // eclvm.pas:EclExit (233-235): monsterFlags and eclGraphics are cleared, so the next monster's art is loaded and drawn again.
+        monsterPictureShown = false;
+        spriteLoaded = false;
         if (session.Movement.Overland && session.Movement.WildernessOn && !campPending)
         {
             // explore.pas:MovePartyWilderness (66-81) and eclvm.pas:EnterCamp (1406): the overland map with the marker.

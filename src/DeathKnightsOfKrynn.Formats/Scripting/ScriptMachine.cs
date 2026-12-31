@@ -1360,7 +1360,7 @@ public sealed class ScriptMachine : ScriptInterpreter
                     FinishFight();
                     continue;
                 }
-                yield return pending.Dequeue();
+                yield return AfterExit(pending.Dequeue());
             }
             if (raised is null)
             {
@@ -1380,7 +1380,7 @@ public sealed class ScriptMachine : ScriptInterpreter
                 restoreCharacter = false;
             }
 
-            yield return raised;
+            yield return AfterExit(raised);
             Answer(instruction, raised);
             if (raised is CommandEvent { Opcode: 0x38, Values: [9, ..] })
             {
@@ -1937,8 +1937,19 @@ public sealed class ScriptMachine : ScriptInterpreter
     private static int OntoMap(int coordinate) =>
         coordinate > 15 ? 0 : coordinate < 0 ? 15 : coordinate;
 
+    // eclvm.pas:244-245: an EXIT sends the text cursor home. The script's end raises nothing, so the next thing asked for says so.
+    private bool cursorHome;
+
+    private ScriptEvent AfterExit(ScriptEvent next)
+    {
+        next.CursorHome = cursorHome;
+        cursorHome = false;
+        return next;
+    }
+
     protected override void Exit()
     {
+        cursorHome = true;
         // eclvm.pas:230-233: the character the script was started with is current again.
         if (restoreCharacter)
         {
