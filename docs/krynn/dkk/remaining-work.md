@@ -83,8 +83,10 @@ Exploration and scripts:
 - [ ] A click on the party panel does not choose a member on the map and script
       menus, and a click does not move the field on the Modify sheet.
 - [ ] Choosing a party member by arrow key in the wilderness.
+- [x] The party panel is redrawn after each hit of script damage and after a
+      script removes a member (2026-12-31; not tried in a window).
 - [ ] Redraws: the frame when a script leaves the overland map (not checked on
-      screen), the party panel after a member leaves, is healed or is hit, and
+      screen), the party panel after a member regenerates outside a fight, and
       the message window and monster sprite on a script's redraw-and-exit.
 - [ ] A monster set up after a fight or a new script in the same run may not be
       drawn.
@@ -97,8 +99,9 @@ Exploration and scripts:
       NPC.
 - [x] A string written to the current character's name renames them
       (2026-12-31).
-- [ ] A full message window is cleared without waiting for a key; after a script
-      ends the message cursor stays where it was.
+- [x] Script damage waits for a key when the message window is full
+      (2026-12-31; not tried in a window).
+- [ ] After a script ends the message cursor stays where it was.
 - [x] The saved flag is kept with the game and cleared as the camp is left
       (2026-12-31).
 - [ ] The step sound plays once in a dungeon (the source sends it twice); the

@@ -40,6 +40,25 @@ public sealed class ScriptPlayerTests
         Assert.False(player.Active);
     }
 
+    // eclmenu.pas:EclInflictDamage (915-921): a damage line that finds the window full waits for a key first.
+    [Fact]
+    public void ADamageLineWaitsForAKeyWhenTheWindowIsFull()
+    {
+        var player = new ScriptPlayer(Text());
+        var canvas = new IndexedCanvas(320, 200);
+        var taken = 0;
+        var lines = Enumerable.Range(1, 7).Select(n => (ScriptEvent)new TextEvent($"  M{n} dies. ", false, Damage: true));
+
+        player.Start(canvas, Run(_ => taken++, [.. lines]));
+
+        // Six rows are written; the seventh line waits.
+        Assert.True(player.Active);
+        Assert.Equal(6, taken);
+        player.PressKey(canvas, 'x', false);
+        Assert.False(player.Active);
+        Assert.Equal(7, taken);
+    }
+
     // eclvm.pas:EclWho, charhlp.pas:SelectChar: Up and Down move the member and ask again; Enter ends the prompt.
     [Fact]
     public void WhoMovesTheMemberWithUpAndDownAndEndsOnEnter()

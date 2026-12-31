@@ -364,6 +364,10 @@ public sealed class DkkGame : GoldBoxHost
                     campPanel!.DisplayParty(canvas, session.Party, session.CurrentCharacter, InterfaceState.View3D, false);
                 }
                 break;
+            // The overland map has no party panel to draw.
+            case PartyRedrawEvent redraw when interfaceDrawn && !(session.Movement.Overland && session.Movement.WildernessOn):
+                campPanel!.DisplayParty(canvas, redraw.Party, redraw.Current, InterfaceState.View3D, false);
+                break;
             case PartyMovedEvent when interfaceDrawn && !session.Movement.Overland:
                 // eclvm.pas:1850-1851: the view and the position line are drawn for the new cell before the after-move script runs.
                 monsterPictureShown = false;

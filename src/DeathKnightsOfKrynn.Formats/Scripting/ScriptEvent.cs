@@ -67,6 +67,17 @@ public enum PostCombatOutcome
 public sealed record CampEvent : ScriptEvent;
 
 /// <summary>
+/// CharHlp.DisplayParty from a script: the party list is drawn again, after each hit of DAMAGE (eclmenu.pas:922-924) and after DUMP
+/// (eclvm.pas:EclDump).
+/// </summary>
+/// <param name="Party">The party as it stands at this point of the script; later commands do not change it.</param>
+/// <param name="Current">The place of GDVars.currentCharacter in <paramref name="Party"/>, or -1.</param>
+public sealed record PartyRedrawEvent(
+    IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.DeathKnightsCharacter> Party,
+    int Current)
+    : ScriptEvent;
+
+/// <summary>
 /// The party has stepped (explore.pas:ResolveMovement, then MapView.DisplayMapView, eclvm.pas:1850-1851), before the after-move script runs: the
 /// host draws the view and the position line for the new cell.
 /// </summary>

@@ -362,6 +362,8 @@ public sealed class ScriptMachine : ScriptInterpreter
     /// </summary>
     public bool PartyDefeated { get; private set; }
 
+    private PartyRedrawEvent PartyRedraw() => new([.. party.Select(member => member.Clone())], CurrentIndex);
+
     // eclvm.pas:EclDamage, lines 1155-1246.
     // Each hit is one text; ScriptPlayer lays them out in the message window. The effects that change a saving throw or an attack
     // roll are in CombatRolls.
@@ -414,8 +416,6 @@ public sealed class ScriptMachine : ScriptInterpreter
 
         // eclmenu.pas:EclInflictDamage, lines 900-925: the dead are skipped, and the damage reaches CharHlp.InflictDamage as
         // a byte.
-        // Unimplemented: the redraw of the party after each hit (eclmenu.pas:922-924), so the party panel shows the old hit points
-        // while the damage lines are printed.
         public void Hurt(int member, ushort amount)
         {
             var hurt = machine.party[member];
@@ -425,6 +425,8 @@ public sealed class ScriptMachine : ScriptInterpreter
             }
             machine.pending.Enqueue(ScriptDamageCommand.HitText(hurt.Identity.Name, hurt.HitPoints.Current, amount));
             CombatRolls.InflictDamage(hurt, (byte)amount);
+            // eclmenu.pas:922-924.
+            machine.pending.Enqueue(machine.PartyRedraw());
         }
     }
 
@@ -1445,7 +1447,8 @@ public sealed class ScriptMachine : ScriptInterpreter
                 return new WhoEvent(IsString(operands[0]) ? Strings[0] : Value(operands[0]).ToString());
             case 0x3E:
                 RemoveCurrent();
-                return null;
+                // eclvm.pas:EclDump: CharHlp.DisplayParty.
+                return PartyRedraw();
             case 0x3B:
                 FindSpell((byte)Value(operands[0]), operands[1], operands[2]);
                 return null;

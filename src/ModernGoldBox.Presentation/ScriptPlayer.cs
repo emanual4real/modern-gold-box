@@ -38,7 +38,7 @@ public sealed class ScriptPlayer
     private enum Wait
     {
         None,
-        Page,
+        Page, FullWindow,
         Continue,
         YesNo,
         HorizontalMenu,
@@ -135,6 +135,9 @@ public sealed class ScriptPlayer
             case Wait.AnyKey:
                 Done(canvas);
                 break;
+            case Wait.FullWindow:
+                FullWindowKey(canvas);
+                break;
             case Wait.Page:
                 PageKey(canvas);
                 break;
@@ -177,6 +180,9 @@ public sealed class ScriptPlayer
         {
             case Wait.AnyKey:
                 Done(canvas);
+                break;
+            case Wait.FullWindow:
+                FullWindowKey(canvas);
                 break;
             case Wait.Page:
                 PageKey(canvas);
@@ -309,17 +315,16 @@ public sealed class ScriptPlayer
                 }
                 if (print.Damage)
                 {
-                    // eclmenu.pas:EclInflictDamage (908-921): white; with the window full the cursor goes back to its top and the window is
-                    // cleared, and the cursor is put at the right edge so the text starts a new line (its leading spaces are skipped there).
-                    // PORT DEFECT: eclmenu.pas:910-914 first waits for a key ('press <enter>/<return> to continue') when the window is full; the
-                    // port clears it without the wait.
-                    var full = window.Row > WindowBottom;
-                    if (full)
+                    // eclmenu.pas:EclInflictDamage (908-921), and PoR OVL07.PAS (1095-1103): with the window full, a key is waited for on
+                    // the bottom row (textrend.pas:DisplayAndPause, any key) before the window is cleared.
+                    if (window.Row > WindowBottom)
                     {
-                        window.Row = WindowTop;
+                        text.PrintSpaces(canvas, 0, MessageWindow.MessageRow, Black, CanvasText.Columns);
+                        text.DisplayString(canvas, 0, MessageWindow.MessageRow, White, Black, WindowFullPrompt);
+                        wait = Wait.FullWindow;
+                        break;
                     }
-                    window.Column = WindowRight;
-                    PrintText(canvas, print.Text, clearFirst: full, White);
+                    PrintDamage(canvas, print.Text, clearFirst: false);
                     break;
                 }
                 PrintText(canvas, print.Text, clearFirst: print.NewPage);
@@ -379,6 +384,30 @@ public sealed class ScriptPlayer
             default:
                 Other?.Invoke(item);
                 break;
+        }
+    }
+
+    private const string WindowFullPrompt = "press <enter>/<return> to continue";
+
+    // eclmenu.pas:920-921: white, with the cursor at the right edge so the text starts a new line (its leading spaces are skipped there).
+    private void PrintDamage(IndexedCanvas canvas, string message, bool clearFirst)
+    {
+        if (clearFirst)
+        {
+            window.Row = WindowTop;
+        }
+        window.Column = WindowRight;
+        PrintText(canvas, message, clearFirst, White);
+    }
+
+    // The key that answers a full window: the waiting damage line starts the window again.
+    private void FullWindowKey(IndexedCanvas canvas)
+    {
+        wait = Wait.None;
+        PrintDamage(canvas, ((TextEvent)current!).Text, clearFirst: true);
+        if (wait == Wait.None)
+        {
+            Run(canvas);
         }
     }
 

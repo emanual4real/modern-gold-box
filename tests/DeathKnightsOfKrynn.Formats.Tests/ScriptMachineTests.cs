@@ -628,6 +628,24 @@ public sealed class ScriptMachineTests
         Assert.False(machine.PartyDefeated);
     }
 
+    // eclmenu.pas:920-924: each line is printed, the damage taken and the party drawn again.
+    [Fact]
+    public void DamageRedrawsThePartyAfterEachHit()
+    {
+        var machine = Machine((16, Main([0x2E, .. Byte(0xE0), .. Byte(0), .. Byte(6), .. Byte(5), .. Byte(0), 0x00])));
+        machine.Party = [Member(true), Member(true)];
+        var before = machine.Party.Select(m => m.HitPoints.Current).ToArray();
+
+        var events = machine.StartNewGame().Where(e => e is TextEvent { Damage: true } or PartyRedrawEvent).ToArray();
+
+        Assert.Equal(4, events.Length);
+        Assert.IsType<TextEvent>(events[0]);
+        var first = Assert.IsType<PartyRedrawEvent>(events[1]);
+        Assert.Equal([(byte)(before[0] - 5), before[1]], first.Party.Select(m => m.HitPoints.Current));
+        var second = Assert.IsType<PartyRedrawEvent>(events[3]);
+        Assert.Equal(before.Select(h => (byte)(h - 5)), second.Party.Select(m => m.HitPoints.Current));
+    }
+
     // Bit $10: a made save halves the damage, where it cancels it with the bit clear.
     [Theory]
     [InlineData(0xD0, 6)]    // saved, half of 12

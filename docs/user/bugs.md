@@ -100,8 +100,7 @@ These are not in the originals and do not improve the game.
 - No Roland MT-32 music, no CGA, EGA or Tandy graphics (one VGA-style display).
 - Original DOS saves can't be loaded. DKK imports Champions characters and
   saves only from this version, not from the DOS game.
-- In CoK, an encounter message longer than six rows is cut off. In DKK, a full
-  message window is cleared without waiting for a key.
+- In CoK, an encounter message longer than six rows is cut off.
 - In CoK, Detect Magic does not mark magic item names in combat menus.
 - In CoK, a reflected spell is not shown over the creature that reflects it, and
   the view does not scroll to revived creatures or at the end of a round.
@@ -127,9 +126,9 @@ These are not in the originals and do not improve the game.
 - Saving throws a script forces outside a fight get no bonus from resistance to
   cold or fire.
 - Saving a character does not ask about a full disk.
-- In DKK, the party list or frame is not always redrawn straight away: after a
-  script removes, heals or hurts a member, and possibly when a script takes you
-  off the wilderness map.
+- In DKK, the party list or frame is not always redrawn straight away: when a
+  member regains hit points over time outside a fight, and possibly when a
+  script takes you off the wilderness map.
 - Treasure items that should be shown as labels can be picked.
 - In CoK, when a script damages many characters at once, lines after the sixth
   are never shown.
