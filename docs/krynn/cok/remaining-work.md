@@ -13,6 +13,12 @@ unit test projects passed on 2026-12-26. Per-routine status is in the
 original that are still in the code are listed in
 [docs/user/bugs.md](../../user/bugs.md).
 
+Audit of 2026-12-31: every Partial and "Not started" mapping row was compared
+with the Pascal again. Of 774 applicable routines, 641 are Implemented, 64 are
+complete but lack a test and 69 have a gap (named in the row's notes).
+
+- [ ] Add tests to the 64 routines marked "complete, untested".
+
 ## 1. Reported defects to retest
 
 Reported in [User Acceptance.md](../../../User%20Acceptance.md), mostly before
@@ -49,7 +55,6 @@ Checked in the code and not defects:
       exploration, script and combat snapshot.
 - [ ] Encounter message window: "press any key" pause when more than six rows
       fill it (the shared message window pages; this one cuts the text).
-- [ ] 3D view: script-selected floor and horizon colours.
 - [ ] Character creation: icon animation, and recheck the spell-choice
       screens, modified-field highlight and Knight order menu against the
       original now that they are shared.
@@ -70,7 +75,17 @@ Undecided whether these belong to a finished CoK:
 
 ## 3. Scripts, maps and exploration
 
-- [ ] 39 `eclvm` and 20 `eclmenu` routines are Partial in the mapping.
+- [x] CHECK PARTY's effect search is a raw attribute of 0 (2026-12-31).
+- [x] Undead turn attempts count one per undead LOAD MONSTER, as the source
+      does (2026-12-31).
+- [x] Script damage lines past the sixth are read on a new page (2026-12-31).
+- [x] The experience award prints "Congratulations" and waits (2026-12-31).
+- [x] PROGRAM 9 ends the script after camp unless the area map is up (2026-12-31).
+- [x] CALL $401F marks the party as moved; an unlisted CALL address does
+      nothing (2026-12-31).
+- [x] A string operand is read as a number; a string written at $7C00
+      renames the current character (2026-12-31).
+- [x] CLEAR MONSTERS keeps the loaded creatures listed (2026-12-31).
 - [ ] `EclInit` state resets, GBVM starting values, `prevEcl` and redraw flags.
 - [ ] Wall-set words `$322`, `$324` and `$326` are not handled.
 - [ ] Finish TREASURE, ROB, PROGRAM (0 is adapted), DAMAGE (the full-screen
@@ -78,8 +93,8 @@ Undecided whether these belong to a finished CoK:
       slots), input prompt editing.
 - [ ] ADD NPC: combat icon load. Dropping an item from a script does not print
       "It's Cursed".
-- [ ] Wall lookups off the map always wrap; in scripts 0 and 80 the source
-      returns no wall there.
+- [x] Wall lookups off the map find no wall in scripts 0 and 80
+      (2026-12-31).
 - [ ] Scripts reach requests for PIC 9, SPRIT 9 and WALLDEF 18 and 22, which
       are in none of the game's archives. Find out whether a player can get to
       those paths; the source reports a missing picture, and quits on a missing
@@ -91,25 +106,32 @@ Undecided whether these belong to a finished CoK:
 
 ## 4. Combat
 
-- [ ] Overland fights always use wilderness terrain class 15.
-- [ ] The turning table's column offset is not passed to the fight.
-- [ ] Every creature icon counts as in view.
-- [ ] A new combatant seeds movement although the source does not.
-- [ ] A computer creature's item cast that fails keeps the charge or scroll
-      spell (the source spends it).
-- [ ] "casts a spell" prints after the targets are picked, not before.
+- [x] An attack turns a defender outside the view as the source does (2026-12-31).
+- [x] A new combatant has no movement until its first round, as in the source
+      (2026-12-31).
+- [x] A computer creature's item cast that fails spends the charge or scroll
+      spell, as the source does (all three games, 2026-12-31).
+- [x] "casts a spell" prints before the targets are picked, and not for an item
+      (all three games, 2026-12-31).
 - [ ] The combat Fire Shield menu starts on a fixed word.
+- [x] Casters turn toward the cell aimed at (2026-12-31); breathers already did.
+- [ ] The view is not scrolled to a surrendering creature, to one in a cloud,
+      or before a monster attacks.
+- [x] A computer creature prints "uses an item" and "Begins Casting" (2026-12-31).
+- [x] Camp Fire Shield asks "Abort spell?" when the flame menu is left
+      (checked 2026-12-31: the shared cast screen does).
+- [ ] Ctrl-S does not switch the sound; Alt-Q, Alt-A and the debug-password
+      cheat key are not handled.
 - [ ] A reflected spell's flight is not shown, and one reflected from an area
       spell always returns to its caster.
 - [ ] Detect Magic's mark on item names is missing.
-- [ ] An attack that interrupts a casting removes the spell without printing
-      "lost a spell".
-- [ ] Picking the same spell target twice says nothing; the source prints
-      "Already been targeted" or "Cannot target yourself".
+- [x] An attack that interrupts a casting prints "lost a spell" (2026-12-31).
+- [x] A refused spell pick prints "Already been targeted" or "Cannot target
+      yourself" (all three games, 2026-12-31).
 - [ ] No view scroll at round end or centring on revived creatures.
 - [ ] Turning undead shows results afterwards, without the per-target scroll or
       info panel.
-- [ ] Yell's "wants to kill" messages show after the effects.
+- [x] Yell's "wants to kill" message shows once, as each creature takes it (2026-12-31).
 - [ ] Keys other than Space and Alt-M are ignored on the computer's turn;
       Ctrl-P and Ctrl-^ on the player's turn.
 - [ ] Pause after confusion messages; info redraw for a coughing creature; the
@@ -155,17 +177,10 @@ the party menu as the source does.
       retries (`saveload.pas`, `CheckSaveDir`).
 - [ ] `ResetGameState` (`gameinit.pas`): the port makes a new party, camp and
       training mask; its graphics, sound and map resets are not reproduced.
-- [ ] Mapping rows still "Not started": `LoadCharlist` (the party menu lists
-      characters),
-      `LoadCreatureData` (`DaxEclCreatureCatalog`), `CStrToStr` and
-      `CheckSaveDir`.
 - [ ] Optional: name the remaining Zone 0, 1 and 2 words.
 
 ## 8. Graphics, sound and records
 
-- [ ] Decide per routine whether the `blit`, `maptiles`, `textrend` and `daxio`
-      "Not started" rows are Not applicable or missing, and `gameio.ExitGame`
-      (it stops the sound and restores the video mode, then halts).
 - [ ] Sound effect scripts cannot reach the frequency table and code after the
       sound bank; no shipped script does, so this may be Not applicable.
 - [ ] Refresh the routine mapping for `effhndlr`, `cbtmap`, `combatst` and

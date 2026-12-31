@@ -1,13 +1,13 @@
 Pascal unit,Id,Routine,Status,C# owner,Test,Pascal source lines,Notes
 ovl00,ovl00:0042,HeapErrorHandler,Not applicable,,,origin source/poolrad-decomp/src/OVL00.PAS:20,Turbo Pascal heap; managed memory.
 ovl00,ovl00:00AC,ovl00_init,Not applicable,,,origin source/poolrad-decomp/src/OVL00.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl01,ovl01:0000,WaitKeyOrTimeout,Partial,TitleSequence.Advance,,origin source/poolrad-decomp/src/OVL01.PAS:23,Timed or keypress wait.
-ovl01,ovl01:0206,ShowCredits,Partial,PoolOfRadianceTitle.Create,,origin source/poolrad-decomp/src/OVL01.PAS:37,Phase 1 walkabout. Not compared on screen.
-ovl01,ovl01:0627,ShowTitleScreen,Partial,PoolOfRadianceTitle.Create; TitleSequence,,origin source/poolrad-decomp/src/OVL01.PAS:89,Phase 1 walkabout. Not compared on screen.
+ovl01,ovl01:0000,WaitKeyOrTimeout,Partial,TitleSequence.Advance,,origin source/poolrad-decomp/src/OVL01.PAS:23,"AUDIT 2026-12-31 complete, untested: complete through the shared TitleSequence, which has its own tests (user decision 2026-12-27 on the keys); not tested with PoR data"
+ovl01,ovl01:0206,ShowCredits,Partial,PoolOfRadianceTitle.Create,,origin source/poolrad-decomp/src/OVL01.PAS:37,AUDIT 2026-12-31 gap: the two framed windows round the credits are not drawn
+ovl01,ovl01:0627,ShowTitleScreen,Partial,PoolOfRadianceTitle.Create; TitleSequence,,origin source/poolrad-decomp/src/OVL01.PAS:89,"AUDIT 2026-12-31 gap: the EGA shimmer of the second title picture is not animated, and the second picture is shown without the POOL.CFG F line"
 ovl01,ovl01:0809,ovl01_init,Not applicable,,,origin source/poolrad-decomp/src/OVL01.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl02,ovl02:00FD,CheckCodeWheel,Not started,,,origin source/poolrad-decomp/src/OVL02.PAS:29,PoR code wheel. CopyProtectionSession and JournalCheckScreen cover the later games' questions only.
+ovl02,ovl02:00FD,CheckCodeWheel,Not started,,,origin source/poolrad-decomp/src/OVL02.PAS:29,"AUDIT 2026-12-31 gap: code wheel copy protection, not ported; decision D4 in docs/PoR/PLAN.md"
 ovl02,ovl02:0359,ovl02_init,Not applicable,,,origin source/poolrad-decomp/src/OVL02.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl03,ovl03:0001,EndCommand,Partial,ScriptInterpreter,,origin source/poolrad-decomp/src/OVL03.PAS:238,Ends the run and forgets the calls. The picture window and the reselected character are missing.
+ovl03,ovl03:0001,EndCommand,Implemented,ScriptInterpreter,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:238,AUDIT 2026-12-31: 
 ovl03,ovl03:00F4,GotoCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:269,
 ovl03,ovl03:0111,GosubCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:277,
 ovl03,ovl03:0126,CompareCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:286,
@@ -16,168 +16,168 @@ ovl03,ovl03:0234,RandomCommand,Implemented,ScriptInterpreter,ScriptInterpreterTe
 ovl03,ovl03:0292,StoreCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests; PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:355,
 ovl03,ovl03:02E0,SelectCharacterCommand,Implemented,PoolScriptMachine.SelectCharacter,PoolScriptMachineTests.ASelectedMemberIsSelectedUntilTheScriptEnds; PoolScriptMachineTests.AMemberMarkedAsGoneIsRemoved; PoolScriptMachineTests.AScriptSelectsAMonsterByItsPlaceAfterTheMembers,origin source/poolrad-decomp/src/OVL03.PAS:379,Command 10.
 ovl03,ovl03:03B4,ShowEncounterCommand,Implemented,PoolScriptMachine; ExplorationScreen,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:418,
-ovl03,ovl03:0450,AddEncounterGroupCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:440,Loads the monsters; their picture waits for the battle screen.
+ovl03,ovl03:0450,AddEncounterGroupCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:440,"AUDIT 2026-12-31 gap: the monsters are kept apart from the party list until the fight, so commands that walk the party do not see them"
 ovl03,ovl03:0817,ApproachEncounterCommand,Implemented,PoolScriptMachine; ExplorationScreen,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:543,
-ovl03,ovl03:0856,ShowCloseUpCommand,Partial,PoolScriptMachine; ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:560,Tile set 3 only; the picture animation is not played.
-ovl03,ovl03:0951,ReadNumberCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:597,"On the shared prompt; not compared, and no script reached it in New Phlan."
-ovl03,ovl03:0994,ReadStringCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:614,"On the shared prompt; not compared, and typed characters are not yet passed to the screen."
-ovl03,ovl03:0A09,ShowTextCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:635,On the shared message window; paging and glyph delay not compared.
+ovl03,ovl03:0856,ShowCloseUpCommand,Partial,PoolScriptMachine; ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:560,"AUDIT 2026-12-31 complete, untested: no test of the script close-up drawing"
+ovl03,ovl03:0951,ReadNumberCommand,Implemented,PoolScriptMachine; ScriptPlayer,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:597,AUDIT 2026-12-31: 
+ovl03,ovl03:0994,ReadStringCommand,Implemented,PoolScriptMachine; ScriptPlayer,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:614,AUDIT 2026-12-31: 
+ovl03,ovl03:0A09,ShowTextCommand,Implemented,PoolScriptMachine; ScriptPlayer,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:635,AUDIT 2026-12-31: 
 ovl03,ovl03:0A9F,ReturnCommand,Implemented,ScriptInterpreter; PoolScriptMachine,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:657,
 ovl03,ovl03:0AED,CompareBothPairsCommand,Implemented,PoolScriptMachine,ScriptInterpreterTests; PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:673,
 ovl03,ovl03:0B52,RunIfCompared,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:693,
 ovl03,ovl03:0BD1,StartEclBlock,Implemented,PoolScriptMachine.StartBlock,PoolScriptMachineTests.AScriptStartsAnotherBlock,origin source/poolrad-decomp/src/OVL03.PAS:710,Command 32. The disk prompt (SaveAndExit) does not apply.
-ovl03,ovl03:0C74,LoadAreaGraphics,Partial,PoolScriptMachine; ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:738,The BACPAC tiles load with the first map drawn.
+ovl03,ovl03:0C74,LoadAreaGraphics,Implemented,PoolScriptMachine; ExplorationScreen,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:738,AUDIT 2026-12-31: the outdoor combat tile load is a disk-era step
 ovl03,ovl03:0DEF,BitwiseCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:790,
 ovl03,ovl03:0E5E,CopyIndexedWordCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:812,
 ovl03,ovl03:0EBC,StoreIndexedWordCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:832,
-ovl03,ovl03:0F08,ChooseFromListCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:855,On the shared list menu; not compared.
-ovl03,ovl03:10D1,AskMenuCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:908,On the shared menu: a word is highlighted and Enter chooses it.
+ovl03,ovl03:0F08,ChooseFromListCommand,Implemented,PoolScriptMachine; ScriptPlayer,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:855,AUDIT 2026-12-31: 
+ovl03,ovl03:10D1,AskMenuCommand,Implemented,PoolScriptMachine; ScriptPlayer,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:908,AUDIT 2026-12-31: 
 ovl03,ovl03:125D,ClearEncounterCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.MonstersGatherForAFightAndClearingDropsThem,origin source/poolrad-decomp/src/OVL03.PAS:955,
 ovl03,ovl03:12C6,ComputePartyValueCommand,Implemented,PoolScriptMachine; ScriptPartyRules,PoolScriptMachineTests.ThePartysStrengthAndRangerAreAsked,origin source/poolrad-decomp/src/OVL03.PAS:980,Command 29.
-ovl03,ovl03:13D7,WriteScanResults,Partial,ScriptMachine.CheckParty; EclVirtualMachine.CheckParty,,origin source/poolrad-decomp/src/OVL03.PAS:1050,Nested helper of ScanPartyCommand.
+ovl03,ovl03:13D7,WriteScanResults,Implemented,ScriptMachine.CheckParty; EclVirtualMachine.CheckParty,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:1050,AUDIT 2026-12-31: 
 ovl03,ovl03:1435,ScanPartyCommand,Implemented,PoolScriptMachine.ScanParty; ScriptPartyRules,PoolScriptMachineTests.ThePartyIsScanned,origin source/poolrad-decomp/src/OVL03.PAS:1026,Command 30.
 ovl03,ovl03:1629,CheckPartyHasRangerCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.ThePartysStrengthAndRangerAreAsked,origin source/poolrad-decomp/src/OVL03.PAS:1124,Command 34.
 ovl03,ovl03:16C9,RollSurpriseCommand,Implemented,PoolScriptMachine; ScriptPartyRules,ScriptPartyRulesTests.TwoDiceSayWhoIsSurprised,origin source/poolrad-decomp/src/OVL03.PAS:1161,Command 35.
-ovl03,ovl03:179B,RunAreaEventCommand,Partial,PoolScriptMachine; PoolBattleScreen,,origin source/poolrad-decomp/src/OVL03.PAS:1204,"Shop; temple; found treasure, dungeon fights and duels; no land-map fights."
+ovl03,ovl03:179B,RunAreaEventCommand,Implemented,PoolScriptMachine; PoolBattleScreen,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:1204,AUDIT 2026-12-31: 
 ovl03,ovl03:18F8,SelectCaseCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:1256,
 ovl03,ovl03:19B0,AddLootCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.RandomTreasureIsRolled,origin source/poolrad-decomp/src/OVL03.PAS:1302,
 ovl03,ovl03:1DB1,LoseMoneyAndItemsCommand,Implemented,PoolScriptMachine.LoseMoneyAndItems,PoolScriptMachineTests.MoneyAndItemsAreLost,origin source/poolrad-decomp/src/OVL03.PAS:1432,Command 40.
 ovl03,ovl03:1EF8,EncounterActionCommand,Implemented,PoolScriptMachine; EncounterMenu,PoolScriptMachineTests.AnEncounterClosesInUntilTheParley; EncounterMenuTests,origin source/poolrad-decomp/src/OVL03.PAS:1483,
 ovl03,ovl03:25CB,ChooseAttitudeCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.AnAttitudeStoresItsValue,origin source/poolrad-decomp/src/OVL03.PAS:1689,
 ovl03,ovl03:266A,ComparePartyItemCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.AnItemIsLookedFor,origin source/poolrad-decomp/src/OVL03.PAS:1713,Command 50.
-ovl03,ovl03:271F,PauseCommand,Partial,PoolScriptMachine; ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:1746,Waits 225 ms a speed step; not compared.
+ovl03,ovl03:271F,PauseCommand,Implemented,PoolScriptMachine; ExplorationScreen,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:1746,AUDIT 2026-12-31: 
 ovl03,ovl03:2775,DamagePartyCommand,Implemented,ScriptDamageCommand; PoolScriptMachine,PoolScriptDamageTests; ScriptDamageCommandTests,origin source/poolrad-decomp/src/OVL03.PAS:1768,Effects that change saves or attacks come in phase 5.
-ovl03,ovl03:2AA2,RedrawAreaViewCommand,Partial,PoolScriptMachine; ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:1874,Draws the view again.
+ovl03,ovl03:2AA2,RedrawAreaViewCommand,Implemented,PoolScriptMachine; ExplorationScreen,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:1874,AUDIT 2026-12-31: 
 ovl03,ovl03:2AC1,PassTimeCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests.TimePassesAndTheClocksWordsFollow,origin source/poolrad-decomp/src/OVL03.PAS:1889,Command 52.
-ovl03,ovl03:2AEB,NewLineCommand,Partial,PoolScriptMachine; ScriptPlayer,,origin source/poolrad-decomp/src/OVL03.PAS:1903,Not compared.
+ovl03,ovl03:2AEB,NewLineCommand,Implemented,PoolScriptMachine; ScriptPlayer,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:1903,AUDIT 2026-12-31: 
 ovl03,ovl03:2B14,ClearPictureWindowCommand,Implemented,PoolScriptMachine; ExplorationScreen,PoolScriptCommandTests,origin source/poolrad-decomp/src/OVL03.PAS:1923,
 ovl03,ovl03:2B33,ChoosePartyMemberCommand,Implemented,PoolScriptMachine; ScriptPlayer,PoolScriptMachineTests.APartyMemberIsAskedFor; ExplorationScreenTests.AScriptAsksForAPartyMember,origin source/poolrad-decomp/src/OVL03.PAS:1935,"Up and Down choose, not Home and End."
 ovl03,ovl03:2B7E,AddComputerMemberCommand,Implemented,PoolScriptMachine.AddComputerMember,PoolScriptMachineTests.AComputerMemberJoins; PoolScriptMachineTests.AFullPartyTakesNobodyAndTheSelectedMemberBecomesComputerRun,origin source/poolrad-decomp/src/OVL03.PAS:1950,Command 54.
 ovl03,ovl03:2C03,FindMemorizedSpellCommand,Not applicable,,,origin source/poolrad-decomp/src/OVL03.PAS:1980,"The source writes to truncated addresses, so it has no effect."
-ovl03,ovl03:2CCF,EngineActionCommand,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:2027,Missing: the sound (phase 6).
+ovl03,ovl03:2CCF,EngineActionCommand,Implemented,PoolScriptMachine,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:2027,AUDIT 2026-12-31: 
 ovl03,ovl03:2DD3,RunCamp,Implemented,ExplorationScreen.ReadyToCamp; PoolOfRadianceFrontEnd,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL03.PAS:2070,
 ovl03,ovl03:2E10,ShowSpecialScreenCommand,Implemented,PoolScriptMachine.SpecialScreen; ExplorationScreen,PoolScriptCommandTests,origin source/poolrad-decomp/src/OVL03.PAS:2091,
 ovl03,ovl03:2E7D,DrawGlyphRunCommand,Implemented,PoolScriptMachine; ExplorationScreen.DrawGlyphs,PoolScriptCommandTests,origin source/poolrad-decomp/src/OVL03.PAS:2127,
-ovl03,ovl03:2F2D,DispatchCommand,Partial,PoolScriptMachine; ScriptInterpreter; PoolOfRadianceEcl.Layout,,origin source/poolrad-decomp/src/OVL03.PAS:2166,Only the control and data commands.
-ovl03,ovl03:3171,RunScriptFrom,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL03.PAS:2225,Runs until the script ends; there are no events or party destroyed state yet.
+ovl03,ovl03:2F2D,DispatchCommand,Implemented,PoolScriptMachine; ScriptInterpreter; PoolOfRadianceEcl.Layout,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:2166,AUDIT 2026-12-31: 
+ovl03,ovl03:3171,RunScriptFrom,Implemented,PoolScriptMachine,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:2225,AUDIT 2026-12-31: 
 ovl03,ovl03:31B4,RunAreaStep,Implemented,ExplorationScreen.AreaStep,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL03.PAS:2247,
-ovl03,ovl03:32F8,RunWilderness,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/OVL03.PAS:2308,The land and 3D command loops. Missing: the step sound.
+ovl03,ovl03:32F8,RunWilderness,Implemented,ExplorationScreen,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL03.PAS:2308,AUDIT 2026-12-31: 
 ovl03,ovl03:3508,ovl03_init,Not applicable,,,origin source/poolrad-decomp/src/OVL03.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl04,ovl04:0013,AskCastAnyway,Implemented,PoolTempleRules.NotNeeded; ShopTempleScreen,PoolTownTests,origin source/poolrad-decomp/src/OVL04.PAS:80,
 ovl04,ovl04:00BF,ChargeForCure,Implemented,PoolShopRules.Pay; PoolOfRadianceFrontEnd,PoolTownTests; CreationTests,origin source/poolrad-decomp/src/OVL04.PAS:98,"Krynn payment (user, 2026-12-28)."
 ovl04,ovl04:0249,CureBlindness,Implemented,PoolTempleRules,PoolTownTests,origin source/poolrad-decomp/src/OVL04.PAS:142,
-ovl04,ovl04:02ED,CureDisease,Partial,PoolTempleRules,,origin source/poolrad-decomp/src/OVL04.PAS:162,
+ovl04,ovl04:02ED,CureDisease,Implemented,PoolTempleRules,PoolTownTests,origin source/poolrad-decomp/src/OVL04.PAS:162,AUDIT 2026-12-31: Matches.
 ovl04,ovl04:0401,CureWounds,Implemented,PoolTempleRules,PoolTownTests; CreationTests,origin source/poolrad-decomp/src/OVL04.PAS:190,
-ovl04,ovl04:0510,RaiseDead,Partial,PoolTempleRules,,origin source/poolrad-decomp/src/OVL04.PAS:236,Raises the dead and animated. The experience flag waits for battles (phase 4).
-ovl04,ovl04:0751,NeutralizePoison,Partial,PoolTempleRules,,origin source/poolrad-decomp/src/OVL04.PAS:292,
+ovl04,ovl04:0510,RaiseDead,Implemented,PoolTempleRules,PoolTownTests,origin source/poolrad-decomp/src/OVL04.PAS:236,AUDIT 2026-12-31: Matches.
+ovl04,ovl04:0751,NeutralizePoison,Implemented,PoolTempleRules,PoolTownTests,origin source/poolrad-decomp/src/OVL04.PAS:292,AUDIT 2026-12-31: Matches.
 ovl04,ovl04:083A,RemoveCurse,Implemented,PoolTempleRules,PoolTownTests,origin source/poolrad-decomp/src/OVL04.PAS:321,
-ovl04,ovl04:0928,StoneToFlesh,Partial,PoolTempleRules,,origin source/poolrad-decomp/src/OVL04.PAS:355,Restores the stoned. The experience flag waits for battles (phase 4).
+ovl04,ovl04:0928,StoneToFlesh,Implemented,PoolTempleRules,PoolTownTests,origin source/poolrad-decomp/src/OVL04.PAS:355,AUDIT 2026-12-31: Matches.
 ovl04,ovl04:09D7,HealMenu,Implemented,PoolOfRadianceFrontEnd; ShopTempleScreen,CreationTests,origin source/poolrad-decomp/src/OVL04.PAS:382,Shared screen with DKK words.
 ovl04,ovl04:0D09,VisitTemple,Implemented,PoolOfRadianceFrontEnd; ShopTempleScreen,CreationTests,origin source/poolrad-decomp/src/OVL04.PAS:451,Shared screen with DKK words.
 ovl04,ovl04:0F32,ovl04_init,Not applicable,,,origin source/poolrad-decomp/src/OVL04.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl05,ovl05:0000,ComputeBattleExperience,Partial,PoolAftermath; PoolTreasureRewards.Experience,,origin source/poolrad-decomp/src/OVL05.PAS:75,Duels included. PoR behaviour not compared.
+ovl05,ovl05:0000,ComputeBattleExperience,Implemented,PoolAftermath; PoolTreasureRewards.Experience,PoolAftermathTests; PoolTreasureRewardsTests,origin source/poolrad-decomp/src/OVL05.PAS:75,AUDIT 2026-12-31: Matches.
 ovl05,ovl05:0355,AwardExperience,Implemented,PoolTreasureRewards.Award,PoolTreasureRewardsTests.ExperienceDependsOnTheClass,origin source/poolrad-decomp/src/OVL05.PAS:152,
-ovl05,ovl05:04C9,SettleBattleOutcome,Partial,PoolAftermath; AftermathRules,,origin source/poolrad-decomp/src/OVL05.PAS:188,Duels included. Not compared.
-ovl05,ovl05:0916,ShowBattleResult,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL05.PAS:315,Duel messages included. Not tried in a window.
-ovl05,ovl05:0B14,ChooseLootItem,Partial,TreasureScreen,,origin source/poolrad-decomp/src/OVL05.PAS:358,PoR behaviour not compared.
-ovl05,ovl05:0C06,TakeLootItems,Partial,TreasureScreen; PoolInventory.Give,,origin source/poolrad-decomp/src/OVL05.PAS:382,Not tried in a window.
-ovl05,ovl05:0D38,TakeTreasure,Partial,TreasureScreen,,origin source/poolrad-decomp/src/OVL05.PAS:429,Not tried in a window.
-ovl05,ovl05:0ECD,TreasureMenu,Partial,TreasureScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL05.PAS:475,Detect included. Not tried in a window.
+ovl05,ovl05:04C9,SettleBattleOutcome,Implemented,PoolAftermath; AftermathRules,PoolAftermathTests,origin source/poolrad-decomp/src/OVL05.PAS:188,AUDIT 2026-12-31: Matches.
+ovl05,ovl05:0916,ShowBattleResult,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL05.PAS:315,"AUDIT 2026-12-31 complete, untested: Matches; no test of the result screen."
+ovl05,ovl05:0B14,ChooseLootItem,Partial,TreasureScreen,,origin source/poolrad-decomp/src/OVL05.PAS:358,AUDIT 2026-12-31 gap: The item list's window has no 'Loot' title.
+ovl05,ovl05:0C06,TakeLootItems,Implemented,TreasureScreen; PoolInventory.Give,TreasureScreenTests,origin source/poolrad-decomp/src/OVL05.PAS:382,"AUDIT 2026-12-31: Matches, on the shared treasure screen."
+ovl05,ovl05:0D38,TakeTreasure,Implemented,TreasureScreen,TreasureScreenTests,origin source/poolrad-decomp/src/OVL05.PAS:429,"AUDIT 2026-12-31: Matches, on the shared treasure screen."
+ovl05,ovl05:0ECD,TreasureMenu,Implemented,TreasureScreen; PoolOfRadianceFrontEnd,TreasureScreenTests,origin source/poolrad-decomp/src/OVL05.PAS:475,"AUDIT 2026-12-31: Matches, Detect included."
 ovl05,ovl05:11AC,RemoveBattleCombatants,Implemented,PoolScriptMachine; PoolAftermath; AftermathRules,PoolAftermathTests.AWinLootsTheMonstersAndRestoresTheFallen,origin source/poolrad-decomp/src/OVL05.PAS:560,Monsters are held apart from the party list.
 ovl05,ovl05:12E8,TakeHirelingShares,Implemented,HirelingShareRules; PoolTreasureRewards.TakeShares,HirelingShareRulesTests; PoolTreasureRewardsTests.ACompanionHidesItsShare,origin source/poolrad-decomp/src/OVL05.PAS:596,
-ovl05,ovl05:1527,EndBattle,Partial,PoolScriptMachine; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL05.PAS:656,Duels included. Not compared.
+ovl05,ovl05:1527,EndBattle,Partial,PoolScriptMachine; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL05.PAS:656,AUDIT 2026-12-31 gap: The destroyed-party screen has no 'The END!' title and its own prompt.
 ovl05,ovl05:1671,ovl05_init,Not applicable,,,origin source/poolrad-decomp/src/OVL05.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl06,ovl06:0030,ChooseShopItem,Implemented,PoolShopRules.Price; ShopTempleScreen,PoolTownTests; CreationTests,origin source/poolrad-decomp/src/OVL06.PAS:28,Shared screen with DKK words.
 ovl06,ovl06:0239,AddInventoryItem,Implemented,PoolShopRules.Buy,PoolTownTests; CreationTests,origin source/poolrad-decomp/src/OVL06.PAS:74,"Bought stacks join (user, 2026-12-28)."
 ovl06,ovl06:0361,BuyItems,Implemented,PoolShopRules.Buy; ShopTempleScreen,PoolTownTests; CreationTests,origin source/poolrad-decomp/src/OVL06.PAS:121,"Krynn payment (user, 2026-12-28)."
 ovl06,ovl06:053E,ShopMain,Implemented,PoolOfRadianceFrontEnd; ShopTempleScreen,CreationTests,origin source/poolrad-decomp/src/OVL06.PAS:184,Shared screen with DKK words.
 ovl06,ovl06:0798,ovl06_init,Not applicable,,,origin source/poolrad-decomp/src/OVL06.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl07,ovl07:0000,DecodeOperands,Partial,EclScriptCodec; DaxEclScriptCodec,,origin source/poolrad-decomp/src/OVL07.PAS:71,PoR behaviour not compared.
+ovl07,ovl07:0000,DecodeOperands,Implemented,EclScriptCodec; DaxEclScriptCodec,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:71,AUDIT 2026-12-31: 
 ovl07,ovl07:0136,OperandValue,Implemented,ScriptInterpreter,ScriptInterpreterTests; PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:114,
-ovl07,ovl07:01B6,InitScript,Partial,PoolScriptMachine,,origin source/poolrad-decomp/src/OVL07.PAS:134,"Missing: the picture, encounter and pick-up state of the commands not yet ported."
-ovl07,ovl07:0341,LoadEcl,Partial,PoolScriptMachine; PoolScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:182,"Loads a block; the host does not yet call it, and there is no Loading message."
-ovl07,ovl07:0411,LoadCharacter,Partial,MonsterLibrary.Load; DaxEclCreatureCatalog,,origin source/poolrad-decomp/src/OVL07.PAS:203,PoR monster record format is not decoded.
+ovl07,ovl07:01B6,InitScript,Implemented,PoolScriptMachine,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:134,AUDIT 2026-12-31: 
+ovl07,ovl07:0341,LoadEcl,Implemented,PoolScriptMachine; PoolScriptMemory,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:182,"AUDIT 2026-12-31: no Loading message, a disk-era wait"
+ovl07,ovl07:0411,LoadCharacter,Implemented,MonsterLibrary.Load; DaxEclCreatureCatalog,PoolMonsterRecordTests,origin source/poolrad-decomp/src/OVL07.PAS:203,AUDIT 2026-12-31: 
 ovl07,ovl07:0482,OpenStepsAhead,Implemented,PoolScriptMachine,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:217,
-ovl07,ovl07:0511,ShowHeadBody,Partial,PoolOfRadianceGraphics.DrawHeadAndBody,,origin source/poolrad-decomp/src/OVL07.PAS:249,Tile set 3 only.
-ovl07,ovl07:054E,ShowEncounterPicture,Partial,ExplorationScreen; DungeonViewRenderer.DrawSprite,,origin source/poolrad-decomp/src/OVL07.PAS:264,Tile set 3 only; the picture animation is not played.
+ovl07,ovl07:0511,ShowHeadBody,Partial,PoolOfRadianceGraphics.DrawHeadAndBody,,origin source/poolrad-decomp/src/OVL07.PAS:249,"AUDIT 2026-12-31 complete, untested: no test of the script head-and-body close-up"
+ovl07,ovl07:054E,ShowEncounterPicture,Partial,ExplorationScreen; DungeonViewRenderer.DrawSprite,,origin source/poolrad-decomp/src/OVL07.PAS:264,"AUDIT 2026-12-31 gap: the close-up picture animation is not played, its first frame stands"
 ovl07,ovl07:06AF,MakeWord,Not applicable,,,origin source/poolrad-decomp/src/OVL07.PAS:315,Byte pairing; EclOperand holds the word.
-ovl07,ovl07:06D3,SixBitChar,Partial,EclScriptCodec,,origin source/poolrad-decomp/src/OVL07.PAS:321,Packed-string decoding.
+ovl07,ovl07:06D3,SixBitChar,Implemented,EclScriptCodec,PoolOfRadianceEclTests,origin source/poolrad-decomp/src/OVL07.PAS:321,AUDIT 2026-12-31: 
 ovl07,ovl07:06FB,MemRegion,Implemented,PoolScriptMemory,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:333,
 ovl07,ovl07:0756,PartyIndexOf,Implemented,PoolScriptMemory,PoolScriptMachineTests.ASelectedMemberIsSelectedUntilTheScriptEnds,origin source/poolrad-decomp/src/OVL07.PAS:347,Words $6DB1 and $6DB4.
-ovl07,ovl07:07BC,GetCharacterVar,Partial,PoolScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:373,Not compared.
-ovl07,ovl07:0A74,SetCharacterVar,Partial,PoolScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:438,Missing: taking a member out of play without a status.
-ovl07,ovl07:0C77,WriteVmWord,Partial,PoolScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:518,"Missing: the selected character fields, the sound code, view codes and the words at $B8 and $B9."
-ovl07,ovl07:0E0C,ReadVmWord,Partial,PoolScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:597,"Missing: the selected character fields and the words at $B1, $FB and $FC."
-ovl07,ovl07:0F53,WriteVmString,Partial,PoolScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:641,Missing: the selected character name at $6B00.
-ovl07,ovl07:1153,DecodeString,Partial,EclScriptCodec; DaxEclScriptCodec,,origin source/poolrad-decomp/src/OVL07.PAS:682,PoR behaviour not compared.
-ovl07,ovl07:12FB,ReadVmString,Partial,PoolScriptMemory; ScriptInterpreter,,origin source/poolrad-decomp/src/OVL07.PAS:741,Missing: the selected character name at $6B00.
-ovl07,ovl07:156D,ParseHotkeys,Partial,ScriptMenuWords,,origin source/poolrad-decomp/src/OVL07.PAS:783,"The same preparation as the Krynn games, not compared."
-ovl07,ovl07:1684,AskMenu,Partial,HorizontalMenu; HorizontalMenuView,,origin source/poolrad-decomp/src/OVL07.PAS:806,PoR behaviour not compared.
-ovl07,ovl07:1788,AskListMenu,Partial,VerticalMenuList; VerticalMenuView,,origin source/poolrad-decomp/src/OVL07.PAS:839,PoR behaviour not compared.
+ovl07,ovl07:07BC,GetCharacterVar,Implemented,PoolScriptMemory,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:373,AUDIT 2026-12-31: 
+ovl07,ovl07:0A74,SetCharacterVar,Partial,PoolScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:438,AUDIT 2026-12-31 gap: writing 80 hex or more other than 87 hex to field 100 does not take the member out of play
+ovl07,ovl07:0C77,WriteVmWord,Partial,PoolScriptMemory,,origin source/poolrad-decomp/src/OVL07.PAS:518,AUDIT 2026-12-31 gap: area view codes C059 and C05F are dropped
+ovl07,ovl07:0E0C,ReadVmWord,Implemented,PoolScriptMemory,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:597,AUDIT 2026-12-31: 
+ovl07,ovl07:0F53,WriteVmString,Implemented,PoolScriptMemory,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:641,AUDIT 2026-12-31: 
+ovl07,ovl07:1153,DecodeString,Implemented,EclScriptCodec; DaxEclScriptCodec,PoolOfRadianceEclTests,origin source/poolrad-decomp/src/OVL07.PAS:682,AUDIT 2026-12-31: 
+ovl07,ovl07:12FB,ReadVmString,Implemented,PoolScriptMemory; ScriptInterpreter,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:741,AUDIT 2026-12-31: 
+ovl07,ovl07:156D,ParseHotkeys,Partial,ScriptMenuWords,,origin source/poolrad-decomp/src/OVL07.PAS:783,"AUDIT 2026-12-31 complete, untested: no test of the menu hotkey parsing"
+ovl07,ovl07:1684,AskMenu,Implemented,HorizontalMenu; HorizontalMenuView,ScriptPlayerTests,origin source/poolrad-decomp/src/OVL07.PAS:806,AUDIT 2026-12-31: 
+ovl07,ovl07:1788,AskListMenu,Implemented,VerticalMenuList; VerticalMenuView,ScriptPlayerTests,origin source/poolrad-decomp/src/OVL07.PAS:839,AUDIT 2026-12-31: 
 ovl07,ovl07:1815,CompareStrings,Implemented,ScriptInterpreter; ScriptComparison,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:851,
 ovl07,ovl07:18EB,CompareWords,Implemented,ScriptInterpreter; ScriptComparison,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL07.PAS:863,
 ovl07,ovl07:1951,ScriptGosub,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL07.PAS:875,
 ovl07,ovl07:19DB,StepPartyForward,Implemented,PoolScriptMachine,PoolScriptCommandTests,origin source/poolrad-decomp/src/OVL07.PAS:894,
-ovl07,ovl07:1A6F,SetupDuel,Partial,PoolScriptMachine.StartDuel,,origin source/poolrad-decomp/src/OVL07.PAS:926,No duelist combat icon number. Not compared.
+ovl07,ovl07:1A6F,SetupDuel,Implemented,PoolScriptMachine.StartDuel,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:926,AUDIT 2026-12-31: 
 ovl07,ovl07:1CC3,ScaleMoney,Implemented,PoolScriptMachine.LoseMoneyAndItems,PoolScriptMachineTests.MoneyAndItemsAreLost,origin source/poolrad-decomp/src/OVL07.PAS:986,Exact integer arithmetic.
 ovl07,ovl07:1DF0,LoseItems,Implemented,PoolScriptMachine.LoseItems,PoolScriptMachineTests.AHeavyItemAndThoseAfterItAreHarderToLose,origin source/poolrad-decomp/src/OVL07.PAS:1000,Command 40.
 ovl07,ovl07:1EA6,SkipCommand,Implemented,ScriptInterpreter; PoolOfRadianceEcl.SkipLayout,ScriptInterpreterTests; PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL07.PAS:1033,Command 54 and 12 skip counts are the source defect.
 ovl07,ovl07:1FB1,MovementRange,Implemented,PoolScriptMachine,PoolScriptMachineTests.FleeingNeedsTheSlowestMemberToBeFastEnough,origin source/poolrad-decomp/src/OVL07.PAS:1051,
 ovl07,ovl07:20CC,DamageWithMessage,Implemented,ScriptDamageCommand.HitText; PoolDamageRules.Hurt,PoolScriptDamageTests; ScriptDamageCommandTests,origin source/poolrad-decomp/src/OVL07.PAS:1079,
 ovl07,ovl07:2215,ovl07_init,Not applicable,,,origin source/poolrad-decomp/src/OVL07.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl08,ovl08:0000,EndCombat,Partial,SteppedFight.Step,,origin source/poolrad-decomp/src/OVL08.PAS:51,Wired for fights the computer plays. No clouds to free.
-ovl08,ovl08:007A,RunCombat,Partial,PoolFightSession; CombatLoop.Run,,origin source/poolrad-decomp/src/OVL08.PAS:73,Wired for fights the computer plays. Surprise and both sides; nothing follows the fight yet.
-ovl08,ovl08:0131,PickNextCombatant,Partial,CombatOrder,,origin source/poolrad-decomp/src/OVL08.PAS:109,"Wired for fights the computer plays. Ties by the shared coin flips, not a d100."
-ovl08,ovl08:01F6,CombatTurn,Partial,CombatLoop.CreatureAction; PoolFightServices.BeginTurn,,origin source/poolrad-decomp/src/OVL08.PAS:139,No affect hooks.
-ovl08,ovl08:031A,PlayerTurn,Partial,PoolFightServices; PoolManualActions,,origin source/poolrad-decomp/src/OVL08.PAS:172,The shared combat menu; no Use or Cast. Not compared., Aim, Quick and Done; no View, Use, Cast or Turn.
-ovl08,ovl08:0666,CombatMenu,Partial,PoolCombatControl; PoolManualActions,,origin source/poolrad-decomp/src/OVL08.PAS:282,No Use or Cast., Aim, Quick and Done.
-ovl08,ovl08:0880,EndCombatRound,Partial,CombatLoop.EndOfRound; PoolFightServices.BandageDying,,origin source/poolrad-decomp/src/OVL08.PAS:312,"Wired for fights the computer plays. Rounds pass the game time. No clouds, hooks or Continue Battle."
-ovl08,ovl08:09DF,MoveCharacter,Partial,PoolCombatControl; PoolManualActions; CombatMovement.Step,,origin source/poolrad-decomp/src/OVL08.PAS:350,Shared move menu; not compared on screen.
-ovl08,ovl08:0D45,MeleeAttack,Partial,PoolAttackResolver; PoolManualActions; SweepAttackRules,,origin source/poolrad-decomp/src/OVL08.PAS:429,Sweeps included.
-ovl08,ovl08:0E45,EndTurnMenu,Partial,PoolCombatControl; PoolManualActions,,origin source/poolrad-decomp/src/OVL08.PAS:449,In the shared combat menu, Quit as End (decided 2026-12-29); not compared on screen.
-ovl08,ovl08:0FFF,BandageDying,Partial,CombatMap.BandageDying; PoolFightServices,,origin source/poolrad-decomp/src/OVL08.PAS:484,Not compared.
-ovl08,ovl08:10F6,GameSpeedMenu,Partial,PoolCombatControl; CombatControl.SpeedMenu,,origin source/poolrad-decomp/src/OVL08.PAS:510,Shared menu words; not compared.
-ovl08,ovl08:122B,SetQuickCombat,Partial,PoolManualActions; PoolCharacter.QuickFight,,origin source/poolrad-decomp/src/OVL08.PAS:533,Saved with the character. Not compared.
+ovl08,ovl08:0000,EndCombat,Implemented,SteppedFight.Step,PoolFightTests,origin source/poolrad-decomp/src/OVL08.PAS:51,AUDIT 2026-12-31: 
+ovl08,ovl08:007A,RunCombat,Implemented,PoolFightSession; CombatLoop.Run,PoolFightTests,origin source/poolrad-decomp/src/OVL08.PAS:73,AUDIT 2026-12-31: 
+ovl08,ovl08:0131,PickNextCombatant,Implemented,CombatOrder,PoolFightTests,origin source/poolrad-decomp/src/OVL08.PAS:109,AUDIT 2026-12-31: ties decided 2026-12-29
+ovl08,ovl08:01F6,CombatTurn,Implemented,CombatLoop.CreatureAction; PoolFightServices.BeginTurn,PoolFightTests,origin source/poolrad-decomp/src/OVL08.PAS:139,AUDIT 2026-12-31: 
+ovl08,ovl08:031A,PlayerTurn,Partial,PoolFightServices; PoolManualActions,,origin source/poolrad-decomp/src/OVL08.PAS:172,AUDIT 2026-12-31 complete, untested: Fixed 2026-12-31: Alt-M turns the computer casting on for the fight (OVL08.PAS:226-233); the whole menu has no test, Aim, Quick and Done; no View, Use, Cast or Turn.
+ovl08,ovl08:0666,CombatMenu,Implemented,PoolCombatControl; PoolManualActions,PoolFightTests,origin source/poolrad-decomp/src/OVL08.PAS:282,AUDIT 2026-12-31: , Aim, Quick and Done.
+ovl08,ovl08:0880,EndCombatRound,Implemented,CombatLoop.EndOfRound; PoolFightServices.BandageDying,PoolFightTests,origin source/poolrad-decomp/src/OVL08.PAS:312,AUDIT 2026-12-31: 
+ovl08,ovl08:09DF,MoveCharacter,Implemented,PoolCombatControl; PoolManualActions; CombatMovement.Step,PoolFightTests,origin source/poolrad-decomp/src/OVL08.PAS:350,AUDIT 2026-12-31: 
+ovl08,ovl08:0D45,MeleeAttack,Implemented,PoolAttackResolver; PoolManualActions; SweepAttackRules,PoolFightTests,origin source/poolrad-decomp/src/OVL08.PAS:429,AUDIT 2026-12-31: 
+ovl08,ovl08:0E45,EndTurnMenu,Implemented,PoolCombatControl; PoolManualActions,PoolFightTests,origin source/poolrad-decomp/src/OVL08.PAS:449,AUDIT 2026-12-31: decided 2026-12-29, Quit as End (decided 2026-12-29); not compared on screen.
+ovl08,ovl08:0FFF,BandageDying,Implemented,CombatMap.BandageDying; PoolFightServices,PoolFightTests,origin source/poolrad-decomp/src/OVL08.PAS:484,AUDIT 2026-12-31: 
+ovl08,ovl08:10F6,GameSpeedMenu,Partial,PoolCombatControl; CombatControl.SpeedMenu,,origin source/poolrad-decomp/src/OVL08.PAS:510,"AUDIT 2026-12-31 complete, untested: shared menu, decided 2026-12-29"
+ovl08,ovl08:122B,SetQuickCombat,Implemented,PoolManualActions; PoolCharacter.QuickFight,PoolFightTests,origin source/poolrad-decomp/src/OVL08.PAS:533,AUDIT 2026-12-31: 
 ovl08,ovl08:127A,ovl08_init,Not applicable,,,origin source/poolrad-decomp/src/OVL08.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl09,ovl09:000F,QuickTurn,Partial,PoolComputerTurn; CombatAi.Control,,origin source/poolrad-decomp/src/OVL09.PAS:63,"Wired for fights the computer plays. No items, spells or turning."
+ovl09,ovl09:000F,QuickTurn,Implemented,PoolComputerTurn; CombatAi.Control,PoolFightTests,origin source/poolrad-decomp/src/OVL09.PAS:63,AUDIT 2026-12-31: 
 ovl09,ovl09:0203,TryTurnUndead,Implemented,CombatAi.TurnUndeadAi; PoolFightServices,PoolFightTests.AComputersClericTurnsUndeadOnce,origin source/poolrad-decomp/src/OVL09.PAS:127,
-ovl09,ovl09:0255,DifferentSideInArea,Partial,ComputerSpells.Rate,,origin source/poolrad-decomp/src/OVL09.PAS:161,Paired by effect; confirm. PoR rejects a spell whose area holds a combatant of another side; the Krynn games rate targets instead.
-ovl09,ovl09:02EB,SpellAccepted,Partial,PoolCombatSpells.Accepted,,origin source/poolrad-decomp/src/OVL09.PAS:150,Casting in a fight on the shared classes; spell bolts and the casting ban are not ported.
+ovl09,ovl09:0255,DifferentSideInArea,Implemented,ComputerSpells.Rate,PoolFightTests,origin source/poolrad-decomp/src/OVL09.PAS:161,AUDIT 2026-12-31: 
+ovl09,ovl09:02EB,SpellAccepted,Implemented,PoolCombatSpells.Accepted,PoolFightTests,origin source/poolrad-decomp/src/OVL09.PAS:150,AUDIT 2026-12-31: 
 ovl09,ovl09:03E4,UseMagicItem,Implemented,CombatAi.SelectItemToUse; PoolFightServices.UseItem,PoolFightTests,origin source/poolrad-decomp/src/OVL09.PAS:205,
-ovl09,ovl09:0545,CastMemorizedSpell,Partial,PoolCombatSpells.PickSpell,,origin source/poolrad-decomp/src/OVL09.PAS:273,Casting in a fight on the shared classes; spell bolts and the casting ban are not ported.
-ovl09,ovl09:0675,CanAffordStep,Partial,CombatAi.AiCanStep,,origin source/poolrad-decomp/src/OVL09.PAS:340,Wired for fights the computer plays. No clouds.
-ovl09,ovl09:07F2,MoveStep,Partial,CombatAi.AiMoveStep; PoolComputerTurn,,origin source/poolrad-decomp/src/OVL09.PAS:390,Wired for fights the computer plays.
-ovl09,ovl09:0B3C,AiTurn,Partial,CombatAi.AiMoveAttack,,origin source/poolrad-decomp/src/OVL09.PAS:505,Wired for fights the computer plays.
-ovl09,ovl09:0F4F,EndOrGuardTurn,Partial,CombatAi.FinishRound,,origin source/poolrad-decomp/src/OVL09.PAS:632,Wired for fights the computer plays.
-ovl09,ovl09:0FC1,HandleCombatKey,Partial,PoolCombatControl; PoolFightServices,,origin source/poolrad-decomp/src/OVL09.PAS:648,Space takes control back; no Alt-M.
-ovl09,ovl09:10D7,CheckMorale,Partial,CombatAi.CheckMorale,,origin source/poolrad-decomp/src/OVL09.PAS:709,Wired for fights the computer plays. No morale hooks.
-ovl09,ovl09:128D,ScoreItem,Partial,WeaponAndArmorRules; PoolArming,,origin source/poolrad-decomp/src/OVL09.PAS:764,Shared rule; not compared line by line.
-ovl09,ovl09:13CA,UseBestItem,Partial,WeaponAndArmorRules; PoolArming,,origin source/poolrad-decomp/src/OVL09.PAS:819,Shared rule; not compared line by line.
+ovl09,ovl09:0545,CastMemorizedSpell,Implemented,PoolCombatSpells.PickSpell,PoolFightTests,origin source/poolrad-decomp/src/OVL09.PAS:273,Fixed 2026-12-31: Alt-M lets the computer cast for party members (OVL09.PAS:304)
+ovl09,ovl09:0675,CanAffordStep,Implemented,CombatAi.AiCanStep,PoolFightTests,origin source/poolrad-decomp/src/OVL09.PAS:340,Fixed 2026-12-31: PoR overrides the step rule (OVL09.PAS:340-388)
+ovl09,ovl09:07F2,MoveStep,Partial,CombatAi.AiMoveStep; PoolComputerTurn,,origin source/poolrad-decomp/src/OVL09.PAS:390,AUDIT 2026-12-31 complete, untested: fixed 2026-12-31: the move line is shown while each computer step plays (OVL09.PAS:400-401)
+ovl09,ovl09:0B3C,AiTurn,Implemented,CombatAi.AiMoveAttack,PoolFightTests,origin source/poolrad-decomp/src/OVL09.PAS:505,AUDIT 2026-12-31: 
+ovl09,ovl09:0F4F,EndOrGuardTurn,Implemented,CombatAi.FinishRound,PoolFightTests,origin source/poolrad-decomp/src/OVL09.PAS:632,AUDIT 2026-12-31: 
+ovl09,ovl09:0FC1,HandleCombatKey,Partial,PoolCombatControl; PoolFightServices,,origin source/poolrad-decomp/src/OVL09.PAS:648,AUDIT 2026-12-31 complete, untested: Fixed 2026-12-31: Alt-M works while the computer plays; the screen key has no test
+ovl09,ovl09:10D7,CheckMorale,Implemented,CombatAi.CheckMorale,PoolFightTests,origin source/poolrad-decomp/src/OVL09.PAS:709,Fixed 2026-12-31: effects 4A and 4B come off at a morale check (OVL09.PAS:715)
+ovl09,ovl09:128D,ScoreItem,Implemented,WeaponAndArmorRules; PoolArming,BaseItemTests,origin source/poolrad-decomp/src/OVL09.PAS:764,AUDIT 2026-12-31: 
+ovl09,ovl09:13CA,UseBestItem,Implemented,WeaponAndArmorRules; PoolArming,BaseItemTests,origin source/poolrad-decomp/src/OVL09.PAS:819,AUDIT 2026-12-31: 
 ovl09,ovl09:1922,ovl09_init,Not applicable,,,origin source/poolrad-decomp/src/OVL09.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl10,ovl10:0000,ScatterRareTiles,Partial,PoolDungeonArena,,origin source/poolrad-decomp/src/OVL10.PAS:78,Both builders. Not compared.
-ovl10,ovl10:012B,WallSideKind,Partial,DungeonArenaBuilder.GetWallKind,,origin source/poolrad-decomp/src/OVL10.PAS:116,PoR behaviour not compared.
+ovl10,ovl10:0000,ScatterRareTiles,Implemented,PoolDungeonArena,PoolWildernessArenaTests,origin source/poolrad-decomp/src/OVL10.PAS:78,AUDIT 2026-12-31: 
+ovl10,ovl10:012B,WallSideKind,Implemented,DungeonArenaBuilder.GetWallKind,PoolBattleSetupTests,origin source/poolrad-decomp/src/OVL10.PAS:116,AUDIT 2026-12-31: 
 ovl10,ovl10:01AD,PassageKind,Implemented,DungeonArenaBuilder.WallBetween,PoolBattleSetupTests.ADungeonArenaDrawsTheWallsBesideTheParty,origin source/poolrad-decomp/src/OVL10.PAS:107,
-ovl10,ovl10:0221,SetDungeonCell,Partial,DungeonArenaBuilder.PlotCell,,origin source/poolrad-decomp/src/OVL10.PAS:156,PoR behaviour not compared.
-ovl10,ovl10:02BA,DrawFloorAndWest,Partial,DungeonArenaBuilder.DrawFloorWestWall,,origin source/poolrad-decomp/src/OVL10.PAS:169,PoR behaviour not compared.
-ovl10,ovl10:0377,DrawNorthSide,Partial,DungeonArenaBuilder.DrawNorthWall,,origin source/poolrad-decomp/src/OVL10.PAS:192,PoR behaviour not compared.
-ovl10,ovl10:040F,DrawNorthWestCorner,Partial,DungeonArenaBuilder.FillCornerNorthWest,,origin source/poolrad-decomp/src/OVL10.PAS:222,PoR behaviour not compared.
-ovl10,ovl10:0615,DrawNorthEastCorner,Partial,DungeonArenaBuilder.FillCornerNorthEast,,origin source/poolrad-decomp/src/OVL10.PAS:310,PoR behaviour not compared.
+ovl10,ovl10:0221,SetDungeonCell,Implemented,DungeonArenaBuilder.PlotCell,PoolBattleSetupTests,origin source/poolrad-decomp/src/OVL10.PAS:156,AUDIT 2026-12-31: 
+ovl10,ovl10:02BA,DrawFloorAndWest,Implemented,DungeonArenaBuilder.DrawFloorWestWall,PoolBattleSetupTests,origin source/poolrad-decomp/src/OVL10.PAS:169,AUDIT 2026-12-31: 
+ovl10,ovl10:0377,DrawNorthSide,Implemented,DungeonArenaBuilder.DrawNorthWall,PoolBattleSetupTests,origin source/poolrad-decomp/src/OVL10.PAS:192,AUDIT 2026-12-31: 
+ovl10,ovl10:040F,DrawNorthWestCorner,Implemented,DungeonArenaBuilder.FillCornerNorthWest,PoolBattleSetupTests,origin source/poolrad-decomp/src/OVL10.PAS:222,AUDIT 2026-12-31: 
+ovl10,ovl10:0615,DrawNorthEastCorner,Implemented,DungeonArenaBuilder.FillCornerNorthEast,PoolBattleSetupTests,origin source/poolrad-decomp/src/OVL10.PAS:310,AUDIT 2026-12-31: 
 ovl10,ovl10:0810,BuildDungeonMap,Implemented,PoolDungeonArena; DungeonArenaBuilder,PoolBattleSetupTests.ADungeonArenaDrawsTheWallsBesideTheParty,origin source/poolrad-decomp/src/OVL10.PAS:145,
 ovl10,ovl10:08A4,BlockTerrainFlags,Implemented,PoolWildernessArena.Flags,PoolWildernessArenaTests.TheSquareSaysWhatTheArenaHolds,origin source/poolrad-decomp/src/OVL10.PAS:412,
 ovl10,ovl10:0B97,PlaceBridge,Implemented,PoolWildernessArena,PoolWildernessArenaTests.ARiverIsBridgedAndFeaturesStandOnTheGround,origin source/poolrad-decomp/src/OVL10.PAS:467,
-ovl10,ovl10:0BDE,PlaceRiver,Partial,PoolWildernessArena,,origin source/poolrad-decomp/src/OVL10.PAS:457,Not compared on screen.
-ovl10,ovl10:0D13,PlaceTallFeatures,Partial,PoolWildernessArena,,origin source/poolrad-decomp/src/OVL10.PAS:508,Not compared on screen.
-ovl10,ovl10:0E9E,ScatterTerrainFeatures,Partial,PoolWildernessArena,,origin source/poolrad-decomp/src/OVL10.PAS:544,Not compared on screen.
-ovl10,ovl10:11B4,BuildWildernessMap,Partial,PoolWildernessArena,,origin source/poolrad-decomp/src/OVL10.PAS:610,Not compared on screen.
-ovl10,ovl10:1244,CreateCombatMap,Partial,PoolDungeonArena; PoolWildernessArena; PoolOfRadianceGraphics.CombatTiles,,origin source/poolrad-decomp/src/OVL10.PAS:631,Not compared.
+ovl10,ovl10:0BDE,PlaceRiver,Implemented,PoolWildernessArena,PoolWildernessArenaTests,origin source/poolrad-decomp/src/OVL10.PAS:457,AUDIT 2026-12-31: 
+ovl10,ovl10:0D13,PlaceTallFeatures,Implemented,PoolWildernessArena,PoolWildernessArenaTests,origin source/poolrad-decomp/src/OVL10.PAS:508,AUDIT 2026-12-31: 
+ovl10,ovl10:0E9E,ScatterTerrainFeatures,Implemented,PoolWildernessArena,PoolWildernessArenaTests,origin source/poolrad-decomp/src/OVL10.PAS:544,AUDIT 2026-12-31: 
+ovl10,ovl10:11B4,BuildWildernessMap,Implemented,PoolWildernessArena,PoolWildernessArenaTests,origin source/poolrad-decomp/src/OVL10.PAS:610,AUDIT 2026-12-31: 
+ovl10,ovl10:1244,CreateCombatMap,Implemented,PoolDungeonArena; PoolWildernessArena; PoolOfRadianceGraphics.CombatTiles,PoolBattleSetupTests,origin source/poolrad-decomp/src/OVL10.PAS:631,AUDIT 2026-12-31: 
 ovl10,ovl10:12E1,PrepareCombatants,Implemented,PoolBattleSetup; CombatEntryRules,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:654,
 ovl10,ovl10:1403,IsBeyondGrid,Implemented,PlacementSearch.QuadFullyOff,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:682,
 ovl10,ovl10:1434,TryPlaceAt,Implemented,CombatPlacement,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:697,
 ovl10,ovl10:1577,FindStartCell,Implemented,PlacementSearch,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:730,
 ovl10,ovl10:19F5,PlaceAllCombatants,Implemented,CombatPlacement; PoolBattleSetup,PoolBattleSetupTests.BothSidesAreOnTheArenaFacingEachOther,origin source/poolrad-decomp/src/OVL10.PAS:856,
-ovl10,ovl10:1E31,StartBattle,Partial,PoolBattleSetup; PoolBattleScreen.Show,,origin source/poolrad-decomp/src/OVL10.PAS:958,No start-of-fight effects (phase 5).
+ovl10,ovl10:1E31,StartBattle,Implemented,PoolBattleSetup; PoolBattleScreen.Show,PoolBattleSetupTests,origin source/poolrad-decomp/src/OVL10.PAS:958,AUDIT 2026-12-31: 
 ovl10,ovl10:1F8D,ovl10_init,Not applicable,,,origin source/poolrad-decomp/src/OVL10.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl11,ovl11:002D,StartGame,Partial,GameCatalog; GameComposer; DkkSession,,origin source/poolrad-decomp/src/OVL11.PAS:46,Host start-up; PoR has no game module.
+ovl11,ovl11:002D,StartGame,Partial,GameCatalog; GameComposer; DkkSession,,origin source/poolrad-decomp/src/OVL11.PAS:46,"AUDIT 2026-12-31 complete, untested: start-up values are the port's field defaults (map position 15,1 facing 6); buffer and scanline table set-up is DOS specific"
 ovl11,ovl11:0615,ovl11_init,Not applicable,,,origin source/poolrad-decomp/src/OVL11.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl12,ovl12:0000,CancelPendingHook,Implemented,PoolEffectEngine,PoolEffectHandlerTests,origin source/poolrad-decomp/src/OVL12.PAS:326,
 ovl12,ovl12:001F,TryAddAffect,Implemented,PoolEffectEngine,PoolEffectHandlerTests,origin source/poolrad-decomp/src/OVL12.PAS:338,
@@ -306,41 +306,41 @@ ovl12,ovl12:317A,EndSpiritualHammerWhenHammerRemoved,Implemented,PoolEffectEngin
 ovl12,ovl12:319B,IgnoreAffectShared,Implemented,PoolEffectEngine,PoolEffectHandlerTests,origin source/poolrad-decomp/src/OVL12.PAS:2379,
 ovl12,ovl12:31A2,InitAffectHandlers,Implemented,PoolEffectEngine,PoolEffectHandlerTests,origin source/poolrad-decomp/src/OVL12.PAS:2388,
 ovl12,ovl12:38A9,ovl12_init,Not applicable,,,origin source/poolrad-decomp/src/OVL12.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl13,ovl13:0000,StartCombatantRound,Partial,CombatRoundStart; PoolFightServices.RecalcMovement,,origin source/poolrad-decomp/src/OVL13.PAS:160,Wired for fights the computer plays. No movement hooks or second-attack items.
-ovl13,ovl13:0123,ComputeMovement,Partial,PoolFightServices.RecalcMovement,,origin source/poolrad-decomp/src/OVL13.PAS:203,Wired for fights the computer plays. No movement hooks.
-ovl13,ovl13:0191,RollAttackDamage,Partial,AttackRules.RollDamage; PoolAttackResolver,,origin source/poolrad-decomp/src/OVL13.PAS:224,Wired for fights the computer plays. No damage hooks.
-ovl13,ovl13:02F9,ShowAttackResult,Partial,AttackReport; PoolCombatCuePlayer,,origin source/poolrad-decomp/src/OVL13.PAS:249,Wired for fights the computer plays. No lost spells or hooks.
-ovl13,ovl13:0627,GuardedEnemiesAttack,Partial,CombatMoveReactions.GuardersAttack,,origin source/poolrad-decomp/src/OVL13.PAS:324,Wired for fights the computer plays.
-ovl13,ovl13:0712,StepCombatant,Partial,CombatMovement.Step; CombatMoveReactions.MoveCreature,,origin source/poolrad-decomp/src/OVL13.PAS:355,Wired for fights the computer plays. No step sound.
-ovl13,ovl13:08B2,PartingShots,Partial,CombatMoveReactions.AttacksOfOpportunity,,origin source/poolrad-decomp/src/OVL13.PAS:413,Wired for fights the computer plays. No affect tests.
-ovl13,ovl13:0C6A,TryFlee,Partial,CombatMoveReactions.AttemptFlee,,origin source/poolrad-decomp/src/OVL13.PAS:495,Wired for fights the computer plays.
-ovl13,ovl13:0D23,RefreshAttacks,Partial,PoolFightServices.RecalcAttacksLeft,,origin source/poolrad-decomp/src/OVL13.PAS:532,Ranged rate and ammunition. No hooks.
-ovl13,ovl13:0E52,AttacksThisRound,Partial,AttackRateRules.AttacksFromRate,,origin source/poolrad-decomp/src/OVL13.PAS:575,Wired for fights the computer plays.
+ovl13,ovl13:0000,StartCombatantRound,Implemented,CombatRoundStart; PoolFightServices.RecalcMovement,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:160,AUDIT 2026-12-31: 
+ovl13,ovl13:0123,ComputeMovement,Implemented,PoolFightServices.RecalcMovement,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:203,AUDIT 2026-12-31: 
+ovl13,ovl13:0191,RollAttackDamage,Implemented,AttackRules.RollDamage; PoolAttackResolver,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:224,AUDIT 2026-12-31: 
+ovl13,ovl13:02F9,ShowAttackResult,Implemented,AttackReport; PoolCombatCuePlayer,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:249,Fixed 2026-12-31: lost a spell is shown (OVL13.PAS:291-297)
+ovl13,ovl13:0627,GuardedEnemiesAttack,Implemented,CombatMoveReactions.GuardersAttack,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:324,AUDIT 2026-12-31: 
+ovl13,ovl13:0712,StepCombatant,Implemented,CombatMovement.Step; CombatMoveReactions.MoveCreature,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:355,AUDIT 2026-12-31: 
+ovl13,ovl13:08B2,PartingShots,Implemented,CombatMoveReactions.AttacksOfOpportunity,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:413,"Fixed 2026-12-31: holding or draining enemies do not strike, panicked ones do (OVL13.PAS:413-493)"
+ovl13,ovl13:0C6A,TryFlee,Implemented,CombatMoveReactions.AttemptFlee,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:495,AUDIT 2026-12-31: 
+ovl13,ovl13:0D23,RefreshAttacks,Implemented,PoolFightServices.RecalcAttacksLeft,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:532,AUDIT 2026-12-31: 
+ovl13,ovl13:0E52,AttacksThisRound,Implemented,AttackRateRules.AttacksFromRate,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:575,AUDIT 2026-12-31: 
 ovl13,ovl13:0E82,SweepEnemies,Implemented,SweepAttackRules; PoolFightServices,PoolFightTests.AFighterSweepsTheLevellessEnemiesAroundThem,origin source/poolrad-decomp/src/OVL13.PAS:595,Same rule as the Krynn games.
-ovl13,ovl13:1085,AttackTargetAllowed,Partial,TargetFinder.CanTarget; ITargetVeto,,origin source/poolrad-decomp/src/OVL13.PAS:652,PoR behaviour not compared.
+ovl13,ovl13:1085,AttackTargetAllowed,Implemented,TargetFinder.CanTarget; ITargetVeto,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:652,AUDIT 2026-12-31: 
 ovl13,ovl13:116A,TurnUndead,Implemented,PoolTurnUndead; PoolFightServices; PoolManualActions,PoolTurnUndeadTests.TheLowestRankGoesFirstAndAFailureEndsTheTurn,origin source/poolrad-decomp/src/OVL13.PAS:689,The player sees the shared wording.
 ovl13,ovl13:1351,SelectTurnUndeadTarget,Implemented,PoolTurnUndead,PoolTurnUndeadTests.TheLowestRankGoesFirstAndAFailureEndsTheTurn,origin source/poolrad-decomp/src/OVL13.PAS:762,
-ovl13,ovl13:1406,ResolveCombatantAttacks,Partial,PoolAttackResolver; AttackResolver.MakeAttack,,origin source/poolrad-decomp/src/OVL13.PAS:802,Wired for fights the computer plays. No hooks or helpless targets.
-ovl13,ovl13:17F6,NoteAttackBearing,Partial,AttackFacing,,origin source/poolrad-decomp/src/OVL13.PAS:909,Wired for fights the computer plays.
-ovl13,ovl13:1884,PerformAttack,Partial,AttackResolver.MakeAttack; PoolAttackResolver,,origin source/poolrad-decomp/src/OVL13.PAS:935,Ammunition and thrown weapons. No sounds or hooks.
-ovl13,ovl13:1B1E,AddRangePenalty,Partial,AttackRules.AddRangePenalty,,origin source/poolrad-decomp/src/OVL13.PAS:1013,Wired for fights the computer plays.
-ovl13,ovl13:1BF8,FindNearbyTarget,Partial,PoolCombatSpells.FindNearbyTarget,,origin source/poolrad-decomp/src/OVL13.PAS:1048,Casting in a fight on the shared classes; spell bolts and the casting ban are not ported.
-ovl13,ovl13:1E16,FindSpellTarget,Partial,PoolCombatSpells.PickSpellTarget,,origin source/poolrad-decomp/src/OVL13.PAS:1113,Casting in a fight on the shared classes; spell bolts and the casting ban are not ported.
-ovl13,ovl13:20C3,SelectSpellTargets,Partial,PoolCombatSpells,,origin source/poolrad-decomp/src/OVL13.PAS:1198,Casting in a fight on the shared classes; spell bolts and the casting ban are not ported.
-ovl13,ovl13:2414,CastCombatSpell,Partial,PoolCombatSpells,,origin source/poolrad-decomp/src/OVL13.PAS:1299,Casting in a fight on the shared classes; spell bolts and the casting ban are not ported.
-ovl13,ovl13:2574,IsBackstab,Partial,PoolAttackResolver.CanBackstab,,origin source/poolrad-decomp/src/OVL13.PAS:1359,Wired for fights the computer plays.
-ovl13,ovl13:263D,BearingTo,Partial,CombatGeometry.DirectionToward,,origin source/poolrad-decomp/src/OVL13.PAS:1399,PoR behaviour not compared.
-ovl13,ovl13:26B0,ShowAttackAnimation,Partial,PoolMissile; CombatView,,origin source/poolrad-decomp/src/OVL13.PAS:1421,No sounds.
-ovl13,ovl13:2879,UpdateMonsterMorale,Partial,PoolFightServices.UpdateHostileHpPercent,,origin source/poolrad-decomp/src/OVL13.PAS:1508,Wired for fights the computer plays.
-ovl13,ovl13:2908,FastestEnemyMovement,Partial,FightAiServices.HighestEnemyMovement,,origin source/poolrad-decomp/src/OVL13.PAS:1536,PoR behaviour not compared.
-ovl13,ovl13:2998,ConfirmAttackTarget,Partial,PoolCombatControl; CombatControl; PoolManualActions.NoteAllyAttacked,,origin source/poolrad-decomp/src/OVL13.PAS:1564,Shared question; attacking an ally starts the brawl. Not compared.
-ovl13,ovl13:2AA0,ShowAimPrompt,Partial,CombatControl.AimPrompt; PoolCombatControl,,origin source/poolrad-decomp/src/OVL13.PAS:1601,Shared prompt; not compared.
-ovl13,ovl13:2C3D,ResolveAimedAttack,Partial,ManualActions; CombatControl.Attack,,origin source/poolrad-decomp/src/OVL13.PAS:1642,PoR behaviour not compared.
-ovl13,ovl13:2DFA,RunAimCursor,Partial,CombatControl.ManualCursor; PoolCombatControl,,origin source/poolrad-decomp/src/OVL13.PAS:1694,Shared cursor; not compared.
-ovl13,ovl13:32E6,ListAimTargets,Partial,AimTargetList.Build,,origin source/poolrad-decomp/src/OVL13.PAS:1850,PoR behaviour not compared.
-ovl13,ovl13:3389,StepAimCursor,Partial,AimTargetList.Advance,,origin source/poolrad-decomp/src/OVL13.PAS:1864,PoR behaviour not compared.
-ovl13,ovl13:3558,RunAimTargets,Partial,CombatControl.AimMenu; PoolCombatControl,,origin source/poolrad-decomp/src/OVL13.PAS:1834,Shared menu; not compared.
-ovl13,ovl13:37E4,ChooseCombatTarget,Partial,TargetFinder.AcquireTarget,,origin source/poolrad-decomp/src/OVL13.PAS:1969,PoR behaviour not compared.
+ovl13,ovl13:1406,ResolveCombatantAttacks,Implemented,PoolAttackResolver; AttackResolver.MakeAttack,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:802,AUDIT 2026-12-31: 
+ovl13,ovl13:17F6,NoteAttackBearing,Implemented,AttackFacing,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:909,AUDIT 2026-12-31: 
+ovl13,ovl13:1884,PerformAttack,Implemented,AttackResolver.MakeAttack; PoolAttackResolver,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:935,AUDIT 2026-12-31: 
+ovl13,ovl13:1B1E,AddRangePenalty,Implemented,AttackRules.AddRangePenalty,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:1013,AUDIT 2026-12-31: 
+ovl13,ovl13:1BF8,FindNearbyTarget,Implemented,PoolCombatSpells.FindNearbyTarget,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:1048,AUDIT 2026-12-31: 
+ovl13,ovl13:1E16,FindSpellTarget,Implemented,PoolCombatSpells.PickSpellTarget,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:1113,AUDIT 2026-12-31: 
+ovl13,ovl13:20C3,SelectSpellTargets,Implemented,PoolCombatSpells,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:1198,AUDIT 2026-12-31: 
+ovl13,ovl13:2414,CastCombatSpell,Implemented,PoolCombatSpells,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:1299,AUDIT 2026-12-31: 
+ovl13,ovl13:2574,IsBackstab,Implemented,PoolAttackResolver.CanBackstab,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:1359,AUDIT 2026-12-31: 
+ovl13,ovl13:263D,BearingTo,Implemented,CombatGeometry.DirectionToward,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:1399,AUDIT 2026-12-31: 
+ovl13,ovl13:26B0,ShowAttackAnimation,Implemented,PoolMissile; CombatView,PoolMissileTests,origin source/poolrad-decomp/src/OVL13.PAS:1421,AUDIT 2026-12-31: the arrival sound is silent in the source
+ovl13,ovl13:2879,UpdateMonsterMorale,Implemented,PoolFightServices.UpdateHostileHpPercent,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:1508,AUDIT 2026-12-31: 
+ovl13,ovl13:2908,FastestEnemyMovement,Implemented,FightAiServices.HighestEnemyMovement,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:1536,AUDIT 2026-12-31: 
+ovl13,ovl13:2998,ConfirmAttackTarget,Implemented,PoolCombatControl; CombatControl; PoolManualActions.NoteAllyAttacked,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:1564,AUDIT 2026-12-31: 
+ovl13,ovl13:2AA0,ShowAimPrompt,Partial,CombatControl.AimPrompt; PoolCombatControl,,origin source/poolrad-decomp/src/OVL13.PAS:1601,"AUDIT 2026-12-31 complete, untested: shared aim screen"
+ovl13,ovl13:2C3D,ResolveAimedAttack,Implemented,ManualActions; CombatControl.Attack,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:1642,AUDIT 2026-12-31: shared aim screen
+ovl13,ovl13:2DFA,RunAimCursor,Partial,CombatControl.ManualCursor; PoolCombatControl,,origin source/poolrad-decomp/src/OVL13.PAS:1694,"AUDIT 2026-12-31 complete, untested: shared aim screen"
+ovl13,ovl13:32E6,ListAimTargets,Partial,AimTargetList.Build,,origin source/poolrad-decomp/src/OVL13.PAS:1850,"AUDIT 2026-12-31 complete, untested: shared aim screen"
+ovl13,ovl13:3389,StepAimCursor,Partial,AimTargetList.Advance,,origin source/poolrad-decomp/src/OVL13.PAS:1864,"AUDIT 2026-12-31 complete, untested: shared aim screen"
+ovl13,ovl13:3558,RunAimTargets,Partial,CombatControl.AimMenu; PoolCombatControl,,origin source/poolrad-decomp/src/OVL13.PAS:1834,"AUDIT 2026-12-31 complete, untested: shared aim screen"
+ovl13,ovl13:37E4,ChooseCombatTarget,Implemented,TargetFinder.AcquireTarget,PoolFightTests,origin source/poolrad-decomp/src/OVL13.PAS:1969,AUDIT 2026-12-31: 
 ovl13,ovl13:39D2,RakeAttack,Implemented,PoolEffectEngine.Rake; PoolFightServices.AttackWithForm,PoolEffectEngineTests,origin source/poolrad-decomp/src/OVL13.PAS:2036,
 ovl13,ovl13:3A86,ForcedAttack,Implemented,PoolEffectEngine.ForcedAttack; PoolFightServices.AttackWithForm,PoolEffectEngineTests,origin source/poolrad-decomp/src/OVL13.PAS:2063,
 ovl13,ovl13:3B93,GodsIntervene,Implemented,PoolManualActions.VictoryCheat; CombatControl,PoolFightTests; ExplorationScreenTests,origin source/poolrad-decomp/src/OVL13.PAS:2102,Developer mode in place of the STING command line (decided 2026-12-29).
@@ -354,106 +354,106 @@ ovl14,ovl14:05AB,FindSpellSlot,Implemented,PartyExploration.DoorMenu,PartyExplor
 ovl14,ovl14:05EE,FindMemberWithSpell,Implemented,PartyExploration.DoorMenu,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:204,
 ovl14,ovl14:0648,DoKnock,Implemented,PartyExploration.TryDoor,PartyExplorationTests,origin source/poolrad-decomp/src/OVL14.PAS:217,The spell stays memorized (decided).
 ovl14,ovl14:068D,ClampPartyPosition,Implemented,PartyExploration.StepLeavesMap; ExplorationScreen,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL14.PAS:235,
-ovl14,ovl14:073B,MoveParty,Partial,PartyExploration.Forward,,origin source/poolrad-decomp/src/OVL14.PAS:276,Missing: the step sound.
+ovl14,ovl14:073B,MoveParty,Implemented,PartyExploration.Forward,PartyExplorationTests; ExplorationScreenTests,origin source/poolrad-decomp/src/OVL14.PAS:276,"AUDIT 2026-12-31: Matches, the step sound included."
 ovl14,ovl14:0818,CheckMapCell,Implemented,LandMap.Step; ExplorationScreen,LandMapTests,origin source/poolrad-decomp/src/OVL14.PAS:302,
-ovl14,ovl14:0989,HandleWildernessKeys,Partial,ExplorationScreen.PressKey; PartyExploration,,origin source/poolrad-decomp/src/OVL14.PAS:341,"Both views, with View. Missing: Cast and the step sound."
-ovl14,ovl14:0D6D,DoWildernessMenu,Partial,ExplorationScreen.StepForward; ExplorationScreen.March,,origin source/poolrad-decomp/src/OVL14.PAS:487,Missing: the sound on a failed step.
+ovl14,ovl14:0989,HandleWildernessKeys,Partial,ExplorationScreen.PressKey; PartyExploration,,origin source/poolrad-decomp/src/OVL14.PAS:341,AUDIT 2026-12-31 gap: The area map is offered where the area forbids it; no 'Not Here'.
+ovl14,ovl14:0D6D,DoWildernessMenu,Implemented,ExplorationScreen.StepForward; ExplorationScreen.March,PartyExplorationTests; ExplorationScreenTests,origin source/poolrad-decomp/src/OVL14.PAS:487,"AUDIT 2026-12-31: Matches, the failed-step sound included; Knock is decided."
 ovl14,ovl14:10A7,ovl14_init,Not applicable,,,origin source/poolrad-decomp/src/OVL14.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl15,ovl15:0000,StudyRestMinutes,Implemented,SpellStorageRules.PreparationMinutes; SpellPreparationTime,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:106,
 ovl15,ovl15:0159,CancelMemorizing,Implemented,SpellStorageRules.ResetMemorize,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:144,
 ovl15,ovl15:019C,CancelScribing,Implemented,SpellStorageRules.ResetScribe,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:155,
 ovl15,ovl15:0214,CancelPartyStudy,Implemented,PoolSpells.CancelStudy,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:172,
 ovl15,ovl15:025C,SpellSlotsLeft,Implemented,PoolSpells.SlotsLeft,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:187,
-ovl15,ovl15:036C,MayUseMagic,Partial,PoolOfRadianceFrontEnd.MayUseMagic,,origin source/poolrad-decomp/src/OVL15.PAS:204,Not covered by a test.
-ovl15,ovl15:04A1,CastSpells,Partial,CastScreen.Open; PoolCampMagic.Cast,,origin source/poolrad-decomp/src/OVL15.PAS:232,PoR behaviour not compared.
-ovl15,ovl15:05A4,ShowSpellSlotsLeft,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL15.PAS:262,Not seen in a window.
-ovl15,ovl15:077A,RestParty,Partial,RestScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL15.PAS:314,Not seen in a window.
+ovl15,ovl15:036C,MayUseMagic,Partial,PoolOfRadianceFrontEnd.MayUseMagic,,origin source/poolrad-decomp/src/OVL15.PAS:204,"AUDIT 2026-12-31 complete, untested: Matches; no test."
+ovl15,ovl15:04A1,CastSpells,Partial,CastScreen.Open; PoolCampMagic.Cast,,origin source/poolrad-decomp/src/OVL15.PAS:232,"AUDIT 2026-12-31 complete, untested: On the shared cast screen; no PoR test."
+ovl15,ovl15:05A4,ShowSpellSlotsLeft,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL15.PAS:262,"AUDIT 2026-12-31 complete, untested: Matches; no test."
+ovl15,ovl15:077A,RestParty,Implemented,RestScreen; PoolOfRadianceFrontEnd,ChampionsRestScreenTests; PoolRestTests,origin source/poolrad-decomp/src/OVL15.PAS:314,AUDIT 2026-12-31: Matches.
 ovl15,ovl15:0824,SortMemorizedSpells,Implemented,SpellStorageRules.Sort,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:336,
-ovl15,ovl15:090A,MemorizeSpells,Partial,SpellPreparationScreen; PoolOfRadianceFrontEnd; PoolSpells.TryMemorize,,origin source/poolrad-decomp/src/OVL15.PAS:355,Shared screen with DKK's words; not seen in a window.
-ovl15,ovl15:0B5B,ScribeScrolls,Partial,SpellPreparationScreen; PoolOfRadianceFrontEnd; PoolSpells.TryScribe,,origin source/poolrad-decomp/src/OVL15.PAS:413,No scrolls can be had yet; not seen in a window.
+ovl15,ovl15:090A,MemorizeSpells,Implemented,SpellPreparationScreen; PoolOfRadianceFrontEnd; PoolSpells.TryMemorize,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:355,AUDIT 2026-12-31: The shared screen with DKK's words is decided.
+ovl15,ovl15:0B5B,ScribeScrolls,Implemented,SpellPreparationScreen; PoolOfRadianceFrontEnd; PoolSpells.TryScribe,PoolSpellsTests,origin source/poolrad-decomp/src/OVL15.PAS:413,AUDIT 2026-12-31: The shared screen with DKK's words and marking is decided.
 ovl15,ovl15:0E37,AddDisplayLine,Implemented,EffectListRows,EffectListRowsTests; PoolEffectListTests,origin source/poolrad-decomp/src/OVL15.PAS:532,
 ovl15,ovl15:0FBC,DisplaySpellEffects,Implemented,PoolEffectList; EffectListScreen; EffectListRows,PoolEffectListTests; EffectListRowsTests,origin source/poolrad-decomp/src/OVL15.PAS:513,Shared list and screen.
-ovl15,ovl15:13F1,CampMagicMenu,Partial,CampMagicMenu; CampMagicScreens,,origin source/poolrad-decomp/src/OVL15.PAS:615,PoR behaviour not compared.
-ovl15,ovl15:14A9,MoveMemberUp,Partial,PartyOrder.MoveUp,,origin source/poolrad-decomp/src/OVL15.PAS:642,PoR behaviour not compared.
-ovl15,ovl15:1601,MoveMemberDown,Partial,PartyOrder.MoveDown,,origin source/poolrad-decomp/src/OVL15.PAS:677,PoR behaviour not compared.
-ovl15,ovl15:1780,PartyOrderMenu,Partial,CampAlterMenu,,origin source/poolrad-decomp/src/OVL15.PAS:703,PoR behaviour not compared.
-ovl15,ovl15:18E5,DropPartyMember,Partial,CampAlterMenu; CampScreens,,origin source/poolrad-decomp/src/OVL15.PAS:745,PoR behaviour not compared.
-ovl15,ovl15:1A97,CampSpeedMenu,Partial,CampAlterMenu,,origin source/poolrad-decomp/src/OVL15.PAS:778,PoR behaviour not compared.
-ovl15,ovl15:1C59,AlterMenu,Partial,CampAlterMenu; CampScreens; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL15.PAS:809,Level added and Pics dropped by decision.
-ovl15,ovl15:1E6F,MakeCamp,Partial,PoolOfRadianceFrontEnd; CampScreens,,origin source/poolrad-decomp/src/OVL15.PAS:860,No camp picture; Magic and Fix do nothing yet.
+ovl15,ovl15:13F1,CampMagicMenu,Implemented,CampMagicMenu; CampMagicScreens,CampMagicScreensTests,origin source/poolrad-decomp/src/OVL15.PAS:615,"AUDIT 2026-12-31: Matches, on the shared menu."
+ovl15,ovl15:14A9,MoveMemberUp,Implemented,PartyOrder.MoveUp,PartyOrderTests,origin source/poolrad-decomp/src/OVL15.PAS:642,AUDIT 2026-12-31: Matches.
+ovl15,ovl15:1601,MoveMemberDown,Implemented,PartyOrder.MoveDown,PartyOrderTests,origin source/poolrad-decomp/src/OVL15.PAS:677,AUDIT 2026-12-31: Matches.
+ovl15,ovl15:1780,PartyOrderMenu,Implemented,CampAlterMenu,CampAlterMenuTests,origin source/poolrad-decomp/src/OVL15.PAS:703,"AUDIT 2026-12-31: Matches, on the shared menu."
+ovl15,ovl15:18E5,DropPartyMember,Implemented,CampAlterMenu; CampScreens,CampAlterMenuTests,origin source/poolrad-decomp/src/OVL15.PAS:745,"AUDIT 2026-12-31: Matches, on the shared menu."
+ovl15,ovl15:1A97,CampSpeedMenu,Implemented,CampAlterMenu,CampAlterMenuTests,origin source/poolrad-decomp/src/OVL15.PAS:778,"AUDIT 2026-12-31: Matches, on the shared menu."
+ovl15,ovl15:1C59,AlterMenu,Implemented,CampAlterMenu; CampScreens; PoolOfRadianceFrontEnd,CampAlterMenuTests,origin source/poolrad-decomp/src/OVL15.PAS:809,AUDIT 2026-12-31: Level added and Pics dropped by decision.
+ovl15,ovl15:1E6F,MakeCamp,Partial,PoolOfRadianceFrontEnd; CampScreens,,origin source/poolrad-decomp/src/OVL15.PAS:860,"AUDIT 2026-12-31 complete, untested: Matches; no PoR test of the camp flow."
 ovl15,ovl15:1FD9,ovl15_init,Not applicable,,,origin source/poolrad-decomp/src/OVL15.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl16,ovl16:0000,FreeCharacter,Not applicable,,,origin source/poolrad-decomp/src/OVL16.PAS:114,Managed memory.
-ovl16,ovl16:0161,RunCharacterMenu,Partial,PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL16.PAS:162,Loading stays in the party menu (decided 2026-12-28). J gives the training cheat in developer mode.
-ovl16,ovl16:056C,CreateCharacter,Partial,CharacterGenerator; PoolOfRadianceCreationHost,,origin source/poolrad-decomp/src/OVL16.PAS:363,Missing: portraits and icon art.
-ovl16,ovl16:1F37,DropCharacter,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:917,Shared screen.
+ovl16,ovl16:0161,RunCharacterMenu,Implemented,PoolOfRadianceFrontEnd; PartyMenuScreen,CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:162,"AUDIT 2026-12-31: loading stays in the menu, decided"
+ovl16,ovl16:056C,CreateCharacter,Implemented,CharacterGenerator; PoolOfRadianceCreationHost,CharacterCreationTests,origin source/poolrad-decomp/src/OVL16.PAS:363,AUDIT 2026-12-31: 
+ovl16,ovl16:1F37,DropCharacter,Implemented,PartyMenuScreen; PoolOfRadianceFrontEnd,CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:917,"AUDIT 2026-12-31: shared screen, decided"
 ovl16,ovl16:2033,ShowStat,Implemented,CharacterModifyScreen; PoolOfRadianceFrontEnd,CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:985,Shared screen.
 ovl16,ovl16:209F,ModifyCharacter,Implemented,PoolModification; CharacterModifyScreen; AbilityStepRules,PoolModificationTests; CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:949,Clicking a field does nothing.
-ovl16,ovl16:29AE,TrainCharacter,Partial,PoolTraining; TrainingScreen; LevelTrainingRules,,origin source/poolrad-decomp/src/OVL16.PAS:1198,Drained levels included. Not every branch is tested.
-ovl16,ovl16:306D,AddSavedCharacters,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1393,No NPCs or combat icons yet.
-ovl16,ovl16:3291,RemoveSelectedCharacter,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1469,Shared screen; icons not ported.
+ovl16,ovl16:29AE,TrainCharacter,Implemented,PoolTraining; TrainingScreen; LevelTrainingRules,PoolTrainingTests,origin source/poolrad-decomp/src/OVL16.PAS:1198,AUDIT 2026-12-31: 
+ovl16,ovl16:306D,AddSavedCharacters,Implemented,PartyMenuScreen; PoolOfRadianceFrontEnd,CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:1393,AUDIT 2026-12-31: 
+ovl16,ovl16:3291,RemoveSelectedCharacter,Implemented,PartyMenuScreen; PoolOfRadianceFrontEnd,CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:1469,AUDIT 2026-12-31: 
 ovl16,ovl16:33E7,ChooseHeadAndBody,Implemented,CharacterCreationScreen; PortraitRules,PortraitRulesTests; CharacterCreationScreenTests; CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:1510,Shared creation screen.
 ovl16,ovl16:34DF,DrawIconCell,Implemented,IconEditor; HeadAndBodyIconArt,HeadAndBodyIconArtTests; IconEditorTests,origin source/poolrad-decomp/src/OVL16.PAS:1675,Shared editor.
 ovl16,ovl16:35BE,CopyPictureSlot,Implemented,HeadAndBodyIconArt,HeadAndBodyIconArtTests,origin source/poolrad-decomp/src/OVL16.PAS:1710,Recolouring into a work copy.
 ovl16,ovl16:382D,EditCharacterIcon,Implemented,IconEditor; HeadAndBodyIconArt; PoolOfRadianceFrontEnd,IconEditorTests; CreationTests,origin source/poolrad-decomp/src/OVL16.PAS:1580,Shared editor with DKK words.
 ovl16,ovl16:3F31,ConstitutionHitPointAdjustment,Implemented,HitPoints.ConstitutionAdjustment,CharacterCreationTests,origin source/poolrad-decomp/src/OVL16.PAS:1985,
-ovl16,ovl16:3FB3,MinHitPoints,Partial,CharGenRules.HpMinimum; CharacterHitPointRules,,origin source/poolrad-decomp/src/OVL16.PAS:2014,PoR behaviour not compared.
-ovl16,ovl16:408C,MaxHitPoints,Partial,HitPointCapRules.Cap; ClassCalculator.HitPointCap; CharacterHitPointRules,,origin source/poolrad-decomp/src/OVL16.PAS:2057,PoR behaviour not compared. The Krynn maximum is shared.
+ovl16,ovl16:3FB3,MinHitPoints,Implemented,CharGenRules.HpMinimum; CharacterHitPointRules,CharacterCreationTests,origin source/poolrad-decomp/src/OVL16.PAS:2014,AUDIT 2026-12-31: decided 2026-12-27
+ovl16,ovl16:408C,MaxHitPoints,Implemented,HitPointCapRules.Cap; ClassCalculator.HitPointCap; CharacterHitPointRules,CharacterCreationTests,origin source/poolrad-decomp/src/OVL16.PAS:2057,AUDIT 2026-12-31: decided 2026-12-27
 ovl16,ovl16:4235,RollHitPoints,Implemented,HitPoints.Roll,CharacterCreationTests,origin source/poolrad-decomp/src/OVL16.PAS:2103,
 ovl16,ovl16:42ED,PayGold,Implemented,PoolCoins.Pay,PoolTrainingTests,origin source/poolrad-decomp/src/OVL16.PAS:2130,
 ovl16,ovl16:4454,ovl16_init,Not applicable,,,origin source/poolrad-decomp/src/OVL16.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl17,ovl17:0010,ReadSavedCharacterList,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:72,Lists the files; no charlist.txt.
-ovl17,ovl17:01B8,RewriteSavedCharacterList,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:114,Lists the files; no charlist.txt.
+ovl17,ovl17:0010,ReadSavedCharacterList,Implemented,PoolCharacterFiles.List,PoolCharacterFilesTests,origin source/poolrad-decomp/src/OVL17.PAS:72,AUDIT 2026-12-31: own save format
+ovl17,ovl17:01B8,RewriteSavedCharacterList,Implemented,PoolCharacterFiles.List,PoolCharacterFilesTests,origin source/poolrad-decomp/src/OVL17.PAS:114,AUDIT 2026-12-31: own save format
 ovl17,ovl17:02AE,CreateSaveDir,Not applicable,,,origin source/poolrad-decomp/src/OVL17.PAS:142,Directory.CreateDirectory in the host.
 ovl17,ovl17:032F,MergePictureData,Implemented,HeadAndBodyIconArt,HeadAndBodyIconArtTests,origin source/poolrad-decomp/src/OVL17.PAS:159,
 ovl17,ovl17:0482,BuildCharacterIcon,Implemented,HeadAndBodyIconArt,HeadAndBodyIconArtTests,origin source/poolrad-decomp/src/OVL17.PAS:194,
-ovl17,ovl17:069E,SaveCharacter,Partial,PoolCharacterFiles.Save,,origin source/poolrad-decomp/src/OVL17.PAS:236,Items not ported; own format.
-ovl17,ovl17:0AEC,LoadCharacterFile,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:327,Items not ported; own format.
+ovl17,ovl17:069E,SaveCharacter,Implemented,PoolCharacterFiles.Save,PoolCharacterFilesTests,origin source/poolrad-decomp/src/OVL17.PAS:236,AUDIT 2026-12-31: own save format
+ovl17,ovl17:0AEC,LoadCharacterFile,Implemented,PoolCharacterFiles.List,PoolCharacterFilesTests,origin source/poolrad-decomp/src/OVL17.PAS:327,AUDIT 2026-12-31: own save format
 ovl17,ovl17:0EC4,LoadMonster,Implemented,PoolMonsterRecord; PoolCompanions,PoolMonsterRecordTests.AMonsterReadsItsFightValues,origin source/poolrad-decomp/src/OVL17.PAS:398,
-ovl17,ovl17:1262,AddMonsterToParty,Partial,PoolCompanions; PoolScriptMachine.AddComputerMember,,origin source/poolrad-decomp/src/OVL17.PAS:488,No combat icon number.
-ovl17,ovl17:1446,AddPartyMember,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL17.PAS:538,Combat icon numbers missing.
-ovl17,ovl17:1602,LoadGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:593,"Party, place, script variables and bytes. Missing: tile set, view mode, wall sets and picture settings. DOS save compatibility is not required."
-ovl17,ovl17:1D58,SaveGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:704,"Party, place, script variables and bytes. Missing: tile set, view mode, wall sets and picture settings."
-ovl17,ovl17:22D5,SaveAndExit,Not started,,,origin source/poolrad-decomp/src/OVL17.PAS:795,PoR's prompt before an area transition (disk era).
+ovl17,ovl17:1262,AddMonsterToParty,Implemented,PoolCompanions; PoolScriptMachine.AddComputerMember,PoolCompanionsTests,origin source/poolrad-decomp/src/OVL17.PAS:488,AUDIT 2026-12-31: 
+ovl17,ovl17:1446,AddPartyMember,Implemented,PoolOfRadianceFrontEnd,CreationTests,origin source/poolrad-decomp/src/OVL17.PAS:538,AUDIT 2026-12-31: 
+ovl17,ovl17:1602,LoadGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:593,AUDIT 2026-12-31 gap: game speed and picture settings are not restored
+ovl17,ovl17:1D58,SaveGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:704,AUDIT 2026-12-31 gap: game speed and picture settings are not saved
+ovl17,ovl17:22D5,SaveAndExit,Not applicable,,,origin source/poolrad-decomp/src/OVL17.PAS:795,AUDIT 2026-12-31: disk-era save and exit prompt before changing disks
 ovl17,ovl17:23E0,ovl17_init,Not applicable,,,origin source/poolrad-decomp/src/OVL17.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl18,ovl18:0006,AnimateFinalPicture,Implemented,PoolEnding.Play,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL18.PAS:22,
 ovl18,ovl18:02A4,ShowEndingNarrative,Implemented,PoolEnding.Play,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL18.PAS:57,Not tried with the game data.
 ovl18,ovl18:06B3,AnimateAreaDoors,Implemented,ExplorationScreen.ClearRiver; LandMap.CleanColor,LandMapTests,origin source/poolrad-decomp/src/OVL18.PAS:113,Paced by the port: the source has no pause between views.
 ovl18,ovl18:08F6,ovl18_init,Not applicable,,,origin source/poolrad-decomp/src/OVL18.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl19,ovl19:004A,ShowCharacterSheet,Partial,PoolOfRadianceSheet; CharacterSheetPanel; PoolOfRadiancePortrait,,origin source/poolrad-decomp/src/OVL19.PAS:83,DKK's layout around the portrait (user).
-ovl19,ovl19:050D,ShowCharacterMoney,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:179,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
-ovl19,ovl19:0608,ShowCombatStats,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:212,DKK's layout (user). Haste and Slow change the movement shown. Not compared.
-ovl19,ovl19:0901,ShowAbilityScore,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:267,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
-ovl19,ovl19:0AB3,ViewSelectedCharacter,Partial,CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:312,"Area screen, camp and fights, with Spells. Not every branch is tested."
-ovl19,ovl19:0D70,CanGiveUpItem,Partial,ItemsScreen; ItemStackRules.CheckRemoval,,origin source/poolrad-decomp/src/OVL19.PAS:379,Shared screen with DKK words.
-ovl19,ovl19:0EF8,RunItemMenu,Partial,PoolOfRadianceFrontEnd.ItemsHost; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:413,"Sell and Id not offered yet."
-ovl19,ovl19:14D0,ReadyItem,Partial,PoolInventory.ToggleReady; ReadyRules; PoolEffectEngine.ItemReadied,,origin source/poolrad-decomp/src/OVL19.PAS:547,PoR behaviour not compared.
-ovl19,ovl19:1734,TradeItem,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL19.PAS:631,Combat values not recalculated.
+ovl19,ovl19:004A,ShowCharacterSheet,Partial,PoolOfRadianceSheet; CharacterSheetPanel; PoolOfRadiancePortrait,,origin source/poolrad-decomp/src/OVL19.PAS:83,"AUDIT 2026-12-31 gap: the portrait shows in every area, the source shows it only in tile set 3"
+ovl19,ovl19:050D,ShowCharacterMoney,Implemented,PoolOfRadianceSheet; CharacterSheetPanel,CharacterSheetPanelTests,origin source/poolrad-decomp/src/OVL19.PAS:179,"AUDIT 2026-12-31: DKK layout, decided 2026-12-27"
+ovl19,ovl19:0608,ShowCombatStats,Implemented,PoolOfRadianceSheet; CharacterSheetPanel,CharacterSheetPanelTests,origin source/poolrad-decomp/src/OVL19.PAS:212,"AUDIT 2026-12-31: DKK layout, decided 2026-12-27"
+ovl19,ovl19:0901,ShowAbilityScore,Implemented,PoolOfRadianceSheet; CharacterSheetPanel,CharacterSheetPanelTests,origin source/poolrad-decomp/src/OVL19.PAS:267,"AUDIT 2026-12-31: DKK layout, decided 2026-12-27"
+ovl19,ovl19:0AB3,ViewSelectedCharacter,Implemented,CharacterViewScreen,CharacterViewScreenTests,origin source/poolrad-decomp/src/OVL19.PAS:312,AUDIT 2026-12-31: 
+ovl19,ovl19:0D70,CanGiveUpItem,Implemented,ItemsScreen; ItemStackRules.CheckRemoval,ItemsScreenTests,origin source/poolrad-decomp/src/OVL19.PAS:379,AUDIT 2026-12-31: 
+ovl19,ovl19:0EF8,RunItemMenu,Implemented,PoolOfRadianceFrontEnd.ItemsHost; ItemsScreen,ItemsScreenTests,origin source/poolrad-decomp/src/OVL19.PAS:413,AUDIT 2026-12-31: 
+ovl19,ovl19:14D0,ReadyItem,Implemented,PoolInventory.ToggleReady; ReadyRules; PoolEffectEngine.ItemReadied,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:547,AUDIT 2026-12-31: 
+ovl19,ovl19:1734,TradeItem,Implemented,PoolOfRadianceFrontEnd,ItemsScreenTests,origin source/poolrad-decomp/src/OVL19.PAS:631,AUDIT 2026-12-31: 
 ovl19,ovl19:17ED,HalveItem,Implemented,PoolInventory.Halve,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:657,
 ovl19,ovl19:189D,JoinItem,Implemented,PoolInventory.Join,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:687,
-ovl19,ovl19:1A8A,UseItem,Partial,PoolItemUse; PoolManualActions.UseItem; PoolOfRadianceFrontEnd.StartItemCast,,origin source/poolrad-decomp/src/OVL19.PAS:738,No item line outside a fight.
-ovl19,ovl19:1CEE,SellItem,Partial,PoolShopRules.Sell; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:818,No test drives it from the screen.
-ovl19,ovl19:1F52,IdentifyItem,Partial,PoolShopRules.Pay; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:882,No test drives it from the screen.
-ovl19,ovl19:2156,TradeMoney,Partial,CharacterViewScreen; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL19.PAS:954,Shared screen with DKK words; no PoR test drives it.
-ovl19,ovl19:24A7,ChooseAndDropMoney,Partial,CharacterViewScreen; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL19.PAS:1063,Shared screen with DKK words; no PoR test drives it.
+ovl19,ovl19:1A8A,UseItem,Partial,PoolItemUse; PoolManualActions.UseItem; PoolOfRadianceFrontEnd.StartItemCast,,origin source/poolrad-decomp/src/OVL19.PAS:738,AUDIT 2026-12-31 gap: no uses an item line before an item spell outside a fight
+ovl19,ovl19:1CEE,SellItem,Implemented,PoolShopRules.Sell; ItemsScreen,ItemsScreenTests,origin source/poolrad-decomp/src/OVL19.PAS:818,AUDIT 2026-12-31: 
+ovl19,ovl19:1F52,IdentifyItem,Implemented,PoolShopRules.Pay; ItemsScreen,ItemsScreenTests,origin source/poolrad-decomp/src/OVL19.PAS:882,AUDIT 2026-12-31: 
+ovl19,ovl19:2156,TradeMoney,Implemented,CharacterViewScreen; PoolMoneyHolder,CharacterViewScreenTests,origin source/poolrad-decomp/src/OVL19.PAS:954,"AUDIT 2026-12-31: DKK words and money rules, decided"
+ovl19,ovl19:24A7,ChooseAndDropMoney,Implemented,CharacterViewScreen; PoolMoneyHolder,CharacterViewScreenTests,origin source/poolrad-decomp/src/OVL19.PAS:1063,"AUDIT 2026-12-31: DKK words and money rules, decided"
 ovl19,ovl19:275B,WouldOverloadInventory,Implemented,PoolInventory.CannotCarry,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:1149,
-ovl19,ovl19:27DF,UpdateSelectedCharacter,Partial,PartyOrder; PartyRosterPanel; SelectionCursor,,origin source/poolrad-decomp/src/OVL19.PAS:1172,"Up and Down, not Home and End, as in DKK (user, 2026-12-27)."
+ovl19,ovl19:27DF,UpdateSelectedCharacter,Implemented,PartyOrder; PartyRosterPanel; SelectionCursor,CharacterViewScreenTests,origin source/poolrad-decomp/src/OVL19.PAS:1172,"AUDIT 2026-12-31: Up and Down, decided 2026-12-27"
 ovl19,ovl19:28BE,CharacterMoneyValueInGold,Implemented,PoolCoins.GoldValue,PoolTrainingTests,origin source/poolrad-decomp/src/OVL19.PAS:1208,
-ovl19,ovl19:299C,ChooseSpellFromList,Partial,SpellList; SpellListMenu; SpellListLines,,origin source/poolrad-decomp/src/OVL19.PAS:1225,PoR behaviour not compared.
+ovl19,ovl19:299C,ChooseSpellFromList,Partial,SpellList; SpellListMenu; SpellListLines,,origin source/poolrad-decomp/src/OVL19.PAS:1225,"AUDIT 2026-12-31 complete, untested: no PoR test of the spell list headings"
 ovl19,ovl19:2B0D,ovl19_init,Not applicable,,,origin source/poolrad-decomp/src/OVL19.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl20,ovl20:0000,AdvanceAffectDurations,Partial,PoolRest; EffectAging,,origin source/poolrad-decomp/src/OVL20.PAS:98,An effect's end runs no handler yet.
-ovl20,ovl20:02F2,CarryRestClock,Partial,RestTime; GameClock,,origin source/poolrad-decomp/src/OVL20.PAS:207,PoR behaviour not compared.
-ovl20,ovl20:03A3,NormalizeRestTime,Partial,RestTime; GameTime.ValidateClock,,origin source/poolrad-decomp/src/OVL20.PAS:233,PoR behaviour not compared.
-ovl20,ovl20:03D5,AdvanceGameClock,Partial,GameTime.AdvanceClock; GameClock,,origin source/poolrad-decomp/src/OVL20.PAS:253,PoR calendar has no moons.
-ovl20,ovl20:047A,SpendRestTime,Partial,RestTime,,origin source/poolrad-decomp/src/OVL20.PAS:277,PoR behaviour not compared.
-ovl20,ovl20:0565,TwoDigitText,Partial,RestTimeRules.TwoDigitStr,,origin source/poolrad-decomp/src/OVL20.PAS:309,PoR behaviour not compared.
-ovl20,ovl20:05F0,ShowRestTime,Partial,RestScreen; GameTime.ShowRestTime,,origin source/poolrad-decomp/src/OVL20.PAS:324,PoR behaviour not compared.
-ovl20,ovl20:0721,RestTimeMenu,Partial,RestScreen; CampRestMenu,,origin source/poolrad-decomp/src/OVL20.PAS:355,PoR behaviour not compared.
-ovl20,ovl20:0871,CheckRestHealing,Partial,PoolRest; RestStep,,origin source/poolrad-decomp/src/OVL20.PAS:417,The healed message is DKK's.
+ovl20,ovl20:0000,AdvanceAffectDurations,Implemented,PoolRest; EffectAging,PoolRestTests,origin source/poolrad-decomp/src/OVL20.PAS:98,AUDIT 2026-12-31: Matches; an ending effect runs its handler.
+ovl20,ovl20:02F2,CarryRestClock,Implemented,RestTime; GameClock,GameClockTests,origin source/poolrad-decomp/src/OVL20.PAS:207,AUDIT 2026-12-31: Matches; aging on an overflow past year 255 cannot be reached.
+ovl20,ovl20:03A3,NormalizeRestTime,Implemented,RestTime; GameTime.ValidateClock,RestTimeTests,origin source/poolrad-decomp/src/OVL20.PAS:233,AUDIT 2026-12-31: Matches.
+ovl20,ovl20:03D5,AdvanceGameClock,Implemented,GameTime.AdvanceClock; GameClock,GameClockTests; PoolRestTests,origin source/poolrad-decomp/src/OVL20.PAS:253,AUDIT 2026-12-31: Matches.
+ovl20,ovl20:047A,SpendRestTime,Implemented,RestTime,RestTimeTests,origin source/poolrad-decomp/src/OVL20.PAS:277,AUDIT 2026-12-31: Matches.
+ovl20,ovl20:0565,TwoDigitText,Implemented,RestTimeRules.TwoDigitStr,RestTimeTests,origin source/poolrad-decomp/src/OVL20.PAS:309,AUDIT 2026-12-31: Matches.
+ovl20,ovl20:05F0,ShowRestTime,Implemented,RestScreen; GameTime.ShowRestTime,ChampionsRestScreenTests,origin source/poolrad-decomp/src/OVL20.PAS:324,AUDIT 2026-12-31: Matches.
+ovl20,ovl20:0721,RestTimeMenu,Implemented,RestScreen; CampRestMenu,ChampionsRestScreenTests,origin source/poolrad-decomp/src/OVL20.PAS:355,AUDIT 2026-12-31: Matches.
+ovl20,ovl20:0871,CheckRestHealing,Implemented,PoolRest; RestStep,PoolRestTests,origin source/poolrad-decomp/src/OVL20.PAS:417,AUDIT 2026-12-31: Matches.
 ovl20,ovl20:0925,ProcessMemorizedSpell,Implemented,SpellFinishing; PoolPreparingCaster,PoolSpellsTests,origin source/poolrad-decomp/src/OVL20.PAS:447,
 ovl20,ovl20:09E7,ProcessPendingScribedSpell,Implemented,SpellFinishing; PoolPreparingCaster,PoolSpellsTests,origin source/poolrad-decomp/src/OVL20.PAS:475,
-ovl20,ovl20:0B0A,AdvanceRestStudies,Partial,SpellPreparationTimers; PoolRestingParty,,origin source/poolrad-decomp/src/OVL20.PAS:514,PoR behaviour not compared.
-ovl20,ovl20:0BB2,AdvanceRestHour,Partial,SpellPreparationTimers; RestStep; PoolRestingParty,,origin source/poolrad-decomp/src/OVL20.PAS:545,PoR behaviour not compared.
-ovl20,ovl20:0C9A,RunRestPeriod,Partial,RestProgress; PoolRestingParty,,origin source/poolrad-decomp/src/OVL20.PAS:586,Not compared on screen.
+ovl20,ovl20:0B0A,AdvanceRestStudies,Implemented,SpellPreparationTimers; PoolRestingParty,PoolRestTests,origin source/poolrad-decomp/src/OVL20.PAS:514,AUDIT 2026-12-31: Matches.
+ovl20,ovl20:0BB2,AdvanceRestHour,Implemented,SpellPreparationTimers; RestStep; PoolRestingParty,PoolRestTests,origin source/poolrad-decomp/src/OVL20.PAS:545,AUDIT 2026-12-31: Matches; a member who is down memorizes nothing is decided.
+ovl20,ovl20:0C9A,RunRestPeriod,Implemented,RestProgress; PoolRestingParty,PoolRestTests; ChampionsRestScreenTests,origin source/poolrad-decomp/src/OVL20.PAS:586,AUDIT 2026-12-31: Matches.
 ovl20,ovl20:0E60,ovl20_init,Not applicable,,,origin source/poolrad-decomp/src/OVL20.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl21,ovl21:0000,CarryLimit,Implemented,PoolInventory.Capacity,PoolInventoryTests,origin source/poolrad-decomp/src/OVL21.PAS:62,
 ovl21,ovl21:0020,RemoveCarriedWeight,Implemented,PoolInventory.CarriedWeight,PoolInventoryTests,origin source/poolrad-decomp/src/OVL21.PAS:67,The weight is worked out from the coins.
@@ -462,31 +462,31 @@ ovl21,ovl21:0054,WouldOverload,Implemented,PartyMoneyRules.CheckOverload; PoolMo
 ovl21,ovl21:00A8,MoneyValueInGold,Implemented,PoolCoins.GoldValue,PoolTownTests,origin source/poolrad-decomp/src/OVL21.PAS:96,
 ovl21,ovl21:0130,SetCharacterGold,Implemented,PoolCoins.Fewest; PoolShopRules.Pay,PoolTownTests,origin source/poolrad-decomp/src/OVL21.PAS:109,
 ovl21,ovl21:0185,SetPooledGold,Implemented,PoolCoins.Fewest; PoolShopRules.Pay,PoolTownTests,origin source/poolrad-decomp/src/OVL21.PAS:120,
-ovl21,ovl21:0203,GivePlatinum,Partial,PartyMoneyRules.Give; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:132,No PoR test overloads it., phase 3).
-ovl21,ovl21:0294,ReadAmount,Partial,BoundedNumberInput; NumberPrompt,,origin source/poolrad-decomp/src/OVL21.PAS:152,PoR behaviour not compared.
+ovl21,ovl21:0203,GivePlatinum,Implemented,PartyMoneyRules.Give; PoolMoneyHolder,PoolMoneyTests,origin source/poolrad-decomp/src/OVL21.PAS:132,AUDIT 2026-12-31: The Krynn money rules are decided., phase 3).
+ovl21,ovl21:0294,ReadAmount,Implemented,BoundedNumberInput; NumberPrompt,BoundedNumberInputTests,origin source/poolrad-decomp/src/OVL21.PAS:152,AUDIT 2026-12-31: Matches.
 ovl21,ovl21:044C,TransferMoney,Implemented,PartyMoneyRules.Trade; PoolMoneyHolder,PoolMoneyTests; PartyMoneyRulesTests,origin source/poolrad-decomp/src/OVL21.PAS:204,
-ovl21,ovl21:0508,PoolMoney,Partial,PartyMoneyRules.Pool; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL21.PAS:220,No PoR test drives it., phase 3).
-ovl21,ovl21:05E0,CountSharers,Partial,PartyMoneyRules.CountPoolers; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:244,No member is computer-run or animated yet., phase 3). No member is computer-run or animated yet.
-ovl21,ovl21:063A,ShareMoney,Partial,PartyMoneyRules.Share; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL21.PAS:265,No PoR test drives it., phase 3).
-ovl21,ovl21:0A01,DropMoney,Partial,PartyMoneyRules.Drop; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:349,No PoR test drives it.
-ovl21,ovl21:0A88,TakeFromPool,Partial,PartyMoneyRules.Take; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:359,No PoR test drives it., phase 3).
-ovl21,ovl21:0B93,MoneyKindOfLine,Partial,MoneyRules.ParseMoneyType; MoneyTypeParser,,origin source/poolrad-decomp/src/OVL21.PAS:378,PoR behaviour not compared.
-ovl21,ovl21:0CEB,TakeMoney,Partial,TreasureScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL21.PAS:430,No PoR test drives it.
-ovl21,ovl21:0F7E,TreasureLeft,Partial,PoolTreasure,,origin source/poolrad-decomp/src/OVL21.PAS:499,Money only; the treasure menu is not ported.
+ovl21,ovl21:0508,PoolMoney,Implemented,PartyMoneyRules.Pool; PoolOfRadianceFrontEnd,PoolMoneyTests,origin source/poolrad-decomp/src/OVL21.PAS:220,AUDIT 2026-12-31: The Krynn money rules are decided., phase 3).
+ovl21,ovl21:05E0,CountSharers,Implemented,PartyMoneyRules.CountPoolers; PoolMoneyHolder,PoolMoneyTests,origin source/poolrad-decomp/src/OVL21.PAS:244,AUDIT 2026-12-31: The Krynn money rules are decided., phase 3). No member is computer-run or animated yet.
+ovl21,ovl21:063A,ShareMoney,Implemented,PartyMoneyRules.Share; PoolOfRadianceFrontEnd,PoolMoneyTests,origin source/poolrad-decomp/src/OVL21.PAS:265,AUDIT 2026-12-31: The Krynn money rules are decided., phase 3).
+ovl21,ovl21:0A01,DropMoney,Implemented,PartyMoneyRules.Drop; PoolMoneyHolder,PoolMoneyTests,origin source/poolrad-decomp/src/OVL21.PAS:349,AUDIT 2026-12-31: The Krynn money rules are decided.
+ovl21,ovl21:0A88,TakeFromPool,Implemented,PartyMoneyRules.Take; PoolMoneyHolder,PoolMoneyTests,origin source/poolrad-decomp/src/OVL21.PAS:359,AUDIT 2026-12-31: The Krynn money rules are decided., phase 3).
+ovl21,ovl21:0B93,MoneyKindOfLine,Implemented,MoneyRules.ParseMoneyType; MoneyTypeParser,MoneyTypeParserTests,origin source/poolrad-decomp/src/OVL21.PAS:378,AUDIT 2026-12-31: Matches.
+ovl21,ovl21:0CEB,TakeMoney,Implemented,TreasureScreen; PoolOfRadianceFrontEnd,TreasureScreenTests,origin source/poolrad-decomp/src/OVL21.PAS:430,"AUDIT 2026-12-31: Matches, on the shared treasure screen."
+ovl21,ovl21:0F7E,TreasureLeft,Implemented,PoolTreasure,TreasureScreenTests,origin source/poolrad-decomp/src/OVL21.PAS:499,AUDIT 2026-12-31: Matches.
 ovl21,ovl21:0FD2,RollItemBonus,Implemented,PoolRandomTreasure.Build,PoolRandomTreasureTests.ArmsGetABonus,origin source/poolrad-decomp/src/OVL21.PAS:512,
 ovl21,ovl21:1010,BuildTreasureItem,Implemented,PoolRandomTreasure.Build,PoolRandomTreasureTests.ArmsGetABonus,origin source/poolrad-decomp/src/OVL21.PAS:531,
-ovl21,ovl21:19B2,AppraiseGems,Partial,PoolShopRules; AppraisalValues; ShopTempleScreen,,origin source/poolrad-decomp/src/OVL21.PAS:762,No test drives the jewelry.
+ovl21,ovl21:19B2,AppraiseGems,Implemented,PoolShopRules; AppraisalValues; ShopTempleScreen,PoolTownTests,origin source/poolrad-decomp/src/OVL21.PAS:762,AUDIT 2026-12-31: Values and choices match; the Krynn money rules are decided.
 ovl21,ovl21:2256,ovl21_init,Not applicable,,,origin source/poolrad-decomp/src/OVL21.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl22,ovl22:008A,PickSpellFromMenu,Partial,SpellListMenu; ChampionsFightSpellList; SpellList,,origin source/poolrad-decomp/src/OVL22.PAS:106,PoR behaviour not compared. CoK screens and the DKK list model; no shared screen.
-ovl22,ovl22:028D,AddSpellMenuLine,Partial,PoolOfRadianceFrontEnd; SpellListLines,,origin source/poolrad-decomp/src/OVL22.PAS:192,Copies are counted on one line.
-ovl22,ovl22:044E,AddItemSpells,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL22.PAS:247,Only for the Scribe lists.
-ovl22,ovl22:051C,AddScrollSpells,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL22.PAS:279,Only for the Scribe lists.
-ovl22,ovl22:059C,BuildSpellList,Partial,PoolOfRadianceFrontEnd; PoolTraining.LearnableSpells,,origin source/poolrad-decomp/src/OVL22.PAS:301,The memorized and single-scroll lists wait for Cast and Use.
-ovl22,ovl22:0729,SpellAreaSize,Partial,PoolCombatSpells.Reach,,origin source/poolrad-decomp/src/OVL22.PAS:342,Casting in a fight on the shared classes; spell bolts and the casting ban are not ported.
+ovl22,ovl22:008A,PickSpellFromMenu,Implemented,SpellListMenu; ChampionsFightSpellList; SpellList,SpellListLinesTests,origin source/poolrad-decomp/src/OVL22.PAS:106,AUDIT 2026-12-31: shared menu
+ovl22,ovl22:028D,AddSpellMenuLine,Implemented,PoolOfRadianceFrontEnd; SpellListLines,SpellListLinesTests,origin source/poolrad-decomp/src/OVL22.PAS:192,AUDIT 2026-12-31: copies counted on one line as in the shared lists
+ovl22,ovl22:044E,AddItemSpells,Implemented,PoolOfRadianceFrontEnd,PoolItemUseTests,origin source/poolrad-decomp/src/OVL22.PAS:247,AUDIT 2026-12-31: 
+ovl22,ovl22:051C,AddScrollSpells,Implemented,PoolOfRadianceFrontEnd,PoolItemUseTests,origin source/poolrad-decomp/src/OVL22.PAS:279,AUDIT 2026-12-31: 
+ovl22,ovl22:059C,BuildSpellList,Implemented,PoolOfRadianceFrontEnd; PoolTraining.LearnableSpells,CreationTests,origin source/poolrad-decomp/src/OVL22.PAS:301,AUDIT 2026-12-31: 
+ovl22,ovl22:0729,SpellAreaSize,Implemented,PoolCombatSpells.Reach,PoolFightTests,origin source/poolrad-decomp/src/OVL22.PAS:342,AUDIT 2026-12-31: 
 ovl22,ovl22:07D6,SpellAffectDuration,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:364,
 ovl22,ovl22:08C3,ApplySpellToTargets,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:407,
-ovl22,ovl22:0A91,ChooseSpellTargets,Partial,CastScreen; CombatSpellActions.SelectCombatTargets,,origin source/poolrad-decomp/src/OVL22.PAS:459,PoR behaviour not compared.
-ovl22,ovl22:0C20,CastChosenSpell,Partial,PoolSpellCaster,,origin source/poolrad-decomp/src/OVL22.PAS:513,Spell rules on the shared caster (tested in PoolSpellCasterTests); cast in a fight and, where the spell table allows, in camp.
+ovl22,ovl22:0A91,ChooseSpellTargets,Implemented,CastScreen; CombatSpellActions.SelectCombatTargets,ChampionsCastScreenTests,origin source/poolrad-decomp/src/OVL22.PAS:459,AUDIT 2026-12-31: 
+ovl22,ovl22:0C20,CastChosenSpell,Partial,PoolSpellCaster,,origin source/poolrad-decomp/src/OVL22.PAS:513,"AUDIT 2026-12-31 gap: the combat-only spell message differs, already marked in PoolOfRadianceCamp", where the spell table allows, in camp.
 ovl22,ovl22:0F4F,ApplySpellToSide,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:612,
 ovl22,ovl22:100F,CastBless,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:626,
 ovl22,ovl22:1040,CastCurse,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:633,
@@ -531,7 +531,7 @@ ovl22,ovl22:266B,CastFireball,Implemented,PoolSpellCaster,PoolSpellCasterTests,o
 ovl22,ovl22:2764,ApplySpellToSideUpToLevel,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:1551,
 ovl22,ovl22:2892,CastHaste,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:1579,
 ovl22,ovl22:28BC,DamageTargetInCell,Implemented,PoolSpellCaster,PoolFightTests,origin source/poolrad-decomp/src/OVL22.PAS:1592,
-ovl22,ovl22:295B,CastLineBeam,Partial,PoolSpellCaster.Beam,,origin source/poolrad-decomp/src/OVL22.PAS:1641,Ported and drawn in fights; the turns at walls have no test.
+ovl22,ovl22:295B,CastLineBeam,Partial,PoolSpellCaster.Beam,,origin source/poolrad-decomp/src/OVL22.PAS:1641,"AUDIT 2026-12-31 complete, untested: no test of the turns at walls"
 ovl22,ovl22:2BB7,CastLightningBolt,Implemented,PoolSpellCaster,PoolFightTests,origin source/poolrad-decomp/src/OVL22.PAS:1729,
 ovl22,ovl22:2C09,CastSlow,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:1748,
 ovl22,ovl22:2C43,CastRestoration,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:1766,
@@ -546,7 +546,7 @@ ovl22,ovl22:3058,CastMonsterMagicDamage,Implemented,PoolSpellCaster,PoolSpellCas
 ovl22,ovl22:3092,CastMonsterNoEffect,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:1946,
 ovl22,ovl22:30A2,CastMonsterReadMagic,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:1954,
 ovl22,ovl22:30D9,MonsterBreath,Not applicable,,,origin source/poolrad-decomp/src/OVL22.PAS:1971,"InitSpellHandlers stores its address, which no routine of the image reads (POOLVARS.PAS:2953)."
-ovl22,ovl22:323D,IsScroll,Partial,PoolItemUse.IsUsable,,origin source/poolrad-decomp/src/OVL22.PAS:2018,Told by the scroll spells the item file gives and not by the item slot.
+ovl22,ovl22:323D,IsScroll,Implemented,PoolItemUse.IsUsable,PoolItemUseTests,origin source/poolrad-decomp/src/OVL22.PAS:2018,AUDIT 2026-12-31: 
 ovl22,ovl22:328A,ConsumeScrollSpell,Implemented,PoolSpells.ConsumeScrollSpell,PoolSpellsTests,origin source/poolrad-decomp/src/OVL22.PAS:2037,
 ovl22,ovl22:331A,ShowSpellMessage,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:2067,
 ovl22,ovl22:3413,InitSpellHandlers,Implemented,PoolSpellCaster,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL22.PAS:2100,
@@ -556,129 +556,129 @@ ovl23,ovl23:01AF,AddWisdomBonusSpells,Implemented,ClassStatistics.AddWisdomBonus
 ovl23,ovl23:0255,ComputeSavingThrows,Implemented,ClassStatistics.ComputeSavingThrows,CharacterCreationTests,origin source/poolrad-decomp/src/OVL23.PAS:104,
 ovl23,ovl23:0329,ComputeThiefSkills,Implemented,ClassStatistics.ComputeThiefSkills,CharacterCreationTests,origin source/poolrad-decomp/src/OVL23.PAS:124,
 ovl23,ovl23:045E,ovl23_init,Not applicable,,,origin source/poolrad-decomp/src/OVL23.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl24,ovl24:0000,CallAffectHandler,Partial,EffectEngine.CallHandler,,origin source/poolrad-decomp/src/OVL24.PAS:57,PoR behaviour not compared.
-ovl24,ovl24:0026,RemoveAffect,Partial,EffectEngine.RemoveEffect,,origin source/poolrad-decomp/src/OVL24.PAS:65,PoR behaviour not compared.
-ovl24,ovl24:0160,RunAffectHook,Partial,EffectEngine.TriggerEffect,,origin source/poolrad-decomp/src/OVL24.PAS:99,PoR behaviour not compared.
-ovl24,ovl24:02FA,RunAffectHooks,Partial,EffectEngine.Trigger,,origin source/poolrad-decomp/src/OVL24.PAS:145,PoR hook-to-affect lists differ.
-ovl24,ovl24:0AE7,ApplyCloudTile,Partial,PoolFightServices.ApplyCloud,,origin source/poolrad-decomp/src/OVL24.PAS:354,Ported for fights; the bolts and lines are not drawn.
-ovl24,ovl24:0C4F,RollBeatsResistance,Partial,PoolDamageRules.Hits,,origin source/poolrad-decomp/src/OVL24.PAS:389,Target effects included. The natural 1 and 20 are not tested.
-ovl24,ovl24:0CB7,RollToHit,Partial,AttackRules.RollToHit,,origin source/poolrad-decomp/src/OVL24.PAS:408,Wired for fights the computer plays. No hooks.
+ovl24,ovl24:0000,CallAffectHandler,Implemented,EffectEngine.CallHandler,PoolEffectHandlerTests,origin source/poolrad-decomp/src/OVL24.PAS:57,AUDIT 2026-12-31: Matches.
+ovl24,ovl24:0026,RemoveAffect,Implemented,EffectEngine.RemoveEffect,PoolEffectEngineTests,origin source/poolrad-decomp/src/OVL24.PAS:65,"AUDIT 2026-12-31: Matches, on the shared engine."
+ovl24,ovl24:0160,RunAffectHook,Implemented,EffectEngine.TriggerEffect,PoolEffectEngineTests,origin source/poolrad-decomp/src/OVL24.PAS:99,"AUDIT 2026-12-31: Matches, with the aura ranges."
+ovl24,ovl24:02FA,RunAffectHooks,Implemented,EffectEngine.Trigger,PoolEffectEngineTests,origin source/poolrad-decomp/src/OVL24.PAS:145,AUDIT 2026-12-31: All twenty lists match; the ranger bonus is decided.
+ovl24,ovl24:0AE7,ApplyCloudTile,Partial,PoolFightServices.ApplyCloud,,origin source/poolrad-decomp/src/OVL24.PAS:354,"AUDIT 2026-12-31 complete, untested: Matches; no test enters a cloud through this path."
+ovl24,ovl24:0C4F,RollBeatsResistance,Partial,PoolDamageRules.Hits,,origin source/poolrad-decomp/src/OVL24.PAS:389,"AUDIT 2026-12-31 complete, untested: Matches; the natural 1 and 20 are not tested."
+ovl24,ovl24:0CB7,RollToHit,Implemented,AttackRules.RollToHit,PoolFightTests,origin source/poolrad-decomp/src/OVL24.PAS:408,"AUDIT 2026-12-31: Shared to-hit rule with the side bonus, matches."
 ovl24,ovl24:0D63,SavingThrow,Implemented,PoolEffectRules.RollSavingThrow; PoolDamageRules.Saves,PoolCampMagicTests,origin source/poolrad-decomp/src/OVL24.PAS:434,
-ovl24,ovl24:0DE3,RollDice,Partial,DiceRoller.Roll; TurboPascalRandom,,origin source/poolrad-decomp/src/OVL24.PAS:454,PoR behaviour not compared.
-ovl24,ovl24:0E2E,RollDiceCounted,Partial,EffectEngine.RollDamageDice,,origin source/poolrad-decomp/src/OVL24.PAS:468,PoR behaviour not compared.
-ovl24,ovl24:0E52,AddAffect,Partial,EffectEngine.AddEffect,,origin source/poolrad-decomp/src/OVL24.PAS:476,PoR behaviour not compared.
-ovl24,ovl24:0F06,DropCombatant,Partial,CombatMap.CreatureDowned; FightAiServices.Surrender,,origin source/poolrad-decomp/src/OVL24.PAS:502,PoR behaviour not compared.
-ovl24,ovl24:0FD2,ClearAttackerAffect,Partial,EffectEngine.RemoveInvisibility,,origin source/poolrad-decomp/src/OVL24.PAS:526,PoR behaviour not compared.
-ovl24,ovl24:100A,RemoveDeathAffects,Partial,EffectEngine.RemoveEffectsAtZeroHitPoints,,origin source/poolrad-decomp/src/OVL24.PAS:536,PoR behaviour not compared.
-ovl24,ovl24:1041,RemoveExtraDeathAffects,Partial,EffectEngine.RemoveEffectsAtZeroHitPoints,,origin source/poolrad-decomp/src/OVL24.PAS:546,PoR behaviour not compared.
-ovl24,ovl24:1081,CureAffect,Partial,EffectEngine.RemoveEffectWithMessage,,origin source/poolrad-decomp/src/OVL24.PAS:556,PoR behaviour not compared.
-ovl24,ovl24:10E4,EncodeStrength,Partial,StrengthRules.ToEffectStrength,,origin source/poolrad-decomp/src/OVL24.PAS:571,PoR behaviour not compared.
-ovl24,ovl24:110D,DecodeStrength,Partial,StrengthRules.FromEffectStrength,,origin source/poolrad-decomp/src/OVL24.PAS:580,PoR behaviour not compared.
-ovl24,ovl24:115C,RaiseStrength,Partial,StrengthEffects.AdjustForNewStrength; StrengthRules.Improves,,origin source/poolrad-decomp/src/OVL24.PAS:598,PoR behaviour not compared.
-ovl24,ovl24:1344,DealDamage,Partial,EffectEngine.InflictNonWeaponDamage,,origin source/poolrad-decomp/src/OVL24.PAS:644,PoR behaviour not compared.
-ovl24,ovl24:1656,ApplyAffect,Partial,EffectEngine.AddEffectWithMessage,,origin source/poolrad-decomp/src/OVL24.PAS:710,PoR behaviour not compared.
-ovl24,ovl24:175D,HealCharacter,Partial,PoolDamageRules.Heal; HitPointRestoration,,origin source/poolrad-decomp/src/OVL24.PAS:739,Missing: the revival effect handler.
-ovl24,ovl24:1869,ReviveCombatant,Partial,SpellCaster.PutBackInPlay; CombatPlacement,,origin source/poolrad-decomp/src/OVL24.PAS:765,PoR behaviour not compared.
+ovl24,ovl24:0DE3,RollDice,Implemented,DiceRoller.Roll; TurboPascalRandom,DiceRollerTests,origin source/poolrad-decomp/src/OVL24.PAS:454,AUDIT 2026-12-31: Matches.
+ovl24,ovl24:0E2E,RollDiceCounted,Implemented,EffectEngine.RollDamageDice,PoolEffectHandlerTests,origin source/poolrad-decomp/src/OVL24.PAS:468,AUDIT 2026-12-31: Matches.
+ovl24,ovl24:0E52,AddAffect,Implemented,EffectEngine.AddEffect,PoolEffectEngineTests,origin source/poolrad-decomp/src/OVL24.PAS:476,AUDIT 2026-12-31: Matches.
+ovl24,ovl24:0F06,DropCombatant,Implemented,CombatMap.CreatureDowned; FightAiServices.Surrender,PoolFightTests,origin source/poolrad-decomp/src/OVL24.PAS:502,Fixed 2026-12-31: one who surrenders or gets away loses the death affects (OVL24.PAS:521-522)
+ovl24,ovl24:0FD2,ClearAttackerAffect,Implemented,EffectEngine.RemoveInvisibility,PoolEffectEngineTests,origin source/poolrad-decomp/src/OVL24.PAS:526,AUDIT 2026-12-31: Matches.
+ovl24,ovl24:100A,RemoveDeathAffects,Implemented,EffectEngine.RemoveEffectsAtZeroHitPoints,PoolEffectEngineTests,origin source/poolrad-decomp/src/OVL24.PAS:536,AUDIT 2026-12-31: The list matches.
+ovl24,ovl24:1041,RemoveExtraDeathAffects,Not applicable,,,origin source/poolrad-decomp/src/OVL24.PAS:546,AUDIT 2026-12-31: No caller is known in the decompilation; its two affects are on the death list too.
+ovl24,ovl24:1081,CureAffect,Implemented,EffectEngine.RemoveEffectWithMessage,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL24.PAS:556,AUDIT 2026-12-31: Matches.
+ovl24,ovl24:10E4,EncodeStrength,Implemented,StrengthRules.ToEffectStrength,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL24.PAS:571,AUDIT 2026-12-31: Matches.
+ovl24,ovl24:110D,DecodeStrength,Implemented,StrengthRules.FromEffectStrength,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL24.PAS:580,AUDIT 2026-12-31: Matches.
+ovl24,ovl24:115C,RaiseStrength,Implemented,StrengthEffects.AdjustForNewStrength; StrengthRules.Improves,PoolSpellCasterTests,origin source/poolrad-decomp/src/OVL24.PAS:598,AUDIT 2026-12-31: Matches.
+ovl24,ovl24:1344,DealDamage,Implemented,EffectEngine.InflictNonWeaponDamage,PoolFightTests,origin source/poolrad-decomp/src/OVL24.PAS:644,Fixed 2026-12-31: a hurt caster loses the spell and keeps the turn (OVL24.PAS:677-682)
+ovl24,ovl24:1656,ApplyAffect,Implemented,EffectEngine.AddEffectWithMessage,PoolEffectEngineTests,origin source/poolrad-decomp/src/OVL24.PAS:710,AUDIT 2026-12-31: Matches.
+ovl24,ovl24:175D,HealCharacter,Implemented,PoolDamageRules.Heal; HitPointRestoration,PoolTownTests; PoolRestTests,origin source/poolrad-decomp/src/OVL24.PAS:739,"AUDIT 2026-12-31: Matches; the spells take the no-need-to-be-hurt form, and the temple and rest show nothing that depends on it."
+ovl24,ovl24:1869,ReviveCombatant,Implemented,SpellCaster.PutBackInPlay; CombatPlacement,PoolEffectHandlerTests,origin source/poolrad-decomp/src/OVL24.PAS:765,AUDIT 2026-12-31: Matches.
 ovl24,ovl24:1932,ovl24_init,Not applicable,,,origin source/poolrad-decomp/src/OVL24.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl25,ovl25:0000,GetMenuLine,Partial,VerticalMenuList,,origin source/poolrad-decomp/src/OVL25.PAS:63,PoR behaviour not compared.
-ovl25,ovl25:0067,CountMenuLines,Partial,VerticalMenuList.Count,,origin source/poolrad-decomp/src/OVL25.PAS:83,PoR behaviour not compared.
-ovl25,ovl25:00CB,SplitPromptWords,Partial,HorizontalMenu.BuildSpans,,origin source/poolrad-decomp/src/OVL25.PAS:136,PoR behaviour not compared.
-ovl25,ovl25:01DA,DrawPromptWords,Partial,HorizontalMenuView.DisplayOption,,origin source/poolrad-decomp/src/OVL25.PAS:160,PoR behaviour not compared.
-ovl25,ovl25:03BD,ReadPromptChoice,Partial,HorizontalMenu; HorizontalMenuView,,origin source/poolrad-decomp/src/OVL25.PAS:115,PoR behaviour not compared.
-ovl25,ovl25:06FB,ClearPromptLine,Partial,CanvasText.ClearRect; ExplorationMenus,,origin source/poolrad-decomp/src/OVL25.PAS:293,PoR behaviour not compared.
-ovl25,ovl25:0711,LastHeadingBefore,Partial,VerticalMenuList.LastLabelBefore,,origin source/poolrad-decomp/src/OVL25.PAS:327,PoR behaviour not compared.
-ovl25,ovl25:07A4,DrawListPage,Partial,VerticalMenuView.DrawPage,,origin source/poolrad-decomp/src/OVL25.PAS:352,PoR behaviour not compared.
-ovl25,ovl25:08D7,FirstNonBlank,Partial,VerticalMenuList.FirstNonBlank,,origin source/poolrad-decomp/src/OVL25.PAS:376,PoR behaviour not compared.
-ovl25,ovl25:0923,LastNonBlank,Partial,VerticalMenuList.LastNonBlank,,origin source/poolrad-decomp/src/OVL25.PAS:389,PoR behaviour not compared.
-ovl25,ovl25:0969,HighlightListLine,Partial,VerticalMenuView.Highlight,,origin source/poolrad-decomp/src/OVL25.PAS:401,PoR behaviour not compared.
-ovl25,ovl25:0A08,UnhighlightListLine,Partial,VerticalMenuView.Unhighlight,,origin source/poolrad-decomp/src/OVL25.PAS:415,PoR behaviour not compared.
-ovl25,ovl25:0B03,SkipHeadingLines,Partial,VerticalMenuList.SkipLabels,,origin source/poolrad-decomp/src/OVL25.PAS:433,PoR behaviour not compared.
-ovl25,ovl25:0C33,ScrollListPage,Partial,VerticalMenuList.MovePage,,origin source/poolrad-decomp/src/OVL25.PAS:465,PoR behaviour not compared.
-ovl25,ovl25:0CC5,MoveListCursor,Partial,VerticalMenuList.MoveLine,,origin source/poolrad-decomp/src/OVL25.PAS:489,PoR behaviour not compared.
-ovl25,ovl25:0D9A,ChooseFromList,Partial,VerticalMenuView; VerticalMenuList,,origin source/poolrad-decomp/src/OVL25.PAS:310,PoR behaviour not compared.
-ovl25,ovl25:10D1,AskYesNo,Partial,HorizontalMenuView.OpenYesNo,,origin source/poolrad-decomp/src/OVL25.PAS:601,PoR behaviour not compared.
+ovl25,ovl25:0000,GetMenuLine,Implemented,VerticalMenuList,VerticalMenuListTests,origin source/poolrad-decomp/src/OVL25.PAS:63,"AUDIT 2026-12-31: List indexing, matches."
+ovl25,ovl25:0067,CountMenuLines,Implemented,VerticalMenuList.Count,VerticalMenuListTests,origin source/poolrad-decomp/src/OVL25.PAS:83,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:00CB,SplitPromptWords,Implemented,HorizontalMenu.BuildSpans,HorizontalMenuTests,origin source/poolrad-decomp/src/OVL25.PAS:136,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:01DA,DrawPromptWords,Implemented,HorizontalMenuView.DisplayOption,HorizontalMenuViewTests,origin source/poolrad-decomp/src/OVL25.PAS:160,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:03BD,ReadPromptChoice,Partial,HorizontalMenu; HorizontalMenuView,,origin source/poolrad-decomp/src/OVL25.PAS:115,AUDIT 2026-12-31 gap: The close-up picture is not animated while the prompt waits.
+ovl25,ovl25:06FB,ClearPromptLine,Implemented,CanvasText.ClearRect; ExplorationMenus,CanvasTextTests,origin source/poolrad-decomp/src/OVL25.PAS:293,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:0711,LastHeadingBefore,Implemented,VerticalMenuList.LastLabelBefore,VerticalMenuListTests,origin source/poolrad-decomp/src/OVL25.PAS:327,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:07A4,DrawListPage,Implemented,VerticalMenuView.DrawPage,MenuClickAndVerticalTests,origin source/poolrad-decomp/src/OVL25.PAS:352,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:08D7,FirstNonBlank,Implemented,VerticalMenuList.FirstNonBlank,VerticalMenuListTests,origin source/poolrad-decomp/src/OVL25.PAS:376,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:0923,LastNonBlank,Implemented,VerticalMenuList.LastNonBlank,VerticalMenuListTests,origin source/poolrad-decomp/src/OVL25.PAS:389,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:0969,HighlightListLine,Implemented,VerticalMenuView.Highlight,MenuClickAndVerticalTests,origin source/poolrad-decomp/src/OVL25.PAS:401,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:0A08,UnhighlightListLine,Implemented,VerticalMenuView.Unhighlight,MenuClickAndVerticalTests,origin source/poolrad-decomp/src/OVL25.PAS:415,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:0B03,SkipHeadingLines,Implemented,VerticalMenuList.SkipLabels,VerticalMenuListTests,origin source/poolrad-decomp/src/OVL25.PAS:433,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:0C33,ScrollListPage,Implemented,VerticalMenuList.MovePage,VerticalMenuListTests,origin source/poolrad-decomp/src/OVL25.PAS:465,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:0CC5,MoveListCursor,Implemented,VerticalMenuList.MoveLine,VerticalMenuListTests,origin source/poolrad-decomp/src/OVL25.PAS:489,AUDIT 2026-12-31: Matches.
+ovl25,ovl25:0D9A,ChooseFromList,Implemented,VerticalMenuView; VerticalMenuList,VerticalMenuListTests,origin source/poolrad-decomp/src/OVL25.PAS:310,AUDIT 2026-12-31: Matches; offering Prev from the second line is decided.
+ovl25,ovl25:10D1,AskYesNo,Implemented,HorizontalMenuView.OpenYesNo,HorizontalMenuViewTests,origin source/poolrad-decomp/src/OVL25.PAS:601,AUDIT 2026-12-31: Matches.
 ovl25,ovl25:1140,NewMenuList,Not applicable,,,origin source/poolrad-decomp/src/OVL25.PAS:616,Managed lists.
 ovl25,ovl25:11F3,FreeMenuList,Not applicable,,,origin source/poolrad-decomp/src/OVL25.PAS:638,Managed memory.
 ovl25,ovl25:1245,ovl25_init,Not applicable,,,origin source/poolrad-decomp/src/OVL25.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl26,ovl26:0000,DrawPartyMarker,Implemented,LandMap.Marker; ExplorationScreen,LandMapTests,origin source/poolrad-decomp/src/OVL26.PAS:48,Not compared on screen.
-ovl26,ovl26:00C7,WallDesc2FromCode,Not started,,,origin source/poolrad-decomp/src/OVL26.PAS:94,PoR area-view wall descriptor mapping.
-ovl26,ovl26:00FB,WallDesc3FromCode,Not started,,,origin source/poolrad-decomp/src/OVL26.PAS:107,PoR area-view wall descriptor mapping.
-ovl26,ovl26:012F,WallDesc4FromCode,Not started,,,origin source/poolrad-decomp/src/OVL26.PAS:121,PoR area-view wall descriptor mapping.
-ovl26,ovl26:016D,ShowAreaView,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/OVL26.PAS:84,"3D view, area map and land window. Not compared on screen."
+ovl26,ovl26:00C7,WallDesc2FromCode,Partial,ExplorationScreen.DrawView,,origin source/poolrad-decomp/src/OVL26.PAS:94,AUDIT 2026-12-31 gap: the view codes do not set the line color under the sky
+ovl26,ovl26:00FB,WallDesc3FromCode,Partial,ExplorationScreen.DrawView,,origin source/poolrad-decomp/src/OVL26.PAS:107,AUDIT 2026-12-31 gap: the view codes do not set the gray line colors
+ovl26,ovl26:012F,WallDesc4FromCode,Partial,ExplorationScreen.DrawView,,origin source/poolrad-decomp/src/OVL26.PAS:121,AUDIT 2026-12-31 gap: the view codes do not set the floor color
+ovl26,ovl26:016D,ShowAreaView,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/OVL26.PAS:84,AUDIT 2026-12-31 gap: the script view codes C059 and C05F do not change the view colors
 ovl26,ovl26:02A0,ovl26_init,Not applicable,,,origin source/poolrad-decomp/src/OVL26.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl27,ovl27:0000,DrawAreaView,Implemented,LandMap.Tile; ExplorationScreen,LandMapTests,origin source/poolrad-decomp/src/OVL27.PAS:49,Not compared on screen.
-ovl27,ovl27:0207,DrawAdventureScreen,Partial,DkkFrames.DrawViewFrame; ChampionsFrames,,origin source/poolrad-decomp/src/OVL27.PAS:96,PoR frame tiles differ.
+ovl27,ovl27:0207,DrawAdventureScreen,Partial,DkkFrames.DrawViewFrame; ChampionsFrames,,origin source/poolrad-decomp/src/OVL27.PAS:96,"AUDIT 2026-12-31 complete, untested: the port draws the adventure windows itself; frames not compared on screen"
 ovl27,ovl27:0283,ovl27_init,Not applicable,,,origin source/poolrad-decomp/src/OVL27.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl28,ovl28:0000,DrawSprite,Partial,IndexedCanvas,,origin source/poolrad-decomp/src/OVL28.PAS:64,PoR behaviour not compared.
+ovl28,ovl28:0000,DrawSprite,Implemented,IndexedCanvas,DaxSpriteAnimationCodecTests,origin source/poolrad-decomp/src/OVL28.PAS:64,AUDIT 2026-12-31: 
 ovl28,ovl28:0050,DrawHeadSprite,Implemented,PoolOfRadiancePortrait; IndexedCanvas,CreationTests,origin source/poolrad-decomp/src/OVL28.PAS:80,
 ovl28,ovl28:0070,DrawBodySprite,Implemented,PoolOfRadiancePortrait; IndexedCanvas,CreationTests,origin source/poolrad-decomp/src/OVL28.PAS:87,
-ovl28,ovl28:00A2,LoadSpriteList,Partial,SpriteAnimationCodec; DaxSpriteAnimationCodec,,origin source/poolrad-decomp/src/OVL28.PAS:118,PoR behaviour not compared.
+ovl28,ovl28:00A2,LoadSpriteList,Implemented,SpriteAnimationCodec; DaxSpriteAnimationCodec,DaxSpriteAnimationCodecTests,origin source/poolrad-decomp/src/OVL28.PAS:118,AUDIT 2026-12-31: 
 ovl28,ovl28:048F,FreeSpriteList,Not applicable,,,origin source/poolrad-decomp/src/OVL28.PAS:206,Managed memory.
-ovl28,ovl28:04F9,ShowHeadBodyWindow,Partial,PoolOfRadiancePortrait,,origin source/poolrad-decomp/src/OVL28.PAS:220,Shown in every area; the port has only tile set 3.
-ovl28,ovl28:05D9,LoadHeadBodySprites,Partial,PoolOfRadiancePortrait; DaxPictureCodec,,origin source/poolrad-decomp/src/OVL28.PAS:240,Tile set 3 only.
-ovl28,ovl28:0697,ShowHeadBodySprites,Partial,PoolOfRadiancePortrait; ExplorationSession.ShowPortrait,,origin source/poolrad-decomp/src/OVL28.PAS:264,The script close-ups wait for phase 3.
-ovl28,ovl28:0708,Show3DSprite,Partial,DungeonViewRenderer.DrawSprite,,origin source/poolrad-decomp/src/OVL28.PAS:280,Not compared with the original on screen.
+ovl28,ovl28:04F9,ShowHeadBodyWindow,Implemented,PoolOfRadiancePortrait,PortraitRulesTests,origin source/poolrad-decomp/src/OVL28.PAS:220,AUDIT 2026-12-31: 
+ovl28,ovl28:05D9,LoadHeadBodySprites,Implemented,PoolOfRadiancePortrait; DaxPictureCodec,PortraitRulesTests,origin source/poolrad-decomp/src/OVL28.PAS:240,AUDIT 2026-12-31: 
+ovl28,ovl28:0697,ShowHeadBodySprites,Partial,PoolOfRadiancePortrait; ExplorationSession.ShowPortrait,,origin source/poolrad-decomp/src/OVL28.PAS:264,"AUDIT 2026-12-31 complete, untested: no test of the drawing"
+ovl28,ovl28:0708,Show3DSprite,Implemented,DungeonViewRenderer.DrawSprite,DungeonViewRendererTests,origin source/poolrad-decomp/src/OVL28.PAS:280,AUDIT 2026-12-31: 
 ovl28,ovl28:07C0,ovl28_init,Not applicable,,,origin source/poolrad-decomp/src/OVL28.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl29,ovl29:0000,DrawWallMap,Partial,DungeonViewRenderer.DrawAreaMap; AutomapWindow,,origin source/poolrad-decomp/src/OVL29.PAS:77,PoR behaviour not compared.
-ovl29,ovl29:0155,SetWallDescriptors,Not started,,,origin source/poolrad-decomp/src/OVL29.PAS:117,PoR wall view descriptors.
-ovl29,ovl29:0174,DrawWallDescriptors,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/OVL29.PAS:127,Phase 1 walkabout. Not compared on screen.
-ovl29,ovl29:0211,DrawWallPiece,Partial,ExplorationViewportBuilder; ExplorationWallSlice; DungeonViewRenderer.DrawWalls,,origin source/poolrad-decomp/src/OVL29.PAS:140,PoR behaviour not compared.
-ovl29,ovl29:031F,CellInRange,Partial,ViewColorRules.Valid3DCoords,,origin source/poolrad-decomp/src/OVL29.PAS:163,PoR behaviour not compared.
-ovl29,ovl29:0350,DoorKindAt,Partial,GeoMap.BarrierType,,origin source/poolrad-decomp/src/OVL29.PAS:176,PoR behaviour not compared.
-ovl29,ovl29:047B,WallIdAt,Partial,GeoMap.WallType,,origin source/poolrad-decomp/src/OVL29.PAS:203,PoR behaviour not compared.
-ovl29,ovl29:057A,EventByteAt,Partial,GeoMap.EventAt,,origin source/poolrad-decomp/src/OVL29.PAS:224,PoR behaviour not compared.
+ovl29,ovl29:0000,DrawWallMap,Implemented,DungeonViewRenderer.DrawAreaMap; AutomapWindow,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL29.PAS:77,"AUDIT 2026-12-31: shared view, compared 2026-12-31"
+ovl29,ovl29:0155,SetWallDescriptors,Partial,ExplorationScreen.DrawView,,origin source/poolrad-decomp/src/OVL29.PAS:117,"AUDIT 2026-12-31 gap: only the sky color is set by scripts, the other three descriptors are fixed"
+ovl29,ovl29:0174,DrawWallDescriptors,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/OVL29.PAS:127,"AUDIT 2026-12-31 gap: the horizon line is black where the source draws white, and script view codes do not change the colors"
+ovl29,ovl29:0211,DrawWallPiece,Implemented,ExplorationViewportBuilder; ExplorationWallSlice; DungeonViewRenderer.DrawWalls,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL29.PAS:140,"AUDIT 2026-12-31: shared view, compared 2026-12-31"
+ovl29,ovl29:031F,CellInRange,Implemented,ViewColorRules.Valid3DCoords,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL29.PAS:163,"AUDIT 2026-12-31: shared view, compared 2026-12-31"
+ovl29,ovl29:0350,DoorKindAt,Implemented,GeoMap.BarrierType,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL29.PAS:176,"AUDIT 2026-12-31: shared view, compared 2026-12-31"
+ovl29,ovl29:047B,WallIdAt,Implemented,GeoMap.WallType,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL29.PAS:203,"AUDIT 2026-12-31: shared view, compared 2026-12-31"
+ovl29,ovl29:057A,EventByteAt,Implemented,GeoMap.EventAt,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL29.PAS:224,"AUDIT 2026-12-31: shared view, compared 2026-12-31"
 ovl29,ovl29:05F3,StepDisplay,Not applicable,,,origin source/poolrad-decomp/src/OVL29.PAS:238,The canvas is presented every frame.
-ovl29,ovl29:05FD,DrawWallView,Partial,ExplorationViewportBuilder; DungeonViewRenderer,,origin source/poolrad-decomp/src/OVL29.PAS:255,PoR behaviour not compared.
-ovl29,ovl29:0E08,LoadWallSet,Partial,PoolOfRadianceGraphics; ExplorationScreen.LoadWallSets,,origin source/poolrad-decomp/src/OVL29.PAS:486,Loads the symbols and records the slot.
-ovl29,ovl29:10C7,Load3DMap,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/OVL29.PAS:545,Loads the block; no loading message.
+ovl29,ovl29:05FD,DrawWallView,Implemented,ExplorationViewportBuilder; DungeonViewRenderer,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL29.PAS:255,"AUDIT 2026-12-31: shared view, compared 2026-12-31"
+ovl29,ovl29:0E08,LoadWallSet,Implemented,PoolOfRadianceGraphics; ExplorationScreen.LoadWallSets,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL29.PAS:486,"AUDIT 2026-12-31: shared view, compared 2026-12-31"
+ovl29,ovl29:10C7,Load3DMap,Implemented,ExplorationScreen,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL29.PAS:545,"AUDIT 2026-12-31: shared view, compared 2026-12-31"
 ovl29,ovl29:1206,ovl29_init,Not applicable,,,origin source/poolrad-decomp/src/OVL29.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl30,ovl30:0000,SignOf,Partial,GridLineWalker.Walk,,origin source/poolrad-decomp/src/OVL30.PAS:22,PoR behaviour not compared.
-ovl30,ovl30:002E,SortTable,Partial,GridTargetListBuilder,,origin source/poolrad-decomp/src/OVL30.PAS:34,PoR behaviour not compared.
-ovl30,ovl30:01A0,SetupLine,Partial,GridLineWalker,,origin source/poolrad-decomp/src/OVL30.PAS:64,PoR behaviour not compared.
-ovl30,ovl30:02CC,StepLine,Partial,GridLineWalker; GridPathStepper.Next,,origin source/poolrad-decomp/src/OVL30.PAS:96,PoR behaviour not compared.
-ovl30,ovl30:0422,WalkLine,Partial,GridLineWalker.Walk; CombatMovement.WalkLine,,origin source/poolrad-decomp/src/OVL30.PAS:156,PoR behaviour not compared.
-ovl30,ovl30:057B,InDirArc,Partial,GridDirectionPolicy.IsToward,,origin source/poolrad-decomp/src/OVL30.PAS:203,PoR behaviour not compared.
-ovl30,ovl30:0909,ScanTargets,Partial,GridTargetListBuilder; TargetFinder,,origin source/poolrad-decomp/src/OVL30.PAS:247,PoR behaviour not compared.
+ovl30,ovl30:0000,SignOf,Implemented,GridLineWalker.Walk,GridDirectionPolicyTests,origin source/poolrad-decomp/src/OVL30.PAS:22,AUDIT 2026-12-31: 
+ovl30,ovl30:002E,SortTable,Implemented,GridTargetListBuilder,PoolFightTests,origin source/poolrad-decomp/src/OVL30.PAS:34,AUDIT 2026-12-31: 
+ovl30,ovl30:01A0,SetupLine,Implemented,GridLineWalker,GridDirectionPolicyTests,origin source/poolrad-decomp/src/OVL30.PAS:64,AUDIT 2026-12-31: 
+ovl30,ovl30:02CC,StepLine,Implemented,GridLineWalker; GridPathStepper.Next,GridDirectionPolicyTests,origin source/poolrad-decomp/src/OVL30.PAS:96,AUDIT 2026-12-31: 
+ovl30,ovl30:0422,WalkLine,Implemented,GridLineWalker.Walk; CombatMovement.WalkLine,GridDirectionPolicyTests,origin source/poolrad-decomp/src/OVL30.PAS:156,AUDIT 2026-12-31: 
+ovl30,ovl30:057B,InDirArc,Implemented,GridDirectionPolicy.IsToward,GridDirectionPolicyTests,origin source/poolrad-decomp/src/OVL30.PAS:203,AUDIT 2026-12-31: 
+ovl30,ovl30:0909,ScanTargets,Implemented,GridTargetListBuilder; TargetFinder,PoolFightTests,origin source/poolrad-decomp/src/OVL30.PAS:247,AUDIT 2026-12-31: 
 ovl30,ovl30:0BD9,ovl30_init,Not applicable,,,origin source/poolrad-decomp/src/OVL30.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl31,ovl31:0000,FootprintCell,Partial,GridIconFootprint; CombatMap.GetIconTileDelta,,origin source/poolrad-decomp/src/OVL31.PAS:64,PoR behaviour not compared.
-ovl31,ovl31:0068,UpdateViewPositions,Partial,CombatMap.CalcGridDeltas,,origin source/poolrad-decomp/src/OVL31.PAS:75,PoR behaviour not compared.
-ovl31,ovl31:00E3,SwapPaletteColors0And8,Partial,PoolBattleScreen,,origin source/poolrad-decomp/src/OVL31.PAS:90,The combat screen only; the icon editor does not exchange the colors.
+ovl31,ovl31:0000,FootprintCell,Implemented,GridIconFootprint; CombatMap.GetIconTileDelta,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:64,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:0068,UpdateViewPositions,Implemented,CombatMap.CalcGridDeltas,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:75,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:00E3,SwapPaletteColors0And8,Partial,PoolBattleScreen,,origin source/poolrad-decomp/src/OVL31.PAS:90,AUDIT 2026-12-31 gap: the icon editor does not exchange colors 0 and 8
 ovl31,ovl31:0105,RestorePaletteColors0And8,Not applicable,,,origin source/poolrad-decomp/src/OVL31.PAS:103,EGA palette registers; indexed canvas.
-ovl31,ovl31:0127,DrawCursorAt,Partial,CombatView,,origin source/poolrad-decomp/src/OVL31.PAS:118,PoR behaviour not compared.
-ovl31,ovl31:02D5,RedrawMapCell,Partial,CombatView,,origin source/poolrad-decomp/src/OVL31.PAS:144,Full redraw.
-ovl31,ovl31:03A0,RebuildOccupancy,Partial,CombatMap.CalcGridDeltas; CombatMap.GetArenaContents,,origin source/poolrad-decomp/src/OVL31.PAS:162,PoR behaviour not compared.
-ovl31,ovl31:04BE,GetMapCell,Partial,CombatMap.GetArenaContents,,origin source/poolrad-decomp/src/OVL31.PAS:181,PoR behaviour not compared.
-ovl31,ovl31:052B,RedrawGround,Partial,CombatView,,origin source/poolrad-decomp/src/OVL31.PAS:199,Full redraw.
-ovl31,ovl31:06E9,IsInView,Partial,CombatMap.ViewCoordsValid,,origin source/poolrad-decomp/src/OVL31.PAS:229,PoR behaviour not compared.
-ovl31,ovl31:071A,IsCombatantInView,Partial,CombatMap.CombatIconVisible,,origin source/poolrad-decomp/src/OVL31.PAS:240,PoR behaviour not compared.
-ovl31,ovl31:07D4,ScrollViewTo,Partial,CombatMap.ScrollViewTo,,origin source/poolrad-decomp/src/OVL31.PAS:273,PoR behaviour not compared.
-ovl31,ovl31:0996,MoveCombatCursor,Partial,CombatControl.ManualCursor; CombatView,,origin source/poolrad-decomp/src/OVL31.PAS:326,PoR behaviour not compared.
-ovl31,ovl31:0AF8,SetCombatantIcon,Partial,CombatView,,origin source/poolrad-decomp/src/OVL31.PAS:358,PoR behaviour not compared.
-ovl31,ovl31:0BE7,CombatantX,Partial,CombatMap.CombatCellX,,origin source/poolrad-decomp/src/OVL31.PAS:378,PoR behaviour not compared.
-ovl31,ovl31:0C0F,CombatantY,Partial,CombatMap.CombatCellY,,origin source/poolrad-decomp/src/OVL31.PAS:384,PoR behaviour not compared.
-ovl31,ovl31:0C37,CombatantKind,Partial,CombatMap.GetIconSize,,origin source/poolrad-decomp/src/OVL31.PAS:391,PoR behaviour not compared.
-ovl31,ovl31:0C5F,CombatantIndex,Partial,CombatMap.CombatSlot,,origin source/poolrad-decomp/src/OVL31.PAS:399,PoR behaviour not compared.
-ovl31,ovl31:0CB9,ProbeStep,Partial,CombatMovement.Probe; CombatTerrainProbe,,origin source/poolrad-decomp/src/OVL31.PAS:419,PoR behaviour not compared.
-ovl31,ovl31:0E11,RemoveCombatant,Partial,CombatMap.CreatureDowned,,origin source/poolrad-decomp/src/OVL31.PAS:461,PoR behaviour not compared.
-ovl31,ovl31:10A7,PlaceCombatant,Partial,CombatMap.IsValidCreatureLoc; CombatPlacement,,origin source/poolrad-decomp/src/OVL31.PAS:521,PoR behaviour not compared.
-ovl31,ovl31:1298,ShowCursorOn,Partial,CombatView; PoolCombatArt,,origin source/poolrad-decomp/src/OVL31.PAS:566,Shared cursor drawing; not compared.
+ovl31,ovl31:0127,DrawCursorAt,Implemented,CombatView,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:118,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:02D5,RedrawMapCell,Implemented,CombatView,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:144,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:03A0,RebuildOccupancy,Implemented,CombatMap.CalcGridDeltas; CombatMap.GetArenaContents,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:162,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:04BE,GetMapCell,Implemented,CombatMap.GetArenaContents,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:181,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:052B,RedrawGround,Implemented,CombatView,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:199,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:06E9,IsInView,Implemented,CombatMap.ViewCoordsValid,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:229,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:071A,IsCombatantInView,Implemented,CombatMap.CombatIconVisible,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:240,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:07D4,ScrollViewTo,Implemented,CombatMap.ScrollViewTo,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:273,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:0996,MoveCombatCursor,Implemented,CombatControl.ManualCursor; CombatView,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:326,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:0AF8,SetCombatantIcon,Implemented,CombatView,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:358,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:0BE7,CombatantX,Implemented,CombatMap.CombatCellX,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:378,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:0C0F,CombatantY,Implemented,CombatMap.CombatCellY,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:384,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:0C37,CombatantKind,Implemented,CombatMap.GetIconSize,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:391,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:0C5F,CombatantIndex,Implemented,CombatMap.CombatSlot,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:399,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:0CB9,ProbeStep,Implemented,CombatMovement.Probe; CombatTerrainProbe,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:419,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:0E11,RemoveCombatant,Implemented,CombatMap.CreatureDowned,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:461,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:10A7,PlaceCombatant,Implemented,CombatMap.IsValidCreatureLoc; CombatPlacement,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:521,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
+ovl31,ovl31:1298,ShowCursorOn,Implemented,CombatView; PoolCombatArt,PoolFightTests,origin source/poolrad-decomp/src/OVL31.PAS:566,"AUDIT 2026-12-31: shared arena, compared 2026-12-31"
 ovl31,ovl31:12FB,ovl31_init,Not applicable,,,origin source/poolrad-decomp/src/OVL31.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl32,ovl32:0022,Load24x24Set,Partial,PoolOfRadianceGraphics.LandTile; CombatTileSet,,origin source/poolrad-decomp/src/OVL32.PAS:47,BACPAC and the dungeon combat tiles; WILDCOM waits for wilderness fights.
+ovl32,ovl32:0022,Load24x24Set,Partial,PoolOfRadianceGraphics.LandTile; CombatTileSet,,origin source/poolrad-decomp/src/OVL32.PAS:47,"AUDIT 2026-12-31 complete, untested: no test of the tile set loading"
 ovl32,ovl32:00F1,DrawCellPicture,Implemented,PoolOfRadianceGraphics.LandTile; IndexedCanvas.Draw,ExplorationScreenTests,origin source/poolrad-decomp/src/OVL32.PAS:72,
 ovl32,ovl32:014E,FreePictureSlot,Not applicable,,,origin source/poolrad-decomp/src/OVL32.PAS:82,Managed memory.
-ovl32,ovl32:01C8,LoadPictureSlot,Partial,PoolOfRadianceGraphics; PoolCombatArt; HeadAndBodyIconArt,,origin source/poolrad-decomp/src/OVL32.PAS:96,CPIC; CHEAD; CBODY; ICON and COMSPR slots.
-ovl32,ovl32:04FC,DrawIcon,Partial,IndexedCanvas.Draw; PoolOfRadianceGraphics.LandMarker,,origin source/poolrad-decomp/src/OVL32.PAS:136,The map marker and combat icons.
+ovl32,ovl32:01C8,LoadPictureSlot,Partial,PoolOfRadianceGraphics; PoolCombatArt; HeadAndBodyIconArt,,origin source/poolrad-decomp/src/OVL32.PAS:96,"AUDIT 2026-12-31 complete, untested: no test of the picture loading"
+ovl32,ovl32:04FC,DrawIcon,Partial,IndexedCanvas.Draw; PoolOfRadianceGraphics.LandMarker,,origin source/poolrad-decomp/src/OVL32.PAS:136,"AUDIT 2026-12-31 complete, untested: no test of the drawing"
 ovl32,ovl32:0640,ovl32_init,Not applicable,,,origin source/poolrad-decomp/src/OVL32.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl33,ovl33:0004,ShowDebugTrace,Not applicable,,,origin source/poolrad-decomp/src/OVL33.PAS:36,Developer trace line.
 ovl33,ovl33:00F7,ovl33_init,Not applicable,,,origin source/poolrad-decomp/src/OVL33.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl34,ovl34:003B,Load8x8Bank,Partial,PoolOfRadianceGraphics,,origin source/poolrad-decomp/src/OVL34.PAS:26,Phase 1 walkabout. Not compared on screen.
-ovl34,ovl34:015D,Put8x8Symbol,Partial,PoolOfRadianceGraphics.Symbol; DungeonViewRenderer,,origin source/poolrad-decomp/src/OVL34.PAS:59,Phase 1 walkabout. Not compared on screen.
+ovl34,ovl34:003B,Load8x8Bank,Partial,PoolOfRadianceGraphics,,origin source/poolrad-decomp/src/OVL34.PAS:26,"AUDIT 2026-12-31 complete, untested: no test of the symbol bank loading"
+ovl34,ovl34:015D,Put8x8Symbol,Implemented,PoolOfRadianceGraphics.Symbol; DungeonViewRenderer,DungeonViewRendererTests,origin source/poolrad-decomp/src/OVL34.PAS:59,AUDIT 2026-12-31: 
 ovl34,ovl34:02AD,ovl34_init,Not applicable,,,origin source/poolrad-decomp/src/OVL34.PAS,Unit initialisation part; C# has no unit initialisation.
 res02,0A31:0000,res02_init,Not applicable,,,origin source/poolrad-decomp/src/RES02.PAS,Unit initialisation part; C# has no unit initialisation.
 res03,08AE:0000,TimeInHundredths,Not applicable,,,origin source/poolrad-decomp/src/RES03.PAS:54,Host clock.
 res03,08AE:006C,WaitHundredths,Not applicable,,,origin source/poolrad-decomp/src/RES03.PAS:66,Host timing.
 res03,08AE:00DC,PlaySound,Implemented,PoolSoundEffects; PoolSoundDriver,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:83,The wait of a brief sound is not ported.
-res03,08AE:017B,SilenceSound,Partial,SoundCommandSession,,origin source/poolrad-decomp/src/RES03.PAS:119,PoR behaviour not compared.
+res03,08AE:017B,SilenceSound,Partial,SoundCommandSession,,origin source/poolrad-decomp/src/RES03.PAS:119,"AUDIT 2026-12-31 complete, untested: the Ctrl-S resume path is PoolSoundEffects.TogglePause"
 res03,08AE:01A5,SetSoundDriverIdle,Implemented,PoolSounds.Held,PoolSoundsTests,origin source/poolrad-decomp/src/RES03.PAS:133,Held sounds end with their animation.
 res03,08AE:01D2,res03_init,Not applicable,,,origin source/poolrad-decomp/src/RES03.PAS,Unit initialisation part; C# has no unit initialisation.
 res03,08AE:09E3,TuneData09E3,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:147,
@@ -692,8 +692,8 @@ res03,08AE:0E06,TuneData0E06,Implemented,PoolSoundDriverData,PoolSoundDriverTest
 res03,08AE:0F5B,TuneData0F5B,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:163,
 res03,08AE:1091,TuneData1091,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:165,
 res03,08AE:1221,TuneData1221,Implemented,PoolSoundDriverData,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:167,
-res03,08AE:137C,StartSoundTimer,Partial,SoundDriverPlayer,,origin source/poolrad-decomp/src/RES03.PAS:169,PoR behaviour not compared.
-res03,08AE:13B1,StopSoundTimer,Partial,SoundDriverPlayer,,origin source/poolrad-decomp/src/RES03.PAS:171,PoR behaviour not compared.
+res03,08AE:137C,StartSoundTimer,Not applicable,,,origin source/poolrad-decomp/src/RES03.PAS:169,AUDIT 2026-12-31: empty in the Pascal source; PC timer
+res03,08AE:13B1,StopSoundTimer,Not applicable,,,origin source/poolrad-decomp/src/RES03.PAS:171,AUDIT 2026-12-31: empty in the Pascal source; PC timer
 res03,08AE:1477,SpeakerStep,Implemented,SoundDriverPlayer,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:173,Matched the decompilation's sound trace.
 res03,08AE:14EC,TandyStep,Implemented,SoundDriverPlayer,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:175,Matched the decompilation's sound trace.
 res03,08AE:157A,StepVoice,Implemented,SoundDriverPlayer,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:177,Matched the decompilation's sound trace.
@@ -701,8 +701,8 @@ res03,08AE:160B,RunStream,Implemented,SoundDriverPlayer,PoolSoundDriverTests,ori
 res03,08AE:1742,SetSpeakerTune,Implemented,SoundDriverPlayer.Program,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:181,Matched the decompilation's sound trace.
 res03,08AE:17AE,SetTandyTune,Implemented,SoundDriverPlayer.Program,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:183,Matched the decompilation's sound trace.
 res03,08AE:181A,SetSoundOutput,Implemented,SoundDriverPlayer.SetOutputEnabled,PoolSoundDriverTests,origin source/poolrad-decomp/src/RES03.PAS:185,
-res04,0899:0000,QuitGame,Partial,GameKeyState.ExitGame,,origin source/poolrad-decomp/src/RES04.PAS:33,PoR behaviour not compared.
-res04,0899:0059,ReadGameKey,Partial,GameKeyRules.Apply,,origin source/poolrad-decomp/src/RES04.PAS:52,PoR behaviour not compared.
+res04,0899:0000,QuitGame,Not applicable,,,origin source/poolrad-decomp/src/RES04.PAS:33,AUDIT 2026-12-31: restores the video mode and halts; DOS specific
+res04,0899:0059,ReadGameKey,Partial,GameKeyRules.Apply,,origin source/poolrad-decomp/src/RES04.PAS:52,"AUDIT 2026-12-31 complete, untested: Ctrl-S is handled by the PoR host; the STING debug keys Ctrl-D and Ctrl-C are not ported"
 res04,0899:0104,FlushKeyboard,Not applicable,,,origin source/poolrad-decomp/src/RES04.PAS:81,Empty in PoR (QUIRK).
 res04,0899:0122,DiscardWaitingKey,Not applicable,,,origin source/poolrad-decomp/src/RES04.PAS:92,DOS keyboard buffer.
 res04,0899:013C,res04_init,Not applicable,,,origin source/poolrad-decomp/src/RES04.PAS,Unit initialisation part; C# has no unit initialisation.
@@ -711,63 +711,63 @@ res05,0802:0020,AllocHeapBlock,Not applicable,,,origin source/poolrad-decomp/src
 res05,0802:0040,WriteCharsAt,Not applicable,,,origin source/poolrad-decomp/src/RES05.PAS:73,BIOS text output.
 res05,0802:0105,WriteTextAt,Not applicable,,,origin source/poolrad-decomp/src/RES05.PAS:107,BIOS text output.
 res05,0802:0175,FillBlocksAt,Not applicable,,,origin source/poolrad-decomp/src/RES05.PAS:121,BIOS text output.
-res05,0802:0193,ShowBottomMessage,Partial,MessagePause.PrintAndPause,,origin source/poolrad-decomp/src/RES05.PAS:128,PoR behaviour not compared.
+res05,0802:0193,ShowBottomMessage,Implemented,MessagePause.PrintAndPause,MessagePromptTests,origin source/poolrad-decomp/src/RES05.PAS:128,AUDIT 2026-12-31: Matches.
 res05,0802:0212,WaitForOverlayDisk,Not applicable,,,origin source/poolrad-decomp/src/RES05.PAS:141,Disk swapping.
 res05,0802:025D,OpenGameFile,Not applicable,,,origin source/poolrad-decomp/src/RES05.PAS:159,System.IO.
 res05,0802:02EB,FileExists,Not applicable,,,origin source/poolrad-decomp/src/RES05.PAS:178,System.IO.File.Exists.
 res05,0802:0356,DeleteAllOccurrences,Not applicable,,,origin source/poolrad-decomp/src/RES05.PAS:193,string.Replace; only the file-name rules use it.
-res05,0802:0425,MakeDosFileName,Partial,FileNames.SanitizeFileName; CharacterSaveFileName,,origin source/poolrad-decomp/src/RES05.PAS:206,PoR behaviour not compared.
-res05,0802:050F,UnpackRle,Partial,DaxArchiveCodec,,origin source/poolrad-decomp/src/RES05.PAS:221,PoR behaviour not compared.
-res05,0802:05CD,OpenDaxFile,Partial,DaxArchiveCodec.Read,,origin source/poolrad-decomp/src/RES05.PAS:252,PoR behaviour not compared.
+res05,0802:0425,MakeDosFileName,Partial,FileNames.SanitizeFileName; CharacterSaveFileName,,origin source/poolrad-decomp/src/RES05.PAS:206,"AUDIT 2026-12-31 complete, untested: The shared save file name; no PoR test of a name with barred characters."
+res05,0802:050F,UnpackRle,Implemented,DaxArchiveCodec,DaxArchiveCodecTests,origin source/poolrad-decomp/src/RES05.PAS:221,AUDIT 2026-12-31: The shared archive format.
+res05,0802:05CD,OpenDaxFile,Implemented,DaxArchiveCodec.Read,DaxArchiveCodecTests,origin source/poolrad-decomp/src/RES05.PAS:252,AUDIT 2026-12-31: The shared archive format.
 res05,0802:06E7,CloseDaxFile,Not applicable,,,origin source/poolrad-decomp/src/RES05.PAS:272,Managed stream.
-res05,0802:0716,LoadDaxBlock,Partial,DaxArchiveCodec; DaxArchive,,origin source/poolrad-decomp/src/RES05.PAS:284,PoR behaviour not compared.
-res05,0802:094A,SelectTileSet,Partial,DiskArchives,,origin source/poolrad-decomp/src/RES05.PAS:333,PoR behaviour not compared.
-res05,0802:095D,RestoreTileSet,Partial,DiskArchives,,origin source/poolrad-decomp/src/RES05.PAS:340,PoR behaviour not compared.
+res05,0802:0716,LoadDaxBlock,Implemented,DaxArchiveCodec; DaxArchive,DaxArchiveCodecTests,origin source/poolrad-decomp/src/RES05.PAS:284,AUDIT 2026-12-31: The shared archive format.
+res05,0802:094A,SelectTileSet,Not applicable,,,origin source/poolrad-decomp/src/RES05.PAS:333,AUDIT 2026-12-31: Disk selection for floppy swapping.
+res05,0802:095D,RestoreTileSet,Not applicable,,,origin source/poolrad-decomp/src/RES05.PAS:340,AUDIT 2026-12-31: Disk selection for floppy swapping.
 res05,0802:0968,res05_init,Not applicable,,,origin source/poolrad-decomp/src/RES05.PAS,Unit initialisation part; C# has no unit initialisation.
 res06,0709:0000,SetEgaFillRegisters,Not applicable,,,origin source/poolrad-decomp/src/RES06.PAS:72,EGA hardware.
 res06,0709:0071,SetActivePage,Not applicable,,,origin source/poolrad-decomp/src/RES06.PAS:87,BIOS display page.
 res06,0709:00A0,SetPageSegment,Not applicable,,,origin source/poolrad-decomp/src/RES06.PAS:96,EGA page segment.
-res06,0709:00B7,FillPlaneRect,Partial,IndexedCanvas.Fill,,origin source/poolrad-decomp/src/RES06.PAS:108,PoR behaviour not compared.
-res06,0709:017C,LoadGameFont,Partial,GameFontCodec,,origin source/poolrad-decomp/src/RES06.PAS:136,PoR behaviour not compared.
-res06,0709:01DF,DrawGlyph,Partial,CanvasText.RenderChar,,origin source/poolrad-decomp/src/RES06.PAS:163,PoR behaviour not compared.
-res06,0709:05EB,ClearTextCells,Partial,CanvasText.PrintSpaces,,origin source/poolrad-decomp/src/RES06.PAS:290,PoR behaviour not compared.
-res06,0709:0626,DrawTextAt,Partial,CanvasText.DisplayString,,origin source/poolrad-decomp/src/RES06.PAS:300,PoR behaviour not compared.
-res06,0709:06A7,DrawTextRun,Partial,TextRevealState; TextWindowRun,,origin source/poolrad-decomp/src/RES06.PAS:343,PoR behaviour not compared.
-res06,0709:0714,SkipSpaces,Partial,TextWindowPager; TextWindowFlow,,origin source/poolrad-decomp/src/RES06.PAS:354,PoR behaviour not compared.
-res06,0709:0768,ShowPagedText,Partial,MessageWindow; TextWindowFlow; TextWindowPager,,origin source/poolrad-decomp/src/RES06.PAS:330,PoR behaviour not compared.
-res06,0709:09E3,ReadInputLine,Partial,StringPrompt,,origin source/poolrad-decomp/src/RES06.PAS:416,PoR behaviour not compared.
-res06,0709:0B66,ReadNumber,Partial,NumberPrompt,,origin source/poolrad-decomp/src/RES06.PAS:463,PoR behaviour not compared.
-res06,0709:0BF5,ShowMessageLine,Partial,MessagePause.DisplayAndPause,,origin source/poolrad-decomp/src/RES06.PAS:484,PoR behaviour not compared.
+res06,0709:00B7,FillPlaneRect,Implemented,IndexedCanvas.Fill,CanvasTextTests,origin source/poolrad-decomp/src/RES06.PAS:108,AUDIT 2026-12-31: A rectangle fill.
+res06,0709:017C,LoadGameFont,Implemented,GameFontCodec,GameFontCodecTests,origin source/poolrad-decomp/src/RES06.PAS:136,AUDIT 2026-12-31: Matches.
+res06,0709:01DF,DrawGlyph,Implemented,CanvasText.RenderChar,CanvasTextTests,origin source/poolrad-decomp/src/RES06.PAS:163,AUDIT 2026-12-31: Matches.
+res06,0709:05EB,ClearTextCells,Implemented,CanvasText.PrintSpaces,CanvasTextTests,origin source/poolrad-decomp/src/RES06.PAS:290,AUDIT 2026-12-31: Matches.
+res06,0709:0626,DrawTextAt,Implemented,CanvasText.DisplayString,CanvasTextTests,origin source/poolrad-decomp/src/RES06.PAS:300,AUDIT 2026-12-31: Matches.
+res06,0709:06A7,DrawTextRun,Implemented,TextRevealState; TextWindowRun,TextWindowFlowTests,origin source/poolrad-decomp/src/RES06.PAS:343,AUDIT 2026-12-31: Matches.
+res06,0709:0714,SkipSpaces,Implemented,TextWindowPager; TextWindowFlow,TextWindowFlowTests,origin source/poolrad-decomp/src/RES06.PAS:354,AUDIT 2026-12-31: Matches.
+res06,0709:0768,ShowPagedText,Implemented,MessageWindow; TextWindowFlow; TextWindowPager,TextWindowFlowTests,origin source/poolrad-decomp/src/RES06.PAS:330,AUDIT 2026-12-31: Same wrapping and paging; the Krynn pacing is decided.
+res06,0709:09E3,ReadInputLine,Implemented,StringPrompt,MessagePromptTests,origin source/poolrad-decomp/src/RES06.PAS:416,"AUDIT 2026-12-31: Matches, Escape and upper case included."
+res06,0709:0B66,ReadNumber,Implemented,NumberPrompt,MessagePromptTests,origin source/poolrad-decomp/src/RES06.PAS:463,AUDIT 2026-12-31: Matches.
+res06,0709:0BF5,ShowMessageLine,Implemented,MessagePause.DisplayAndPause,MessagePromptTests,origin source/poolrad-decomp/src/RES06.PAS:484,AUDIT 2026-12-31: Matches.
 res06,0709:0C3F,GameClock,Not applicable,,,origin source/poolrad-decomp/src/RES06.PAS:499,Host clock.
-res06,0709:0CAB,ClearFullScreen,Partial,IndexedCanvas.Fill,,origin source/poolrad-decomp/src/RES06.PAS:510,PoR behaviour not compared.
-res06,0709:0D68,FlashMessageLine,Partial,MessagePause.PauseOnly,,origin source/poolrad-decomp/src/RES06.PAS:538,PoR behaviour not compared.
-res06,0709:0DBE,DelayByGameSpeed,Partial,PresentationPause; PausableSteps,,origin source/poolrad-decomp/src/RES06.PAS:548,PoR behaviour not compared.
-res06,0709:0DD3,ClearRect,Partial,CanvasText.ClearRect,,origin source/poolrad-decomp/src/RES06.PAS:558,PoR behaviour not compared.
+res06,0709:0CAB,ClearFullScreen,Not applicable,,,origin source/poolrad-decomp/src/RES06.PAS:510,AUDIT 2026-12-31: Video memory clear.
+res06,0709:0D68,FlashMessageLine,Implemented,MessagePause.PauseOnly,MessagePromptTests,origin source/poolrad-decomp/src/RES06.PAS:538,AUDIT 2026-12-31: Matches.
+res06,0709:0DBE,DelayByGameSpeed,Partial,PresentationPause; PausableSteps,,origin source/poolrad-decomp/src/RES06.PAS:548,"AUDIT 2026-12-31 complete, untested: The Krynn pacing is decided; the delay itself has no test."
+res06,0709:0DD3,ClearRect,Implemented,CanvasText.ClearRect,CanvasTextTests,origin source/poolrad-decomp/src/RES06.PAS:558,AUDIT 2026-12-31: Matches.
 res06,0709:0F82,res06_init,Not applicable,,,origin source/poolrad-decomp/src/RES06.PAS,Unit initialisation part; C# has no unit initialisation.
-res07,0464:0000,ColorMatchMask,Partial,PictureBits.ComputeMask,,origin source/poolrad-decomp/src/RES07.PAS:72,PoR behaviour not compared.
-res07,0464:007B,PaletteColor,Partial,PictureBits.SrcNibble,,origin source/poolrad-decomp/src/RES07.PAS:93,PoR behaviour not compared.
+res07,0464:0000,ColorMatchMask,Implemented,PictureBits.ComputeMask,PictureBitsTests,origin source/poolrad-decomp/src/RES07.PAS:72,AUDIT 2026-12-31: Matches.
+res07,0464:007B,PaletteColor,Implemented,PictureBits.SrcNibble,PictureBitsTests,origin source/poolrad-decomp/src/RES07.PAS:93,AUDIT 2026-12-31: Matches.
 res07,0464:00CF,SetVideoMode,Not applicable,,,origin source/poolrad-decomp/src/RES07.PAS:108,BIOS video mode.
 res07,0464:00FF,RestoreVideoMode,Not applicable,,,origin source/poolrad-decomp/src/RES07.PAS:129,BIOS video mode.
-res07,0464:0111,LoadPicture,Partial,DaxPictureCodec,,origin source/poolrad-decomp/src/RES07.PAS:140,PoR behaviour not compared.
-res07,0464:02A5,UnpackPicturePixels,Partial,DaxPictureCodec,,origin source/poolrad-decomp/src/RES07.PAS:182,PoR behaviour not compared.
-res07,0464:08D4,DrawPictureItem,Partial,IndexedCanvas.Draw,,origin source/poolrad-decomp/src/RES07.PAS:306,PoR behaviour not compared.
-res07,0464:0D71,DrawPictureItemClipped,Partial,IndexedCanvas.Draw; CombatView,,origin source/poolrad-decomp/src/RES07.PAS:449,PoR behaviour not compared.
-res07,0464:1484,MirrorByte,Partial,PictureBits.MirrorBits,,origin source/poolrad-decomp/src/RES07.PAS:667,PoR behaviour not compared.
-res07,0464:1509,MirrorWord,Partial,PictureBits.MirrorPairs,,origin source/poolrad-decomp/src/RES07.PAS:687,PoR behaviour not compared.
-res07,0464:1596,SwapNibbles,Partial,PictureBits.MirrorNibbles,,origin source/poolrad-decomp/src/RES07.PAS:704,PoR behaviour not compared.
-res07,0464:15C7,MirrorPicture,Partial,CombatView; PictureRasterService,,origin source/poolrad-decomp/src/RES07.PAS:719,PoR behaviour not compared.
-res07,0464:1951,ShowPicture,Partial,IndexedCanvas.Draw,,origin source/poolrad-decomp/src/RES07.PAS:818,PoR behaviour not compared.
+res07,0464:0111,LoadPicture,Implemented,DaxPictureCodec,DaxPictureCodecTests,origin source/poolrad-decomp/src/RES07.PAS:140,AUDIT 2026-12-31: The shared picture format.
+res07,0464:02A5,UnpackPicturePixels,Implemented,DaxPictureCodec,DaxPictureCodecTests,origin source/poolrad-decomp/src/RES07.PAS:182,AUDIT 2026-12-31: The shared picture format.
+res07,0464:08D4,DrawPictureItem,Implemented,IndexedCanvas.Draw,IndexedCanvasTests,origin source/poolrad-decomp/src/RES07.PAS:306,AUDIT 2026-12-31: A masked draw on the indexed canvas.
+res07,0464:0D71,DrawPictureItemClipped,Implemented,IndexedCanvas.Draw; CombatView,IndexedCanvasTests,origin source/poolrad-decomp/src/RES07.PAS:449,AUDIT 2026-12-31: A clipped draw on the indexed canvas.
+res07,0464:1484,MirrorByte,Implemented,PictureBits.MirrorBits,PictureBitsTests,origin source/poolrad-decomp/src/RES07.PAS:667,AUDIT 2026-12-31: Matches.
+res07,0464:1509,MirrorWord,Implemented,PictureBits.MirrorPairs,PictureBitsTests,origin source/poolrad-decomp/src/RES07.PAS:687,AUDIT 2026-12-31: Matches.
+res07,0464:1596,SwapNibbles,Implemented,PictureBits.MirrorNibbles,PictureBitsTests,origin source/poolrad-decomp/src/RES07.PAS:704,AUDIT 2026-12-31: Matches.
+res07,0464:15C7,MirrorPicture,Partial,CombatView; PictureRasterService,,origin source/poolrad-decomp/src/RES07.PAS:719,"AUDIT 2026-12-31 complete, untested: Mirrored icons are drawn; no test of a whole mirrored picture."
+res07,0464:1951,ShowPicture,Implemented,IndexedCanvas.Draw,IndexedCanvasTests,origin source/poolrad-decomp/src/RES07.PAS:818,AUDIT 2026-12-31: A draw on the indexed canvas.
 res07,0464:1B52,FlushPictureChanges,Not applicable,,,origin source/poolrad-decomp/src/RES07.PAS:893,The canvas is presented every frame.
-res07,0464:1E5C,RemapPictureColors,Partial,DkkGraphics; PictureRasterService,,origin source/poolrad-decomp/src/RES07.PAS:987,PoR behaviour not compared.
+res07,0464:1E5C,RemapPictureColors,Partial,DkkGraphics; PictureRasterService,,origin source/poolrad-decomp/src/RES07.PAS:987,"AUDIT 2026-12-31 gap: Combat icon colors (OVL16.PAS:1740, OVL17.PAS:221) are not recolored; icon art is not ported for characters."
 res07,0464:248E,AllocatePicture,Not applicable,,,origin source/poolrad-decomp/src/RES07.PAS:1122,Managed arrays.
 res07,0464:2595,ReleasePicture,Not applicable,,,origin source/poolrad-decomp/src/RES07.PAS:1153,Managed memory.
-res07,0464:2632,FillPictureRect,Partial,IndexedCanvas.Fill,,origin source/poolrad-decomp/src/RES07.PAS:1187,PoR behaviour not compared.
+res07,0464:2632,FillPictureRect,Implemented,IndexedCanvas.Fill,IndexedCanvasTests,origin source/poolrad-decomp/src/RES07.PAS:1187,AUDIT 2026-12-31: Matches.
 res07,0464:2A0D,SetPaletteRegister,Not applicable,,,origin source/poolrad-decomp/src/RES07.PAS:1309,EGA palette registers.
 res07,0464:2A4A,res07_init,Not applicable,,,origin source/poolrad-decomp/src/RES07.PAS,Unit initialisation part; C# has no unit initialisation.
 res08,042B:00A4,res08_init,Not applicable,,,origin source/poolrad-decomp/src/RES08.PAS,Unit initialisation part; C# has no unit initialisation.
-res09,03F1:0000,DrawWindowFrame,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES09.PAS:51,Phase 1 walkabout. Not compared on screen.
-res09,03F1:0137,ClearWindow,Partial,DkkFrames.ClearBox; CanvasText.ClearRect,,origin source/poolrad-decomp/src/RES09.PAS:81,PoR behaviour not compared.
-res09,03F1:02E8,DrawWindow,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES09.PAS:129,Phase 1 walkabout. Not compared on screen.
+res09,03F1:0000,DrawWindowFrame,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES09.PAS:51,"AUDIT 2026-12-31 complete, untested: The frames are drawn; no test of them."
+res09,03F1:0137,ClearWindow,Implemented,DkkFrames.ClearBox; CanvasText.ClearRect,CanvasTextTests,origin source/poolrad-decomp/src/RES09.PAS:81,AUDIT 2026-12-31: Matches.
+res09,03F1:02E8,DrawWindow,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES09.PAS:129,"AUDIT 2026-12-31 complete, untested: The frames are drawn; no test of them."
 res09,03F1:0367,res09_init,Not applicable,,,origin source/poolrad-decomp/src/RES09.PAS,Unit initialisation part; C# has no unit initialisation.
 res10,03ED:0000,res10_init,Not applicable,,,origin source/poolrad-decomp/src/RES10.PAS,Unit initialisation part; C# has no unit initialisation.
 res11,03DA:0000,res11_init,Not applicable,,,origin source/poolrad-decomp/src/RES11.PAS,Unit initialisation part; C# has no unit initialisation.
@@ -775,13 +775,13 @@ res12,00BA:0000,ApplyWeaponBonuses,Implemented,PoolCombatValues; WeaponBonusRule
 res12,00BA:01FB,SetArmourMovement,Implemented,PoolCombatValues; CarryingRules,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:313,
 res12,00BA:0282,AddReadiedItemBonus,Implemented,ArmorClassBonuses,PoolCombatValuesTests; ArmorClassBonusesTests,origin source/poolrad-decomp/src/RES12.PAS:338,
 res12,00BA:03A0,CapMovementByLoad,Implemented,CarryingRules.EncumbranceMovement,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:382,
-res12,00BA:0442,FormatItemLine,Partial,PoolItemNames.Build,,origin source/poolrad-decomp/src/RES12.PAS:417,Magic mark included. Not every branch is tested.
-res12,00BA:0767,DrawPartyRoster,Partial,ExplorationScreen; PartyRosterPanel,,origin source/poolrad-decomp/src/RES12.PAS:485,Phase 1 walkabout. Not compared on screen.
-res12,00BA:08EF,DrawArmourClass,Partial,PartyRosterPanel.PrintArmorClass,,origin source/poolrad-decomp/src/RES12.PAS:533,PoR behaviour not compared.
-res12,00BA:0973,DrawHitPoints,Partial,PartyRosterPanel.PrintHitPoints,,origin source/poolrad-decomp/src/RES12.PAS:548,PoR behaviour not compared.
-res12,00BA:09E3,DrawCharacterPanel,Partial,CombatCreaturePanel,,origin source/poolrad-decomp/src/RES12.PAS:574,No (Helpless) (phase 5). Not compared on screen.
-res12,00BA:0B73,IsHelpless,Partial,HelplessRules,,origin source/poolrad-decomp/src/RES12.PAS:610,PoR behaviour not compared.
-res12,00BA:0BB8,RecalcCombatValues,Partial,PoolCombatValues; PoolInventory.CarriedWeight,,origin source/poolrad-decomp/src/RES12.PAS:649,The second attack and sweep budget are read from the character by the fight.
+res12,00BA:0442,FormatItemLine,Implemented,PoolItemNames.Build,ItemNameRulesTests; PoolInventoryTests,origin source/poolrad-decomp/src/RES12.PAS:417,"AUDIT 2026-12-31: Matches, on the shared item-name rule."
+res12,00BA:0767,DrawPartyRoster,Implemented,ExplorationScreen; PartyRosterPanel,PartyRosterPanelTests,origin source/poolrad-decomp/src/RES12.PAS:485,"AUDIT 2026-12-31: Matches, on the shared roster; a name with a level to gain is magenta (decided)."
+res12,00BA:08EF,DrawArmourClass,Implemented,PartyRosterPanel.PrintArmorClass,PartyRosterPanelTests,origin source/poolrad-decomp/src/RES12.PAS:533,AUDIT 2026-12-31: Matches.
+res12,00BA:0973,DrawHitPoints,Implemented,PartyRosterPanel.PrintHitPoints,PartyRosterPanelTests,origin source/poolrad-decomp/src/RES12.PAS:548,AUDIT 2026-12-31: Matches.
+res12,00BA:09E3,DrawCharacterPanel,Partial,CombatCreaturePanel,,origin source/poolrad-decomp/src/RES12.PAS:574,"AUDIT 2026-12-31 gap: The label is ""hitpoints"" and a long weapon line is cut to 16 characters instead of wrapping."
+res12,00BA:0B73,IsHelpless,Implemented,HelplessRules,PoolPanelStateTests,origin source/poolrad-decomp/src/RES12.PAS:610,AUDIT 2026-12-31: Matches.
+res12,00BA:0BB8,RecalcCombatValues,Implemented,PoolCombatValues; PoolInventory.CarriedWeight,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:649,"AUDIT 2026-12-31: Matches, on the shared rules."
 res12,00BA:1037,ByteToText,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS:763,byte.ToString.
 res12,00BA:1073,WordToText,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS:774,ushort.ToString.
 res12,00BA:10AD,LongIntToText,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS:785,int.ToString.
@@ -791,35 +791,35 @@ res12,00BA:11EA,StrengthRowIndex,Implemented,StrengthRules.Translated,PoolCombat
 res12,00BA:1282,StrengthAttackAdjustment,Implemented,StrengthRules.ToHitAdjustment,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:862,
 res12,00BA:1325,StrengthDamageAdjustment,Implemented,StrengthRules.DamageAdjustment,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:885,
 res12,00BA:13AB,StrengthWeightAllowance,Implemented,CarryingRules.WeightAllowance,PoolInventoryTests,origin source/poolrad-decomp/src/RES12.PAS:907,
-res12,00BA:148B,ForgetSpell,Partial,CharacterRules.RemoveSpell,,origin source/poolrad-decomp/src/RES12.PAS:931,PoR behaviour not compared.
-res12,00BA:1509,RemoveInventoryItem,Partial,ItemInventoryService,,origin source/poolrad-decomp/src/RES12.PAS:952,PoR behaviour not compared.
-res12,00BA:15F7,AddItemCopy,Partial,CharacterRules.AddItemCopy,,origin source/poolrad-decomp/src/RES12.PAS:980,PoR behaviour not compared.
-res12,00BA:1693,ShowFlashMessage,Partial,MessagePause,,origin source/poolrad-decomp/src/RES12.PAS:1002,PoR behaviour not compared.
-res12,00BA:16EC,ShowCharacterMessage,Partial,ICombatMessages; CombatMessageRules,,origin source/poolrad-decomp/src/RES12.PAS:1015,PoR behaviour not compared.
-res12,00BA:17E3,ClearCharacterMessage,Partial,PartyRosterPanel.ClearMessageWindow,,origin source/poolrad-decomp/src/RES12.PAS:1049,PoR behaviour not compared.
-res12,00BA:1816,DrawCharacterName,Partial,PartyRosterPanel.DisplayCreatureName; CreatureNameColor,,origin source/poolrad-decomp/src/RES12.PAS:1062,PoR behaviour not compared.
-res12,00BA:1892,CopyPictureItem,Partial,CombatView,,origin source/poolrad-decomp/src/RES12.PAS:1088,PoR behaviour not compared.
-res12,00BA:19DE,DrawCombatIcon,Partial,CombatView,,origin source/poolrad-decomp/src/RES12.PAS:1117,PoR behaviour not compared.
-res12,00BA:1A29,WalkCombatLine,Partial,MissileFlight; CombatView; CombatMovement.WalkLine,,origin source/poolrad-decomp/src/RES12.PAS:1136,PoR behaviour not compared.
-res12,00BA:1FEB,ShowHitMessage,Partial,ICombatMessages; CombatCuePlayer,,origin source/poolrad-decomp/src/RES12.PAS:1297,PoR behaviour not compared.
-res12,00BA:2199,HasAffect,Partial,CharacterRules.HasEffect,,origin source/poolrad-decomp/src/RES12.PAS:1346,PoR behaviour not compared.
-res12,00BA:2228,ApplyDamage,Partial,PoolDamageRules.Hurt; PoolAttackResolver.InflictDamage; HitPointDamage,,origin source/poolrad-decomp/src/RES12.PAS:1374,The side counts are taken again when asked for.
-res12,00BA:234A,ShowHealResult,Partial,CombatMessageRules.AnnounceHealStatus,,origin source/poolrad-decomp/src/RES12.PAS:1412,PoR behaviour not compared.
-res12,00BA:23B7,OpposingSide,Partial,CharacterRules.EnemyTeam,,origin source/poolrad-decomp/src/RES12.PAS:1428,PoR behaviour not compared.
-res12,00BA:23DB,RecountCombatSides,Partial,CombatLoop.CountTeams,,origin source/poolrad-decomp/src/RES12.PAS:1440,PoR behaviour not compared.
-res12,00BA:2433,CollectEnemiesInRange,Partial,TargetFinder; GridTargetListBuilder,,origin source/poolrad-decomp/src/RES12.PAS:1462,PoR behaviour not compared.
-res12,00BA:255B,DistanceToTarget,Partial,TargetFinder.Distance,,origin source/poolrad-decomp/src/RES12.PAS:1498,PoR behaviour not compared.
-res12,00BA:2637,EndCombatTurn,Partial,CombatAi.EndActions; StatusEffects.EndActions,,origin source/poolrad-decomp/src/RES12.PAS:1521,PoR behaviour not compared.
-res12,00BA:2686,GuardTurn,Partial,CombatAi.Guard,,origin source/poolrad-decomp/src/RES12.PAS:1534,PoR behaviour not compared.
-res12,00BA:26C2,SpellCasterLevel,Partial,CasterLevelRules; CharacterRules.GetCasterLevel,,origin source/poolrad-decomp/src/RES12.PAS:1550,PoR behaviour not compared.
-res12,00BA:272A,DrawViewWindows,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES12.PAS:1565,Phase 1 walkabout. Not compared on screen.
-res12,00BA:27D9,RedrawView,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES12.PAS:1583,"The 3D, map and shop views."
+res12,00BA:148B,ForgetSpell,Implemented,CharacterRules.RemoveSpell,PoolEffectEngineTests,origin source/poolrad-decomp/src/RES12.PAS:931,AUDIT 2026-12-31: Clearing the slot is decided; the slot is the caster's.
+res12,00BA:1509,RemoveInventoryItem,Implemented,ItemInventoryService,PoolInventoryTests,origin source/poolrad-decomp/src/RES12.PAS:952,AUDIT 2026-12-31: List removal; the original's error messages cannot happen.
+res12,00BA:15F7,AddItemCopy,Implemented,CharacterRules.AddItemCopy,PoolInventoryTests,origin source/poolrad-decomp/src/RES12.PAS:980,AUDIT 2026-12-31: Matches.
+res12,00BA:1693,ShowFlashMessage,Implemented,MessagePause,MessagePromptTests,origin source/poolrad-decomp/src/RES12.PAS:1002,"AUDIT 2026-12-31: Matches, on the shared message pause."
+res12,00BA:16EC,ShowCharacterMessage,Partial,ICombatMessages; CombatMessageRules,,origin source/poolrad-decomp/src/RES12.PAS:1015,"AUDIT 2026-12-31 complete, untested: Shared combat and message windows; the framed window outside a fight has no test."
+res12,00BA:17E3,ClearCharacterMessage,Implemented,PartyRosterPanel.ClearMessageWindow,PartyRosterPanelTests,origin source/poolrad-decomp/src/RES12.PAS:1049,AUDIT 2026-12-31: Matches.
+res12,00BA:1816,DrawCharacterName,Implemented,PartyRosterPanel.DisplayCreatureName; CreatureNameColor,PartyRosterPanelTests,origin source/poolrad-decomp/src/RES12.PAS:1062,AUDIT 2026-12-31: Matches; magenta for a level to gain is decided.
+res12,00BA:1892,CopyPictureItem,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS:1088,AUDIT 2026-12-31: DOS picture buffer copying; the frames are built by the shared cue and flight code.
+res12,00BA:19DE,DrawCombatIcon,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS:1117,AUDIT 2026-12-31: DOS picture buffer copying; the frames are built by the shared cue and flight code.
+res12,00BA:1A29,WalkCombatLine,Implemented,MissileFlight; CombatView; CombatMovement.WalkLine,MissileFlightTests; PoolMissileTests,origin source/poolrad-decomp/src/RES12.PAS:1136,AUDIT 2026-12-31: Shared missile flight.
+res12,00BA:1FEB,ShowHitMessage,Implemented,ICombatMessages; CombatCuePlayer,CombatCuePlayerTests,origin source/poolrad-decomp/src/RES12.PAS:1297,AUDIT 2026-12-31: Shared cue player with the PoR sounds.
+res12,00BA:2199,HasAffect,Implemented,CharacterRules.HasEffect,PoolEffectListTests,origin source/poolrad-decomp/src/RES12.PAS:1346,AUDIT 2026-12-31: Matches.
+res12,00BA:2228,ApplyDamage,Implemented,PoolDamageRules.Hurt; PoolAttackResolver.InflictDamage; HitPointDamage,PoolEffectEngineTests,origin source/poolrad-decomp/src/RES12.PAS:1374,"AUDIT 2026-12-31: Shared damage rule, matches."
+res12,00BA:234A,ShowHealResult,Implemented,CombatMessageRules.AnnounceHealStatus,CombatMessagesTests,origin source/poolrad-decomp/src/RES12.PAS:1412,"AUDIT 2026-12-31: Shared message, matches."
+res12,00BA:23B7,OpposingSide,Implemented,CharacterRules.EnemyTeam,PoolFightTests,origin source/poolrad-decomp/src/RES12.PAS:1428,AUDIT 2026-12-31: Matches.
+res12,00BA:23DB,RecountCombatSides,Implemented,CombatLoop.CountTeams,CombatPlacementTests,origin source/poolrad-decomp/src/RES12.PAS:1440,AUDIT 2026-12-31: Counted when asked for.
+res12,00BA:2433,CollectEnemiesInRange,Implemented,TargetFinder; GridTargetListBuilder,TargetFinderTests,origin source/poolrad-decomp/src/RES12.PAS:1462,AUDIT 2026-12-31: Shared target list.
+res12,00BA:255B,DistanceToTarget,Implemented,TargetFinder.Distance,TargetFinderTests,origin source/poolrad-decomp/src/RES12.PAS:1498,AUDIT 2026-12-31: Shared distance.
+res12,00BA:2637,EndCombatTurn,Implemented,CombatAi.EndActions; StatusEffects.EndActions,CombatAiTests,origin source/poolrad-decomp/src/RES12.PAS:1521,AUDIT 2026-12-31: Matches.
+res12,00BA:2686,GuardTurn,Implemented,CombatAi.Guard,ManualActionsTests,origin source/poolrad-decomp/src/RES12.PAS:1534,AUDIT 2026-12-31: Matches.
+res12,00BA:26C2,SpellCasterLevel,Implemented,CasterLevelRules; CharacterRules.GetCasterLevel,PoolSpellCasterTests,origin source/poolrad-decomp/src/RES12.PAS:1550,AUDIT 2026-12-31: Matches.
+res12,00BA:272A,DrawViewWindows,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES12.PAS:1565,"AUDIT 2026-12-31 complete, untested: The frames are drawn; no test of them."
+res12,00BA:27D9,RedrawView,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES12.PAS:1583,"AUDIT 2026-12-31 complete, untested: All six views are drawn; not every view has a test."
 res12,00BA:290B,DrawLocationLine,Implemented,ExplorationScreen.DrawLocation,ExplorationScreenTests,origin source/poolrad-decomp/src/RES12.PAS:1632,Not compared on screen.
 res12,00BA:2B5E,DrawWildernessScreen,Implemented,ExplorationScreen.Draw,ExplorationScreenTests,origin source/poolrad-decomp/src/RES12.PAS:1672,Not compared on screen.
-res12,00BA:2B88,DrawCombatScreen,Partial,PoolBattleScreen; CombatView,,origin source/poolrad-decomp/src/RES12.PAS:1686,The two windows; no cursor or status.
-res12,00BA:2C48,SelectPartyMember,Partial,PartyTargetPrompt; ScreenMenus,,origin source/poolrad-decomp/src/RES12.PAS:1706,PoR behaviour not compared.
-res12,00BA:2E03,IsRangedWeapon,Partial,RangedWeapons.HasRangedWeapon,,origin source/poolrad-decomp/src/RES12.PAS:1757,PoR behaviour not compared.
-res12,00BA:2E46,RangedWeaponCanMelee,Partial,RangedWeapons,,origin source/poolrad-decomp/src/RES12.PAS:1770,PoR behaviour not compared.
-res12,00BA:2E8B,ChooseAttackItem,Partial,RangedWeapons.FindDamagingRangedWeapon,,origin source/poolrad-decomp/src/RES12.PAS:1786,PoR behaviour not compared.
+res12,00BA:2B88,DrawCombatScreen,Partial,PoolBattleScreen; CombatView,,origin source/poolrad-decomp/src/RES12.PAS:1686,"AUDIT 2026-12-31 complete, untested: The two windows and the color exchange; no test of them."
+res12,00BA:2C48,SelectPartyMember,Implemented,PartyTargetPrompt; ScreenMenus,PartyTargetPromptTests,origin source/poolrad-decomp/src/RES12.PAS:1706,AUDIT 2026-12-31: Shared prompt; Up and Down instead of Home and End is decided.
+res12,00BA:2E03,IsRangedWeapon,Implemented,RangedWeapons.HasRangedWeapon,RangedWeaponTests,origin source/poolrad-decomp/src/RES12.PAS:1757,"AUDIT 2026-12-31: Shared rule, matches."
+res12,00BA:2E46,RangedWeaponCanMelee,Implemented,RangedWeapons,RangedWeaponTests,origin source/poolrad-decomp/src/RES12.PAS:1770,"AUDIT 2026-12-31: Shared rule, matches."
+res12,00BA:2E8B,ChooseAttackItem,Implemented,RangedWeapons.FindDamagingRangedWeapon,RangedWeaponTests,origin source/poolrad-decomp/src/RES12.PAS:1786,"AUDIT 2026-12-31: Shared rule, matches."
 res12,00BA:2F57,IsMaxClassLevel,Implemented,PoolTraining.Capped,PoolTrainingTests,origin source/poolrad-decomp/src/RES12.PAS:1823,
 res12,00BA:309E,res12_init,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS,Unit initialisation part; C# has no unit initialisation.

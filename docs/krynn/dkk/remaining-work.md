@@ -7,12 +7,12 @@ and the place to record DKK acceptance; the documents it came from are archived
 in `docs/archived/dkk/`. The comparisons in [compare/](./compare/) stay as the
 record of rule decisions.
 
-The missing items below were checked against the code on 2026-12-27; nothing
-was checked in the running game. Some `Unimplemented:` comments are older than
-the shared screens that now do the work. Per-routine status is in the
-[tracker](./pascal-function-implementation-tracker.md): of 826 applicable
-routines, 532 are Implemented, 289 Partial and 5 Not started. Nothing is
-Verified.
+Every routine that was Partial or Not started was compared with the Pascal on
+2026-12-31; nothing was checked in the running game. Per-routine status is in the
+[tracker](./pascal-function-implementation-tracker.md): of 815 applicable
+routines, 701 are Implemented and 114 Partial. Of the Partial ones, 66 are
+complete but have no test that covers them, and 48 have a difference or a gap,
+named in the mapping's notes (`AUDIT 2026-12-31 gap`). Nothing is Verified.
 
 ## 1. Accept by system in a window
 
@@ -65,41 +65,72 @@ Milestone 2 is done when both of these hold:
 
 ## 2. Missing behavior
 
+Wrong behaviour (fix first):
+
+- [x] `CHECK PARTY` takes a word-address first operand as the code (2026-12-31).
+- [x] A new game or run no longer reads an unsaved vault; a reset also puts back
+      the game speed and the automap (2026-12-31).
+- [x] Casters, breathing monsters and gazing creatures turn toward their target
+      (2026-12-31).
+- [x] A defender's attack-roll effects apply to a script's attacks
+      (`fxengine.pas` 594-595, 2026-12-31).
+
 Exploration and scripts:
 
-- [ ] Wall and ceiling colours set by scripts.
-- [ ] Choosing a party member by arrow key in the wilderness; portrait and
-      picture animation (menus, prompts, camp, shop, temple and vault show the
-      first frame).
+- [ ] Portrait and picture animation (menus, prompts, camp, shop, temple and
+      vault show the first frame); the first animation call from a script skips
+      the repeat of frame 1.
 - [ ] A click on the party panel does not choose a member on the map and script
       menus, and a click does not move the field on the Modify sheet.
-- [ ] Disk the party is on; the 50 ms pause after a step.
-- [ ] The search and camp loop before the before-move script entry
-      (`eclvm.pas` 1796-1815), and the camp-interrupted entry for a camp a
-      script opens.
-- [ ] A full message window is cleared without waiting for a key.
+- [ ] Choosing a party member by arrow key in the wilderness.
+- [ ] Redraws: the frame when a script leaves the overland map (not checked on
+      screen), the party panel after a member leaves, is healed or is hit, and
+      the message window and monster sprite on a script's redraw-and-exit.
+- [ ] A monster set up after a fight or a new script in the same run may not be
+      drawn.
+- [x] The character a script started with is restored before the party menu or
+      camp it opens, and after a new script's entries (2026-12-31).
+- [x] A camp a script opens runs the camp-interrupted entry (2026-12-31; the
+      window wiring not tried by hand).
+- [x] `CLEAR MONSTERS` keeps the creatures already loaded (2026-12-31).
+- [ ] With a full party, `ADD NPC` does not turn the current character into an
+      NPC.
+- [x] A string written to the current character's name renames them
+      (2026-12-31).
+- [ ] A full message window is cleared without waiting for a key; after a script
+      ends the message cursor stays where it was.
+- [x] The saved flag is kept with the game and cleared as the camp is left
+      (2026-12-31).
+- [ ] The step sound plays once in a dungeon (the source sends it twice); the
+      disk the party is on; the 50 ms pause after a step.
+- [ ] The moon symbol is not redrawn as its phase changes during rest or Fix.
 
 Combat:
 
-- [ ] The "A battle begins..." line (CoK has it).
-- [ ] Energy drain messages ("drained", "drained to death", "collapses") and
-      their pause.
-- [ ] The moving icon between aim targets; the attack-of-opportunity animation;
-      view scrolls during a manual fight.
-- [ ] Some attack messages treat every icon as in view.
-- [ ] An attack that interrupts a casting removes the spell without printing
-      "lost a spell".
-- [ ] "Already been targeted" and "Cannot target yourself" when a spell target
-      is picked twice.
-- [ ] The computer's turn undead does not centre the map on each target.
-- [ ] Ctrl-P and Ctrl-^; the readied weapon's description line on the info
-      panel.
-- [ ] Yell target (effect 91) and the `attackedAllies` zone flag.
+- [x] The "A battle begins..." line (2026-12-31; not tried in a window).
+- [x] Energy drain messages (checked 2026-12-31: they are printed).
+- [x] "Already been targeted" and "Cannot target yourself" (2026-12-31).
+- [ ] The moving icon between aim targets; the attack-of-opportunity animation
+      and the step before a free attack.
+- [ ] The view does not scroll to terrain effects, dispelled clouds, a turning
+      creature, a monster's target, turned undead or a creature put out of play.
+- [ ] Breath attacks do not show the breather's panel first.
+- [x] An attack turns a defender outside the view as the source does (2026-12-31).
+- [x] A surrender or escape takes off the effects that end at 0 hit points
+      (2026-12-31).
+- [ ] Ctrl-P, Ctrl-^, Alt-Q and Alt-A; the readied weapon's name on the info
+      panel is cut to 16 columns.
+- [ ] No downed sound outside a fight.
+- [x] The `attackedAllies` script variable is set after a fight (2026-12-31).
+- [ ] The debug-password victory key (developer mode covers it).
 
 Camp, town and characters:
 
-- [ ] Identification of loot when it is listed.
+- [ ] The "Spells" word on the character sheet is missing while every memorized
+      spell is pending.
+- [ ] The vault's drop-money form uses the full-screen one.
 - [ ] The disk-full question when saving a character.
+- [ ] Loading a Champions saved game is not offered (old saves need not load).
 
 Data and import:
 
@@ -131,8 +162,5 @@ Data and import:
 - [ ] Name the 19 effects still called `EffectN` in
       `ModernGoldBox.Core.Magic.EffectKind` as their handlers are read, and check
       by hand the effect numbers that have no handler.
-- [ ] Remove the outdated `Unimplemented: what these do to the game` comment in
-      `ScriptMachine.cs`: every command in the DKK dispatch table has a case.
-
-- [ ] Refresh the routine mapping CSV: it lags the code, and many Partial rows
-      were never re-audited for Implemented.
+- [ ] Add tests to the 66 routines that are complete but untested (mapping note
+      `AUDIT 2026-12-31 complete, untested`).

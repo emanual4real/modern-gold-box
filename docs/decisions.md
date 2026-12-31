@@ -208,6 +208,8 @@ original wording, so some describe the code as it was on that date.
   plain walls (`OVL29.PAS:77-114`).
 - Decided 2026-12-30 (user), PoR: a door that leads to another area is magenta on the area map, as in CoK. Ways out with
   no door, and stairs, are not marked.
+- Decided 2026-12-31 (user), PoR: computer magic (Alt-M) keeps the player's setting from one fight to the next, as in
+  CoK and DKK (CS-6). Replaces PoR turning it off at the start of each fight, as its source does. Not yet implemented.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

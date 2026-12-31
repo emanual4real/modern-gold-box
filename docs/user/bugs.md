@@ -2,7 +2,7 @@
 
 Things in this version that a player might notice and that are not
 improvements. They come from the `SOURCE DEFECT` and `PORT DEFECT` comments in
-the code and from play testing, as of 2026-12-27. Improvements are in
+the code and from play testing, as of 2026-12-31. Improvements are in
 [improvements.md](./improvements.md). Purely internal cases, such as the
 original reading memory it should not, are left out.
 
@@ -102,13 +102,12 @@ These are not in the originals and do not improve the game.
   saves only from this version, not from the DOS game.
 - In CoK, an encounter message longer than six rows is cut off. In DKK, a full
   message window is cleared without waiting for a key.
-- In CoK, Detect Magic does not mark magic item names in combat menus. In DKK
-  fights, several spell and effect messages are not printed (energy drain, for
-  example).
+- In CoK, Detect Magic does not mark magic item names in combat menus.
 - In CoK, a reflected spell is not shown over the creature that reflects it, and
   the view does not scroll to revived creatures or at the end of a round.
-- Colours a script chooses for walls, floor, ceiling or horizon are not applied.
 - Clicking a field on the Modify Character sheet does nothing.
+- In DKK, pictures are not animated, and clicking a name on the party list does
+  not choose that member on the map or in a script menu.
 
 ### Timing and display
 
@@ -124,16 +123,19 @@ These are not in the originals and do not improve the game.
 
 ### Rules and screens
 
-- In CoK, overland fights always use the same wilderness terrain.
-- When the computer uses an item and the cast fails, the charge is kept.
-- "casts a spell" prints after targets are chosen instead of before.
-- An attack that interrupts a spell being cast doesn't say "lost a spell".
-- Picking the same spell target twice gives no message.
 - In CoK, a spell reflected from an area spell always flies back to its caster.
 - Saving throws a script forces outside a fight get no bonus from resistance to
   cold or fire.
 - Saving a character does not ask about a full disk.
+- In DKK, the party list or frame is not always redrawn straight away: after a
+  script removes, heals or hurts a member, and possibly when a script takes you
+  off the wilderness map.
 - Treasure items that should be shown as labels can be picked.
+- In CoK, when a script damages many characters at once, lines after the sixth
+  are never shown.
+- In CoK, the view is not scrolled to a creature that surrenders, stands in a
+  cloud or is about to attack you.
+- In CoK, Ctrl-S does not switch the sound off.
 
 ## Pool of Radiance (early)
 
@@ -186,3 +188,17 @@ Little of it has been compared with the original on screen.
   cast too short a way to show a bolt is silent, and so is a character who dies
   outside a fight.
 - There is no code wheel check.
+- Monsters waiting for a fight are not counted by script commands that go
+  through the party.
+- A few things scripts change do not happen: the floor and line colors of the 3D
+  view (the horizon line is also black instead of white), and one way of taking a
+  character out of play.
+- The area map can be opened where the original forbids it.
+- The animated close-up picture stays on its first frame.
+- Game speed and picture settings are not saved.
+- Portraits appear on the character sheet in every area, the icon editor does not
+  swap colors 0 and 8, and combat icon colors are not recolored.
+- Smaller differences: the item list has no "Loot" title, the defeat screen has
+  no "The END!" title, the character panel says "hitpoints" and cuts a long
+  weapon name, using an item spell outside a fight prints no "uses an item" line,
+  and the title credits have no frames or title shimmer.

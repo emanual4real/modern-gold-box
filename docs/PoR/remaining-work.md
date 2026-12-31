@@ -335,4 +335,41 @@ machine in phase 3.
 - [ ] Phase 6: compare the sounds with the original by ear; the sound of a death outside a fight
       (`OVL31.PAS:468-472`) and of a cast too short to show (`OVL22.PAS:567-573`).
 
+## Decided, not yet implemented
+
+- [ ] Keep computer magic (Alt-M) from one fight to the next, as CoK and DKK do
+      (decided 2026-12-31). PoR now turns it off at the start of each fight.
+
+## Gaps from the routine audit (2026-12-31)
+
+Each open routine was compared with its Pascal. These 34 differ or are missing
+part of the behavior; the routine mapping also lists the complete routines that
+still lack a test.
+
+- [ ] `ovl01.ShowCredits`: the two framed windows round the credits are not drawn.
+- [ ] `ovl01.ShowTitleScreen`: the EGA shimmer of the second title picture is not animated, and the second picture is shown without the POOL.CFG F line.
+- [ ] `ovl03.AddEncounterGroupCommand`: the monsters are kept apart from the party list until the fight, so commands that walk the party do not see them.
+- [ ] `ovl05.ChooseLootItem`: The item list's window has no 'Loot' title.
+- [ ] `ovl05.EndBattle`: The destroyed-party screen has no 'The END!' title and its own prompt.
+- [ ] `ovl07.ShowEncounterPicture`: the close-up picture animation is not played, its first frame stands.
+- [ ] `ovl07.SetCharacterVar`: writing 80 hex or more other than 87 hex to field 100 does not take the member out of play.
+- [ ] `ovl07.WriteVmWord`: area view codes C059 and C05F are dropped.
+- [ ] `ovl14.HandleWildernessKeys`: The area map is offered where the area forbids it; no 'Not Here'.
+- [ ] `ovl17.LoadGame`: game speed and picture settings are not restored.
+- [ ] `ovl17.SaveGame`: game speed and picture settings are not saved.
+- [ ] `ovl19.ShowCharacterSheet`: the portrait shows in every area, the source shows it only in tile set 3.
+- [ ] `ovl19.UseItem`: no uses an item line before an item spell outside a fight.
+- [ ] `ovl22.CastChosenSpell`: the combat-only spell message differs, already marked in PoolOfRadianceCamp.
+- [ ] `ovl25.ReadPromptChoice`: The close-up picture is not animated while the prompt waits.
+- [ ] `ovl26.WallDesc2FromCode`: the view codes do not set the line color under the sky.
+- [ ] `ovl26.WallDesc3FromCode`: the view codes do not set the gray line colors.
+- [ ] `ovl26.WallDesc4FromCode`: the view codes do not set the floor color.
+- [ ] `ovl26.ShowAreaView`: the script view codes C059 and C05F do not change the view colors.
+- [ ] `ovl29.SetWallDescriptors`: only the sky color is set by scripts, the other three descriptors are fixed.
+- [ ] `ovl29.DrawWallDescriptors`: the horizon line is black where the source draws white, and script view codes do not change the colors.
+- [ ] `ovl31.SwapPaletteColors0And8`: the icon editor does not exchange colors 0 and 8.
+- [ ] `res07.RemapPictureColors`: Combat icon colors (OVL16.PAS:1740, OVL17.PAS:221) are not recolored; icon art is not ported for characters.
+- [ ] `res12.DrawCharacterPanel`: The label is "hitpoints" and a long weapon line is cut to 16 characters instead of wrapping.
+- [ ] `ovl02.CheckCodeWheel`: not ported (decision D4).
+
 See [PLAN.md](./PLAN.md), section 5. Decision D5 is asked case by case, and D4 waits for the end of the port.
