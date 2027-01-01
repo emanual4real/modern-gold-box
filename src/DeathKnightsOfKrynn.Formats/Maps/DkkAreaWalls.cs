@@ -16,6 +16,13 @@ public static class DkkAreaWalls
         [96] = [5], [98] = [5], [99] = [4, 5],
     };
 
+    // The wall types of each map whose picture is an open arch or doorway, read from the wall pictures.
+    private static readonly Dictionary<byte, byte[]> Arches = new()
+    {
+        [32] = [8], [33] = [1], [34] = [1], [36] = [1], [48] = [8], [49] = [1], [50] = [1, 2, 10], [51] = [1, 2],
+        [64] = [8], [67] = [1], [80] = [1], [82] = [10], [96] = [1], [97] = [1], [98] = [1], [99] = [1],
+    };
+
     // Maps whose script leaves the area when the party walks off the map.
     private static readonly HashSet<byte> EdgeMaps =
         [32, 34, 36, 48, 49, 50, 51, 64, 66, 67, 80, 82, 83, 96];
@@ -23,6 +30,10 @@ public static class DkkAreaWalls
     /// <summary>Whether a passable side of this wall type looks like a wall.</summary>
     public static bool IsSecret(byte mapId, byte wallType) =>
         PlainWalls.TryGetValue(mapId, out var types) && types.Contains(wallType);
+
+    /// <summary>Whether a passable side of this wall type is an open arch.</summary>
+    public static bool IsArch(byte mapId, byte wallType) =>
+        Arches.TryGetValue(mapId, out var types) && types.Contains(wallType);
 
     /// <summary>Whether walking through a door on this side leaves the area.</summary>
     public static bool IsExit(byte mapId, int x, int y, MapFacing facing)

@@ -224,6 +224,8 @@ original wording, so some describe the code as it was on that date.
   Hurry On, else "THEY ATTACK!"). Replaces ECL1 script 33 starting it with no text.
 - Decided 2027-01-01 (user), DKK: a script's fight opens half a second after the script reaches it, so that its last
   message can be read. Replaces the fight starting at once (`eclvm.pas:955-1001`).
+- Decided 2027-01-01 (user), DKK: the area map draws an open arch as neither a wall nor a door. One that leaves the area
+  keeps its exit mark. Replaces drawing it as a wall (`view3d.pas:101-106`) with a door mark.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

@@ -49,6 +49,19 @@ public sealed class DkkAreaMapTests
     public void ASpottedSecretDoorIsKnown(int eventCode, MapFacing facing, int spotted, bool expected) =>
         Assert.Equal(expected, DkkAreaWalls.IsSpotted(99, eventCode, facing, (ushort)spotted));
 
+    // User decision of 2027-01-01: an open arch (type 1 on map 99) is neither a wall nor a door; off the map's edge on map 32
+    // (type 8) it keeps its exit mark.
+    [Fact]
+    public void AnOpenArchIsNeitherAWallNorADoor()
+    {
+        var scene = Scene(99, wallType: 1);
+
+        Assert.Equal(AreaMapSide.Plain, DkkAreaMap.Side(scene, 5, 5, MapFacing.North));
+        Assert.Equal(0, DkkAreaMap.WallType(scene, 5, 5, MapFacing.North));
+        Assert.Equal(AreaMapSide.Exit, DkkAreaMap.Side(Scene(32, wallType: 8), 5, 0, MapFacing.North));
+        Assert.Equal(3, DkkAreaMap.WallType(Scene(99, wallType: 3), 5, 5, MapFacing.North));
+    }
+
     // Every cell has the one wall type on each side, passable.
     private static DkkViewScene Scene(byte mapId, byte wallType, ExploredCells? explored = null)
     {

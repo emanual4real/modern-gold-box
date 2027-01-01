@@ -127,6 +127,8 @@ How this version differs, for the better, from the original games.
   stairs, are white.
 - **Vingaard's dark figures say they attack.** The original started that fight
   with no message.
+- **Arches look open.** An arch you can walk through shows on the area map as an
+  opening, not as a wall or a door.
 - **Vingaard has an area map.** The original's script answers "not here" in the
   town.
 

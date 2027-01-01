@@ -1793,14 +1793,16 @@ public sealed class MonoGameExploration
                     row,
                     window.DoorsAt(column, row),
                     window.ExitsAt(column, row),
-                    dotted: false);
+                    dotted: false,
+                    window);
                 DrawAutomapDoors(
                     spriteBatch,
                     column,
                     row,
                     window.SecretDoorsAt(column, row),
                     window.ExitsAt(column, row),
-                    dotted: true);
+                    dotted: true,
+                    window);
             }
         }
     }
@@ -1814,7 +1816,8 @@ public sealed class MonoGameExploration
         int row,
         int doors,
         int exits,
-        bool dotted)
+        bool dotted,
+        AutomapWindow window)
     {
         if (doors == 0 || pixel is null)
         {
@@ -1829,11 +1832,26 @@ public sealed class MonoGameExploration
                 continue;
             }
             var color = EgaPalette.Color((exits & side) != 0 ? AreaMapDoorBars.Magenta : AreaMapDoorBars.Yellow);
-            foreach (var (x, y, width, height) in AreaMapDoorBars.Of(side, dotted))
+            foreach (var (x, y, width, height) in AreaMapDoorBars.Of(
+                side, dotted, column, row, AutomapWindow.Size, IsDrawnAcross(window, column, row, side)))
             {
                 spriteBatch.Draw(pixel, new Rectangle(left + x, top + y, width, height), color);
             }
         }
+    }
+
+    // Whether the cell across a side (the wall symbol's bit) is on the map.
+    private static bool IsDrawnAcross(AutomapWindow window, int column, int row, int side)
+    {
+        var (x, y) = side switch
+        {
+            1 => (column, row - 1),
+            2 => (column + 1, row),
+            4 => (column, row + 1),
+            _ => (column - 1, row),
+        };
+        return x is >= 0 and < AutomapWindow.Size && y is >= 0 and < AutomapWindow.Size &&
+            window.SymbolAt(x, y) != AutomapWindow.UnexploredSymbol;
     }
 
     private void DrawAutomapSymbol(

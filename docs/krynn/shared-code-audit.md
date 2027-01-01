@@ -135,6 +135,16 @@ The developer console executors also share 33 text strings.
 Merging two copies may show that they behave differently. Each such difference needs a decision before
 either game changes.
 
+## To do: standardize the maps
+
+The area maps should look and behave the same in every game. Noted 2027-01-01; not yet planned.
+
+- Champions of Krynn draws its area map itself (`MonoGameExploration.DrawAutomap` with `AutomapWindow`). DKK and PoR
+  use `DungeonViewRenderer.DrawAreaMap`.
+- Only DKK leaves open arches off the map (`DkkAreaWalls`). CoK has no list of its arches.
+- Not decided: whether DKK's other walk-through scenery shows as open too (the rubble on map 50, the fences and stones
+  on map 64, the hedges and trees on map 82).
+
 ## Method and limits
 
 - `tools/pascal_routine_compare.py` paired the Pascal routines, and the two
