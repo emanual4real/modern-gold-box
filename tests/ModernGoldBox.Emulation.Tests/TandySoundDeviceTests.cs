@@ -111,6 +111,28 @@ public sealed class TandySoundDeviceTests
         Assert.Equal(samples, Render(second, 4_000));
     }
 
+    // MAME sn76496.cpp, NCR 8496: the shift register restarts only when the noise type changes. The drivers write the register on
+    // every tick, and the noise goes on through it.
+    [Fact]
+    public void RewritingTheSameNoiseTypeDoesNotRestartTheNoise()
+    {
+        var chip = new TandySoundDevice(Rate);
+        chip.Out(TandySoundDevice.Port, 0xE6);
+        chip.Out(TandySoundDevice.Port, 0xF0);
+        var samples = new short[Rate / 10];
+        for (var index = 0; index < samples.Length; index++)
+        {
+            // About 237 writes a second.
+            if (index % 186 == 0)
+            {
+                chip.Out(TandySoundDevice.Port, 0xE6);
+            }
+            samples[index] = chip.Generate();
+        }
+
+        Assert.True(Rms(samples[(Rate / 20)..]) > 1_000);
+    }
+
     [Fact]
     public void OtherPortsAreIgnored()
     {

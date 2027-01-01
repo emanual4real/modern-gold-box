@@ -13,7 +13,10 @@ namespace ModernGoldBox.Emulation.Audio.Tandy;
 /// <para>
 /// A write with bit 7 set latches a register (bits 6-4: channel × 2, plus 1 for attenuation) and sets its low four
 /// bits; a write with bit 7 clear sets bits 4-9 of a latched tone count, or the low four bits of a latched
-/// attenuation or noise register. Writing the noise register restarts the shift register.
+/// attenuation or noise register. A noise register write restarts the shift register only when it changes between
+/// periodic and white noise, as on the NCR 8496 and PSSJ-3 of later Tandy 1000s (MAME sn76496.cpp, "ncr style") and
+/// so in DOSBox. The SN76496 restarts it on every write, and the drivers here write it on every tick, which would
+/// silence their noise after a click.
 /// </para>
 /// <para>
 /// Each output sample averages the chip's output over the sample period, so tones above the output's Nyquist rate do
@@ -92,6 +95,7 @@ public sealed class TandySoundDevice : IMusicDevice
             return;
         }
 
+        var white = (registers[6] & 0x04) != 0;
         int register;
         if ((value & 0x80) != 0)
         {
@@ -107,7 +111,7 @@ public sealed class TandySoundDevice : IMusicDevice
                 : (registers[register] & 0x3F0) | (value & 0x0F);
         }
 
-        if (register == 6)
+        if (register == 6 && white != ((registers[6] & 0x04) != 0))
         {
             shiftRegister = FeedbackMask;
             outputs[3] = (shiftRegister & 1) != 0;
