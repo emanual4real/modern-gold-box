@@ -55,6 +55,45 @@ public sealed class ScriptPlayerTests
         Assert.False(player.Active);
     }
 
+    // eclvm.pas:EclVMenu (745-798): the prompt is written out, then the choices. None of it is left to be written later, where it
+    // would show through another screen.
+    [Fact]
+    public void AVerticalMenusPromptIsWrittenBeforeItsChoices()
+    {
+        var player = new ScriptPlayer(Text()) { TextDelay = 4 };
+        var canvas = new IndexedCanvas(320, 200);
+        player.Start(canvas, Run(_ => { }, new MenuEvent(true, "Who goes there", ["One", "Two"]), new PartyDestroyedEvent(InCombat: true)));
+
+        for (var character = 0; character < 20; character++)
+        {
+            player.Advance(canvas, 12);
+        }
+        // The prompt's first cell, column 1 of row 17, and the first choice under it.
+        Assert.NotEqual(0, canvas.Pixels[17 * 8 * 320 + 8]);
+        Assert.NotEqual(0, canvas.Pixels[19 * 8 * 320 + 8]);
+
+        player.PressKey(canvas, '\r', false);
+        player.Advance(canvas, 12 * 100);
+
+        // The death message starts at column 2; column 1 is clear.
+        Assert.All(Enumerable.Range(5 * 8, 18 * 8), line => Assert.Equal(0, canvas.Pixels[line * 320 + 8]));
+    }
+
+    // A script that is stopped takes its unwritten text with it.
+    [Fact]
+    public void ACancelledScriptsTextIsNotWrittenLater()
+    {
+        var player = new ScriptPlayer(Text()) { TextDelay = 4 };
+        var canvas = new IndexedCanvas(320, 200);
+        player.Start(canvas, Run(_ => { }, new TextEvent("Hello there", true)));
+
+        player.Cancel();
+        canvas.Clear(0);
+        player.Start(canvas, Run(_ => { }, new PartyDestroyedEvent(InCombat: true)));
+
+        Assert.Equal(0, canvas.Pixels[17 * 8 * 320 + 8]);
+    }
+
     // eclmenu.pas:EclInflictDamage (915-921): a damage line that finds the window full waits for a key first.
     [Fact]
     public void ADamageLineWaitsForAKeyWhenTheWindowIsFull()

@@ -106,6 +106,7 @@ public sealed class ScriptPlayer
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(script);
         events?.Dispose();
+        DropWriting();
         events = script.GetEnumerator();
         wait = Wait.None;
         Run(canvas);
@@ -130,6 +131,14 @@ public sealed class ScriptPlayer
         events = null;
         wait = Wait.None;
         destroyed = null;
+        DropWriting();
+    }
+
+    // The text still being written belongs to the script that is stopped, as does the menu that was to follow it.
+    private void DropWriting()
+    {
+        window.Discard();
+        menuAfterPrompt = null;
     }
 
     /// <summary>A key (<paramref name="extended"/> after a #0 prefix).</summary>
@@ -498,6 +507,11 @@ public sealed class ScriptPlayer
             return;
         }
         wait = Wait.None;
+        if (menuAfterPrompt is { } menu)
+        {
+            OpenVerticalChoices(canvas, menu);
+            return;
+        }
         if (afterPageIsContinue)
         {
             afterPageIsContinue = false;
@@ -520,6 +534,11 @@ public sealed class ScriptPlayer
             return;
         }
         wait = Wait.None;
+        if (menuAfterPrompt is { } menu)
+        {
+            OpenVerticalChoices(canvas, menu);
+            return;
+        }
         if (afterPageIsContinue)
         {
             afterPageIsContinue = false;
@@ -566,6 +585,22 @@ public sealed class ScriptPlayer
         window.Column = WindowLeft;
         window.Row = WindowTop;
         window.Print(canvas, WindowLeft, WindowTop, WindowRight, WindowBottom, LightGreen, Black, true, menu.Prompt);
+        // eclvm.pas:EclVMenu: the prompt is written out before the choices appear.
+        if (window.IsRevealing || window.IsWaiting)
+        {
+            menuAfterPrompt = menu;
+            wait = window.IsRevealing ? Wait.Reveal : Wait.Page;
+            return;
+        }
+        OpenVerticalChoices(canvas, menu);
+    }
+
+    private MenuEvent? menuAfterPrompt;
+
+    // The choices go under the prompt, from the row after the cursor's.
+    private void OpenVerticalChoices(IndexedCanvas canvas, MenuEvent menu)
+    {
+        menuAfterPrompt = null;
         horizontal.Menu.SelectedChoice = 1;
         horizontal.Menu.EnableChoices(1);
         var rows = menu.Options.Select(option => new VerticalMenuRow(option)).ToArray();

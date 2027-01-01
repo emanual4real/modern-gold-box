@@ -108,6 +108,13 @@ public sealed class MessageWindow(CanvasText text)
         Show(canvas);
     }
 
+    /// <summary>Drops what is not yet written, as when its script is stopped.</summary>
+    public void Discard()
+    {
+        revealing = null;
+        pending.Clear();
+    }
+
     /// <summary>A key at the prompt: clears the window and shows the next page.</summary>
     public void Continue(IndexedCanvas canvas)
     {
