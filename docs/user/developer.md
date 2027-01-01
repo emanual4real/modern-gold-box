@@ -2,6 +2,12 @@
 
 To start dos with alt-x cheat, run `start.exe x helm`
 
+In *Champions of Krynn* that password allows the Alt-X victory cheat, free
+training and the area map where an area forbids it, and skips the copy
+protection. The port's developer mode stands in for it, except that *Death
+Knights of Krynn* still forbids the area map where an area does. The originals
+have no command for changing a party.
+
 Developer commands put a party into a known state for testing: give items,
 teach spells, change abilities, hit points, levels, money and status. They are
 a testing aid added by this port; the original game has no such feature.
@@ -118,8 +124,9 @@ dotnet run --project src/ModernGoldBox.App -- --dev \
 - Without commands, it shows a `dev>` prompt. Type commands one at a time,
   `save` to write the slot, and `quit` to leave. `quit` warns once if there
   are unsaved changes.
-- Before each save, the slot's old files are copied to
-  `<save folder>/.dev-backup/<date-time>-<slot>/`.
+- The slot is one file, `slotA.cok-save.json` for slot A. Before each save, it
+  is copied to `<save folder>/.dev-backup/<date-time>-<slot>/`.
+- Exit codes: 0 success; 1 a load, command or save failed; 2 wrong usage.
 
 ## Choosing who a command affects
 
@@ -132,6 +139,9 @@ Most commands start with `<who>`:
 | A name | The exact name, or the start of one name | `show stu` |
 
 Capital letters do not matter in names or keywords.
+
+A command that names a wrong member, item type or spell changes nothing. With
+`all`, a failure for one member does not undo the members already changed.
 
 ## Commands
 
@@ -194,6 +204,7 @@ give all item 37 plus -1 cursed
 | `special N` | 0 to 255 | The item's special value |
 | `cursed` | — | Makes the item cursed |
 
+- The new item is not readied.
 - The weight and default quantity come from the game's item tables. Some types
   arrive as a stack of 20 unless you give `qty`.
 - The editor warns, but still gives the item, when a character carries more
@@ -266,6 +277,8 @@ set 1 maxhp 60
 
 - `hp` sets current hit points. It may go above the maximum; the reply says so.
 - `maxhp` sets the maximum and lowers current hit points if they are higher.
+  It also stores the rolled hit points, so a later change of constitution keeps
+  the new maximum.
 
 ### set: experience
 
@@ -662,3 +675,17 @@ Listed by kind, then level.
 | Special | 0 | 105 | Bless |
 | Special | 0 | 106 | Charm Person |
 | Special | 0 | 107 | Burning Hands |
+
+## Not supported yet
+
+- Commands in combat, shops and after a battle.
+- Names built from several parts, such as "Wand of Fireballs", for `give item`.
+  In Death Knights, `give template` copies the game's own items.
+- A strict `memorize` that checks spell slots and known spells. Whether one is
+  wanted is not decided.
+
+## For programmers
+
+The commands are port-only: no Pascal routine is ported, so the routine trackers
+do not change. Every developer-tool file says so in a comment.
+

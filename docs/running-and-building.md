@@ -20,7 +20,7 @@ original-content paths when that development copy is present.
 ## Developer CLI
 
 `ModernGoldBox.App` only hosts the developer party-save editor; see
-[developer tools](krynn/cok/developer-tools.md). Run without `--dev`, it prints usage
+[developer commands](user/developer.md). Run without `--dev`, it prints usage
 and exits with code 2.
 
 ```sh

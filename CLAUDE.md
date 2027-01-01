@@ -207,8 +207,8 @@ Keep the projects independent:
 ## Modernization workflow
 
 1. Check the game's open-work list before implementing a system: `docs/krynn/cok/remaining-work.md` or
-   `docs/krynn/dkk/remaining-work.md` (and `docs/krynn/cok/developer-tools.md`
-   for the developer tools). Older per-system documents are in
+   `docs/krynn/dkk/remaining-work.md` (developer tools are described in
+   `docs/user/developer.md`). Older per-system documents are in
    `docs/archived/` (kept locally, not in git).
 2. Fix or implement what is requested by the user. Comment every difference
    in features or behavior from the Pascal source of the game concerned, and
