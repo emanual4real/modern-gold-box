@@ -9,10 +9,12 @@ record of rule decisions.
 
 Every routine that was Partial or Not started was compared with the Pascal on
 2026-12-31; nothing was checked in the running game. Per-routine status is in the
-[tracker](./pascal-function-implementation-tracker.md): of 815 applicable
-routines, 701 are Implemented and 114 Partial. Of the Partial ones, 66 are
-complete but have no test that covers them, and 48 have a difference or a gap,
-named in the mapping's notes (`AUDIT 2026-12-31 gap`). Nothing is Verified.
+[tracker](./pascal-function-implementation-tracker.md): as of 2027-01-01, of 815
+applicable routines, 808 are Implemented and 7 Partial. Of the Partial ones, 4
+are complete but not fully covered by tests (`GameLoop`,
+`PostCombatCreatureCleanup`, `LoadCharlist`, `ScanSaveFiles`) and 3 have a
+difference or a gap (`CheckKeystroke`, `MovePartyForward3D`, `LoadGame`), named
+in the mapping's notes. Nothing is Verified.
 
 ## 1. Accept by system in a window
 
@@ -184,5 +186,6 @@ Data and import:
 - [ ] Name the 19 effects still called `EffectN` in
       `ModernGoldBox.Core.Magic.EffectKind` as their handlers are read, and check
       by hand the effect numbers that have no handler.
-- [ ] Add tests to the 66 routines that are complete but untested (mapping note
-      `AUDIT 2026-12-31 complete, untested`).
+- [ ] Finish the tests for `GameLoop` (the restart after a defeated party, a
+      loaded game), `PostCombatCreatureCleanup`, `LoadCharlist` and
+      `ScanSaveFiles`.
