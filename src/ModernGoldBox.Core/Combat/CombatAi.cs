@@ -595,6 +595,8 @@ public class CombatAi<TCreature>(ICombatAiServices<TCreature> services, ICombatP
 
             if (!done)
             {
+                // SOURCE DEFECT: possible, not yet reviewed. DKK combatai.pas:371-376, CoK combatai.pas:448-455: as in the player's move, a
+                // creature paralyzed by a free attack still takes the step. The port does the same.
                 services.BeginStep(creature, adjustedDirection, MovementOption);
                 if (!creature.Character.InPlay)
                 {

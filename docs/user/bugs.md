@@ -61,6 +61,8 @@ someone decides to fix them.
 - The computer never casts the spell in the first memorized slot, and may cast
   a different spell from the one it weighed when using an item.
 - A creature that drops during an attack still makes its next attack form.
+- A creature paralyzed by a free attack as it moves away still takes that one step
+  before its turn ends.
 - A body lying under a cloud can't be picked as a healing target in a fight.
 - A stench's penalty goes to the creature giving off the stench, not the one
   it affects.

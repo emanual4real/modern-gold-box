@@ -180,6 +180,8 @@ public abstract class ManualActions<TCreature>(
         {
             return MoveOutcome.CantGoThere;
         }
+        // SOURCE DEFECT: possible, not yet reviewed. DKK combat.pas:527-533, CoK combat.pas:484-490: a creature paralyzed by a free attack
+        // is not checked for before the step, so it still takes that step and only then loses its turn. The port does the same.
         BeginStep(creature, direction);
         if (!creature.Character.InPlay)
         {
