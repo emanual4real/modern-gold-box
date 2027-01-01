@@ -296,6 +296,9 @@ public abstract class CombatControl<TCreature>(
             {
                 yield return wait;
             }
+            // combatai.pas:CombatAiControl (52-53): the computer's turn starts with the bottom line clear, so what the player did
+            // does not stay under it. The menu's row goes too (combat.pas:408).
+            CanvasText.ClearRect(Canvas, 0, 23, 39, 24);
         }
         finally
         {
