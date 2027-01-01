@@ -10,9 +10,8 @@ using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Items;
 using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Scripting;
-using DeathKnightsOfKrynn.Presentation;
 
-namespace DeathKnightsOfKrynn.MonoGame;
+namespace DeathKnightsOfKrynn.Presentation;
 
 /// <summary>The game being played: the pictures and the script machine's state.</summary>
 public sealed class DkkSession(

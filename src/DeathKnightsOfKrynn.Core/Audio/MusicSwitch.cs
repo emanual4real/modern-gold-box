@@ -30,7 +30,7 @@ public interface ISoundDrivers
 /// <summary>music.pas (DKK): which driver owns the speaker, and the switches between them.</summary>
 /// <param name="drivers">The drivers.</param>
 /// <param name="soundReset">GDConsts.soundReset: the effects command that resets the effects driver.</param>
-// The drivers behind ISoundDrivers run the original code in the 8086 host of ModernGoldBox.Emulation: DkkAudio (effects) and DkkMusic
+// The drivers behind ISoundDrivers run the original code in the 8086 host of ModernGoldBox.Emulation: DkkSoundEffects (effects) and DkkMusic
 // (MUSIC.DAX, DeathKnightsMusicDriver) in DeathKnightsOfKrynn.MonoGame (decided 2026-12-23: keep the original drivers).
 public sealed class MusicSwitch(ISoundDrivers drivers, ushort soundReset)
 {

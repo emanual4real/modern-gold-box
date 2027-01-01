@@ -8,7 +8,7 @@ namespace DeathKnightsOfKrynn.MonoGame;
 /// sounddrv.pas:SoundCommand (46-74): the effects the game plays, rendered by the driver's scripts and played as they are sent. A sound
 /// replaces the one before it, as the driver's voices do. The playing is the shared <see cref="SoundEffectsOutput"/>.
 /// </summary>
-public sealed class DkkSoundEffects : IDisposable
+public sealed class DkkSoundEffects : IEffectsOutput, IDisposable
 {
     private readonly SoundEffectsOutput output;
     private readonly SoundMode mode;

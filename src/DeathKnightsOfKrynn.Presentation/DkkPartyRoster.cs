@@ -1,10 +1,9 @@
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Formats.Characters;
 using DeathKnightsOfKrynn.Formats.Import;
-using DeathKnightsOfKrynn.Presentation;
 using ModernGoldBox.Formats;
 
-namespace DeathKnightsOfKrynn.MonoGame;
+namespace DeathKnightsOfKrynn.Presentation;
 
 /// <summary>
 /// The characters in the save directory (saveload.pas:LoadCharlist, SaveChar, DeleteCharacterFiles): Death Knights of Krynn's own

@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ModernGoldBox.Emulation\ModernGoldBox.Emulation.csproj" />
+    <ProjectReference Include="..\ModernGoldBox.Formats\ModernGoldBox.Formats.csproj" />
+    <ProjectReference Include="..\DeathKnightsOfKrynn.Core\DeathKnightsOfKrynn.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

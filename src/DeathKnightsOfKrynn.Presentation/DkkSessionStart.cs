@@ -1,0 +1,176 @@
+using ModernGoldBox.Scripting;
+using DeathKnightsOfKrynn.Formats.Characters;
+using DeathKnightsOfKrynn.Formats.Import;
+using DeathKnightsOfKrynn.Formats.Items;
+using DeathKnightsOfKrynn.Formats.Saves;
+using DeathKnightsOfKrynn.Formats.Scripting;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
+using ModernGoldBox.Formats;
+
+namespace DeathKnightsOfKrynn.Presentation;
+
+/// <summary>What a game is started from.</summary>
+/// <param name="PartyPath">A party, character file or folder to import (Champions of Krynn's JSON works).</param>
+/// <param name="ForeignImporters">Readers for other games' party and character files, supplied by the host (Champions of Krynn's JSON); none reads only this game's own.</param>
+/// <param name="LoadPath">A saved game to continue.</param>
+/// <param name="SaveDirectory">Where F5 writes saves.</param>
+/// <param name="SkipIntro">A testing aid, not source behavior: start in the game without the title pictures and credits (--skip-intro).</param>
+/// <param name="SkipCopyProtection">A user override, not source behavior: the startup journal question (copyprot.pas) and the every-tenth-save rule book question are never asked. Set by developer.skipCopyProtection in appsettings.json or --skip-copy-protection.</param>
+public sealed record DkkSessionOptions(
+    string? PartyPath,
+    string? LoadPath,
+    string SaveDirectory,
+    bool SkipIntro = false,
+    bool SkipCopyProtection = false,
+    bool DeveloperUnlocked = false,
+    IReadOnlyList<IForeignPartyImporter>? ForeignImporters = null);
+
+/// <summary>Readies a game of Death Knights of Krynn from its content directory.</summary>
+public static class DkkSessionStart
+{
+    private const long MaximumArchiveBytes = 4 * 1024 * 1024;
+    private const int MaximumScriptLength = 0x1E00;
+
+    // The new game starts on disk 1 (eclvm.pas new game script 16); scripts move it (ScriptMachine.DiskChanged).
+    private const int NewGameDisk = 1;
+
+    /// <summary>
+    /// Continues a saved game when asked to, or readies the new game script,
+    /// which the window plays.
+    /// </summary>
+    /// <param name="quickFightMagic">The setting every session of this run shares (CS-6).</param>
+    /// <param name="demo">The attract demo (fixmain.pas:69-72): a session of its own, with no party, that plays disk 5's script 2 at text delay 9.</param>
+    public static DkkSession Start(string contentDirectory, DkkSessionOptions options, QuickFightMagic quickFightMagic, bool demo = false)
+    {
+        var archives = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        byte[] Read(string name)
+        {
+            if (!archives.TryGetValue(name, out var bytes))
+            {
+                var path = Path.Combine(contentDirectory, name);
+                bytes = BoundedFile.Read(path, MaximumArchiveBytes);
+                archives.Add(name, bytes);
+            }
+            return bytes;
+        }
+
+        var graphics = new DkkGraphics(Read);
+        graphics.LoadStartupPictures();
+        var saved = options.LoadPath is { } loadPath
+            ? new DkkGameSaveCodec().Read(File.ReadAllBytes(loadPath))
+            : null;
+        var disk = saved?.Disk ?? NewGameDisk;
+        graphics.Disk = disk;
+        var dax = new DaxArchiveCodec();
+        var currentDisk = disk;
+        var machine = new ScriptMachine(
+            id => dax.ReadEntry(Read($"ECL{currentDisk}.DAX"), id, MaximumScriptLength).Data,
+            id => LoadMap(Read, id),
+            new SystemRandom())
+        {
+            QuickFightMagic = quickFightMagic,
+        };
+        machine.SetDisk(disk);
+        machine.DiskChanged += swapped =>
+        {
+            currentDisk = swapped;
+            graphics.Disk = swapped;
+        };
+        machine.MonsterSource = new MonsterLibrary(Read).Load;
+        machine.BaseItems = new BaseItemFileReader().Read(Read("ITEMS"));
+        machine.ItemTemplates = ItemTemplateReader.Read(dax.ReadEntry(Read("ITEM0.DAX"), 1, 0x1000).Data);
+
+        if (demo)
+        {
+            // The demo script comes from ECL1.DAX, as disk 5's files do (eclmenu.pas:274), so the first disk's session plays it.
+            machine.DemoMode = true;
+            return new DkkSession(graphics, machine, NewGameDisk, 0)
+            {
+                TextDelay = 9,
+                Opening = machine.StartDemo(),
+                IsDemo = true,
+            };
+        }
+
+        if (saved is { AtPartyMenu: true })
+        {
+            // Saved from the party menu: back to the party menu with the saved party.
+            machine.Party = saved.Party;
+            return new DkkSession(graphics, machine, disk, saved.VaultFunds)
+            {
+                TextDelay = saved.TextDelay,
+                VaultStore = OpenVault(options.SaveDirectory, DkkSaveSlots.KeyOf(options.LoadPath!)),
+                Roster = new DkkPartyRoster(options.SaveDirectory, options.ForeignImporters),
+                PartyMenu = true,
+                AtPartyMenu = true,
+            };
+        }
+
+        if (saved is not null)
+        {
+            machine.Party = saved.Party;
+            machine.Memory.LoadZones(saved.Zone0, saved.Zone1, saved.Zone2);
+            machine.Resume(saved.X, saved.Y, saved.Facing, saved.Event, saved.WallAhead);
+            graphics.Apply(new WallSetsEvent(saved.WallSets));
+            machine.SelectCharacter(saved.CurrentIndex);
+            // saveload.pas:LoadGame (833) ends at the party menu; Begin Adventuring runs the saved script again (eclvm.pas:GameLoop).
+            return new DkkSession(graphics, machine, disk, saved.VaultFunds)
+            {
+                TextDelay = saved.TextDelay,
+                VaultStore = OpenVault(options.SaveDirectory, DkkSaveSlots.KeyOf(options.LoadPath!)),
+                Roster = new DkkPartyRoster(options.SaveDirectory, options.ForeignImporters),
+                PartyMenu = true,
+                ContinueOnBegin = true,
+            };
+        }
+
+        var party = options.PartyPath is { } partyPath
+            ? new PartyFileLoader(options.ForeignImporters).Load(partyPath)
+            : null;
+        var members = party?.Members.Select(member => member.Character).ToArray() ?? [];
+        machine.Party = members;
+        var session = new DkkSession(
+            graphics,
+            machine,
+            disk,
+            party?.VaultFunds ?? 0);
+        session.VaultStore = OpenVault(options.SaveDirectory, key: null);
+        session.Roster = new DkkPartyRoster(options.SaveDirectory, options.ForeignImporters);
+        if (options.PartyPath is null)
+        {
+            // chargen.pas:MainMenu: with no party given the game starts at the party menu.
+            session.PartyMenu = true;
+            session.AtPartyMenu = true;
+        }
+        else
+        {
+            session.Opening = machine.StartNewGame();
+        }
+        return session;
+    }
+
+    // gameinit.pas:217-218: a session starts with no pending vault, so one left unsaved is not read again.
+    private static DkkVaultStore OpenVault(string directory, string? key)
+    {
+        var store = new DkkVaultStore(directory);
+        store.Discard();
+        store.Key = key;
+        return store;
+    }
+
+    private static GeoMap LoadMap(Func<string, byte[]> read, byte id)
+    {
+        for (var disk = 1; disk <= 3; disk++)
+        {
+            try
+            {
+                return new DaxGeoMapCodec().Read(read($"GEO{disk}.DAX"), id);
+            }
+            catch (KeyNotFoundException)
+            {
+            }
+        }
+        throw new InvalidDataException($"No GEO archive has map {id}.");
+    }
+}

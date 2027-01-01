@@ -1,16 +1,11 @@
 using DeathKnightsOfKrynn.Core.Input;
+using DeathKnightsOfKrynn.Presentation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.MonoGame;
 using ModernGoldBox.Presentation;
 
 namespace DeathKnightsOfKrynn.MonoGame;
-
-/// <summary>One input of the game: a key as ReadGameKey gives it, or a mouse click at a character cell.</summary>
-public readonly record struct GameInput(char Key, bool Extended, int? ClickColumn = null, int? ClickRow = null)
-{
-    public bool IsClick => ClickColumn is not null;
-}
 
 /// <summary>
 /// The keyboard and mouse of the window as the original's input: gameio.pas:ReadGameKey and its Ctrl keys, and TranslateMouse (the

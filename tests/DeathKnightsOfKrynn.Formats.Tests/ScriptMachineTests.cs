@@ -1562,6 +1562,27 @@ public sealed class ScriptMachineTests
         Assert.Equal((50, 100), (machine.Party[0].Money.Steel, machine.Party[1].Money.Steel));
     }
 
+    // eclmenu.pas:UpdateEclDisplay (927-944): the map event and the wall ahead are read again from the party's cell.
+    [Fact]
+    public void UpdatingTheDisplayReadsTheCellAgain()
+    {
+        var machine = Machine((16, Script([0x00], [0x2D, .. Word(0xADCC + 0x7FFF), 0x00], [0x00])));
+        machine.Memory[0x4BE6] = 1; // in a dungeon
+        machine.Resume(7, 13, MapFacing.North, mapEvent: 9, wallAhead: 9);
+
+        var seen = false;
+        foreach (var item in machine.Look())
+        {
+            if (item is CommandEvent { Opcode: 0x2D })
+            {
+                seen = true;
+                Assert.Equal((0, 0), ((int)machine.Memory.Event, (int)machine.Memory.WallAhead));
+            }
+        }
+
+        Assert.True(seen);
+    }
+
     private static DeathKnightsCharacter Member(bool enabled, params (int Slot, byte Spell, bool Pending)[] memorized)
     {
         var character = new ChampionsCharacterImporter()
