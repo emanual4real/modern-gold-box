@@ -42,6 +42,10 @@ public sealed class DkkGameController
     private CombatView? combatView;
     private CombatControl? control;
     private CombatPlayback<RoundCreature>? playback;
+    // A script's fight, until the last message has been up long enough to read.
+    private FightSession? pendingFight;
+    private double pendingFightMilliseconds;
+    private const double FightDelayMilliseconds = 500;
     private DaxPicture? lootPicture;
     private DaxPicture? campPicture;
 
@@ -272,6 +276,7 @@ public sealed class DkkGameController
         session = attached;
         attached.MemberDowned = () => PlaySound(SoundCommands.Downed);
         interfaceDrawn = false;
+        pendingFight = null;
         pendingOpening = attached.Opening;
         attached.Opening = null;
         pendingPartyMenu = attached.PartyMenu;
@@ -396,7 +401,11 @@ public sealed class DkkGameController
                 StartTown(TownKind.Vault);
                 break;
             case CombatEvent { Fight: { } played }:
-                StartFight(played);
+                // DECIDED (user, 2027-01-01): the screen before a script's fight is held for half a second. eclvm.pas:EclCombat (955-1001)
+                // starts the fight at once; the port runs fast enough that the last message is missed.
+                pendingFight = played;
+                pendingFightMilliseconds = FightDelayMilliseconds;
+                player!.Hold();
                 break;
             case PartyDestroyedEvent:
                 // postcbt.pas:562 and eclvm.pas:1238: Border.DrawWindowFrame(0), alone on the screen the player cleared.
@@ -1097,6 +1106,15 @@ public sealed class DkkGameController
             if (fight is not null)
             {
                 AdvanceFight(elapsed);
+            }
+            else if (pendingFight is { } waiting)
+            {
+                pendingFightMilliseconds -= elapsed;
+                if (pendingFightMilliseconds <= 0)
+                {
+                    pendingFight = null;
+                    StartFight(waiting);
+                }
             }
             else
             {

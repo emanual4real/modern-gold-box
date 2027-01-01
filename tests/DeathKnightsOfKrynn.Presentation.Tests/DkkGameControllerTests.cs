@@ -501,6 +501,14 @@ public sealed class DkkGameControllerTests
 
         game.Show(fight);
 
+        // User decision of 2027-01-01: the screen is held for half a second (an update here is 100 milliseconds).
+        for (var turn = 0; turn < 4; turn++)
+        {
+            game.Update();
+        }
+        Assert.False(RowShows(game, 24, 10, "A battle begins..."));
+        game.Update();
+
         Assert.True(RowShows(game, 24, 10, "A battle begins..."));
         // The arena's ground fills the view.
         Assert.Contains((byte)7, game.Canvas.Pixels.ToArray()[..(160 * 320)]);

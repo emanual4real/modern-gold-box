@@ -148,6 +148,8 @@ How this version differs, for the better, from the original games.
 
 ### Combat
 
+- **Time to read before a battle.** When the story leads into a fight, the screen
+  waits half a second before the battle opens.
 - **Fighters sweep weak enemies.** Fighters, Knights, Paladins and Rangers can
   strike several level-0 enemies in one turn, as in Champions of Krynn. The
   original never let them.

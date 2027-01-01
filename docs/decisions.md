@@ -222,6 +222,8 @@ original wording, so some describe the code as it was on that date.
   locked areas (the underground of map 34, maps 82, 83 and 98) stay locked.
 - Decided 2027-01-01 (user), DKK: the fight with Vingaard's dark figures is announced ("THEY FOLLOW AND ATTACK!" after
   Hurry On, else "THEY ATTACK!"). Replaces ECL1 script 33 starting it with no text.
+- Decided 2027-01-01 (user), DKK: a script's fight opens half a second after the script reaches it, so that its last
+  message can be read. Replaces the fight starting at once (`eclvm.pas:955-1001`).
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided
