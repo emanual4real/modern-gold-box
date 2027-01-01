@@ -242,6 +242,28 @@ public sealed class PartyMovementTests
         Assert.Equal(6, machine.Memory.X);
     }
 
+    // The area map (user, 2027-01-01): a step marks the arrival, and through a secret door reveals both its sides. Map 99's wall
+    // type 4 is a plain wall.
+    [Fact]
+    public void WalkingThroughASecretDoorRevealsBothItsSides()
+    {
+        var map = new MapBuilder()
+            .Wall(5, 5, MapFacing.East, 4).Barrier(5, 5, MapFacing.East, 1)
+            .Wall(6, 5, MapFacing.West, 4).Barrier(6, 5, MapFacing.West, 1);
+        var (machine, party) = Start(map);
+        machine.Memory[ScriptMachine.GeoMapAddress] = 99;
+        machine.Memory.X = 5;
+        machine.Memory.Y = 5;
+        machine.Memory.Facing = MapFacing.East;
+
+        _ = party.StepWithScripts().ToArray();
+
+        Assert.True(machine.Explored.Contains(99, 5, 5));
+        Assert.True(machine.Explored.Contains(99, 6, 5));
+        Assert.True(machine.Explored.IsDoorRevealed(99, 5, 5, MapFacing.East));
+        Assert.True(machine.Explored.IsDoorRevealed(99, 6, 5, MapFacing.West));
+    }
+
     private static byte[] Operand(int address) => [1, (byte)address, (byte)(address >> 8)];
 
     private static (ScriptMachine Machine, PartyMovement Party) Start(

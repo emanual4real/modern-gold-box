@@ -118,6 +118,18 @@ How this version differs, for the better, from the original games.
 
 ## Death Knights of Krynn
 
+### Exploration
+
+- **The area map works as in *Champions of Krynn*.** It draws only the places
+  your party has walked through, and your save keeps them. Doors are yellow.
+  A secret door looks like a wall until you walk through it or a thief or elf
+  spots it, and then shows as a dotted line. Doors that leave the area, and
+  stairs, are white.
+- **Vingaard's dark figures say they attack.** The original started that fight
+  with no message.
+- **Vingaard has an area map.** The original's script answers "not here" in the
+  town.
+
 ### Characters
 
 - Modify Character does not let you keep a blank name. The original did.

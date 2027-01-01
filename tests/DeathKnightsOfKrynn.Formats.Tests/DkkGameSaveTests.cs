@@ -35,6 +35,26 @@ public sealed class DkkGameSaveTests : IDisposable
         Assert.Equal((0, (byte)7), (read.CurrentIndex, read.TextDelay));
     }
 
+    // The area map's explored cells and known secret doors (user, 2027-01-01).
+    [Fact]
+    public void ExploredCellsRoundTrip()
+    {
+        var explored = new ExploredCells();
+        explored.Mark(36, 6, 9);
+        explored.RevealDoor(36, 6, 9, MapFacing.East);
+        var save = new DkkGameSave(
+            1, 36, 6, 9, MapFacing.South, 0, 0, [], new byte[0x400], new byte[0x400], new byte[0x200], [], 0, -1,
+            Explored: [new(36, explored.Export(36), explored.ExportDoors(36))]);
+
+        var map = Assert.Single(new DkkGameSaveCodec().Read(new DkkGameSaveCodec().Write(save)).Explored!);
+
+        var read = new ExploredCells();
+        read.Import(map.MapId, map.Cells);
+        read.ImportDoors(map.MapId, map.Doors);
+        Assert.True(read.Contains(36, 6, 9));
+        Assert.True(read.IsDoorRevealed(36, 6, 9, MapFacing.East));
+    }
+
     [Fact]
     public void ACurrentMemberOutsideThePartyIsRefused()
     {

@@ -91,7 +91,10 @@ public sealed class DkkSession(
             VaultFunds,
             machine.CurrentIndex,
             TextDelay,
-            AtPartyMenu);
+            AtPartyMenu,
+            machine.Explored.MapIds
+                .Select(id => new DkkExploredMap(id, machine.Explored.Export(id), machine.Explored.ExportDoors(id)))
+                .ToArray());
     }
 
     /// <summary>
@@ -191,7 +194,11 @@ public sealed class DkkSession(
         {
             Console.Error.WriteLine($"A script stopped: {exception.Message}");
         }
+        MarkExplored();
     }
+
+    /// <summary>Marks where a script has left the party, for the area map.</summary>
+    public void MarkExplored() => machine.MarkExplored();
 
     public PartyMovement Movement { get; } = new(machine);
 
@@ -443,13 +450,21 @@ public sealed class DkkSession(
     /// <summary>GDVars.automapOn (explore.pas:112): the 3D view shows the automap; mapview.pas:75 turns it off where the area locks it.</summary>
     public bool AutomapOn { get; set; }
 
+    /// <summary>Whether the area forbids the area map (zone0.automapLock).</summary>
+    // DECIDED (user, 2027-01-01): ECL1 script 33 locks the map in Vingaard (explore.pas:111, mapview.pas:75); the port
+    // shows it there. The coordinates stay hidden, as the lock hides them (charhlp.pas:1563).
+    private bool AreaMapLocked =>
+        machine.Memory[PartyMovement.AutomapLockAddress] != 0 && machine.ScriptId != VingaardScript;
+
+    private const byte VingaardScript = 33;
+
     /// <summary>
     /// explore.pas:108-113, the Area word: flips the automap when the area does not lock it (zone0.automapLock = 0); false when locked.
     /// </summary>
     // PORT DEFECT: explore.pas:108 also allows the automap when ParamStr(2) is the debug password; the port has no such argument.
     public bool ToggleAutomap()
     {
-        if (machine.Memory[PartyMovement.AutomapLockAddress] != 0)
+        if (AreaMapLocked)
         {
             return false;
         }
@@ -477,7 +492,10 @@ public sealed class DkkSession(
                 memory[MinutesAddress],
                 memory[PartyMovement.AutomapLockAddress] != 0,
                 Movement.Searching,
-                AutomapOn && memory[PartyMovement.AutomapLockAddress] == 0 && !Movement.Overland);
+                AutomapOn && !AreaMapLocked && !Movement.Overland,
+                machine.MapId,
+                machine.Explored,
+                machine.SpottedDoors);
         }
     }
 }

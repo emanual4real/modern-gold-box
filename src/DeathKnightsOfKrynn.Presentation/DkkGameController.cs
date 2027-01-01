@@ -928,6 +928,8 @@ public sealed class DkkGameController
         // eclvm.pas:EclExit (233-235): monsterFlags and eclGraphics are cleared, so the next monster's art is loaded and drawn again.
         monsterPictureShown = false;
         spriteLoaded = false;
+        // A script may have moved the party without a step.
+        session.MarkExplored();
         if (session.Movement.Overland && session.Movement.WildernessOn && !campPending)
         {
             // explore.pas:MovePartyWilderness (66-81) and eclvm.pas:EnterCamp (1406): the overland map with the marker.

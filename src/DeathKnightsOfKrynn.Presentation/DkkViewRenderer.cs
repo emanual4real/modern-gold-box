@@ -40,7 +40,9 @@ public sealed class DkkViewRenderer
         if (scene.AutomapOn)
         {
             DungeonViewRenderer.DrawAreaMap(canvas, graphics, AreaMap,
-                (x, y, side) => scene.Map!.WallType(x, y, side), scene.X, scene.Y, scene.Facing);
+                (x, y, side) => scene.Map!.WallType(x, y, side), scene.X, scene.Y, scene.Facing,
+                scene.Explored is { } explored ? (x, y) => explored.Contains(scene.MapId, x, y) : null,
+                (x, y, side) => DkkAreaMap.Side(scene, x, y, side), DkkAreaMap.ExitColor);
             return;
         }
         DrawBackdrop(canvas, graphics, scene);

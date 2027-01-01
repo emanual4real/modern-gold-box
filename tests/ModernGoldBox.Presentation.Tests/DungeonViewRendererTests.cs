@@ -83,6 +83,20 @@ public sealed class DungeonViewRendererTests
         Assert.Equal((64, 0, 32), (CellColor(canvas, 0, 0), CellColor(canvas, 1, 0), CellColor(canvas, 2, 0)));
     }
 
+    // The party's square left behind unexplored must not keep its arrow on the next drawing.
+    [Fact]
+    public void AnAreaMapRedrawnKeepsNoArrowInASquareLeftOut()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        void Draw(int x) => DungeonViewRenderer.DrawAreaMap(canvas, new Art(), new AreaMapSymbols(32, 64),
+            (_, _, _) => 0, x, 0, MapFacing.North, (_, _) => false);
+
+        Draw(0);
+        Draw(1);
+
+        Assert.Equal((0, 64), (CellColor(canvas, 0, 0), CellColor(canvas, 1, 0)));
+    }
+
     // DECIDED (user, CoK and PoR): a door is a yellow bar over the middle of its side, a known secret door dots along it.
     [Fact]
     public void TheAreaMapMarksDoorsAndKnownSecretDoors()

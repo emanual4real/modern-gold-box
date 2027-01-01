@@ -33,7 +33,11 @@ public sealed record DkkGameSave(
     ushort VaultFunds,
     int CurrentIndex = 0,
     byte TextDelay = 4,
-    bool AtPartyMenu = false);
+    bool AtPartyMenu = false,
+    IReadOnlyList<DkkExploredMap>? Explored = null);
+
+/// <summary>One map's explored cells and revealed secret doors (<see cref="ExploredCells"/>).</summary>
+public sealed record DkkExploredMap(byte MapId, byte[] Cells, byte[]? Doors = null);
 
 public sealed class DkkGameSaveCodec
 {
@@ -94,6 +98,11 @@ public sealed class DkkGameSaveCodec
         if (save.WallSets.Any(load => load.Slot is < 0 or > 3))
         {
             throw new InvalidDataException("The save names a wall set slot that does not exist.");
+        }
+        if (save.Explored?.Any(map => map?.Cells?.Length != ExploredCells.MapLength ||
+            map.Doors is { Length: not ExploredCells.DoorsLength }) == true)
+        {
+            throw new InvalidDataException("The save's explored cells do not fit a map.");
         }
     }
 }

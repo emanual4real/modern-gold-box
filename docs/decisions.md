@@ -214,6 +214,14 @@ original wording, so some describe the code as it was on that date.
   dismiss an NPC; declining, or having none to dismiss, changes nothing. Replaces adding no one without a message and
   giving the current character the newcomer's NPC morale (CoK `eclvm.pas:1649-1665`, `saveload.pas:585`; DKK
   `eclvm.pas:1300-1316`, `saveload.pas:640`).
+- Decided 2027-01-01 (user), DKK: the area map works as CoK's: explored cells only (kept in saves), doors in yellow,
+  secret doors hidden until walked through or spotted, then dotted, and exits and stairs marked. Replaces every cell
+  drawn with doors as plain walls (`view3d.pas:71-107`). The map keeps DKK's light green walls on magenta, so exits and
+  stairs are white in place of CoK's magenta.
+- Decided 2027-01-01 (user), DKK: Vingaard has an area map. Replaces ECL1 script 33 locking it ("not here"). The other
+  locked areas (the underground of map 34, maps 82, 83 and 98) stay locked.
+- Decided 2027-01-01 (user), DKK: the fight with Vingaard's dark figures is announced ("THEY FOLLOW AND ATTACK!" after
+  Hurry On, else "THEY ATTACK!"). Replaces ECL1 script 33 starting it with no text.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

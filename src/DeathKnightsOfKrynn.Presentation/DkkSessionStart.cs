@@ -93,6 +93,15 @@ public static class DkkSessionStart
             };
         }
 
+        foreach (var map in saved?.Explored ?? [])
+        {
+            machine.Explored.Import(map.MapId, map.Cells);
+            if (map.Doors is { } doors)
+            {
+                machine.Explored.ImportDoors(map.MapId, doors);
+            }
+        }
+
         if (saved is { AtPartyMenu: true })
         {
             // Saved from the party menu: back to the party menu with the saved party.

@@ -336,6 +336,23 @@ public sealed class DkkGameControllerTests
         Assert.True(RowShows(game, 24, 14, "not here"));
     }
 
+    // User, 2027-01-01: Vingaard (ECL1 script 33) has an area map although its script locks it.
+    [Fact]
+    public void VingaardShowsTheAreaMapThoughLocked()
+    {
+        var game = Exploring(machine =>
+        {
+            InADungeon(machine);
+            machine.Memory[0x4BF2] = 33;
+            machine.Resume(5, 5, MapFacing.North, 0, 0);
+            machine.Memory[PartyMovement.AutomapLockAddress] = 1;
+        });
+
+        game.Press('A');
+
+        Assert.True(game.Session.Scene!.AutomapOn);
+    }
+
     // explore.pas:MapMainMenu and eclvm.pas:EnterCamp (1389-1405): Encamp opens the camp after the before-camp script, with PIC 59
     // (charhlp.pas:DisplayNoncombatInterface, CAMPING).
     [Fact]

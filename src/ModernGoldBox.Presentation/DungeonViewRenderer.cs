@@ -98,13 +98,19 @@ public static class DungeonViewRenderer
         int y,
         MapFacing facing,
         Func<int, int, bool>? isExplored = null,
-        Func<int, int, MapFacing, AreaMapSide>? sides = null)
+        Func<int, int, MapFacing, AreaMapSide>? sides = null,
+        byte exitColor = AreaMapDoorBars.Magenta)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(art);
         ArgumentNullException.ThrowIfNull(wallType);
         var originX = Math.Clamp(x - 5, 0, 5);
         var originY = Math.Clamp(y - 5, 0, 5);
+        if (isExplored is not null)
+        {
+            // A cell left out must not keep what was drawn there before, such as the party's arrow.
+            canvas.Fill(ViewCell * SymbolSize, ViewCell * SymbolSize, ViewCells * SymbolSize, ViewCells * SymbolSize, 0);
+        }
         for (var row = 0; row < ViewCells; row++)
         {
             for (var column = 0; column < ViewCells; column++)
@@ -139,13 +145,14 @@ public static class DungeonViewRenderer
                 var cellY = row + originY;
                 if (isExplored is null || (cellX == x && cellY == y) || isExplored(cellX, cellY))
                 {
-                    MarkDoors(canvas, column, row, side => sides(cellX, cellY, side));
+                    MarkDoors(canvas, column, row, side => sides(cellX, cellY, side), exitColor);
                 }
             }
         }
     }
 
-    private static void MarkDoors(IndexedCanvas canvas, int column, int row, Func<MapFacing, AreaMapSide> sides)
+    private static void MarkDoors(
+        IndexedCanvas canvas, int column, int row, Func<MapFacing, AreaMapSide> sides, byte exitColor)
     {
         var bit = 1;
         foreach (var facing in (ReadOnlySpan<MapFacing>)[MapFacing.North, MapFacing.East, MapFacing.South, MapFacing.West])
@@ -156,7 +163,7 @@ public static class DungeonViewRenderer
                 foreach (var (x, y, width, height) in AreaMapDoorBars.Of(bit, side is AreaMapSide.SecretDoor or AreaMapSide.SecretExit))
                 {
                     canvas.Fill((ViewCell + column) * SymbolSize + x, (ViewCell + row) * SymbolSize + y, width, height,
-                        side is AreaMapSide.Exit or AreaMapSide.SecretExit ? AreaMapDoorBars.Magenta : AreaMapDoorBars.Yellow);
+                        side is AreaMapSide.Exit or AreaMapSide.SecretExit ? exitColor : AreaMapDoorBars.Yellow);
                 }
             }
 

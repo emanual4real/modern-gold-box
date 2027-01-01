@@ -21,4 +21,7 @@ public sealed record DkkViewScene(
     int Minute = 0,
     bool AutomapLocked = false,
     bool Searching = false,
-    bool AutomapOn = false);
+    bool AutomapOn = false,
+    byte MapId = 0,
+    ExploredCells? Explored = null,
+    ushort SpottedDoors = 0);

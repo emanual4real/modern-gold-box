@@ -1595,6 +1595,24 @@ public sealed class ScriptMachineTests
          });
     }
 
+    // User, 2027-01-01: Vingaard's dark figures are announced. ECL1 script 33 starts their fight at $95CF with the menu choice
+    // in $7F82 (2 is Hurry On).
+    [Theory]
+    [InlineData(2, "THEY FOLLOW AND ATTACK!")]
+    [InlineData(1, "THEY ATTACK!")]
+    public void VingaardsDarkFiguresAreAnnounced(byte choice, string expected)
+    {
+        // SAVE the choice, GOTO $95CF, and EXIT there; the code starts at $8014.
+        byte[] start = [0x09, .. Byte(choice), .. At(0x7F82), 0x01, .. Word(0x95CF)];
+        byte[] main = [.. start, .. new byte[0x95CF - 0x8014 - start.Length], 0x00];
+        var machine = Machine((16, Main([0x20, .. Byte(33)])), (33, Main(main)));
+
+        var events = machine.StartNewGame().ToList();
+
+        Assert.Equal(expected, Assert.Single(events.OfType<TextEvent>()).Text);
+        Assert.Single(events.OfType<PauseEvent>());
+    }
+
     private static ScriptMachine Machine(params (byte Id, byte[] Block)[] scripts) =>
         Machine(new Fixed(), scripts);
 

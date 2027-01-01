@@ -10,6 +10,7 @@ using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
 using ModernGoldBox.Core;
+using DeathKnightsOfKrynn.Formats.Maps;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Scripting;
 
@@ -33,6 +34,7 @@ public sealed class ScriptMachine : ScriptInterpreter
 
     // Zone 0 and 1 addresses the engine itself uses (types.pas:TZone0, TZone1).
     public const ushort GeoMapAddress = 0x4BC5;
+    private const ushort SpottedDoorsAddress = 0x4CDE;
     public const ushort InDungeonAddress = 0x4BE6;
     public const ushort TargetGateAAddress = 0x4BE7;
     public const ushort TargetGateBAddress = 0x4BE8;
@@ -994,6 +996,50 @@ public sealed class ScriptMachine : ScriptInterpreter
 
     public GeoMap? Map { get; private set; }
 
+    /// <summary>The cells the party has stood in and the secret doors it knows, which the area map shows.</summary>
+    public ExploredCells Explored { get; } = new();
+
+    /// <summary>The GEO id of <see cref="Map"/>.</summary>
+    public byte MapId => Memory[GeoMapAddress];
+
+    /// <summary>The secret doors the party has spotted on map 99 (<see cref="DkkAreaWalls.IsSpotted"/>).</summary>
+    public ushort SpottedDoors => Memory[SpottedDoorsAddress];
+
+    /// <summary>Marks the party's cell as explored, where it is on a 3D map.</summary>
+    public void MarkExplored()
+    {
+        if (Map is not null && Memory[InDungeonAddress] != 0)
+        {
+            Explored.Mark(MapId, OntoMap(Memory.X), OntoMap(Memory.Y));
+        }
+    }
+
+    // A step through a secret door reveals both its sides.
+    private void MarkStep(int fromX, int fromY)
+    {
+        MarkExplored();
+        // The cell left, which a script may have put the party in without marking it.
+        if (Map is not null && Memory[InDungeonAddress] != 0)
+        {
+            Explored.Mark(MapId, fromX, fromY);
+        }
+        var (x, y, facing) = (OntoMap(Memory.X), OntoMap(Memory.Y), Memory.Facing);
+        if (Map is null || Memory[InDungeonAddress] == 0 || (x == fromX && y == fromY))
+        {
+            return;
+        }
+        Reveal(fromX, fromY, facing);
+        Reveal(x, y, (MapFacing)(((int)facing + 4) % 8));
+
+        void Reveal(int cellX, int cellY, MapFacing side)
+        {
+            if (DkkAreaWalls.IsSecret(MapId, Map.WallType(cellX, cellY, side)))
+            {
+                Explored.RevealDoor(MapId, cellX, cellY, side);
+            }
+        }
+    }
+
     /// <summary>
     /// gameinit.pas:ResetGameState (236-290): the script variables, the map position and the treasure are cleared, as when the party menu
     /// is left with no one in it (chargen.pas:252-257). <see cref="StartNewGame"/> then begins facing east.
@@ -1009,6 +1055,7 @@ public sealed class ScriptMachine : ScriptInterpreter
         ScriptId = 0;
         Map = null;
         loadedSave = false;
+        Explored.Clear();
         ForgetCalls();
         ClearMonsters();
         monsters.Clear();
@@ -1127,7 +1174,9 @@ public sealed class ScriptMachine : ScriptInterpreter
         }
         Memory[PreviousXAddress] = (byte)Memory.X;
         Memory[PreviousYAddress] = (byte)Memory.Y;
+        var (fromX, fromY) = (OntoMap(Memory.X), OntoMap(Memory.Y));
         resolveMovement();
+        MarkStep(fromX, fromY);
         yield return new PartyMovedEvent();
         foreach (var item in Run(Entry.AfterMove))
         {
@@ -1406,11 +1455,26 @@ public sealed class ScriptMachine : ScriptInterpreter
         }
     }
 
+    // DECIDED (user, 2027-01-01): ECL1 script 33 starts Vingaard's "dark figures" fight with no text after the Wait, Attack
+    // or Hurry On menu; the port says that they attack. $95CF is the fight's first command, and $7F82 holds the choice.
+    private void AnnounceVingaardAttack(ushort address)
+    {
+        const byte vingaard = 33, hurryOn = 2;
+        if (ScriptId != vingaard || address != 0x95CF)
+        {
+            return;
+        }
+        var text = Memory[0x7F82] == hurryOn ? "THEY FOLLOW AND ATTACK!" : "THEY ATTACK!";
+        pending.Enqueue(new TextEvent(text, true));
+        pending.Enqueue(new PauseEvent());
+    }
+
     private ScriptEvent? Execute(EclInstruction instruction)
     {
         var operands = instruction.Operands;
         var prompt = LoadOperandStrings(instruction);
         var fixedOperands = FixedOperands(instruction.Opcode);
+        AnnounceVingaardAttack(instruction.Address);
         if (TryExecuteShared(instruction))
         {
             return null;
