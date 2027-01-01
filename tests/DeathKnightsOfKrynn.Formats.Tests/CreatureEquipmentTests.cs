@@ -148,13 +148,15 @@ public sealed class CreatureEquipmentTests
     [Fact]
     public void ASecondWeaponIsRefusedWhileTheFirstIsInHand()
     {
-        var creature = Creature(items: [It(Sword, equipped: true), It(Axe)]);
+        // viewchar.pas:668-669: the name is built from the name ids (18, Long Sword), whatever the item's name field holds.
+        var sword = It(Sword, equipped: true).With(_w => { _w.NameIds = [18, 0, 0]; _w.Quantity = 0; });
+        var creature = Creature(items: [sword, It(Axe)]);
         var host = new Host();
         var equipment = new CreatureEquipment(creature, Table(), 0, host);
 
         equipment.ToggleReadyItem(creature.Character.Items[1]);
 
-        Assert.Equal(["already using Item 1"], host.Lines);
+        Assert.Equal(["already using Long Sword "], host.Lines);
     }
 
     [Fact]

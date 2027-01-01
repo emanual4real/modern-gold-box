@@ -187,8 +187,10 @@ public sealed class CreatureEquipment : IEquipmentServices<Item>
         }
         else if (refusal != ReadyRefusal.HandsFull || !host.InCombat || character.Combat.QuickFight == 0)
         {
-            // The source prints the name of the item in the way; nothing in the way is a nil read it cannot survive.
-            host.PrintBottomLine(ReadyItemRules.Message(refusal, cache[refusedSlot]?.Name ?? string.Empty));
+            // viewchar.pas:668-669: the name of the item in the way is built again before it is printed (the stored name field is not
+            // kept current); nothing in the way is a nil read it cannot survive.
+            var occupant = cache[refusedSlot] is { } inTheWay ? ItemNames.Build(inTheWay, false, false) : string.Empty;
+            host.PrintBottomLine(ReadyItemRules.Message(refusal, occupant));
         }
     }
 
