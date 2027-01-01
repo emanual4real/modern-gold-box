@@ -616,6 +616,20 @@ public sealed class CampMenuTests
         Assert.Equal(1, state.Current.Items[0].UnidentifiedMask & 7);
     }
 
+    // viewchar.pas:878 and 891-894: No costs nothing; Yes for a thing with nothing hidden costs the 100 steel all the same.
+    [Theory]
+    [InlineData('N', 1, 150)]
+    [InlineData('Y', 0, 50)]
+    public void IdentifyingIsPaidOnlyOnAYes(char answer, byte mask, int left)
+    {
+        var (menu, canvas, state) = OpenTown(InterfaceState.ShopTemple, 150, Gem(0, mask));
+        menu.PressKey(canvas, 'I', false);
+        menu.PressKey(canvas, answer, false);
+        menu.Advance(canvas, 5000);
+        Assert.Equal(left, state.Current!.Money.Steel);
+        Assert.Equal(mask, state.Current.Items[0].UnidentifiedMask & 7);
+    }
+
     // viewchar.pas:480-505: in the vault the item moves to the vault.
     [Fact]
     public void DepositingMovesTheItemToTheVault()
@@ -802,6 +816,55 @@ public sealed class CampMenuTests
         Finish(menu, canvas);
     }
 
+    // money.pas:AppraiseMenu (DKK 510-540): Keep makes the stone an item of type 47, weight 1, named 122 for a gem and 123 for a
+    // jewel, at the value appraised.
+    [Theory]
+    [InlineData('G', 122)]
+    [InlineData('J', 123)]
+    public void AnAppraisedStoneCanBeKept(char kind, int name)
+    {
+        var (menu, canvas, state, _) = OpenTownMenu(TownKind.Shop, 0);
+        state.Current = state.Current!.With(_w => { _w.Money = new Money(0, 1, 1); });
+        menu.Random = new FixedRandom();
+
+        menu.PressKey(canvas, 'A', false);
+        menu.PressKey(canvas, kind, false);
+        menu.PressKey(canvas, 'K', false);
+
+        var stone = Assert.Single(state.Machine!.Party[0].Items);
+        Assert.Equal((47, name, 1), ((int)stone.Type, (int)stone.NameIds[2], (int)stone.Weight));
+        Assert.Equal(1, state.Machine.Party[0].Money.Gems + state.Machine.Party[0].Money.Jewelry);
+        Assert.Equal(0, state.Machine.Party[0].Money.Steel);
+    }
+
+    // shop.pas:DisplayShopMoney (DKK 24-33): over the goods, the buyer's steel on row 20 and the pool's on row 21, each right-aligned
+    // in ten columns after its label.
+    [Fact]
+    public void TheShopShowsTheBuyersAndThePooledSteel()
+    {
+        var text = new CanvasText([.. Enumerable.Range(0, CanvasText.GlyphCount * 8).Select(at => (byte)(at / 8))]);
+        var state = Camping();
+        state.Current = MoneyRules.WithCoins(state.Current!, MoneyRules.Steel, 150);
+        state.TreasureItems.Add(Gem(100));
+        var menu = new CampMenu(text, new HorizontalMenuView(text, new HorizontalMenu()), new PartyPanel(text), state,
+            new DkkFrames(DkkViewRendererTests.Graphics()), DkkViewRendererTests.Graphics());
+        var canvas = new IndexedCanvas(320, 200);
+        menu.BeginTown(canvas, TownKind.Shop);
+        // shop.pas:178: the pool starts empty on entry, so it is filled afterwards.
+        state.PooledMoney = (7, 0, 0);
+
+        menu.PressKey(canvas, 'B', false);
+
+        var expected = new IndexedCanvas(320, 200);
+        text.DisplayString(expected, 1, 20, 15, 0, "Personal funds:       150");
+        text.DisplayString(expected, 1, 21, 15, 0, "Pooled Funds:           7");
+        // The 25 columns of the label and the number, each pixel line of the two rows.
+        for (var line = 20 * 8; line < 22 * 8; line++)
+        {
+            Assert.Equal(expected.Pixels.AsSpan(line * 320 + 8, 25 * 8).ToArray(), canvas.Pixels.AsSpan(line * 320 + 8, 25 * 8).ToArray());
+        }
+    }
+
     // money.pas:456-459: with no gems or jewelry the bottom line says so and the menu returns.
     [Fact]
     public void AppraisingWithNothingToAppraiseReturnsToTheMenu()
@@ -824,6 +887,33 @@ public sealed class CampMenuTests
         Finish(menu, canvas);
         Assert.Equal(50, state.Machine!.Party[0].Money.Steel);
         Assert.Single(state.Machine.Party[0].Items);
+    }
+
+    // shop.pas:147-149: a counted stack is "<name> buys <item>", a single thing "<name> buys a <item>".
+    [Theory]
+    [InlineData(0, " buys a ")]
+    [InlineData(2, " buys ")]
+    public void TheShopNamesTheBuyerAndTheThingBought(byte quantity, string words)
+    {
+        var text = new CanvasText([.. Enumerable.Range(0, CanvasText.GlyphCount * 8).Select(at => (byte)(at / 8))]);
+        var state = Camping();
+        state.Current = MoneyRules.WithCoins(state.Current!, MoneyRules.Steel, 300);
+        state.TreasureItems.Add(Gem(100).With(item => { item.Quantity = quantity; }));
+        var menu = new CampMenu(text, new HorizontalMenuView(text, new HorizontalMenu()), new PartyPanel(text), state,
+            new DkkFrames(DkkViewRendererTests.Graphics()), DkkViewRendererTests.Graphics());
+        var canvas = new IndexedCanvas(320, 200);
+        menu.BeginTown(canvas, TownKind.Shop);
+
+        menu.PressKey(canvas, 'B', false);
+        menu.PressKey(canvas, '\r', false);
+
+        var start = state.Current!.Identity.Name + words;
+        var expected = new IndexedCanvas(320, 200);
+        text.DisplayString(expected, 0, 24, 10, 0, start);
+        for (var line = 24 * 8; line < 25 * 8; line++)
+        {
+            Assert.Equal(expected.Pixels.AsSpan(line * 320, start.Length * 8).ToArray(), canvas.Pixels.AsSpan(line * 320, start.Length * 8).ToArray());
+        }
     }
 
     // shop.pas:139-141: the pool pays what the buyer's steel cannot.

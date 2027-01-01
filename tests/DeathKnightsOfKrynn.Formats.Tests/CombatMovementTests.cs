@@ -685,4 +685,25 @@ public sealed class CombatMovementTests
 
         Assert.False(creature.Character.Enabled);
     }
+
+    // fxengine.pas:532-533 (DKK): a creature standing in a cloud is scrolled to (put in the middle of a view it is out of).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACreatureInACloudIsScrolledTo(bool cloud)
+    {
+        var creature = Creature(1, 10, 10);
+        var arena = Arena();
+        if (cloud)
+        {
+            arena.SetTerrain(10, 10, arena.Policy.SpecialTerrains.StinkingCloud);
+        }
+        var services = new FightAiServices([creature], new CombatState(arena, [], [], [], []) { InCombat = true }, null, 0, 0, 0,
+            new CombatRollsTests.Scripted([20]));
+        services.Cues.Added = () => { };
+
+        services.ConsiderTerrainEffectsAfterStep(creature);
+
+        Assert.Equal(cloud, services.Cues.Cues.Any(cue => cue.Focus is { } focus && (focus.X, focus.Y, focus.Delta) == (10, 10, (byte)255)));
+    }
 }

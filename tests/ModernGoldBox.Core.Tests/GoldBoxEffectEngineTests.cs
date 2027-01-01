@@ -28,7 +28,7 @@ public sealed class GoldBoxEffectEngineTests
     private sealed class Subject() : CombatCreature(new Body()), IGoldBoxEffectSubject
     {
         public IReadOnlyList<Effect> Effects { get; set; } = [];
-        public byte SpellResistance => 0;
+        public byte SpellResistance { get; set; }
         public CreatureStatus Status { get; set; }
         public bool InPlay { get; set; } = true;
         public byte HitPoints { get; set; } = 10;
@@ -75,7 +75,8 @@ public sealed class GoldBoxEffectEngineTests
         public bool HandsFull { get; set; }
 
         public IEnumerable<Subject> Party => [];
-        public byte CasterLevel(byte spell) => 11;
+        public byte Level { get; set; } = 11;
+        public byte CasterLevel(byte spell) => Level;
         public bool InRange(Subject carrier, byte range, Subject creature) => true;
         public void RemoveSpell(Subject creature, byte spell) => Log.Add($"forget {spell}");
         public void EndActions(Subject creature) => Log.Add("end");
@@ -328,6 +329,28 @@ public sealed class GoldBoxEffectEngineTests
 
         Assert.Same(nearest, creature.Target);
         Assert.Equal((CombatSide.Enemy, (byte)0xB2, mayCast), (creature.Side, creature.Npc, creature.CanCast));
+    }
+
+    // fxengine.pas:CheckSpellResistance (DKK 311-329): d100 <= resistance + (11 - caster level) x 5, in a Byte, zeroes the damage
+    // and the effect. A chance below 0 wraps, so it always resists.
+    [Theory]
+    [InlineData(9, 40, true)]
+    [InlineData(9, 41, false)]
+    [InlineData(13, 20, true)]
+    [InlineData(13, 21, false)]
+    [InlineData(20, 100, true)]
+    public void SpellResistanceDependsOnTheCastersLevel(byte level, int roll, bool resisted)
+    {
+        var game = new Game { Level = level };
+        var creature = new Subject { SpellResistance = 30 };
+        var engine = Make(game, true, roll);
+        engine.State.CurrentEffectId = 5;
+        engine.State.ElementMask = 0x08;
+        engine.State.CurrentDamage = 9;
+
+        engine.CheckSpellResistance(creature);
+
+        Assert.Equal(resisted ? (0, 0) : (9, 5), ((int)engine.State.CurrentDamage, (int)engine.State.CurrentEffectId));
     }
 
     // CoK 1070-1108, DKK 1000-1034.

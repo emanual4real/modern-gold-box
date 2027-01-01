@@ -180,4 +180,18 @@ public sealed class SpellMonsterAttackTests
         Assert.Equal(before, victim.Character.HitPoints.Current);
         Assert.Equal(3, breather.Character.Effects.First(e => e.Id == 104).Strength);
     }
+
+    // magic.pas:2668-2670 (DKK) and cbtmap.pas:SetCreatureFacing (450-452): a monster turning to breathe or cast is scrolled to.
+    [Fact]
+    public void AMonsterTurningToAttackIsScrolledTo()
+    {
+        var (caster, engine, breather, _) = Setup(78);
+        var log = new CombatCueLog<RoundCreature> { Added = () => { } };
+        engine.Messages = log;
+        caster.SelectTargets = _ => true;
+
+        Call(engine, breather, 78);
+
+        Assert.Equal((breather.X, breather.Y), log.Cues.Where(cue => cue.Focus is not null).Select(cue => (cue.Focus!.Value.X, cue.Focus.Value.Y)).First());
+    }
 }

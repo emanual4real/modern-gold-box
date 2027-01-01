@@ -183,4 +183,19 @@ public sealed class FightAiServicesTests
         Assert.Equal(CreatureStatus.Running, monster.Character.Status);
         Assert.Equal(hitPoints, monster.Character.HitPoints.Current);
     }
+
+    // cbtacts.pas:1227 (DKK): "Begins Casting" over a creature whose spell takes time, the computer's too.
+    [Fact]
+    public void ASlowSpellSaysBeginsCasting()
+    {
+        var caster = Fighter(0);
+        var services = Services([caster, Fighter(1, 2)]);
+        services.Cues.Added = () => { };
+        services.Effects.State.CurrentCreature = caster;
+
+        Assert.True(services.CastSpellCombat(caster, 1));
+
+        Assert.True(caster.SpellCast > 0);
+        Assert.Contains(services.Cues.Cues, cue => cue.Creature == caster && cue.Text == "Begins Casting");
+    }
 }

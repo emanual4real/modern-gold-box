@@ -858,7 +858,7 @@ public abstract class CombatControl<TCreature>(
     }
 
     // combat.pas:SpeedMenu (567-587): Faster and Slower change the text delay until Exit.
-    private IEnumerable<bool> SpeedMenu()
+    internal IEnumerable<bool> SpeedMenu()
     {
         var stop = false;
         while (!stop)

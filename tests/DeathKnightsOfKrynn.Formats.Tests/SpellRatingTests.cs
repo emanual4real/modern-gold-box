@@ -147,6 +147,13 @@ public sealed class SpellRatingTests
         var first = list.Advance(1);
         Assert.NotSame(foe, first);
         Assert.Same(foe, list.Advance(1));
+        // cbtacts.pas:AdvanceAimTarget (DKK 1689-1716): back from the first is the last, and forward from the last the first.
+        while (list.SelectedIndex > 1)
+        {
+            list.Advance(-1);
+        }
+        Assert.Same(list.Targets[^1], list.Advance(-1));
+        Assert.Same(list.Targets[0], list.Advance(1));
     }
 
     [Fact]

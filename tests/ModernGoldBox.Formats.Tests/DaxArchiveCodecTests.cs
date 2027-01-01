@@ -31,6 +31,17 @@ public sealed class DaxArchiveCodecTests
         Assert.Equal((byte)'A', new DaxArchiveCodec().GetEntry(parsed, 3).Data[0]);
     }
 
+    // daxio.pas:LoadDax (119-): the source gives size 0 for a block the archive does not hold; here that is an exception.
+    [Fact]
+    public void AMissingBlockIsNotGiven()
+    {
+        var codec = new DaxArchiveCodec();
+        var parsed = codec.Read(CreateArchive((3, 1, [0x00, 0x41])));
+
+        Assert.Null(codec.TryGetEntry(parsed, 4));
+        Assert.Throws<KeyNotFoundException>(() => codec.GetEntry(parsed, 4));
+    }
+
     [Theory]
     [InlineData(new byte[] { 0x01 })]
     [InlineData(new byte[] { 0x01, 0x00 })]

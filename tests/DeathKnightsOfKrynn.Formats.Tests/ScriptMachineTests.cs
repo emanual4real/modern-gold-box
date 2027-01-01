@@ -528,6 +528,17 @@ public sealed class ScriptMachineTests
         Assert.Equal([true, false], again.Select(text => text.CursorHome));
     }
 
+    // eclvm.pas:EclNoOperation (1577-1580): opcode $29 only steps past itself.
+    [Fact]
+    public void NoOperationDoesNothing()
+    {
+        var machine = Machine((16, Main([0x29, .. Print("AFTER"), 0x00])));
+
+        var events = machine.StartNewGame().OfType<TextEvent>();
+
+        Assert.Equal("AFTER", Assert.Single(events).Text);
+    }
+
     // DECIDED (user, 2026-12-31): a full party is offered the dismissal of an NPC in place of eclvm.pas:1310-1314 changing a member.
     [Theory]
     [InlineData(2, "M1,M3,M4,M5,M6,M7,M8,M9")]

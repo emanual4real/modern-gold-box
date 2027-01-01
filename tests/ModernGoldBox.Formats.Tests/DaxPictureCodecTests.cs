@@ -28,6 +28,34 @@ public sealed class DaxPictureCodecTests
         Assert.Throws<InvalidDataException>(() => new DaxPictureCodec().Read(archive, 1));
     }
 
+    // blit.pas:LoadPic: the header gives the height in scanlines, the width in eight-pixel cells, the origin and the frame count;
+    // the frames follow it, four packed bytes to a cell on each scanline.
+    [Fact]
+    public void APictureIsReadFrameByFrame()
+    {
+        var data = new List<byte> { 2, 0, 2, 0, 3, 0, 4, 0, 2 };
+        data.AddRange(new byte[8]);
+        data.AddRange(Enumerable.Range(0, 32).Select(at => (byte)at));
+        var archive = CreateArchive(7, [.. data]);
+
+        var picture = new DaxPictureCodec().Read(archive, 7);
+
+        Assert.Equal((2, 2, 3, 4), (picture.Height, picture.Width, picture.OriginX, picture.OriginY));
+        Assert.Equal(2, picture.Frames.Count);
+        // The second scanline of the first frame starts at its ninth byte; the second frame at the seventeenth.
+        Assert.Equal([0x0, 0x8, 0x0, 0x9], picture.Frames[0][16..20]);
+        Assert.Equal([0x1, 0x0, 0x1, 0x1], picture.Frames[1][..4]);
+    }
+
+    // The port refuses a block that is not in the archive (see the PORT DEFECT on the caller's load).
+    [Fact]
+    public void AMissingPictureIsRefused()
+    {
+        var archive = CreateArchive(1, Picture(frames: 1, countByte: 1));
+
+        Assert.ThrowsAny<Exception>(() => new DaxPictureCodec().Read(archive, 2));
+    }
+
     private static byte[] Picture(int frames, byte countByte)
     {
         var data = new List<byte> { 8, 0, 1, 0, 0, 0, 0, 0, countByte };

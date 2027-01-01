@@ -210,4 +210,22 @@ public sealed class SpellChangingTests
         Assert.True(caster.CastSpell(73, true, false, () => true, () => false, () => { }, () => false));
         Assert.Contains(self.Character.Effects, e => e.Id == 4);
     }
+
+    // magic.pas:1827 (DKK): a dispelled cloud is scrolled to.
+    [Fact]
+    public void DispelMagicScrollsToACloud()
+    {
+        var (caster, engine, _, target) = Setup(3, 41, level: 3);
+        var log = new CombatCueLog<RoundCreature> { Added = () => { } };
+        engine.Messages = log;
+        var arena = engine.Combat.Arena;
+        arena.SetTerrain(target.X, target.Y, arena.Policy.SpecialTerrains.StinkingCloud);
+        engine.State.TargetX = (byte)target.X;
+        engine.State.TargetY = (byte)target.Y;
+        caster.Shapes = new SpellShapes(arena, (_, _) => 0, (_, _, _) => []);
+
+        caster.SpellDispelMagic();
+
+        Assert.Contains(log.Cues, cue => cue.Focus is { } focus && focus.X == target.X && focus.Y == target.Y);
+    }
 }

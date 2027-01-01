@@ -149,14 +149,19 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     /// </summary>
     public bool AdvanceFlight(IndexedCanvas canvas, ICombatScene<TCreature> fight, double milliseconds)
     {
-        if (flight is not { } missile || walk is not { } plan)
+        if (flight is not { } missile)
         {
             return false;
         }
         flightClock += milliseconds;
+        // A burst on the caster's own cell has no flight, and so no plan, before it.
         if (bursting)
         {
             return AdvanceBurst(canvas, fight, missile);
+        }
+        if (walk is not { } plan)
+        {
+            return false;
         }
         var moved = false;
         while (flightStep < plan.Frames.Count && (flightStep == 0 || flightClock >= plan.Frames[flightStep - 1].DelayMilliseconds))

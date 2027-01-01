@@ -114,6 +114,28 @@ public sealed class TargetFinderTests
         Assert.Equal(2, finder.CountTargets(seeker, 255, sameSide: true));
     }
 
+    // charhlp.pas:CountTargets (DKK 1403-1411): for a creature under effect 91 the yeller swaps places with the first target.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AYellPutsTheYellerFirst(bool yelledAt)
+    {
+        var seeker = At(0, 10);
+        if (yelledAt)
+        {
+            seeker.Character = seeker.Character.With(_w => { _w.Effects = [new ModernGoldBox.Core.Characters.Effect(91, 0, 255, 0)]; });
+        }
+        var near = At(1, 12);
+        var middle = At(1, 14);
+        var yeller = At(1, 16);
+        var finder = Finder(Arena(), [seeker, near, middle, yeller]);
+        finder.YellTarget = () => yeller;
+
+        finder.CountTargets(seeker, 255, sameSide: false);
+
+        Assert.Equal(yelledAt ? [yeller, middle, near] : [near, middle, yeller], finder.TargetIndices);
+    }
+
     [Fact]
     public void TheDistanceIsInSquaresAndIgnoresTheWalls()
     {

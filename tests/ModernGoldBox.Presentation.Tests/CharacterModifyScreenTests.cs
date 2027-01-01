@@ -19,9 +19,9 @@ public sealed class CharacterModifyScreenTests
         {
         }
 
-        public void PrintStat(IndexedCanvas canvas, int stat, bool active)
-        {
-        }
+        public List<(int Stat, bool Active)> Printed { get; } = [];
+
+        public void PrintStat(IndexedCanvas canvas, int stat, bool active) => Printed.Add((stat, active));
 
         public void PrintHitPoints(IndexedCanvas canvas, bool active)
         {
@@ -64,6 +64,30 @@ public sealed class CharacterModifyScreenTests
         Add();
 
         Assert.Equal([2, CharacterModifyScreen.HitPointsField, CharacterModifyScreen.HitPointsField], host.Adjusted);
+    }
+
+    // chargen.pas:DisplayModifyField (DKK 914-930): the field left is printed plain and the one reached highlighted. The name is light
+    // magenta with the cursor's letter white over it, and light green once left.
+    [Fact]
+    public void TheFieldTheCursorIsOnIsHighlighted()
+    {
+        var font = new byte[CanvasText.GlyphCount * 8];
+        Array.Fill(font, (byte)0xFF);
+        var host = new Host();
+        host.SetName("AB");
+        var canvas = new IndexedCanvas(320, 200);
+        var screen = new CharacterModifyScreen(new CanvasText(font), InterfaceState.MainMenu, host);
+        screen.Open(canvas);
+        byte NameColour(int column) => canvas.Pixels[8 * 320 + column * 8];
+
+        Assert.Equal((0, true), host.Printed[^1]);
+        screen.PressKey(canvas, (char)72, true);
+        Assert.Equal((0, false), host.Printed[^1]);
+        screen.PressKey(canvas, (char)72, true);
+
+        Assert.Equal((15, 13), (NameColour(1), NameColour(2)));
+        screen.PressKey(canvas, (char)80, true);
+        Assert.Equal((10, 10), (NameColour(1), NameColour(2)));
     }
 
     // The user's decision of 2026-12-28: a blank name is not kept.
