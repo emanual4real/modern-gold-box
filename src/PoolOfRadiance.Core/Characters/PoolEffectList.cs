@@ -49,7 +49,8 @@ public static class PoolEffectList
     public static IReadOnlyList<(string Text, bool Heading)> Rows(IEnumerable<PoolCharacter> party) =>
         EffectListRows.Build(party, member => member.Name, member => member.Effects.Select(effect => Name(PoolMagicIds.EffectNumber((EffectKind)effect.Id) ?? 0)));
 
-    private static string? Name(byte effect) => EffectListRows.NameOf(
+    /// <summary>The name of one of the game's effects, or null when it has none.</summary>
+    public static string? Name(byte effect) => EffectListRows.NameOf(
         effect, SpellEffects, Labels, PoolCharacter.SpellCount,
         spell => LeftBy[spell], spell => SpellNames.All[spell]);
 }

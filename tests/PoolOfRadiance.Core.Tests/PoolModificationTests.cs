@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using PoolOfRadiance.Core.Characters;
 
 namespace PoolOfRadiance.Core.Tests;

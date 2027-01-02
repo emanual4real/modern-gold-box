@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Items;

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Treasure;
 using PoolOfRadiance.Core.Characters;
 using PoolOfRadiance.Core.Items;

@@ -1,7 +1,7 @@
 // Developer tool: not present in the Pascal source (see DeveloperCommand.cs).
 
 using ChampionsOfKrynn.Core.Items;
-using Krynn.Core.Developer;
+using ModernGoldBox.Core.Developer;
 
 namespace ChampionsOfKrynn.Core.Developer;
 

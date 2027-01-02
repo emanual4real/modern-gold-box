@@ -1,10 +1,10 @@
-using ModernGoldBox.Core.Characters;
-using Krynn.Core.Characters;
 // Developer tool: not present in the Pascal sources. It is a port-only testing
 // aid, gated like the source's developer password (ParamStr(2) = cmpStr,
 // CoK modeinit.pas:10).
 
-namespace Krynn.Core.Developer;
+using ModernGoldBox.Core.Characters;
+
+namespace ModernGoldBox.Core.Developer;
 
 /// <summary>A parsed developer command. <c>Who</c> selects party members:
 /// a 1-based party position, <c>all</c>, or a name or unique name prefix.</summary>
@@ -66,7 +66,7 @@ public sealed record DeveloperSetExperienceCommand(
     int Value) : DeveloperCommand;
 
 /// <summary>Sets a class level; the class index is the CharacterClass value
-/// 0 (cleric) through 7 (knight), the ClassLevels order.</summary>
+/// 0 through 7 in the game's ClassLevels order.</summary>
 public sealed record DeveloperSetLevelCommand(
     string Who,
     int ClassIndex,

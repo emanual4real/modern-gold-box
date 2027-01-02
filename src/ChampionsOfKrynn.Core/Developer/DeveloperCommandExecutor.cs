@@ -9,7 +9,6 @@ using System.Globalization;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
-using Krynn.Core.Developer;
 using ModernGoldBox.Core.Developer;
 
 namespace ChampionsOfKrynn.Core.Developer;

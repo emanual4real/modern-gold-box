@@ -3,7 +3,7 @@ using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Developer;
 using ChampionsOfKrynn.Core.Items;
-using Krynn.Core.Developer;
+using ModernGoldBox.Core.Developer;
 
 namespace ChampionsOfKrynn.Core.Tests.Developer;
 

@@ -31,12 +31,6 @@ public enum Alignment : byte
     LawfulGood, LawfulNeutral, LawfulEvil, NeutralGood, TrueNeutral, NeutralEvil, ChaoticGood, ChaoticNeutral, ChaoticEvil
 }
 
-/// <summary>The six scores in the order of the record (+$10..+$15).</summary>
-public enum Ability : byte
-{
-    Strength, Intelligence, Wisdom, Dexterity, Constitution, Charisma
-}
-
 /// <summary>The seven kinds of money in the order of the record (+$88).</summary>
 public enum CoinKind : byte
 {

@@ -6,6 +6,7 @@ using ModernGoldBox.Emulation.Audio.Effects;
 using ModernGoldBox.Formats;
 using ModernGoldBox.MonoGame;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.Presentation.Developer;
 using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Formats.Characters;
 using PoolOfRadiance.Formats.Items;
@@ -25,7 +26,7 @@ public static class PoolOfRadianceApp
 
     /// <param name="sound">The device of the sound effects, or Off.</param>
     /// <param name="skipIntro">A testing aid, not source behavior: no title pictures or credits.</param>
-    /// <param name="developerUnlocked">Developer mode: the Alt-X victory cheat and the 'J' training cheat.</param>
+    /// <param name="developerUnlocked">Developer mode: the console, the Alt-X victory cheat and the 'J' training cheat.</param>
     public static void Run(string contentDirectory, string saveDirectory, bool skipIntro = false, bool developerUnlocked = false,
         SoundMode sound = SoundMode.PcSpeaker)
     {
@@ -59,6 +60,15 @@ public static class PoolOfRadianceApp
                 ? null
                 : PoolMonsterRecord.Read(record, Block("ITM"), Block("SPC"), baseItems);
         };
+        // The developer console's item templates: the records of every tile set's item blocks, in order.
+        var templates = developerUnlocked
+            ? Enumerable.Range(1, 8)
+                .Select(tileSet => $"ITEM{tileSet}.DAX")
+                .Where(name => File.Exists(Path.Combine(contentDirectory, name)))
+                .SelectMany(name => archives.Read(Read(name)).Entries)
+                .SelectMany(entry => PoolItemBlock.Read(entry.Data.ToArray(), baseItems))
+                .ToList()
+            : [];
         using var sounds = new PoolSoundEffects(sound);
         // OVL03.PAS:2053-2057.
         scripts.PlaySound = sounds.Play;
@@ -68,6 +78,7 @@ public static class PoolOfRadianceApp
             baseItems, new PoolGameSaves(saveDirectory), exploration, scripts)
         {
             DeveloperUnlocked = developerUnlocked,
+            Templates = templates,
         };
         using var game = new PoolOfRadianceGame(
             font,
@@ -84,19 +95,23 @@ public static class PoolOfRadianceApp
                 BattleSound = sounds.PlayInFight,
             },
             sounds,
-            new GamePointer(new MouseSettings(saveDirectory, "por-settings.json")));
+            new GamePointer(new MouseSettings(saveDirectory, "por-settings.json")),
+            developerUnlocked);
         game.Run();
     }
 
     private sealed class PoolOfRadianceGame(
         byte[] font, TitleSequence? title, PoolOfRadianceFrontEnd front, Func<ExplorationScreen> explore,
-        PoolSoundEffects sounds, GamePointer pointer)
+        PoolSoundEffects sounds, GamePointer pointer,
+        bool developerUnlocked)
         : GoldBoxHost("Pool of Radiance", "por", font)
     {
         private readonly MouseButtons buttons = new();
         private readonly CanvasLayer layer = new();
         private readonly Queue<char> typed = new();
         private ExplorationScreen? screen;
+        private DeveloperConsole? developerSession;
+        private MonoGameDeveloperConsole? developerConsole;
         private TitleSequence? title = title;
         private bool started;
 
@@ -133,9 +148,21 @@ public static class PoolOfRadianceApp
         protected override void Initialize()
         {
             // A typed line takes characters; menus take keys.
-            Window.TextInput += (_, e) =>
+            if (developerUnlocked)
             {
-                if (TakesText && !char.IsControl(e.Character))
+                developerSession = new DeveloperConsole(line =>
+                    front.RunDeveloperCommand(line, title is not null || screen?.BattleShown == true && !InFront));
+                developerConsole = new MonoGameDeveloperConsole(developerSession);
+            }
+
+            Window.TextInput += (sender, e) =>
+            {
+                if (developerConsole is { IsOpen: true })
+                {
+                    developerConsole.OnTextInput(sender, e);
+                }
+                else if (TakesText && !char.IsControl(e.Character) &&
+                    (developerConsole is null || e.Character is not ('`' or '~')))
                 {
                     typed.Enqueue(e.Character);
                 }
@@ -149,6 +176,12 @@ public static class PoolOfRadianceApp
         {
             var keyboard = Keyboard.GetState();
             UpdateKeys(keyboard);
+            if (title is null && UpdateDeveloperConsole(keyboard))
+            {
+                base.Update(gameTime);
+                return;
+            }
+
             var pressed = keyboard.GetPressedKeys().Where(KeyPresses.IsPressed)
                 .Where(key => key is < Keys.F1 or > Keys.F24)
                 .ToArray();
@@ -289,10 +322,46 @@ public static class PoolOfRadianceApp
             base.Update(gameTime);
         }
 
+        // The backtick opens and closes the console; the game stands still while it is open.
+        private bool UpdateDeveloperConsole(KeyboardState keyboard)
+        {
+            if (developerConsole is null)
+            {
+                return false;
+            }
+
+            var wasOpen = developerConsole.IsOpen;
+            if (KeyPresses.IsPressed(MonoGameDeveloperConsole.ToggleKey))
+            {
+                if (wasOpen)
+                {
+                    developerConsole.Close();
+                }
+                else
+                {
+                    developerConsole.Open(keyboard);
+                    return true;
+                }
+            }
+            else if (wasOpen)
+            {
+                developerConsole.Update(keyboard);
+            }
+
+            if (wasOpen && !developerConsole.IsOpen)
+            {
+                // Nothing typed at the console reaches the game.
+                typed.Clear();
+            }
+
+            return wasOpen;
+        }
+
         protected override void DrawFrame(SpriteBatch spriteBatch)
         {
             layer.DrawRegion(GraphicsDevice, spriteBatch, 0, 0, layer.Canvas.Width, layer.Canvas.Height);
             DrawPointer(spriteBatch, pointer.On);
+            developerConsole?.Draw(spriteBatch, Screen);
         }
 
         protected override void UnloadContent()

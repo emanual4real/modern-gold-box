@@ -14,7 +14,7 @@ a testing aid added by this port; the original game has no such feature.
 
 The same commands work in two places:
 
-- **In the game**: the developer console, in both games. It changes the party in
+- **In the game**: the developer console, in all three games. It changes the party in
   memory.
 - **From the command line**: the save editor, for Champions of Krynn only. It
   changes a save slot on disk.
@@ -96,9 +96,26 @@ The console has the same keys and commands, with these differences.
   training on and off: Train Character is offered anywhere and needs no
   experience.
 
-Pool of Radiance has no console yet. In developer mode, Alt-X in its combat
-wins the fight, and `J` in its party menu allows training anywhere, free and
-without the experience, until you begin adventuring.
+## Pool of Radiance
+
+The console has the same keys and commands, with these differences.
+
+| Command | In Pool of Radiance |
+| --- | --- |
+| `templates [name]` | Lists the game's own items by template number. With a name, lists only those that contain it. |
+| `give <who> template <n>` | Gives a copy of one of those items. |
+| `give <who> item <type>` | Copies a template of that type. A type or plus with no template is refused. |
+| `set <who> str\|int\|wis\|dex\|con\|cha <n>` | 3 to 18. |
+| `set <who> <coin> <n>` | The coins are `copper`, `silver`, `electrum`, `gold`, `platinum`, `gems` and `jewelry`, 0 to 65535. |
+| `set <who> level <class> <n>` | The classes are `cleric`, `druid`, `fighter`, `paladin`, `ranger`, `magic-user`, `thief` and `monk`; the highest level is 9. |
+| `set <who> status <status>` | `removed` and `exploded` are refused. |
+
+- Spell and effect numbers are Pool of Radiance's own.
+- The effect shortcuts are `blind`, `curse`, `disease`, `held` and `poison`.
+- The console works in the party menu, while exploring and in camp.
+- In developer mode, Alt-X in combat wins the fight, and `J` in the party menu
+  allows training anywhere, free and without the experience, until you begin
+  adventuring.
 
 ## The save editor (command line)
 

@@ -1,5 +1,6 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Developer;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Treasure;
@@ -7,6 +8,7 @@ using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Core.Developer;
 using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Core.Items;
 using PoolOfRadiance.Core.Town;
@@ -21,7 +23,7 @@ namespace PoolOfRadiance.Presentation;
 /// Character, all on the shared screens.
 /// </summary>
 // DECIDED (user, 2026-12-27): the shared screens with DKK's words.
-public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
+public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty, IPoolDeveloperContext
 {
     private const int MaximumPlayers = 6;
 
@@ -69,6 +71,26 @@ public sealed partial class PoolOfRadianceFrontEnd : IPoolScriptParty
     }
 
     public IReadOnlyList<PoolCharacter> Party => party;
+
+    /// <summary>The game's items, which the developer console's <c>give</c> copies.</summary>
+    public IReadOnlyList<Item> Templates { get; init; } = [];
+
+    /// <summary>
+    /// Runs a line of the developer console. The console works in the party menu, while exploring and in camp; elsewhere
+    /// <paramref name="busy"/> is set and the command is refused.
+    /// </summary>
+    public DeveloperCommandResult RunDeveloperCommand(string line, bool busy = false) =>
+        busy || town is not null || loot is not null || viewingFight
+            ? DeveloperCommandResult.Failure("Commands are not available here.")
+            : new PoolDeveloperCommandExecutor(this).Execute(line);
+
+    BaseItemTable IPoolDeveloperContext.BaseItems => baseItems;
+
+    void IPoolDeveloperContext.PutAway(PoolCharacter member, Item item) =>
+        Spells.ItemReadied(party.IndexOf(member), item, true);
+
+    void IPoolDeveloperContext.EndEffect(PoolCharacter member, Effect effect) =>
+        Spells.EndEffect(party.IndexOf(member), effect);
 
     /// <summary>The squares the party has stood in, which the area map shows.</summary>
     public ExploredCells Explored { get; } = new();

@@ -1,4 +1,4 @@
-namespace Krynn.Core.Characters;
+namespace ModernGoldBox.Core.Characters;
 
 public enum Ability : byte
 {

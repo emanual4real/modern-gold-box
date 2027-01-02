@@ -74,7 +74,18 @@ public sealed class PoolCampMagic : IPoolEffectHost, IPoolSpellHost, ICombatMess
         return messages;
     }
 
-    /// <summary>The minutes pass for the party; an effect that runs out ends as it does in a fight.</summary>
+    /// <summary>Takes one of a member's effects away, running its on-remove handler.</summary>
+    public void EndEffect(int memberIndex, Effect effect)
+    {
+        ArgumentNullException.ThrowIfNull(effect);
+        messages = [];
+        var creature = Creatures[memberIndex];
+        effects.RemoveEffect(creature, effect.Id, effect);
+        RecalcStats(creature);
+    }
+
+    /// <summary>
+    /// The minutes pass for the party; an effect that runs out ends as it does in a fight.</summary>
     public IReadOnlyList<(PoolCharacter Who, string Text)> PassMinutes(int minutes)
     {
         messages = [];

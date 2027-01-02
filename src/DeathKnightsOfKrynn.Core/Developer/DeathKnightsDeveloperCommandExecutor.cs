@@ -11,9 +11,8 @@ using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
 using DeathKnightsOfKrynn.Core.Magic;
 using Krynn.Core.Characters;
-using Krynn.Core.Developer;
-using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Developer;
+using ModernGoldBox.Core.Characters;
 
 namespace DeathKnightsOfKrynn.Core.Developer;
 

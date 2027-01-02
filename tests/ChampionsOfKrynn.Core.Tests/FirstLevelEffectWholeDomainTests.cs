@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using ChampionsOfKrynn.Core.Camp;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;

@@ -307,7 +307,7 @@ public sealed class ExplorationScreenTests
     public void ALockedDoorAsksAndABashStepsThrough()
     {
         var member = new PoolOfRadiance.Core.Characters.PoolCharacter { Name = "ONE", CurrentHitPoints = 10 };
-        member.Abilities[(int)PoolOfRadiance.Core.Characters.Ability.Strength] = 25;
+        member.Abilities[(int)ModernGoldBox.Core.Characters.Ability.Strength] = 25;
         var canvas = new IndexedCanvas(320, 200);
         var screen = new ExplorationScreen(
             Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]),

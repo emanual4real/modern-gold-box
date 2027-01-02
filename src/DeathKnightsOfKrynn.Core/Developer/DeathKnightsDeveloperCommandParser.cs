@@ -1,7 +1,8 @@
 // Developer tool: not present in the Pascal source (see Krynn.Core.Developer.DeveloperCommand).
 
 using System.Globalization;
-using Krynn.Core.Developer;
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Developer;
 
 namespace DeathKnightsOfKrynn.Core.Developer;
 
@@ -14,7 +15,8 @@ public sealed record DeveloperGiveTemplateCommand(string Who, int Template) : De
 /// <summary>The shared Krynn developer commands with Death Knights of Krynn's limits, and the item templates.</summary>
 public static class DeathKnightsDeveloperCommandParser
 {
-    private static readonly KrynnDeveloperDialect Dialect = new(
+    private static readonly DeveloperDialect Dialect = new(
+        [.. KrynnNames.Classes.Take(8).Select(name => name.ToLowerInvariant())],
         // types.pas (DKK): the ITEMS file holds base item types 0..128.
         MaximumItemType: 128,
         // gdconsts.pas (DKK): the THAC0 table stops at level 18.
@@ -24,7 +26,7 @@ public static class DeathKnightsDeveloperCommandParser
 
     public static IReadOnlyList<string> Usage { get; } =
     [
-        .. KrynnDeveloperCommandParser.Usage(Dialect),
+        .. DeveloperLineParser.Usage(Dialect),
         "templates [name]             the game's items, by template number",
         "give <who> template <n>      one of those items as the game makes it",
     ];
@@ -48,6 +50,6 @@ public static class DeathKnightsDeveloperCommandParser
                 : DeveloperParseResult.Fail("Usage: give <who> template <n>  (n from templates)");
         }
 
-        return KrynnDeveloperCommandParser.Parse(line, Dialect);
+        return DeveloperLineParser.Parse(line, Dialect);
     }
 }

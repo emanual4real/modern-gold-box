@@ -1,17 +1,19 @@
-using ModernGoldBox.Core.Characters;
-using Krynn.Core.Characters;
 // Developer tool: not present in the Pascal sources (see DeveloperCommand.cs).
 
 using System.Globalization;
 
-namespace Krynn.Core.Developer;
+using ModernGoldBox.Core.Characters;
+
+namespace ModernGoldBox.Core.Developer;
 
 /// <summary>What differs between the games' developer commands.</summary>
+/// <param name="ClassNames">The classes <c>set level</c> takes, lower case, in the order of the class levels.</param>
 /// <param name="MaximumItemType">The highest base item type <c>give</c> takes.</param>
 /// <param name="MaximumLevel">The highest class level <c>set level</c> takes.</param>
 /// <param name="CoinNames">The kinds of money, lower case.</param>
 /// <param name="MaximumMoney">The most of one kind a character holds.</param>
-public sealed record KrynnDeveloperDialect(
+public sealed record DeveloperDialect(
+    IReadOnlyList<string> ClassNames,
     byte MaximumItemType,
     sbyte MaximumLevel,
     IReadOnlyList<string> CoinNames,
@@ -33,10 +35,10 @@ public sealed record DeveloperParseResult(
 
 /// <summary>Turns one line of developer text into a command. Keywords are
 /// case-insensitive; spell names may contain spaces.</summary>
-public static class KrynnDeveloperCommandParser
+public static class DeveloperLineParser
 {
     /// <summary>The help text of a game.</summary>
-    public static IReadOnlyList<string> Usage(KrynnDeveloperDialect dialect)
+    public static IReadOnlyList<string> Usage(DeveloperDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(dialect);
         return
@@ -50,7 +52,7 @@ public static class KrynnDeveloperCommandParser
             "memorize <who> <spell>       forget <who> <spell>",
             "set <who> str|int|wis|dex|con|cha <n> [exceptional]",
             "set <who> hp|maxhp|xp <n>",
-            $"set <who> level {string.Join('|', ClassNames)} <n>",
+            $"set <who> level {string.Join('|', dialect.ClassNames)} <n>",
             $"set <who> {string.Join('|', dialect.CoinNames)} <n>",
             "set <who> status okay|unconscious|dying|dead|stoned|gone|...",
             "heal <who>",
@@ -61,9 +63,7 @@ public static class KrynnDeveloperCommandParser
         ];
     }
 
-    private static readonly string[] ClassNames = [.. KrynnNames.Classes.Take(8).Select(name => name.ToLowerInvariant())];
-
-    public static DeveloperParseResult Parse(string line, KrynnDeveloperDialect dialect)
+    public static DeveloperParseResult Parse(string line, DeveloperDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(dialect);
@@ -101,7 +101,7 @@ public static class KrynnDeveloperCommandParser
             ? DeveloperParseResult.Ok(create(tokens[1]))
             : DeveloperParseResult.Fail($"Usage: {tokens[0].ToLowerInvariant()} <who>");
 
-    private static DeveloperParseResult ParseGive(string[] tokens, KrynnDeveloperDialect dialect)
+    private static DeveloperParseResult ParseGive(string[] tokens, DeveloperDialect dialect)
     {
         const string usage =
             "Usage: give <who> item <type> [plus N] [qty N] [charges N] [effect N] [special N] [cursed]";
@@ -256,7 +256,7 @@ public static class KrynnDeveloperCommandParser
         return DeveloperParseResult.Ok(command);
     }
 
-    private static DeveloperParseResult ParseSet(string[] tokens, KrynnDeveloperDialect dialect)
+    private static DeveloperParseResult ParseSet(string[] tokens, DeveloperDialect dialect)
     {
         if (tokens.Length < 4)
         {
@@ -299,14 +299,14 @@ public static class KrynnDeveloperCommandParser
         if (field == "level")
         {
             var classIndex = tokens.Length == 5
-                ? Array.IndexOf(ClassNames, value.ToLowerInvariant())
+                ? dialect.ClassNames.ToList().IndexOf(value.ToLowerInvariant())
                 : -1;
             if (classIndex < 0 ||
                 !sbyte.TryParse(tokens[4], NumberStyles.None, CultureInfo.InvariantCulture, out var level) ||
                 level > dialect.MaximumLevel)
             {
                 return DeveloperParseResult.Fail(
-                    $"Usage: set <who> level {string.Join('|', ClassNames)} <0-{dialect.MaximumLevel}>");
+                    $"Usage: set <who> level {string.Join('|', dialect.ClassNames)} <0-{dialect.MaximumLevel}>");
             }
 
             return DeveloperParseResult.Ok(
