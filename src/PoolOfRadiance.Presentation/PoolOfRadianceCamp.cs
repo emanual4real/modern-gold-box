@@ -506,7 +506,7 @@ public sealed partial class PoolOfRadianceFrontEnd
         private static IReadOnlyList<SpellListLine<byte>> Grouped(IEnumerable<byte> spells) =>
             SpellListLines.Grouped(spells, spell => spell & 0x7F, Level);
 
-        // Each spell of the scrolls the member can read, with bit 7 for one being scribed.
+        // The spells the member can learn from the scrolls they can read, with bit 7 for one being scribed.
         private IEnumerable<byte> ScrollSpells(bool pendingOnly)
         {
             foreach (var item in Current.Items)
@@ -521,7 +521,8 @@ public sealed partial class PoolOfRadianceFrontEnd
                 }
                 foreach (var held in item.ScrollSpells)
                 {
-                    if (held.Spell is > 0 and <= PoolCharacter.SpellCount && (held.Pending || !pendingOnly))
+                    if (held.Spell is > 0 and <= PoolCharacter.SpellCount &&
+                        (held.Pending || (!pendingOnly && PoolSpells.CanLearnFromScroll(Current, held.Spell))))
                     {
                         yield return (byte)(held.Spell | (held.Pending ? 0x80 : 0));
                     }

@@ -66,6 +66,15 @@ public static class PoolSpells
         ClassTables.Spells[spell] is var (spellClass, level) && level >= 1 && level <= PoolCharacter.SpellLevels &&
         character.SpellSlots[spellClass][level - 1] > 0;
 
+    /// <summary>Whether the character could learn the spell from a scroll: not known, and with a slot of its level.</summary>
+    // DECIDED (user, 2027-01-02): the list of scroll spells leaves the others out. OVL22.PAS:259-272 lists every spell of a
+    // readable scroll, and OVL15.PAS:450-489 then refuses them.
+    public static bool CanLearnFromScroll(PoolCharacter character, byte spell)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return !character.KnownSpells[spell] && HasSlot(character, spell);
+    }
+
     /// <summary>OVL15.PAS:383-393: puts the spell, waiting on a rest, in a free slot of its class and level.</summary>
     public static bool TryMemorize(PoolCharacter character, byte spell)
     {

@@ -62,6 +62,8 @@ How this version differs, for the better, from the original games.
   square where they are.
 - **Monsters are visible as they approach.** A monster that appears next to you
   in the 3D view is shown for a moment before its close-up.
+- **A shorter scribe list.** Scribe shows only the scroll spells the character
+  can learn. Spells they already know or can't use are left out.
 - **No accidental door actions.** At a locked door, arrow and function keys no
   longer pick or bash the door by mistake.
 

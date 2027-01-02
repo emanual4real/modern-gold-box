@@ -228,6 +228,9 @@ original wording, so some describe the code as it was on that date.
   keeps its exit mark. Replaces drawing it as a wall (`view3d.pas:101-106`) with a door mark.
 - Decided 2027-01-02 (user), CoK: items that raise or set Intelligence or Wisdom take effect. Replaces
   `fxengine.pas:960-961`, which works the values out and stores neither. DKK keeps its source's behavior.
+- Decided 2027-01-02 (user), PoR: the Scribe list shows only the scroll spells the character can learn (not yet known,
+  and of a class and level they have a slot for), and those being scribed. Replaces listing every spell of a readable
+  scroll and refusing the others when chosen (`OVL22.PAS:259-272`, `OVL15.PAS:450-489`). CoK and DKK are unchanged.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided
