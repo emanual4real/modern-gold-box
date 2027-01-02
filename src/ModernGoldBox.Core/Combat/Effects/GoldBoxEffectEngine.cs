@@ -13,7 +13,7 @@ public delegate void GoldBoxEffectHandler<TCreature>(GoldBoxEffectEngine<TCreatu
 /// it the condition lists and the texts, and registers the handlers only it has; registering an id again replaces the shared handler.
 /// </summary>
 /// <remarks>
-/// Both sources were compared statement by statement (docs/krynn/dkk/compare/effhndlr.md). DKK's handlers also ask whether a fight is
+/// Both sources were compared statement by statement (docs/dev/krynn/dkk/compare/effhndlr.md). DKK's handlers also ask whether a fight is
 /// on; CoK's do not, because its conditions fire them only in one. Not shared, because the games differ: Disruption (EH-4).
 /// </remarks>
 public abstract class GoldBoxEffectEngine<TCreature> : EffectEngine<TCreature>

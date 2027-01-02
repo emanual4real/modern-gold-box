@@ -47,7 +47,7 @@ public sealed record KrynnAbilitySave(
 /// <summary>
 /// The spells a character knows and has memorized. Spells and effects are
 /// saved by the name of the shared <c>SpellKind</c> and <c>EffectKind</c>
-/// lists (docs/krynn/dkk/unified-ids.md), never by number.
+/// lists (docs/dev/krynn/dkk/unified-ids.md), never by number.
 /// </summary>
 public sealed record KrynnSpellbookSave(
     short SpellPreparation,

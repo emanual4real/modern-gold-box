@@ -22,7 +22,7 @@ public sealed class EclEncounterState
     // nonzero. gameinit.pas:166,276 and eclvm.pas:994 only clear it; combatst.pas:777, postcbt.pas:57,177,181,290-319 and
     // eclvm.pas:920 only read it. Every duel branch is unreachable in the original, so duels are not a game feature. The
     // flag and its branches are kept, settable only by tests, and may be removed later with DKK's
-    // (docs/krynn/dkk/compare/combatst.md, "Duel code").
+    // (docs/dev/krynn/dkk/compare/combatst.md, "Duel code").
     public bool Duel { get; private set; }
 
     public void LoadMonster(

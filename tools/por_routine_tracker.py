@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check docs/PoR/pascal-routine-mapping.csv and write the readable tracker.
+"""Check docs/dev/PoR/pascal-routine-mapping.csv and write the readable tracker.
 
 The CSV is maintained by hand. This script checks that each routine id is in
 the Pool of Radiance symbol registry, that the registry has no routine without
@@ -15,8 +15,8 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MAPPING = ROOT / "docs" / "PoR" / "pascal-routine-mapping.csv"
-TRACKER = ROOT / "docs" / "PoR" / "pascal-function-implementation-tracker.md"
+MAPPING = ROOT / "docs" / "dev" / "PoR" / "pascal-routine-mapping.csv"
+TRACKER = ROOT / "docs" / "dev" / "PoR" / "pascal-function-implementation-tracker.md"
 SYMBOLS = ROOT / "origin source" / "poolrad-decomp" / "re" / "symbols.toml"
 # Borland's own units (System, Crt, Dos, Overlay): not game code.
 RUNTIME_UNITS = {"res00", "res01", "res13", "res14"}

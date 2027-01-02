@@ -127,6 +127,11 @@ These are not in the originals and do not improve the game.
   script takes you off the wilderness map.
 - Treasure items that should be shown as labels can be picked.
 - In CoK, Ctrl-S does not switch the sound off.
+- In CoK, a shop charges for a stack according to how many it holds, as it pays
+  when you sell, and nothing is free. The original charged one item's value for
+  the whole stack, so some purchases now cost more.
+- CoK characters past their race's age limit die of old age after a fight, as in
+  DKK. The original CoK had no death from age.
 
 ## Pool of Radiance (early)
 
@@ -141,7 +146,7 @@ Little of it has been compared with the original on screen.
   one. A readied item's own effect (rings, gauntlets and the like) now works.
 - Cast works from the camp's Magic menu and the area screen. A spell that wears
   off does so silently, without the message the original prints.
-- What each spell does is listed in [the Pool of Radiance spells](../PoR/spells.md).
+- What each spell does is listed in [the Pool of Radiance spells](por/spells.md).
 - Casting is new and has not been tried in the game or compared with the
   original.
 - The fight's menus and turning messages are worded as in the Krynn games, equal

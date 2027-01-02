@@ -9,7 +9,7 @@ namespace ChampionsOfKrynn.Formats.Saves;
 /// </summary>
 /// <remarks>
 /// Version 1 wrote spells and effects as Champions of Krynn's numbers; version
-/// 2 writes the names of the shared lists (docs/krynn/dkk/unified-ids.md).
+/// 2 writes the names of the shared lists (docs/dev/krynn/dkk/unified-ids.md).
 /// The conversion works on the JSON, finds every character by its fields, and
 /// changes nothing else.
 /// </remarks>

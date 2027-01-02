@@ -2,7 +2,7 @@ using ModernGoldBox.Core.Camp;
 
 namespace ModernGoldBox.Core.Tests;
 
-// The rules of CoK gametime.pas:164-193, 216-251 and DKK gametime.pas:144-174, 197-232 (the same in both, docs/krynn/dkk/compare/gametime.md).
+// The rules of CoK gametime.pas:164-193, 216-251 and DKK gametime.pas:144-174, 197-232 (the same in both, docs/dev/krynn/dkk/compare/gametime.md).
 public sealed class RestTimeRulesTests
 {
     private static ushort[] Rest(params ushort[] values)

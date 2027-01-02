@@ -42,7 +42,7 @@ public sealed class ChampionsCharacterImporter
     // includes/c_npc.pas (DKK): a party member the computer runs for a while.
     private const int AnimatedPlayer = 0xB3;
     // DKK's highest effect number; the shared list numbers CoK-only effects above it
-    // (docs/krynn/dkk/unified-ids.md).
+    // (docs/dev/krynn/dkk/unified-ids.md).
     private const int HighestEffect = 120;
 
     private readonly KrynnCharacterSaveMapper championsMapper = new();
@@ -223,7 +223,7 @@ public sealed class ChampionsCharacterImporter
             // unchanged, so an id the two games number differently changes
             // meaning (CoK's Curse effect 2 becomes DKK's stun on hit). User
             // decision, 2026-12-22: translate through the shared list
-            // (docs/krynn/dkk/unified-ids.md). An effect DKK does not have is
+            // (docs/dev/krynn/dkk/unified-ids.md). An effect DKK does not have is
             // dropped and reported.
             ConvertEffects(source, changes));
         if (itemTable is not null)

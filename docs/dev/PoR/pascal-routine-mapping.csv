@@ -5,7 +5,7 @@ ovl01,ovl01:0000,WaitKeyOrTimeout,Partial,TitleSequence.Advance,,origin source/p
 ovl01,ovl01:0206,ShowCredits,Partial,PoolOfRadianceTitle.Create,,origin source/poolrad-decomp/src/OVL01.PAS:37,AUDIT 2026-12-31 gap: the two framed windows round the credits are not drawn
 ovl01,ovl01:0627,ShowTitleScreen,Partial,PoolOfRadianceTitle.Create; TitleSequence,,origin source/poolrad-decomp/src/OVL01.PAS:89,"AUDIT 2026-12-31 gap: the EGA shimmer of the second title picture is not animated, and the second picture is shown without the POOL.CFG F line"
 ovl01,ovl01:0809,ovl01_init,Not applicable,,,origin source/poolrad-decomp/src/OVL01.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl02,ovl02:00FD,CheckCodeWheel,Not started,,,origin source/poolrad-decomp/src/OVL02.PAS:29,"AUDIT 2026-12-31 gap: code wheel copy protection, not ported; decision D4 in docs/PoR/PLAN.md"
+ovl02,ovl02:00FD,CheckCodeWheel,Not started,,,origin source/poolrad-decomp/src/OVL02.PAS:29,"AUDIT 2026-12-31 gap: code wheel copy protection, not ported; decision D4 in docs/dev/PoR/PLAN.md"
 ovl02,ovl02:0359,ovl02_init,Not applicable,,,origin source/poolrad-decomp/src/OVL02.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl03,ovl03:0001,EndCommand,Implemented,ScriptInterpreter,PoolScriptMachineTests,origin source/poolrad-decomp/src/OVL03.PAS:238,AUDIT 2026-12-31: 
 ovl03,ovl03:00F4,GotoCommand,Implemented,ScriptInterpreter,ScriptInterpreterTests,origin source/poolrad-decomp/src/OVL03.PAS:269,

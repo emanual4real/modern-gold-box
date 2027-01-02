@@ -26,7 +26,7 @@ public interface IIconEditorArt
 /// </summary>
 // DECIDED (user, 2026-12-26): both games share this editor. IC-1: Escape acts as the menu's Exit, as in CoK (DKK chargen.pas:1446 skips
 // every extended key, so its Escape does nothing). IC-2: the closing question starts on Yes, as in DKK (CoK menucore.pas:YesNoMenu starts
-// on No). IC-3: it is worded as in CoK. See docs/krynn/dkk/compare/chargen.md.
+// on No). IC-3: it is worded as in CoK. See docs/dev/krynn/dkk/compare/chargen.md.
 // PORT DEFECT: CoK chargen.pas:1381-1383 and DKK 1423-1433 refuse the colors on a CGA display; there is no CGA mode here.
 public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, IIconEditorArt art)
 {

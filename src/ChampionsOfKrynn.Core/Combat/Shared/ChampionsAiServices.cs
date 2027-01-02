@@ -34,7 +34,7 @@ public sealed record ChampionsAiSettings
 
 /// <summary>
 /// combatai.pas (CoK): what the shared computer turn (<see cref="CombatAi{TCreature}"/>) asks of a CoK fight, and the moves around a
-/// step. The turn runs DKK's rules (decisions CB-2 to CB-15, docs/krynn/dkk/compare/cbtacts.md).
+/// step. The turn runs DKK's rules (decisions CB-2 to CB-15, docs/dev/krynn/dkk/compare/cbtacts.md).
 /// </summary>
 // Unimplemented: the keys pressed while the computer plays other than the space bar.
 public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMoveReactionServices<CombatantState>

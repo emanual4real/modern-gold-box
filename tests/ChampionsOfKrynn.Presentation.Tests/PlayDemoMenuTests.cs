@@ -4,7 +4,7 @@ using ModernGoldBox.Presentation.Menus;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
-// fixmain.pas:100-105 and 143-147: the Play / Demo menu, on the shared menus (docs/krynn/dkk/compare/menucore.md).
+// fixmain.pas:100-105 and 143-147: the Play / Demo menu, on the shared menus (docs/dev/krynn/dkk/compare/menucore.md).
 public sealed class PlayDemoMenuTests
 {
     private static CanvasText Text() => new(Enumerable.Repeat((byte)0xFF, CanvasText.GlyphCount * 8).ToArray());

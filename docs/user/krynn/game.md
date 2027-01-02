@@ -4,7 +4,7 @@ For *Champions of Krynn* (CoK) and *Death Knights of Krynn* (DKK). The two play 
 built in this application, so parts of it cannot be played yet.
 
 Other guides: [classes and races](classes.md), [deities](dieties.md), [skills](skills.md), [spells](spells.md),
-[items](items.md), and [how this version improves on the originals](../../user/improvements.md).
+[items](items.md), and [how this version improves on the originals](../improvements.md).
 
 - [Your party](#your-party)
 - [Exploring](#exploring)
@@ -120,8 +120,8 @@ Camp, Alter, Level. It changes the hit points of the enemies you meet. New games
 ## Saving
 
 - Save from camp or the party menu, into one of the slots **A** to **J**.
-- Every so often the game asks a question from the rule book or journal (the original copy protection). Developer settings can
-  turn it off; see [developer guide](../../user/developer.md).
+- Every so often the game asks a question from the rule book or journal (the original copy protection). To turn it off, set
+  `"developer": { "skipCopyProtection": true }` in `appsettings.json`.
 - DKK also has a quick save (**F5**) and quick load (**F7**).
 - Saves and characters from the original DOS games cannot be loaded.
 
