@@ -100,7 +100,7 @@ public sealed class ChampionsCharacterImporterTests
     }
 
     // saveload.pas (DKK), lines 473-520.
-    // docs/krynn/dkk/unified-ids.md: CoK's Restoration (56) is 17; its ring of fire resistance (effect 61) and unnamed item spell
+    // docs/dev/krynn/dkk/unified-ids.md: CoK's Restoration (56) is 17; its ring of fire resistance (effect 61) and unnamed item spell
     // 60 are not in DKK. viewchar.pas (DKK) 590-597 and 776-778 say which list the byte is from.
     [Theory]
     [InlineData(56, 0, 17, 0, false)] // a usable item casting Restoration

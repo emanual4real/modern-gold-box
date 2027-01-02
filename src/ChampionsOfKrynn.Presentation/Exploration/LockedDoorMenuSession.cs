@@ -27,7 +27,7 @@ public readonly record struct LockedDoorMenuResult(
 /// the menu only when more than Exit is offered (lines 491-492, 512-513)
 /// and carries out the action; the session only reads the keys and clicks.
 /// </remarks>
-// DECIDED (user, 2026-12-24): the menu takes DKK's keys and clicks (MC-1 to MC-4 in docs/krynn/dkk/compare/menucore.md): Space does
+// DECIDED (user, 2026-12-24): the menu takes DKK's keys and clicks (MC-1 to MC-4 in docs/dev/krynn/dkk/compare/menucore.md): Space does
 // nothing (CoK menucore.pas:398-400 ends the menu) and a click on blank screen does nothing.
 public sealed class LockedDoorMenuSession
 {

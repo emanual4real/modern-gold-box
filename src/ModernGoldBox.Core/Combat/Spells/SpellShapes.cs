@@ -5,7 +5,7 @@ namespace ModernGoldBox.Core.Combat.Spells;
 
 /// <summary>
 /// magic.pas (DKK line numbers; CoK's CollectConeTargets, LightningAttackAt and LightningPath match them step for step,
-/// docs/krynn/dkk/compare/magic.md): how a spell covers the arena. <see cref="CollectConeTargets"/> (with SetLine, ClampCell and CollectAlong, which
+/// docs/dev/krynn/dkk/compare/magic.md): how a spell covers the arena. <see cref="CollectConeTargets"/> (with SetLine, ClampCell and CollectAlong, which
 /// are its nested routines) picks the creatures of a cone or a burst, and <see cref="LightningPath"/> and
 /// <see cref="LightningAttackAt"/> send a bolt that rebounds off dungeon walls.
 /// </summary>

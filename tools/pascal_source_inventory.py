@@ -22,12 +22,12 @@ class Game:
 
     @property
     def mapping_csv(self) -> Path:
-        return ROOT / "docs" / "krynn" / self.key / "pascal-routine-mapping.csv"
+        return ROOT / "docs" / "dev" / "krynn" / self.key / "pascal-routine-mapping.csv"
 
     @property
     def output_md(self) -> Path:
         return (
-            ROOT / "docs" / "krynn" / self.key
+            ROOT / "docs" / "dev" / "krynn" / self.key
             / "pascal-function-implementation-tracker.md"
         )
 
@@ -340,7 +340,7 @@ def write_markdown(game: Game, rows: list[list[str]], unmapped: int) -> None:
             "```",
             "",
             "Status requirements are defined in",
-            "[CLAUDE.md](../../../CLAUDE.md#status-values). A generated status is only as",
+            "[CLAUDE.md](../../../../CLAUDE.md#status-values). A generated status is only as",
             "good as the evidence recorded in the mapping CSV. `Unmapped` means a",
             "Pascal routine has no source-of-truth mapping row yet. Routine counts",
             "measure declarations, not observable game completion: a Partial mapping",

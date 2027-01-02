@@ -18,7 +18,7 @@ public sealed record SpellBolt(byte Spell, int FromX, int FromY, int ToX, int To
 
 /// <summary>
 /// magic.pas (CoK) on the shared casting core: CoK's spell table and characters, and the spells only CoK has. The shared numbers
-/// are used throughout (docs/krynn/dkk/unified-ids.md), and spells both games have run DKK's code (magic.md, MG decisions).
+/// are used throughout (docs/dev/krynn/dkk/unified-ids.md), and spells both games have run DKK's code (magic.md, MG decisions).
 /// </summary>
 // Camp casting is ChampionsCampCaster; what both answer the same way is in ChampionsSpellCasterBase.
 public sealed partial class ChampionsSpellCaster : ChampionsSpellCasterBase

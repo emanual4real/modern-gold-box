@@ -4,7 +4,7 @@
 > names are archived in `docs/archived/cok/`; do not add new status documents.
 
 Project direction and the order of work are now in
-[CLAUDE.md](../../../CLAUDE.md). This guide is specific to *Champions of Krynn*.
+[CLAUDE.md](../../../../CLAUDE.md). This guide is specific to *Champions of Krynn*.
 
 It is the step-by-step workflow used to port the game, with its baseline and
 [Milestone 1](#completion-milestones), which is paused.
@@ -12,7 +12,7 @@ It is the step-by-step workflow used to port the game, with its baseline and
 The goal is modernization, not recreation: one idiomatic, testable .NET 10
 application that preserves the features and behaviors the player has in each
 game, unless the user overrides them. The goals and override rules are in
-[CLAUDE.md](../../../CLAUDE.md#project-goal). Do not mechanically translate every
+[CLAUDE.md](../../../../CLAUDE.md#project-goal). Do not mechanically translate every
 Pascal global, procedure, union, pointer operation, or screen write into C#.
 
 ## Rules that apply to every step
@@ -27,7 +27,7 @@ Pascal global, procedure, union, pointer operation, or screen write into C#.
   concerns.
 - Preserve known Pascal defects. Mark source defects and differences from the
   Pascal source as described in steps 2 and 3 of the modernization workflow in
-  [CLAUDE.md](../../../CLAUDE.md#modernization-workflow), which also says when a
+  [CLAUDE.md](../../../../CLAUDE.md#modernization-workflow), which also says when a
   source defect may be fixed.
 - Port one coherent slice at a time. A slice is complete only when it has
   focused tests and reproducible compatibility evidence.
@@ -150,7 +150,7 @@ ModernGoldBox.Formats, .Emulation, .Presentation -> ModernGoldBox.Core
 ```
 
 The projects and what each one owns are listed under "New Implementation" in
-[CLAUDE.md](../../../CLAUDE.md#new-implementation). Tests live in matching projects
+[CLAUDE.md](../../../../CLAUDE.md#new-implementation). Tests live in matching projects
 under `tests/`.
 
 1. Keep reusable engine rules free of UI, file-system, DOS, and rendering
@@ -457,19 +457,19 @@ For every behavior or format slice, update active documentation with:
 ### Status values
 
 The values and their requirements are in
-[CLAUDE.md](../../../CLAUDE.md#status-values).
+[CLAUDE.md](../../../../CLAUDE.md#status-values).
 
 Rows marked **Implemented** before 2026-12-02 predate the requirement that test
 expectations cite Pascal source lines and have not been re-audited against it.
 
 ### Routine tracker
 
-`docs/krynn/cok/pascal-routine-mapping.csv` is the source of truth for routine-level
+`docs/dev/krynn/cok/pascal-routine-mapping.csv` is the source of truth for routine-level
 status. It has one row per Pascal routine with the unit, routine, status,
 C# owner, test, Pascal source lines, and notes.
 
 `tools/pascal_source_inventory.py` merges that mapping with the Pascal
-declarations and writes `docs/krynn/cok/pascal-function-implementation-tracker.md`.
+declarations and writes `docs/dev/krynn/cok/pascal-function-implementation-tracker.md`.
 
 Identifier-name matching is not used. The generator never overwrites the
 hand-maintained mapping. A Pascal declaration with no mapping row appears as
@@ -547,7 +547,7 @@ port's own format.
       evidence process established. The exact TP 6.0/TASM/EXEPACK toolchain
       rebuilt `START.EXE` and `GAME.OVR` byte-identically to SSI's hashes on
       2026-12-06, and the paired random harness matches line-for-line after
-      CRLF normalization. See [evidence/m0-toolchain-probe.md](../../../evidence/m0-toolchain-probe.md).
+      CRLF normalization. See [evidence/m0-toolchain-probe.md](../../../../evidence/m0-toolchain-probe.md).
 - [x] **M1: Types and formats** — character/item records and bounded parsers
       round-trip synthetic fixtures. Character, item, effect, DAX, GEO, and
       ECL format slices have focused synthetic round-trip or malformed-input

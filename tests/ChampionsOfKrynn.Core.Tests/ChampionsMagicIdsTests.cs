@@ -3,7 +3,7 @@ using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
-// docs/krynn/dkk/unified-ids.md: DKK's numbers are the shared numbers, and what
+// docs/dev/krynn/dkk/unified-ids.md: DKK's numbers are the shared numbers, and what
 // only Champions of Krynn has takes the numbers above them.
 public sealed class ChampionsMagicIdsTests
 {

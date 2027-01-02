@@ -13,7 +13,7 @@ public delegate void EffectHandler<TCreature>(EffectEngine<TCreature> engine, Ef
 /// NullifyAttack, AddEffectIfNoLock and EffGrantItemEffect of effhndlr.pas. Which effects answer to a condition is the game's
 /// <see cref="EffectTables"/>; what each does is a handler, registered by id. Line numbers below are DKK's unless they say CoK.
 /// </summary>
-/// <remarks>Decided (docs/krynn/dkk/compare/effhndlr.md): EH-6, a creature that only goes down is never "dying" or "killed".</remarks>
+/// <remarks>Decided (docs/dev/krynn/dkk/compare/effhndlr.md): EH-6, a creature that only goes down is never "dying" or "killed".</remarks>
 // Unimplemented: DisplayParty outside combat (the host redraws the party).
 public abstract class EffectEngine<TCreature>
     where TCreature : CombatCreature, IEffectSubject

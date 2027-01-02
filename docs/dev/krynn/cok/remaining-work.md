@@ -11,7 +11,7 @@ State: milestone 1 (CoK accepted by playthrough) is paused and not complete. All
 unit test projects passed on 2026-12-26. Per-routine status is in the
 [tracker](./pascal-function-implementation-tracker.md). Differences from the
 original that are still in the code are listed in
-[docs/user/bugs.md](../../user/bugs.md).
+[docs/user/bugs.md](../../../user/bugs.md).
 
 Audit of 2026-12-31: every Partial and "Not started" mapping row was compared
 with the Pascal again. Of 774 applicable routines, 641 are Implemented, 64 are
@@ -54,6 +54,8 @@ Checked in the code and not defects:
       exploration and script menus, title sequence). Most have not been seen
       yet.
 - [ ] Window icon, and a confirmation before closing the window.
+- [ ] Save transfer tool for saves from the original DOS game (planned, user
+      2027-01-02).
 - [ ] Camp quick save and load (F5 / F7, `quick.cok-save.json`, "Quick" in Load
       Saved Game). Undecided: quick save outside camp, which needs a full
       exploration, script and combat snapshot.

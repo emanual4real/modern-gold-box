@@ -2,7 +2,7 @@ using Xunit;
 
 namespace ModernGoldBox.Core.Tests;
 
-/// <summary>pathing.pas:IsDirToward (CoK 211-243, DKK 202-239; the same in both, docs/krynn/dkk/compare/pathing.md).</summary>
+/// <summary>pathing.pas:IsDirToward (CoK 211-243, DKK 202-239; the same in both, docs/dev/krynn/dkk/compare/pathing.md).</summary>
 public sealed class GridDirectionPolicyTests
 {
     private static bool Toward(int x, int y, int tx, int ty, int direction) =>

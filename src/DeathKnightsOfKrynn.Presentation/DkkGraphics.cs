@@ -90,7 +90,7 @@ public sealed class DkkGraphics : ICombatArt, IDungeonViewArt
     /// maptiles.pas:LoadIconAnim('CPIC', id) (91-109): a monster's combat icon, CPIC1 entry id and id + 128 for its second pose, its colour 8
     /// turned to black (gdconsts.pas:iconRemapTo). Black is transparent.
     /// </summary>
-    // PORT DEFECT: the source draws a CGA icon without the colour 8 remap (maptiles.pas:100-107); there is no CGA mode here.
+    // DECIDED (user, 2026-12-23, VGA-style only): the source draws a CGA icon without the colour 8 remap (maptiles.pas:100-107); there is no CGA mode here.
     public IconImage[] LoadMonsterIcon(byte id)
     {
         var archive = readArchive("CPIC1.DAX");

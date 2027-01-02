@@ -5,7 +5,7 @@ namespace PoolOfRadiance.Presentation;
 /// <summary>The title pictures and credits (OVL01.PAS, ShowTitleScreen and ShowCredits).</summary>
 // Unimplemented: the palette animation on the second picture (OVL01.PAS:ShowTitleScreen), which did not fire in the
 // decompilation's oracle run, and the second picture being left out when POOL.CFG lacks the F line.
-// Unimplemented: the code wheel (OVL02.PAS:CheckCodeWheel), decision D4 in docs/PoR/PLAN.md.
+// Unimplemented: the code wheel (OVL02.PAS:CheckCodeWheel), decision D4 in docs/dev/PoR/PLAN.md.
 public static class PoolOfRadianceTitle
 {
     private const byte LightGreen = 10, LightCyan = 11, Yellow = 14;

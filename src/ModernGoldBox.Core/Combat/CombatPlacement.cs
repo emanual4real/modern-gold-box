@@ -161,7 +161,7 @@ public static class CombatPlacement
                 var placed = false;
                 // DECIDED (user, 2026-12-25, CS-5; DUEL CODE): DKK for both (DKK combatst.pas:778-779): a
                 // creature out of play is not placed in a duel. CoK gives it a square (CoK combatst.pas:774-777). Unreachable: neither
-                // game ever sets duelFlag (docs/krynn/dkk/compare/combatst.md, "Duel code").
+                // game ever sets duelFlag (docs/dev/krynn/dkk/compare/combatst.md, "Duel code").
                 if (!(settings.Duel && !creature.InPlay))
                 {
                     placed = PlacementSearch.Find(

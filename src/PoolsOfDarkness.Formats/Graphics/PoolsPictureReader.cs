@@ -4,7 +4,7 @@ namespace PoolsOfDarkness.Formats.Graphics;
 
 /// <summary>
 /// Reads the pictures of Pools of Darkness from a decompressed DAX entry. There is no Pascal source: the addresses
-/// below are in the Ghidra output under "origin source/pools-of-darkness/decomp/GAME". docs/PoD/pictures.md describes
+/// below are in the Ghidra output under "origin source/pools-of-darkness/decomp/GAME". docs/dev/PoD/pictures.md describes
 /// the layouts.
 /// </summary>
 public static class PoolsPictureReader

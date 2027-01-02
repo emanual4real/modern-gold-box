@@ -5,8 +5,8 @@
 This repository builds one modernized application that plays multiple SSI Gold
 Box games of the same family: *Champions of Krynn* (CoK) first, then
 *Death Knights of Krynn* (DKK). *Pool of Radiance* (PoR), a Forgotten Realms
-game of the same engine family, is planned in `docs/PoR/PLAN.md`; its open work
-is in `docs/PoR/remaining-work.md`.
+game of the same engine family, is planned in `docs/dev/PoR/PLAN.md`; its open work
+is in `docs/dev/PoR/remaining-work.md`.
 
 The goal is modernization, not recreation. Preserve every feature and behavior
 the player has in the original games, unless the user overrides it. Everything
@@ -20,8 +20,8 @@ format may change.
 
 This file takes precedence where another document disagrees with it. Open work
 is listed in each game's `remaining-work.md`, and recorded decisions are in
-`docs/decisions.md` and the `docs/krynn/dkk/compare/` documents.
-`docs/krynn/cok/PORTING_README.md` is the *Champions of Krynn* porting guide.
+`docs/dev/decisions.md` and the `docs/dev/krynn/dkk/compare/` documents.
+`docs/dev/krynn/cok/PORTING_README.md` is the *Champions of Krynn* porting guide.
 
 ## Multiple games and overrides
 
@@ -32,7 +32,7 @@ is listed in each game's `remaining-work.md`, and recorded decisions are in
 - Similar names, constants, or file formats do not show that two games behave
   the same; compare both Pascal sources before sharing a rule or a format.
 - Record each decision in the Decisions list of the matching
-  `docs/krynn/dkk/compare/` document, or in `docs/decisions.md` when no
+  `docs/dev/krynn/dkk/compare/` document, or in `docs/dev/decisions.md` when no
   comparison covers it: which games it applies to, and
   what behavior it replaces.
 - Put code any game could use in `ModernGoldBox.*`, code the Krynn games share
@@ -200,15 +200,17 @@ Keep the projects independent:
 - `tests/`: focused tests for the corresponding projects.
 - `fixtures/`: synthetic, non-proprietary test vectors. Create it when first
   needed; it does not exist yet.
-- `docs/`: findings, assumptions, format notes, and reproducible evidence.
+- `docs/user/`: player-facing documents only.
+- `docs/dev/`: development documents: findings, assumptions, format notes, and
+  reproducible evidence.
 - `evidence/`: active evidence and analyses.
 - `tools/`: active reusable research and development tools.
 
 ## Modernization workflow
 
-1. Check the game's open-work list before implementing a system: `docs/krynn/cok/remaining-work.md` or
-   `docs/krynn/dkk/remaining-work.md` (developer tools are described in
-   `docs/user/developer.md`). Older per-system documents are in
+1. Check the game's open-work list before implementing a system: `docs/dev/krynn/cok/remaining-work.md` or
+   `docs/dev/krynn/dkk/remaining-work.md` (developer tools are described in
+   `docs/dev/developer.md`). Older per-system documents are in
    `docs/archived/` (kept locally, not in git).
 2. Fix or implement what is requested by the user. Comment every difference
    in features or behavior from the Pascal source of the game concerned, and
@@ -241,12 +243,12 @@ Keep the projects independent:
    - Do not run the tracker after every micro-edit; once per coherent slice or
      immediately before commit is sufficient.
    - Review changes to
-     `docs/krynn/cok/pascal-function-implementation-tracker.md`. The same run
-     regenerates the DKK tracker and mapping pair in `docs/krynn/dkk/`.
+     `docs/dev/krynn/cok/pascal-function-implementation-tracker.md`. The same run
+     regenerates the DKK tracker and mapping pair in `docs/dev/krynn/dkk/`.
    - Do not edit the generated tracker by hand; the next run overwrites it.
-   - Update evidence-backed status in `docs/krynn/cok/pascal-routine-mapping.csv`, as
+   - Update evidence-backed status in `docs/dev/krynn/cok/pascal-routine-mapping.csv`, as
      described under "Routine tracker" in Step 13 of
-     `docs/krynn/cok/PORTING_README.md`.
+     `docs/dev/krynn/cok/PORTING_README.md`.
      Do not infer status from a C# name.
    - Tick or add the items in the game's `remaining-work.md`.
 5. Use the status values and their requirements defined under "Status values".
@@ -267,7 +269,7 @@ Use the same values in every status document and in the routine trackers:
 | Intentionally deferred / Not applicable | The reason is recorded. |
 
 - Verified is given by system (user, 2026-12-23). When the user accepts a system
-  in its acceptance document (section 1 of `docs/krynn/dkk/remaining-work.md`),
+  in its acceptance document (section 1 of `docs/dev/krynn/dkk/remaining-work.md`),
   that system's Implemented routines become Verified in the routine mapping. A
   routine is never Verified from unit tests alone, and Partial rows stay
   Partial. A reproducible reference observation from the original game also
@@ -287,7 +289,7 @@ update `docs/user/bugs.md` (defects and unimproved differences) or
 `docs/user/improvements.md` (differences for the better) to match.
 
 Whenever the user asks about a spell, or you change a spell's behavior, add or
-update that spell's entry in `docs/krynn/user/spells.md`. Write for players, follow
+update that spell's entry in `docs/user/krynn/spells.md`. Write for players, follow
 the layout of the existing entries, and describe what the port does now.
 
 ## Testing and validation

@@ -178,7 +178,7 @@ public sealed partial class CampScreenSession
     /// DisplayNoncombatInterface (charhlp.pas:1540). Its first frame is
     /// shown (portrait.pas:140).
     /// </summary>
-    // PORT DEFECT: LoadAnimation keeps the frame of a picture already
+    // DECIDED (user, 2027-01-02): LoadAnimation keeps the frame of a picture already
     // loaded (portrait.pas:122); the port does not track the loaded
     // picture (see CampPictureLoadSounds), so every camp starts on the
     // first frame.

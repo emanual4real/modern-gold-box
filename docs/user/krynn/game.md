@@ -4,39 +4,66 @@ For *Champions of Krynn* (CoK) and *Death Knights of Krynn* (DKK). The two play 
 built in this application, so parts of it cannot be played yet.
 
 Other guides: [classes and races](classes.md), [deities](dieties.md), [skills](skills.md), [spells](spells.md),
-[items](items.md), and [how this version improves on the originals](../../user/improvements.md).
+[items](items.md), and [how this version improves on the originals](../improvements.md).
 
-- [Your party](#your-party)
-- [Exploring](#exploring)
+- [Controls](#controls)
 - [Encounters](#encounters)
-- [Combat](#combat)
-- [Health and death](#health-and-death)
-- [Camp](#camp)
-- [Towns](#towns)
 - [Difficulty](#difficulty)
-- [Saving](#saving)
 - [The moons](#the-moons)
 - [Yell](#yell-the-kender-taunt)
 - [Sound and music keys](#sound-and-music-keys-death-knights-of-krynn)
 
-## Your party
+## Controls
 
-- A party holds up to six of your own characters and eight members in all, counting companions you meet (NPCs). At most three can
-  be Rangers.
-- The party menu can create, modify, add, remove and drop characters, view them, train them, move a Knight to the next order, load
-  and save, and begin adventuring.
-- **Remove** keeps the character for later. **Drop** deletes it for good.
-- You can change a new character's icon (head, weapon, colors and size), at creation or later from camp.
-- DKK can import your CoK characters. NPCs are left behind.
+Choose a menu word by typing its highlighted letter, by moving to it and pressing **Enter**, or by clicking it.
 
-## Exploring
+### Moving and choosing
 
-The move menu offers **Move** (walk with the arrow keys), **Area** (map), **Cast**, **View** (character sheet), **Encamp**,
-**Search** and **Look**; see [Search and Look](skills.md#search-and-look) and [Locked doors](skills.md#locked-doors).
+| Key | What it does |
+| --- | --- |
+| **Arrow keys** | Move through menus and walk the party. |
+| **Enter** | Chooses the highlighted word. |
+| **Escape** | Leaves most menus. |
+| **Home**, **Page Up**, **End**, **Page Down** | Move diagonally in combat. **Page Up** and **Page Down** also turn the pages of a list. |
+| **Number pad** | **8**, **2**, **4** and **6** are the arrows; **7**, **9**, **1** and **3** are the four keys above. |
 
-- Each step takes a minute, or ten while searching.
-- In open country you have **Move** and **Encamp**; each overland step takes 12 hours.
-- Some areas do not allow camping safely: a rest there may be interrupted by a fight.
+### Any screen
+
+| Key | Game | What it does |
+| --- | --- | --- |
+| **F5** | DKK | Quick save. No message appears. |
+| **F7** | DKK | Loads the quick save. |
+| **F8** | CoK | Turns the sound off and on. |
+| **F9** | CoK | High-contrast text, on the screens that use plain text. |
+| **F10** | Both | Switches between sharp and stretched scaling. |
+| **F11** | Both | Fullscreen on or off. |
+| **F12** | Both | Saves a screenshot. |
+| **Ctrl-S** | DKK | Sound effects off and on ([details](#ctrl-s-sound-effects)). |
+| **Ctrl-U** | DKK | Stops the music ([details](#ctrl-u-music)). |
+| **Ctrl-C** | DKK | Quits at once, without saving. |
+
+### Combat
+
+| Key | What it does |
+| --- | --- |
+| **Alt-Q** or **Alt-A** | Puts every character under computer control and ends the current turn. |
+| **Alt-M** | Turns spellcasting by computer-controlled party members on or off. The bottom line says which. A plain **2** does the same while the computer is taking a turn. |
+| **Space** | While the computer is playing, takes your characters back. |
+
+### The demo (CoK)
+
+**Escape** or **Q** leaves the demo.
+
+### Developer mode
+
+These work only when developer mode is on (see [developer commands](../../dev/developer.md)).
+
+| Key | Game | What it does |
+| --- | --- | --- |
+| **Alt-X** | Both | Wins the fight. |
+| **J** | CoK | In the party menu, turns free training on or off. |
+| **Q** | CoK | While exploring, quits the game. |
+| **`** (backtick) | Both | Opens the developer console. |
 
 ## Encounters
 
@@ -45,65 +72,6 @@ When you meet someone, you may be offered **Combat**, **Wait**, **Flee**, **Adva
 - **Flee** works only if your slowest member moves at least as fast as they do.
 - **Parlay** lets you pick an attitude: Haughty, Sly, Nice, Meek or Abusive. The story decides what each does.
 - A side that is surprised acts later in the first round.
-
-## Combat
-
-Fights happen on a grid. On your turn you can **Move**, **Aim** (attack), **Use** an item, **Cast**, **Turn** undead, **Guard**
-(attack the first enemy that comes next to you), **Quick** (let the computer play this character), **Delay**, **Bandage**,
-**Yell**, **View**, change the **Speed** of messages, or end your turn.
-
-- Moving away from an adjacent enemy gives it a free attack.
-- Attacks from behind are stronger for [thieves](skills.md#backstab). A helpless enemy is slain outright.
-- Large creatures take two or four squares and take different weapon damage.
-- **Alt-Q** or **Alt-A** puts the whole party on quick fight. **Space** takes control back. **Alt-M** turns spell casting by
-  quick-fight characters on and off.
-- Win to collect experience and treasure. If the party flees, you get neither.
-- Experience is shared among the survivors. NPCs take their own share of the money.
-
-## Health and death
-
-| State | Meaning |
-| --- | --- |
-| Unconscious | Down, but not getting worse |
-| Dying | Taken below 0 hit points; [bandage](skills.md#bandage) within about 10 rounds |
-| Dead | Taken 10 or more points below 0; a temple or a Raise Dead spell may bring them back |
-| Stoned | Turned to stone; needs a temple or a suitable spell |
-| Gone | Destroyed for good |
-
-Silvanesti and Qualinesti elves cannot be raised from the dead. Haste and great age take years off your life; very old characters
-lose ability scores.
-
-## Camp
-
-**Encamp** offers **Save**, **View**, **Magic**, **Rest**, **Alter**, **Fix** and **Exit**.
-
-- **Magic**: **Cast**, **Memorize** (choose spells to prepare), **Scribe** (a Mage copies a spell from a scroll), **Display**
-  (effects on the party) and **Rest**.
-- **Rest**: spells are memorized and scrolls scribed while you rest. Preparation takes 15 minutes per spell level, plus 4 hours
-  (6 if any spell is level 3 or higher). Each full day of rest also heals 1 hit point.
-- **Fix**: the party's Clerics heal everyone with their cure spells, resting as needed. In this version Fix also cures conditions
-  the Clerics can cure, and does not memorize or scribe anything.
-- **Alter**: marching **Order**, **Drop** a member, message **Speed**, **Icon** and difficulty **Level**.
-
-## Towns
-
-- **Shops**: **Buy**, **Take** and **Pool** money, **Share**, **Appraise** gems and jewelry, and view characters to **Sell** (for
-  half value) or **Id** an item (100 steel).
-- **Training halls**: gain a level or change Knight order. See [Training](classes.md#training).
-- **Vault**: store money and items (DKK).
-- **Knights** tithe when entering an outpost.
-- **Temples** heal and cure for steel:
-
-| Service | Price | Service | Price |
-| --- | ---: | --- | ---: |
-| Cure Light Wounds | 50 | Neutralize Poison | 500 |
-| Cure Serious Wounds | 175 | Stone to Flesh | 1,000 |
-| Cure Critical Wounds | 300 | Remove Curse | 1,750 |
-| Cure Blindness | 500 | Heal | 2,500 |
-| Cure Disease | 500 | Raise Dead | 2,750 |
-
-The price comes from the character's own steel if they have enough, otherwise from the pooled money. A temple charges even when
-the cure changes nothing.
 
 ## Difficulty
 
@@ -116,16 +84,6 @@ Camp, Alter, Level. It changes the hit points of the enemies you meet. New games
 | Veteran | normal |
 | Adept | a quarter more |
 | Champion | half more |
-
-## Saving
-
-- Save from camp or the party menu, into one of the slots **A** to **J**.
-- Every so often the game asks a question from the rule book or journal (the original copy protection). Developer settings can
-  turn it off; see [developer guide](../../user/developer.md).
-- DKK also has a quick save (**F5**) and quick load (**F7**).
-- Saves and characters from the original DOS games cannot be loaded.
-
-**F11** toggles full screen and **F12** saves a screenshot.
 
 ## The moons
 

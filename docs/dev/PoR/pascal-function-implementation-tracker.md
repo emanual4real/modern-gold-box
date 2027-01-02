@@ -75,7 +75,7 @@ Routines: 824. Verified: 0, Implemented: 663, Partial: 64, Not started: 1, Not a
 
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
-| CheckCodeWheel | Not started |  |  |  | AUDIT 2026-12-31 gap: code wheel copy protection, not ported; decision D4 in docs/PoR/PLAN.md |
+| CheckCodeWheel | Not started |  |  |  | AUDIT 2026-12-31 gap: code wheel copy protection, not ported; decision D4 in docs/dev/PoR/PLAN.md |
 | ovl02_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl03

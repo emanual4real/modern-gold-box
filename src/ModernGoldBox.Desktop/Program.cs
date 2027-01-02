@@ -20,6 +20,24 @@ var settingsPath = Option("--config") ??
 
 ApplyScreenshotDirectory();
 
+// With a settings file but no game files, say where they go instead of failing to start a game.
+// --content and --font-archive name game files directly.
+if (settingsPath is not null && File.Exists(settingsPath) &&
+    !args.Contains("--content", StringComparer.OrdinalIgnoreCase) &&
+    !args.Contains("--font-archive", StringComparer.OrdinalIgnoreCase) &&
+    GameCatalog.Installed(settingsPath, args).Count == 0)
+{
+    var folders = GameCatalog.Folders(settingsPath, args);
+    Console.Error.WriteLine($"No games found. Copy your game files into the folders named in {Path.GetFullPath(settingsPath)}:");
+    foreach (var (entry, folder) in folders)
+    {
+        Console.Error.WriteLine($"  {entry.Title}: {folder}");
+    }
+    using var screen = new NoGamesScreen(folders);
+    screen.Run();
+    return 0;
+}
+
 GameEntry? game;
 var requested = Option("--game");
 if (requested is not null)

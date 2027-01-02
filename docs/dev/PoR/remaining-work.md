@@ -326,7 +326,7 @@ machine in phase 3.
 - [x] Phase 5: a test from `OVL12.PAS` for every affect handler.
 - [x] Phase 5: a test from `OVL22.PAS` for every spell.
 - [x] Phase 5: Cast from the area screen and the world map (`OVL14.PAS`).
-- [x] Phase 5: the player's [spells.md](./spells.md).
+- [x] Phase 5: the player's [spells.md](../../user/por/spells.md).
 - [x] Phase 5: View's Spells, the magic-item mark under Detect Magic, and the battle-start effects' test.
 - [x] Phase 6: sound effects (`PoolOfRadiance.Audio`, `PoolSoundEffects`), on the CoK/DKK script player, with Ctrl-S
       and the `sound.device` setting (2026-12-29). The player's port writes matched the original's trace
@@ -339,6 +339,13 @@ machine in phase 3.
 
 - [ ] Keep computer magic (Alt-M) from one fight to the next, as CoK and DKK do
       (decided 2026-12-31). PoR now turns it off at the start of each fight.
+
+## Wanted improvements (user, 2027-01-02)
+
+- [ ] Window icon, and a confirmation before closing the window (the window is shared with the Krynn games).
+- [ ] Quick save and load (F5 / F7), as Death Knights of Krynn has.
+- [ ] Save transfer tool for saves from the original DOS game. Decision D6 says PoR loads no original saves, so
+      confirm with the user whether this replaces it.
 
 ## Gaps from the routine audit (2026-12-31)
 

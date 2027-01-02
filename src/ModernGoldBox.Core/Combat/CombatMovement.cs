@@ -25,7 +25,7 @@ public sealed class CombatMovement<TCreature>(CombatArenaGrid arena, IReadOnlyLi
     /// on those cells (its slot, from 1), the terrain with the highest movement cost (0 when a cell is off the arena), and
     /// whether a cell holds a stinking cloud or a cloudkill.
     /// </summary>
-    // DKK keeps testing the cloud flags on the cells after an off-arena one (docs/krynn/dkk/compare/cbtmap.md); the shared
+    // DKK keeps testing the cloud flags on the cells after an off-arena one (docs/dev/krynn/dkk/compare/cbtmap.md); the shared
     // probe is DKK's rule.
     public AiProbe Probe(TCreature creature, int direction)
     {

@@ -11,7 +11,7 @@ public sealed class SymbolSetCodec
     private readonly DaxPictureCodec pictures;
 
     /// <param name="countOf255IsFull">Death Knights of Krynn counts the 256th frame of a picture
-    /// (docs/krynn/dkk/compare/blit.md).</param>
+    /// (docs/dev/krynn/dkk/compare/blit.md).</param>
     public SymbolSetCodec(bool countOf255IsFull = false) => pictures = new(countOf255IsFull);
 
     public IReadOnlyList<byte[]> Read(ReadOnlySpan<byte> archive, byte blockId)

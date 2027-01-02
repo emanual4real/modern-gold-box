@@ -4,7 +4,7 @@ namespace ChampionsOfKrynn.Core.Magic;
 
 /// <summary>
 /// A spell, by the identity both Krynn games share
-/// (docs/krynn/dkk/unified-ids.md). The original game's number is
+/// (docs/dev/krynn/dkk/unified-ids.md). The original game's number is
 /// <see cref="ChampionsNumber"/>; it exists only at the original-format
 /// boundary and in tables copied from the Pascal source.
 /// </summary>

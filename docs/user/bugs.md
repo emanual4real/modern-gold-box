@@ -2,24 +2,15 @@
 
 Things in this version that a player might notice and that are not
 improvements. They come from the `SOURCE DEFECT` and `PORT DEFECT` comments in
-the code and from play testing, as of 2026-12-31. Improvements are in
+the code and from play testing, as of 2027-01-02. Improvements are in
 [improvements.md](./improvements.md). Purely internal cases, such as the
 original reading memory it should not, are left out.
 
 **CoK** is Champions of Krynn and **DKK** is Death Knights of Krynn.
 
-## Reported in play, needs retesting (CoK)
+## Confirmed in play (CoK)
 
-These were reported before camp, casting and shop screens were rewritten. The
-code no longer shows a cause, so they may be fixed.
-
-- The game crashed after casting Haste until none was left memorized, and on
-  View in a shop.
-- A Spiritual Hammer can't be readied.
-- Spells memorized after a console level-up vanish.
-- The spell Display shows an extra character.
-- Combat display problems: death animation, highlight, large creatures, and
-  enemy sprites disappearing with everyone on auto.
+- A Spiritual Hammer can be readied, but its name has "#1" in front of it.
 
 ## Kept from the original games
 
@@ -32,16 +23,19 @@ someone decides to fix them.
   half-elf and kender adjustments never apply.
 - Each ability die roll is 3d6+1, best of six.
 - CoK starting money ignores the class average and multiplier.
-- Visiting a trainer who does not train your class still costs the extra
-  experience. In the Krynn games the experience you keep is based on your last
-  class only.
+- In the Krynn games, when training trims a multi-class character's extra
+  experience, the amount kept is based on the last class only.
 - In DKK, if energy drain takes a level and the low-Constitution penalty is
   larger than the hit points rolled, the character is left with no hit points.
-- A player character can join a full party of eight as a sixth player
-  character.
+- In DKK, with five player characters and three companions, you can still add a
+  sixth player character, making a party of nine.
 - In DKK, items that raise Intelligence or Wisdom have no effect, and a Strength
   item can take its value from another item.
 - Strength above 25 gives no bonus.
+- A multi-class character who reaches a class's fixed hit-point gain can lose the
+  hit points rolled for the other classes at that level.
+- Some magic items change an ability only after it is next worked out again, not
+  at the moment you ready or remove them.
 
 ### Spells
 
@@ -55,6 +49,10 @@ someone decides to fix them.
 - In DKK, some camp effect names are wrong (effects 61, 68, 69, 71, 72).
 - A spell held in the first memorized slot can be overlooked when the game
   checks whether you have it.
+- A saving-throw penalty larger than the roll wraps around, so the save passes.
+- A cold Fire Shield, or a creature vulnerable to cold, takes double cold damage
+  according to whether the game was recently saved, not the saving throw.
+- When one timed effect wears off, others on that character can lose extra time.
 
 ### Combat
 
@@ -72,6 +70,15 @@ someone decides to fix them.
 - When several thrown weapons are lost, the earlier ones earn experience and the
   last does not.
 - In CoK, the delayed explosion (effect 60) never goes off by itself.
+- In CoK, a monster that calls back its dead can restore the wrong creature,
+  even a living one, to full hit points.
+- In DKK, a creature that electricity heals gains only as many hit points as
+  there were damage dice.
+- In DKK, whether a naturally invisible creature can be targeted depends on its
+  own See Invisible, not the attacker's.
+- At the Champion difficulty, an enemy with more than 170 hit points wraps around
+  to far fewer.
+- While the computer takes a turn, a plain 2 does the same as Alt-M.
 
 ### Camp, towns and scripts
 
@@ -79,7 +86,11 @@ someone decides to fix them.
   never asked.
 - Stacks of items that differ in charges or effects can still be merged.
 - A script robbery gets easier for the thief after each heavy item.
+- In CoK, a party killed in a fight on the way into camp still sees the camp
+  menu first.
+- In CoK, the step sound can play overland when the party has not moved.
 - In CoK, a kept gem or jewel is lost if the character carries nothing.
+- In DKK, a kept gem or jewel is not counted in the character's items or weight.
 - In DKK, the line "damage from fire" prints as "damagefrom fire".
 - In DKK, the "party gains experience" message is cut off.
 - In DKK, the terrain of wilderness fights uses one fixed class and one band is
@@ -89,18 +100,29 @@ someone decides to fix them.
 - Typing 65536 at a number prompt gives 0. Escape at a text prompt submits what
   you typed.
 
+Pool of Radiance also repeats these:
+
+- No race changes the ability rolls.
+- Thief skills are not worked out again after Modify Character changes Dexterity,
+  until the character joins a party or trains.
+- A spell along a line loses range at every stop.
+- Hiring a companion when the party is full adds no one, but turns the chosen
+  character into a computer-run one.
+
 ## Differences the port introduces
 
 These are not in the originals and do not improve the game.
 
 ### Missing
 
-- No window icon, no confirmation when closing the window, and no joystick.
-- CoK has no quick save.
-- No Roland MT-32 music, no CGA, EGA or Tandy graphics (one VGA-style display).
+- No joystick.
+- No Roland MT-32 music.
 - Original DOS saves can't be loaded. DKK imports Champions characters and
-  saves only from this version, not from the DOS game.
+  saves only from this version, not from the DOS game. A save transfer tool is
+  planned for the future.
 - In CoK, an encounter message longer than six rows is cut off.
+- In CoK, the full-screen "The entire party is killed!" after script damage is
+  not shown.
 - In CoK, Detect Magic does not mark magic item names in combat menus.
 - In CoK, a reflected spell is not shown over the creature that reflects it, and
   the view does not scroll to revived creatures or at the end of a round.
@@ -109,7 +131,6 @@ These are not in the originals and do not improve the game.
 
 - Messages from a move, spell or effect are often shown together after it
   finishes instead of one at a time (for example turn undead results).
-- In CoK the camp picture starts from its first frame every time.
 - Some messages the original printed in yellow use the normal colours.
 - "OverLoaded" notices appear on the first post-combat screen instead of before
   the results.
@@ -119,14 +140,15 @@ These are not in the originals and do not improve the game.
 ### Rules and screens
 
 - In CoK, a spell reflected from an area spell always flies back to its caster.
-- Saving throws a script forces outside a fight get no bonus from resistance to
+- In CoK, saving throws a script forces outside a fight get no bonus from resistance to
   cold or fire.
-- Saving a character does not ask about a full disk.
 - In DKK, the party list or frame is not always redrawn straight away: when a
   member regains hit points over time outside a fight, and possibly when a
   script takes you off the wilderness map.
-- Treasure items that should be shown as labels can be picked.
+- In CoK, treasure items that should be shown as labels can be picked.
 - In CoK, Ctrl-S does not switch the sound off.
+- In CoK, a party whose combined strength is extremely high can stop the game
+  with an error where a script checks it.
 
 ## Pool of Radiance (early)
 
@@ -141,7 +163,7 @@ Little of it has been compared with the original on screen.
   one. A readied item's own effect (rings, gauntlets and the like) now works.
 - Cast works from the camp's Magic menu and the area screen. A spell that wears
   off does so silently, without the message the original prints.
-- What each spell does is listed in [the Pool of Radiance spells](../PoR/spells.md).
+- What each spell does is listed in [the Pool of Radiance spells](por/spells.md).
 - Casting is new and has not been tried in the game or compared with the
   original.
 - The fight's menus and turning messages are worded as in the Krynn games, equal
@@ -186,11 +208,11 @@ Little of it has been compared with the original on screen.
   character out of play.
 - The area map can be opened where the original forbids it.
 - The animated close-up picture stays on its first frame.
-- Game speed and picture settings are not saved.
 - Portraits appear on the character sheet in every area, the icon editor's window
   is black where the original's is dark gray, and combat icon colors are not
   recolored.
 - Smaller differences: the item list has no "Loot" title, the defeat screen has
   no "The END!" title, the character panel says "hitpoints" and cuts a long
   weapon name, using an item spell outside a fight prints no "uses an item" line,
-  and the title credits have no frames or title shimmer.
+  a combat-only spell says "Can't be cast here...", and the title credits have no
+  frames or title shimmer.

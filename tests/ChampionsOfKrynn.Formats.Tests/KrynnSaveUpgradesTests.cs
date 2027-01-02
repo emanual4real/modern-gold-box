@@ -5,7 +5,7 @@ namespace ChampionsOfKrynn.Formats.Tests;
 
 /// <summary>
 /// Version 1 saves wrote Champions of Krynn's spell and effect numbers;
-/// version 2 writes names of the shared lists (docs/krynn/dkk/unified-ids.md).
+/// version 2 writes names of the shared lists (docs/dev/krynn/dkk/unified-ids.md).
 /// </summary>
 public sealed class KrynnSaveUpgradesTests
 {

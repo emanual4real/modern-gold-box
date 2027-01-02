@@ -116,7 +116,7 @@ public sealed class HeadAndBodyIconArt(
     /// A head ORed into a body, its blacks drawn as <paramref name="blacks"/> says, and with <paramref name="colors"/> each of the six icon colors
     /// repainted (low nibble for its color, high nibble for the color + 8). With no head, a picture drawn the same way.
     /// </summary>
-    // PORT DEFECT: CoK and DKK saveload.pas:LoadCharIconAnim draw a CGA icon without the color 8 remap; there is no CGA
+    // DECIDED (user, 2026-12-23, VGA-style only): CoK and DKK saveload.pas:LoadCharIconAnim draw a CGA icon without the color 8 remap; there is no CGA
     // mode here.
     public static IconImage Merge(
         DaxPicture body, DaxPicture? head, IReadOnlyList<byte>? colors, IconBlacks blacks = IconBlacks.FromDarkGray)

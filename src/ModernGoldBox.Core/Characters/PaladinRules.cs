@@ -4,7 +4,7 @@ namespace ModernGoldBox.Core.Characters;
 /// A Paladin's Lay on Hands (DKK viewchar.pas:CanHeal, 1179-1185, and PaladinLayOnHands, 1200-1218) and cure disease
 /// (CanCure, 1190-1196, and PaladinCureDisease, 1222-1234).
 /// </summary>
-// DECIDED (user, 2026-12-24): DKK's behavior for CoK (docs/krynn/dkk/compare/viewchar.md VC-1). CoK's source has stubs
+// DECIDED (user, 2026-12-24): DKK's behavior for CoK (docs/dev/krynn/dkk/compare/viewchar.md VC-1). CoK's source has stubs
 // (viewchar.pas:1155-1191: CanHeal returns False and PaladinLayOnHands is empty).
 public static class PaladinRules
 {

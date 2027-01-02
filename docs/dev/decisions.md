@@ -85,7 +85,7 @@ original wording, so some describe the code as it was on that date.
   (1464-1509). The rule is `Krynn.Core.Magic.CasterLevelRules` over `ICasterLevelSubject`. Per game: DKK's Stored
   Fireball (level 15). CoK's earlier-class levels are no longer counted (user, 2026-12-23): no CoK code ever writes
   `classLevels2` or `dualClassThreshold`, so dual classing never occurs; the fields are only read from files.
-- Deferred 2026-12-23 (user): a common effect id type, so `Effect` can be shared between games (`docs/krynn/dkk/unified-ids.md`, `character-parts.md`), and whether CoK's item model becomes the flat part. TODO (future), probably before Pools of Radiance; nothing needs it today.
+- Deferred 2026-12-23 (user): a common effect id type, so `Effect` can be shared between games (`docs/dev/krynn/dkk/unified-ids.md`, `character-parts.md`), and whether CoK's item model becomes the flat part. TODO (future), probably before Pools of Radiance; nothing needs it today.
 - Decided 2026-12-23 (user, G5): the source defects that read unset or out-of-range memory (B-D1, CM-D1 to CM-D3, CS-D1, P-D1, SH-D1, SH-D4, SH-D8, T-D5, T-D6, GT-D4, CH-D5, CH-D6, CC-D2, CC-D3, PC-D1) are Keep: the port gives them a defined result. Each is marked decided in its comparison document. Their `SOURCE DEFECT (C# requirement)` code comments stay, since CLAUDE.md requires them.
 - Decided 2026-12-23 (user, G5 group 3): Fix T-D3 (the temple greeting reads ", how can we help you?"), T-D4 (the temple keeps its notice on screen; CoK too since 2026-12-27), SH-D5 (a full item pool refuses the purchase; already so) and SH-D6 (Pool does not redraw; already so).
 - Decided 2026-12-23 (user, G5 group 2): Fix CS-D5 (no per-fight tile reload) and SH-D3 (DKK shop prices in 32 bits). The rest of the listed group 2 (CS-D2 to CS-D4, GT-D1 to GT-D3, SH-D2, SH-D7, T-D1, T-D2, CM-D4) are Keep, recorded from the recommendations.
@@ -114,7 +114,7 @@ original wording, so some describe the code as it was on that date.
 - Decided and done 2026-12-23 (user: "build the shared money rules without the defects"): pool, share, take, give-steel, trade and
   drop live in `Krynn.Core.Treasure.PartyMoneyRules` over `IMoneyHolder`; both games adapt their characters. Fixed in both: 16-bit
   pool/share/take values, Take testing overload before cutting to the pool, Share dividing by members that are not paid, and (DKK)
-  a kept stone lost for a character with no items. Details: `docs/krynn/dkk/compare/money.md` M-D1 to M-D5.
+  a kept stone lost for a character with no items. Details: `docs/dev/krynn/dkk/compare/money.md` M-D1 to M-D5.
 - Decided 2026-12-23 (user: "make mutable the standard for all games"): character state is mutable in every game, as in the Pascal
   and C sources, which change characters in place through pointers. Shared rules reach a character through small interfaces
   (`ISavingThrower`, `ICasterLevelSubject`, `IMoneyHolder`), so they do not depend on a game's character type. Snapshots (save, undo,
@@ -127,7 +127,7 @@ original wording, so some describe the code as it was on that date.
   place; `part.With(edit)` is a copy-then-edit helper for values built from another part, and tests compare parts by value with
   `AssertValue.Equal` (the classes have no value equality). Slice 3: `AbilityScore` (CoK and DKK `TStatPair`, two bytes, base and current, identical) is now one
   mutable class in `Krynn.Core.Characters`; CoK's immutable record is gone. Slice 4: CLAUDE.md "Characters and shared rules" describes
-  the parts standard. Slice 3 compared every other part (effect, item, money, hit points, progression, spell block): see `docs/krynn/dkk/compare/character-parts.md`. None other matches in both the Pascal record and the C# model, so they stay per game.
+  the parts standard. Slice 3 compared every other part (effect, item, money, hit points, progression, spell block): see `docs/dev/krynn/dkk/compare/character-parts.md`. None other matches in both the Pascal record and the C# model, so they stay per game.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `ChampionsEncounterSetup.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it
@@ -151,7 +151,7 @@ original wording, so some describe the code as it was on that date.
 
 ## Pool of Radiance plan questions
 
-- Decided 2026-12-29 (user, D1 of `docs/PoR/PLAN.md`): PoR has the same mouse controls and the same message pacing as the
+- Decided 2026-12-29 (user, D1 of `docs/dev/PoR/PLAN.md`): PoR has the same mouse controls and the same message pacing as the
   Krynn games, and its area map shows the explored squares. This replaces PoR's own behaviour in all three. The pacing is
   DKK's Speed setting, so a new PoR game starts at speed 4.
 - Decided 2026-12-29 (user): PoR's locked doors follow CoK's rules. Strength 19 and more can bash a plain lock
@@ -231,6 +231,15 @@ original wording, so some describe the code as it was on that date.
 - Decided 2027-01-02 (user), PoR: the Scribe list shows only the scroll spells the character can learn (not yet known,
   and of a class and level they have a slot for), and those being scribed. Replaces listing every spell of a readable
   scroll and refusing the others when chosen (`OVL22.PAS:259-272`, `OVL15.PAS:450-489`). CoK and DKK are unchanged.
+- Decided 2027-01-02 (user), CoK and DKK: saving a character does not check for a full disk or ask to try another one,
+  which are DOS matters; a write that fails is offered again. Replaces `saveload.pas:SaveChar` (DKK 329-336). It is neither
+  a defect nor an improvement, so it is listed in no player document.
+- Decided 2027-01-02 (user), CoK and DKK: a new character's sheet is shown with all the abilities rolled. Replaces
+  drawing the sheet first and printing each ability as it is found (`chargen.pas` CoK 640-760, DKK 550-760). It is
+  neither a defect nor an improvement, so it is listed in no player document.
+- Decided 2027-01-02 (user), CoK: the camp picture starts on its first frame at every camp. Replaces
+  `portrait.pas:122`, which keeps the frame of a picture already loaded. It is neither a defect nor an improvement, so
+  it is listed in no player document.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

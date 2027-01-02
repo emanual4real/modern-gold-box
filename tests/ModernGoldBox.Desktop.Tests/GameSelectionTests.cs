@@ -29,6 +29,7 @@ public sealed class GameSelectionTests : IDisposable
     public void ListsOnlyGamesWhoseContentExistsRelativeToTheSettings()
     {
         Directory.CreateDirectory(Path.Combine(root, "dkk"));
+        File.WriteAllBytes(Path.Combine(root, "dkk", "8X8D1.DAX"), []);
         var settings = Path.Combine(root, "appsettings.json");
         File.WriteAllText(settings, """
             { "gameContent": { "champions-of-krynn": "missing", "death-knights-of-krynn": "dkk" } }
@@ -43,6 +44,20 @@ public sealed class GameSelectionTests : IDisposable
     [Fact]
     public void ListsChampionsWhenNothingIsConfigured() =>
         Assert.Equal([GameCatalog.ChampionsOfKrynn], GameCatalog.Configured(null));
+
+    [Fact]
+    public void AFolderWithoutGameFilesIsNotInstalled()
+    {
+        Directory.CreateDirectory(Path.Combine(root, "cok"));
+        File.WriteAllText(Path.Combine(root, "cok", "readme.txt"), "");
+        var settings = Path.Combine(root, "appsettings.json");
+        File.WriteAllText(settings, """
+            { "gameContent": { "champions-of-krynn": "cok", "death-knights-of-krynn": "missing" } }
+            """);
+
+        Assert.Empty(GameCatalog.Installed(settings));
+        Assert.Equal(["cok", "missing"], GameCatalog.Folders(settings).Select(folder => folder.Configured));
+    }
 
     [Fact]
     public void SelectionSkipsGamesThatCannotBePlayed()

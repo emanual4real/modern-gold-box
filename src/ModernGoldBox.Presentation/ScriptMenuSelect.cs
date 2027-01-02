@@ -13,7 +13,7 @@ public readonly record struct ScriptMenuAnswer(int? Choice, byte MemberKey = 0, 
 /// The loop of a script's horizontal menu (eclmenu.pas:MenuHorizontalCharacterSelect, CoK 938-966, DKK 762-785) and of its party member
 /// prompt (charhlp.pas:SelectChar, CoK 1683-1735, DKK 1657-1717), one key or click at a time.
 /// </summary>
-// DECIDED (user, 2026-12-27), for both games (docs/krynn/dkk/compare/menucore.md, SM-1 to SM-4):
+// DECIDED (user, 2026-12-27), for both games (docs/dev/krynn/dkk/compare/menucore.md, SM-1 to SM-4):
 // Up and Down always change the current member; DKK eclmenu.pas:775-781 does so only off the overland with wildOn 1.
 // Other extended keys do nothing; CoK viewchar.pas:1104-1105 takes them to the party's first member.
 // A one-word menu is drawn like any other; CoK eclvm.pas:EclHMenu draws it in white.

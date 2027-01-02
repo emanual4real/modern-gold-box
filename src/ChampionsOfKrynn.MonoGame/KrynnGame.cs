@@ -69,7 +69,7 @@ public sealed class KrynnGame : GoldBoxHost
         : base("Champions of Krynn", "champions-of-krynn", gameFont)
     {
         // The shared menus (ModernGoldBox.Presentation.Menus) draw into a canvas; CoK's own screens draw through the text grid.
-        // Decided 2026-12-24 (user): CoK moves onto the shared menus (docs/krynn/dkk/compare/menucore.md). A menu caller draws into
+        // Decided 2026-12-24 (user): CoK moves onto the shared menus (docs/dev/krynn/dkk/compare/menucore.md). A menu caller draws into
         // MenuCanvas, and the regions named by the main menu's SharedMenuRegions show over the text grid.
         MenuLayer = new CanvasLayer();
         MenuText = GameFont is { } font && font.Length == CanvasText.GlyphCount * CanvasText.CellSize

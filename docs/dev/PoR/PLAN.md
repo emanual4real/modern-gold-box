@@ -55,7 +55,7 @@ Krynn, CoK or DKK project.
    difference, extend it where it is shared.
 3. **Start from the DKK version** when CoK and DKK differ and DKK's is already
    the shared default. Check the recorded decisions first
-   (`docs/decisions.md`, and the comparisons in `docs/archived/dkk/compare/`).
+   (`docs/dev/decisions.md`, and the comparisons in `docs/archived/dkk/compare/`).
 4. **Compare all three Pascal sources before merging.**
    `tools/pascal_routine_compare.py` knows only CoK and DKK; add PoR in phase 0,
    and treat its result as a reading guide.
@@ -181,7 +181,7 @@ smoke checklist; PoR's overrides and data get a full check.
   file and lines. The decompilation also marks `QUIRK`; check each one as a
   possible source defect.
 - Run `python3 tools/por_routine_tracker.py` after each slice.
-- Start `docs/PoR/remaining-work.md` with phase 0.
+- Start `docs/dev/PoR/remaining-work.md` with phase 0.
 
 ## 7. Decisions needed
 

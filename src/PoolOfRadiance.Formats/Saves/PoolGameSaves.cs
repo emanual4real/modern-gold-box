@@ -31,7 +31,7 @@ public sealed record PoolExploredMap(byte MapId, byte[] Cells, byte[]? Doors = n
 /// <see cref="SaveEnvelope"/>.
 /// </summary>
 // DECIDED (user, 2026-12-29): OVL17.PAS:704-790 (SaveGame) writes savgam<letter>.dat and CHRDAT<letter><n> files; the port writes one
-// JSON file of its own and reads no original ones (docs/PoR/PLAN.md, D6).
+// JSON file of its own and reads no original ones (docs/dev/PoR/PLAN.md, D6).
 // The tile set and the wall sets are in the script's words, as the source also stores them there (OVL17.PAS:729-737).
 // The view follows from the script block and word $49E6, which are saved.
 // Not applicable: the picture settings (OVL17.PAS:736); the camp menu the user chose has no Pics.

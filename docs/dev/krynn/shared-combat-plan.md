@@ -22,7 +22,7 @@ Pascal units involved (lines CoK / DKK): `combat` 614/599, `cbtacts` 1988/2248, 
 `combatst` 878/867, `postcbt` 703/577, `effhndlr` 2238/1958, `fxengine` 1146/1184, `magic` 2747/2955 (combat part),
 `pathing` 316/313, `charhlp` 1813/1879 (combat helpers).
 
-Comparisons already written in `docs/krynn/dkk/compare/`: `combatst`, `cbtmap`, `combat-flow` (the `$24` command), `postcbt`,
+Comparisons already written in `docs/dev/krynn/dkk/compare/`: `combatst`, `cbtmap`, `combat-flow` (the `$24` command), `postcbt`,
 `fxengine`, `charhlp`, `pathing`, `combatst`. Missing: `combat.pas`, `cbtacts.pas`, `combatai.pas`, `effhndlr.pas`, the
 combat spells of `magic.pas`, and the combat display routines. Decisions already made there carry over (for example CS-4,
 CS-5, CS-7).
@@ -73,7 +73,7 @@ Each slice is finished (both games green) before the next starts.
 | C3 | Round start, order, attack rates, movement | `cbtacts` start, `combat` | Decided: `RecalcMovement`, haste first, no 1-96 limit (a safe cap in C#), boots, stored movement (CH-1 to CH-4); sweep budget = attack level (CH-5, CH-D2); Knight and Ranger caster levels at full level and the Paladin level counted (CH-6, CH-7, CH-D4) |
 | C4 | Attacks, damage, ranged, flee, turn undead, guard | `cbtacts` | Decided in `cbtacts.md` CB-1 to CB-14 (DKK rules, with CoK's computer item use and `FindCureTarget`, CB-8a and CB-8f); weapon reach from the item table (CB-11); effect 51 counts as helpless in both (CH-11); ally target lists (CH-12) |
 | C5 | Effects engine and handlers, conditions 0 to 24 | `fxengine`, `effhndlr` | Decided in `effhndlr.md` EH-1 to EH-9 (DKK rules, except that disruption weapons stay per game, EH-4; acid pools CoK content and cloudkill DKK content; clouds are DKK's records with CoK's "Creates a noxious cloud" line kept, MG-5); per-game effect lists on the unified ids |
-| C6 | Combat spells and area shapes | `magic` | Decided in `magic.md` MG-1 to MG-14: the 13 spells CoK leaves empty get DKK's code in both games (MG-1; Feeblemind applies Feeblemind, MG-9; Restoration does nothing for CoK until a level drain exists, MG-13); DKK rules for Fear, class casting, clouds, Charm Monsters and one-side area spells (Bless drops adjacent targets, Curse does not, MG-8); Charm Person keeps both games' rules (MG-2); DKK lightning, scatter animations and spell lists (MG-10 to MG-12); one shared breath table (MG-14). Update `docs/krynn/user/spells.md` for every spell whose behavior changes |
+| C6 | Combat spells and area shapes | `magic` | Decided in `magic.md` MG-1 to MG-14: the 13 spells CoK leaves empty get DKK's code in both games (MG-1; Feeblemind applies Feeblemind, MG-9; Restoration does nothing for CoK until a level drain exists, MG-13); DKK rules for Fear, class casting, clouds, Charm Monsters and one-side area spells (Bless drops adjacent targets, Curse does not, MG-8); Charm Person keeps both games' rules (MG-2); DKK lightning, scatter animations and spell lists (MG-10 to MG-12); one shared breath table (MG-14). Update `docs/user/krynn/spells.md` for every spell whose behavior changes |
 | C7 | AI | `combatai` | CoK 899 vs DKK 724 lines; item selection is a known SOURCE DEFECT in both; morale and approach pattern compared |
 | C8 | Post-combat | `postcbt` | Decided in `postcbt.md`: treasure line, no menu when nothing is left, level-up flag (PC-3, PC-4, PC-7); CoK's disarm return, bank text and NPC share per game (PC-1, PC-2, PC-5); the claim-treasure question starts on Yes in both games (PC-6); the cleared-effect list is DKK's plus CoK's two extras (PC-8) |
 | C9 | The `$24` command and script integration | `eclvm` | DKK's vault and CoK's overlay differences stay per game |
@@ -314,7 +314,7 @@ Done 2026-12-25 (C5c, second part):
 - Not checked by eye.
 
 Done 2026-12-25 (C6, first part):
-- CoK follows the decided rules for Fear (MG-3), who may cast what (MG-4), Charm Monsters' side (MG-6) and the lightning bounce (MG-12). `docs/krynn/user/spells.md` describes each.
+- CoK follows the decided rules for Fear (MG-3), who may cast what (MG-4), Charm Monsters' side (MG-6) and the lightning bounce (MG-12). `docs/user/krynn/spells.md` describes each.
 - Left in C6: spell damage, effects and saves onto the shared engine (conditions 6, 9 and 20), the MG-1 spells, MG-5, MG-7 to MG-11, MG-13, MG-14 and the Immolate spell path.
 - Not checked by eye.
 
