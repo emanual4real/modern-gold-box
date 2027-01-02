@@ -38,7 +38,9 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
     private const byte IconBackingEntry = 25;
 
     /// <summary>The combat icon's pictures: CHEAD and CBODY.</summary>
-    public IIconEditorArt IconArt => HeadAndBodyIconArt.FromArchives(readArchive, IconBackingEntry);
+    // PORT DEFECT: the editor exchanges colors 0 and 8 on the whole screen (OVL16.PAS:1747); the port exchanges them in the
+    // pictures only, so the window behind stays black rather than dark gray.
+    public IIconEditorArt IconArt => HeadAndBodyIconArt.FromArchives(readArchive, IconBackingEntry, IconBlacks.Exchanged);
 
     /// <summary>The cursor and the effect pictures of a fight.</summary>
     public ICombatArt CombatArt => new PoolCombatArt(readArchive);
@@ -66,7 +68,7 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
             {
                 var picture = Picture($"CPIC{tileSet}.DAX", entry);
                 var frame = picture.Frames[0].Select(color => color == 13 ? (byte)8 : color).ToArray();
-                return HeadAndBodyIconArt.Merge(picture with { Frames = [frame] }, null, null);
+                return HeadAndBodyIconArt.Merge(picture with { Frames = [frame] }, null, null, IconBlacks.AsStored);
             })];
         }
         catch (Exception exception) when (exception is KeyNotFoundException or InvalidDataException or FileNotFoundException)
@@ -79,7 +81,9 @@ public sealed class PoolOfRadianceGraphics : IDungeonViewArt
     public IconImage[] FigureIcon(PoolCharacter character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return IconArt.LoadIcon(character.IconHead, character.IconBody, character.IconSize, character.IconColors) ?? [];
+        // For the combat screen, which exchanges colors 0 and 8 itself.
+        var art = HeadAndBodyIconArt.FromArchives(readArchive, IconBackingEntry, IconBlacks.AsStored);
+        return art.LoadIcon(character.IconHead, character.IconBody, character.IconSize, character.IconColors) ?? [];
     }
 
     // The two banks of map tiles, loaded on first use.
@@ -221,7 +225,8 @@ internal sealed class PoolCombatArt(Func<string, byte[]> readArchive) : ICombatA
         int? entry = cell == CombatView<PoolCreature>.CursorSlot ? CursorEntry
             : cell is >= FirstSlot and <= LastSlot ? cell - FirstSlot
             : null;
-        return entry is int block ? HeadAndBodyIconArt.ArchivePicture(readArchive, "COMSPR.DAX", (byte)(block + half * 128)) : null;
+        return entry is int block ? HeadAndBodyIconArt.ArchivePicture(readArchive, "COMSPR.DAX", (byte)(block + half * 128), IconBlacks.AsStored)
+            : null;
     }
 
     // A cloud or a fallen body is the cell's own terrain (PoolCombatView.HasOverlay).

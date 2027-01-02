@@ -187,8 +187,9 @@ Little of it has been compared with the original on screen.
 - The area map can be opened where the original forbids it.
 - The animated close-up picture stays on its first frame.
 - Game speed and picture settings are not saved.
-- Portraits appear on the character sheet in every area, the icon editor does not
-  swap colors 0 and 8, and combat icon colors are not recolored.
+- Portraits appear on the character sheet in every area, the icon editor's window
+  is black where the original's is dark gray, and combat icon colors are not
+  recolored.
 - Smaller differences: the item list has no "Loot" title, the defeat screen has
   no "The END!" title, the character panel says "hitpoints" and cuts a long
   weapon name, using an item spell outside a fight prints no "uses an item" line,

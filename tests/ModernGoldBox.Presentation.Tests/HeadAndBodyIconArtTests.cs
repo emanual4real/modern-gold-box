@@ -32,6 +32,21 @@ public sealed class HeadAndBodyIconArtTests
         Assert.Equal([0, IconImage.Transparent, IconImage.Transparent, 0], poses[1].Pixels.Take(4));
     }
 
+    // PoR keeps color 8 for its combat screen, whose palette shows it black (OVL31.PAS:90-100; OVL17.PAS:194-231 remaps
+    // only the six icon colors); its icon editor shows that exchange (OVL16.PAS:1747).
+    [Theory]
+    [InlineData(IconBlacks.FromDarkGray, 0, 0, 8)]
+    [InlineData(IconBlacks.AsStored, 8, 0, 8)]
+    [InlineData(IconBlacks.Exchanged, 0, 8, 0)]
+    public void TheBlacksOfAnIconFollowTheScreen(IconBlacks blacks, byte outline, byte chosenBlack, byte chosenDarkGray)
+    {
+        var body = new DaxPicture(1, 1, 0, 0, [[8, 1, 2, 0, 0, 0, 0, 0]]);
+
+        var icon = HeadAndBodyIconArt.Merge(body, null, [0x00, 0x08, 0, 0, 0, 0], blacks);
+
+        Assert.Equal([outline, chosenBlack, chosenDarkGray, IconImage.Transparent], icon.Pixels.Take(4));
+    }
+
     // A head is shorter than its body, and only its own rows are merged.
     [Fact]
     public void AShortHeadCoversTheTopOfTheBody()
