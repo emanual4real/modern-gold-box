@@ -115,6 +115,7 @@ How this version differs, for the better, from the original games.
 - **Very long games keep time correctly.** After year 255, the original game
   aged the party a year every time it checked the clock. That no longer
   happens.
+- Items that raise Intelligence or Wisdom work. In the original they do nothing.
 
 ## Death Knights of Krynn
 

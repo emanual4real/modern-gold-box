@@ -154,6 +154,52 @@ public sealed class AbilityRecalculationServiceTests
         Assert.Equal(16, character.Abilities[Ability.Constitution].Base);
     }
 
+    // fxengine.pas:851-865 and 881: special 8 tests the base score, not the score the items have built so far.
+    [Theory]
+    [InlineData(Ability.Intelligence, 17, 0x88, 19)]
+    [InlineData(Ability.Wisdom, 17, 0x88, 19)]
+    [InlineData(Ability.Charisma, 17, 0x88, 19)]
+    [InlineData(Ability.Constitution, 17, 0x88, 19)]
+    public void TwoKindEightItemsBothRaiseAScoreWithBaseBelowEighteen(
+        Ability ability, byte baseValue, byte special, byte expected)
+    {
+        var character = CreateCharacterWithClass();
+        character.Abilities[ability] = new(baseValue, baseValue);
+        AddEquippedItem(character, 1, special, (byte)ability);
+        AddEquippedItem(character, 2, special, (byte)ability);
+
+        new AbilityRecalculationService().Recalculate(character, ability);
+
+        Assert.Equal(expected, character.Abilities[ability].Current);
+    }
+
+    [Theory]
+    // Special 6 lowers Charisma (fxengine.pas:880): a base of 18 still takes nothing from special 8.
+    [InlineData(Ability.Charisma, 18, 17)]
+    // Special 6 raises Constitution (fxengine.pas:850): a base of 17 still takes special 8.
+    [InlineData(Ability.Constitution, 17, 19)]
+    public void KindEightAfterKindSixReadsTheBaseScore(Ability ability, byte baseValue, byte expected)
+    {
+        var character = CreateCharacterWithClass();
+        character.Abilities[ability] = new(baseValue, baseValue);
+        AddEquippedItem(character, 1, 0x86, 0);
+        AddEquippedItem(character, 2, 0x88, (byte)ability);
+
+        new AbilityRecalculationService().Recalculate(character, ability);
+
+        Assert.Equal(expected, character.Abilities[ability].Current);
+    }
+
+    private static Character CreateCharacterWithClass()
+    {
+        var character = CreateCharacter();
+        character.Progression.SetClassLevel(2, 1);
+        character.Progression.RolledHitPoints = 10;
+        character.MaximumHitPoints = 10;
+        character.CurrentHitPoints = 10;
+        return character;
+    }
+
     private static Character CreateCharacter()
     {
         var character = new Character(

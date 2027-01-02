@@ -247,7 +247,7 @@ public sealed class RandomItemGenerator
                     false)),
             checked((byte)(count + 99)),
             kind == 40 ? (byte)39 : (byte)40,
-            kind == 40 ? (byte)38 : book == 1 ? (byte)120 : (byte)119)
+            kind == 40 ? (byte)38 : book == 1 ? (byte)119 : (byte)120)
         {
             Plus = 1,
             UnidentifiedMask = unidentifiedMask,
@@ -287,6 +287,8 @@ public sealed class RandomItemGenerator
         {
             Plus = 1,
             SaveBonus = 1,
+            // money.pas:565: every generated item starts with mask $06.
+            UnidentifiedMask = 0x06,
             Weight = RandomItemTable[flag + 2],
             Value = RandomItemTable[flag + 3],
         };
@@ -327,8 +329,8 @@ public sealed class RandomItemGenerator
     internal static byte Quantity(byte kind) =>
         kind switch
         {
-            5 or 11 or 21 or 26 or 27 or
-                2 or 3 => 20,
+            // money.pas:651-653: the kinds without their own weight row.
+            2 or 3 or 5 or 11 or 12 or 21 or 26 or 27 or 30 => 20,
             _ => 0,
         };
 

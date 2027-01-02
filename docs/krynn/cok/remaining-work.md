@@ -19,6 +19,10 @@ complete but lack a test and 69 have a gap (named in the row's notes).
 
 - [ ] Add tests to the 64 routines marked "complete, untested".
 
+Audit of 2027-01-02: Implemented rows were compared with the Pascal (the rows
+tagged "AUDIT 2027-01-02" in the mapping). Not every untagged Implemented row
+was read again.
+
 ## 1. Reported defects to retest
 
 Reported in [User Acceptance.md](../../../User%20Acceptance.md), mostly before

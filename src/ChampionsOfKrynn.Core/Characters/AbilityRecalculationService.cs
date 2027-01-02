@@ -50,7 +50,8 @@ public sealed class AbilityRecalculationService
 
     private static void RecalculateConstitution(Character character)
     {
-        var value = character.Abilities[Ability.Constitution].Base;
+        var baseValue = character.Abilities[Ability.Constitution].Base;
+        var value = baseValue;
 
         foreach (var item in character.Inventory.Where(item => item.Equipped))
         {
@@ -65,7 +66,7 @@ public sealed class AbilityRecalculationService
                 case 6:
                     value = unchecked((byte)(value + 1));
                     break;
-                case 8 when value < 18 && effect == (byte)Ability.Constitution:
+                case 8 when baseValue < 18 && effect == (byte)Ability.Constitution:
                     value = unchecked((byte)(value + 1));
                     break;
             }
@@ -170,9 +171,11 @@ public sealed class AbilityRecalculationService
         }
     }
 
+    // DECIDED (user, 2027-01-02): fxengine.pas:960-961 write no Intelligence, so items never change it; here they do.
     private static void RecalculateIntelligence(Character character)
     {
-        var value = character.Abilities[Ability.Intelligence].Base;
+        var baseValue = character.Abilities[Ability.Intelligence].Base;
+        var value = baseValue;
         byte? overrideValue = null;
 
         foreach (var item in character.Inventory.Where(item => item.Equipped))
@@ -185,7 +188,7 @@ public sealed class AbilityRecalculationService
 
             switch (special & 0x7F)
             {
-                case 8 when value < 18 && effect == (byte)Ability.Intelligence:
+                case 8 when baseValue < 18 && effect == (byte)Ability.Intelligence:
                     value = unchecked((byte)(value + 1));
                     break;
                 case 12:
@@ -208,9 +211,11 @@ public sealed class AbilityRecalculationService
              });
     }
 
+    // DECIDED (user, 2027-01-02): fxengine.pas:960-961 write no Wisdom, so items never change it; here they do.
     private static void RecalculateWisdom(Character character)
     {
-        var value = character.Abilities[Ability.Wisdom].Base;
+        var baseValue = character.Abilities[Ability.Wisdom].Base;
+        var value = baseValue;
 
         foreach (var item in character.Inventory.Where(item => item.Equipped))
         {
@@ -221,7 +226,7 @@ public sealed class AbilityRecalculationService
             }
 
             if ((special & 0x7F) == 8 &&
-                value < 18 &&
+                baseValue < 18 &&
                 effect == (byte)Ability.Wisdom)
             {
                 value = unchecked((byte)(value + 1));
@@ -280,7 +285,8 @@ public sealed class AbilityRecalculationService
 
     private static void RecalculateCharisma(Character character)
     {
-        var value = character.Abilities[Ability.Charisma].Base;
+        var baseValue = character.Abilities[Ability.Charisma].Base;
+        var value = baseValue;
 
         foreach (var item in character.Inventory.Where(item => item.Equipped))
         {
@@ -295,7 +301,7 @@ public sealed class AbilityRecalculationService
                 case 6:
                     value = unchecked((byte)(value - 1));
                     break;
-                case 8 when value < 18 &&
+                case 8 when baseValue < 18 &&
                             effect == (byte)Ability.Charisma:
                     value = unchecked((byte)(value + 1));
                     break;

@@ -226,6 +226,8 @@ original wording, so some describe the code as it was on that date.
   message can be read. Replaces the fight starting at once (`eclvm.pas:955-1001`).
 - Decided 2027-01-01 (user), DKK: the area map draws an open arch as neither a wall nor a door. One that leaves the area
   keeps its exit mark. Replaces drawing it as a wall (`view3d.pas:101-106`) with a door mark.
+- Decided 2027-01-02 (user), CoK: items that raise or set Intelligence or Wisdom take effect. Replaces
+  `fxengine.pas:960-961`, which works the values out and stores neither. DKK keeps its source's behavior.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided
