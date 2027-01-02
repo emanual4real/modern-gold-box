@@ -55,3 +55,10 @@ I currently have the byte-for-byte decompile of **Champions of Krynn**, **Death 
 
 ## App Settings
 See [appsettings.md](docs/user/appsettings.md) for every setting.
+
+## License
+The code is under the [MIT License](LICENSE). Third-party software is listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+This is an unofficial fan project, not affiliated with or endorsed by the owners of the original games or their settings. All
+trademarks belong to their owners. No game files are included: you need your own copy of each game. The MIT License covers this
+project's own code only and grants no rights to the original games.

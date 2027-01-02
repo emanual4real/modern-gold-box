@@ -81,6 +81,13 @@ LINUX
 3. Run ./ModernGoldBox.Desktop.
 
 
+LICENSE
+
+Modern Gold Box is an unofficial fan project, not affiliated with or endorsed
+by the owners of the original games or their settings. It comes with no
+warranty. See LICENSE and THIRD-PARTY-NOTICES.txt.
+
+
 SAVES AND SETTINGS
 
 Saves go in the "saves" folder and F12 screenshots in "screenshots".
