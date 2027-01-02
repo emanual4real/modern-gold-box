@@ -11,6 +11,8 @@ How this version differs, for the better, from the original games.
 - **Window options.** F11 toggles fullscreen, F10 sharp or stretched scaling,
   and F12 saves a screenshot.
 - **No setup questions.** Sound and other choices are kept in a settings file.
+- **Missing game files are explained.** If no game is installed, a screen shows
+  which folders to copy your game files into.
 
 ### Party
 
