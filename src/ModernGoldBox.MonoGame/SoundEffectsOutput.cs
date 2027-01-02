@@ -65,7 +65,11 @@ public sealed class SoundEffectsOutput : ISoundCommandSink, IDisposable
 
     public void Dispose()
     {
-        output.Stop();
-        output.Dispose();
+        // A game that has closed has already disposed its sounds, and a disposed instance cannot be stopped.
+        if (!output.IsDisposed)
+        {
+            output.Stop();
+            output.Dispose();
+        }
     }
 }
