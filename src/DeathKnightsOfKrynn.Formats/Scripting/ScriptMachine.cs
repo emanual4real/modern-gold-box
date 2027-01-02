@@ -1002,6 +1002,9 @@ public sealed class ScriptMachine : ScriptInterpreter
     /// <summary>The GEO id of <see cref="Map"/>.</summary>
     public byte MapId => Memory[GeoMapAddress];
 
+    // The town on the map, which its explored squares are kept by.
+    private byte ExploredId => DkkAreaWalls.ExploredId(MapId, ScriptId);
+
     /// <summary>The secret doors the party has spotted on map 99 (<see cref="DkkAreaWalls.IsSpotted"/>).</summary>
     public ushort SpottedDoors => Memory[SpottedDoorsAddress];
 
@@ -1010,7 +1013,7 @@ public sealed class ScriptMachine : ScriptInterpreter
     {
         if (Map is not null && Memory[InDungeonAddress] != 0)
         {
-            Explored.Mark(MapId, OntoMap(Memory.X), OntoMap(Memory.Y));
+            Explored.Mark(ExploredId, OntoMap(Memory.X), OntoMap(Memory.Y));
         }
     }
 
@@ -1021,7 +1024,7 @@ public sealed class ScriptMachine : ScriptInterpreter
         // The cell left, which a script may have put the party in without marking it.
         if (Map is not null && Memory[InDungeonAddress] != 0)
         {
-            Explored.Mark(MapId, fromX, fromY);
+            Explored.Mark(ExploredId, fromX, fromY);
         }
         var (x, y, facing) = (OntoMap(Memory.X), OntoMap(Memory.Y), Memory.Facing);
         if (Map is null || Memory[InDungeonAddress] == 0 || (x == fromX && y == fromY))
@@ -1035,7 +1038,7 @@ public sealed class ScriptMachine : ScriptInterpreter
         {
             if (DkkAreaWalls.IsSecret(MapId, Map.WallType(cellX, cellY, side)))
             {
-                Explored.RevealDoor(MapId, cellX, cellY, side);
+                Explored.RevealDoor(ExploredId, cellX, cellY, side);
             }
         }
     }

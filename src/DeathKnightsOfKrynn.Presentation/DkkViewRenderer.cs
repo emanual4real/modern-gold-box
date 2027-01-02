@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Formats.Maps;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 
@@ -41,7 +42,7 @@ public sealed class DkkViewRenderer
         {
             DungeonViewRenderer.DrawAreaMap(canvas, graphics, AreaMap,
                 (x, y, side) => DkkAreaMap.WallType(scene, x, y, side), scene.X, scene.Y, scene.Facing,
-                scene.Explored is { } explored ? (x, y) => explored.Contains(scene.MapId, x, y) : null,
+                scene.Explored is { } explored ? (x, y) => explored.Contains(DkkAreaWalls.ExploredId(scene.MapId, scene.ScriptId), x, y) : null,
                 (x, y, side) => DkkAreaMap.Side(scene, x, y, side), DkkAreaMap.ExitColor);
             return;
         }

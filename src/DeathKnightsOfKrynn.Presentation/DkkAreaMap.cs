@@ -46,7 +46,7 @@ public static class DkkAreaMap
         {
             return exit ? AreaMapSide.Exit : AreaMapSide.Door;
         }
-        var known = scene.Explored?.IsDoorRevealed(mapId, x, y, facing) == true ||
+        var known = scene.Explored?.IsDoorRevealed(DkkAreaWalls.ExploredId(mapId, scene.ScriptId), x, y, facing) == true ||
             DkkAreaWalls.IsSpotted(mapId, map.EventAt(x, y), facing, scene.SpottedDoors);
         return !known ? AreaMapSide.Plain : exit ? AreaMapSide.SecretExit : AreaMapSide.SecretDoor;
     }

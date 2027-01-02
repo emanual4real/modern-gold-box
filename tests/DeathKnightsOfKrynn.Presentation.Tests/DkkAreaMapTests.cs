@@ -37,6 +37,14 @@ public sealed class DkkAreaMapTests
     public void ASolidWallIsAnExitOnlyWhereAScriptLeavesByIt(int x, int y, MapFacing facing, AreaMapSide expected) =>
         Assert.Equal(expected, DkkAreaMap.Side(Scene(80, wallType: 3, barriers: 0), x, y, facing));
 
+    // ECL3 scripts 80, 81 and 84 each load GEO map 80: 80 and 84 are Cerberus, 81 is Dulcimer.
+    [Theory]
+    [InlineData(80, 80, 80)]
+    [InlineData(80, 84, 80)]
+    [InlineData(80, 81, 81)]
+    public void DulcimerIsExploredApartFromCerberus(byte mapId, byte scriptId, byte expected) =>
+        Assert.Equal(expected, DkkAreaWalls.ExploredId(mapId, scriptId));
+
     // ECL1 script 33: Vingaard is left at event 14 facing north and event 15 facing west, neither on the map's edge there.
     [Theory]
     [InlineData(0, 15, MapFacing.North)]

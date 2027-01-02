@@ -27,6 +27,12 @@ public static class DkkAreaWalls
     private static readonly HashSet<byte> EdgeMaps =
         [32, 34, 36, 48, 49, 50, 51, 64, 66, 67, 80, 82, 83, 96];
 
+    /// <summary>
+    /// The id a town's explored squares and revealed doors are kept under: its map's, except for Dulcimer (script 81), which
+    /// plays on Cerberus's map 80 and is kept under 81, an id no GEO map has.
+    /// </summary>
+    public static byte ExploredId(byte mapId, byte scriptId) => (mapId, scriptId) is (80, 81) ? (byte)81 : mapId;
+
     /// <summary>Whether a passable side of this wall type looks like a wall.</summary>
     public static bool IsSecret(byte mapId, byte wallType) =>
         PlainWalls.TryGetValue(mapId, out var types) && types.Contains(wallType);
