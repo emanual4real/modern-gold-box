@@ -231,6 +231,15 @@ original wording, so some describe the code as it was on that date.
 - Decided 2027-01-02 (user), PoR: the Scribe list shows only the scroll spells the character can learn (not yet known,
   and of a class and level they have a slot for), and those being scribed. Replaces listing every spell of a readable
   scroll and refusing the others when chosen (`OVL22.PAS:259-272`, `OVL15.PAS:450-489`). CoK and DKK are unchanged.
+- Decided 2027-01-02 (user), CoK and DKK: saving a character does not check for a full disk or ask to try another one,
+  which are DOS matters; a write that fails is offered again. Replaces `saveload.pas:SaveChar` (DKK 329-336). It is neither
+  a defect nor an improvement, so it is listed in no player document.
+- Decided 2027-01-02 (user), CoK and DKK: a new character's sheet is shown with all the abilities rolled. Replaces
+  drawing the sheet first and printing each ability as it is found (`chargen.pas` CoK 640-760, DKK 550-760). It is
+  neither a defect nor an improvement, so it is listed in no player document.
+- Decided 2027-01-02 (user), CoK: the camp picture starts on its first frame at every camp. Replaces
+  `portrait.pas:122`, which keeps the frame of a picture already loaded. It is neither a defect nor an improvement, so
+  it is listed in no player document.
 - Deferred 2026-12-29 (user, D4): whether to leave out the code wheel is decided at the end of the PoR port.
 
 ## Not decided

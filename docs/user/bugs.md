@@ -8,18 +8,9 @@ original reading memory it should not, are left out.
 
 **CoK** is Champions of Krynn and **DKK** is Death Knights of Krynn.
 
-## Reported in play, needs retesting (CoK)
+## Confirmed in play (CoK)
 
-These were reported before camp, casting and shop screens were rewritten. The
-code no longer shows a cause, so they may be fixed.
-
-- The game crashed after casting Haste until none was left memorized, and on
-  View in a shop.
-- A Spiritual Hammer can't be readied.
-- Spells memorized after a console level-up vanish.
-- The spell Display shows an extra character.
-- Combat display problems: death animation, highlight, large creatures, and
-  enemy sprites disappearing with everyone on auto.
+- A Spiritual Hammer can be readied, but its name has "#1" in front of it.
 
 ## Kept from the original games
 
@@ -32,13 +23,12 @@ someone decides to fix them.
   half-elf and kender adjustments never apply.
 - Each ability die roll is 3d6+1, best of six.
 - CoK starting money ignores the class average and multiplier.
-- Visiting a trainer who does not train your class still costs the extra
-  experience. In the Krynn games the experience you keep is based on your last
-  class only.
+- In the Krynn games, when training trims a multi-class character's extra
+  experience, the amount kept is based on the last class only.
 - In DKK, if energy drain takes a level and the low-Constitution penalty is
   larger than the hit points rolled, the character is left with no hit points.
-- A player character can join a full party of eight as a sixth player
-  character.
+- In DKK, with five player characters and three companions, you can still add a
+  sixth player character, making a party of nine.
 - In DKK, items that raise Intelligence or Wisdom have no effect, and a Strength
   item can take its value from another item.
 - Strength above 25 gives no bonus.
@@ -125,11 +115,11 @@ These are not in the originals and do not improve the game.
 
 ### Missing
 
-- No window icon, no confirmation when closing the window, and no joystick.
-- CoK has no quick save.
-- No Roland MT-32 music, no CGA, EGA or Tandy graphics (one VGA-style display).
+- No joystick.
+- No Roland MT-32 music.
 - Original DOS saves can't be loaded. DKK imports Champions characters and
-  saves only from this version, not from the DOS game.
+  saves only from this version, not from the DOS game. A save transfer tool is
+  planned for the future.
 - In CoK, an encounter message longer than six rows is cut off.
 - In CoK, the full-screen "The entire party is killed!" after script damage is
   not shown.
@@ -141,10 +131,6 @@ These are not in the originals and do not improve the game.
 
 - Messages from a move, spell or effect are often shown together after it
   finishes instead of one at a time (for example turn undead results).
-- In CoK the camp picture starts from its first frame every time.
-- A new character's abilities appear all at once, not one at a time.
-- In a fight, you pick a spell with Next and Prev in the side panel, not from a
-  full-screen list.
 - Some messages the original printed in yellow use the normal colours.
 - "OverLoaded" notices appear on the first post-combat screen instead of before
   the results.
@@ -156,7 +142,6 @@ These are not in the originals and do not improve the game.
 - In CoK, a spell reflected from an area spell always flies back to its caster.
 - In CoK, saving throws a script forces outside a fight get no bonus from resistance to
   cold or fire.
-- Saving a character does not ask about a full disk.
 - In DKK, the party list or frame is not always redrawn straight away: when a
   member regains hit points over time outside a fight, and possibly when a
   script takes you off the wilderness map.
@@ -164,11 +149,6 @@ These are not in the originals and do not improve the game.
 - In CoK, Ctrl-S does not switch the sound off.
 - In CoK, a party whose combined strength is extremely high can stop the game
   with an error where a script checks it.
-- In CoK, a shop charges for a stack according to how many it holds, as it pays
-  when you sell, and nothing is free. The original charged one item's value for
-  the whole stack, so some purchases now cost more.
-- CoK characters past their race's age limit die of old age after a fight, as in
-  DKK. The original CoK had no death from age.
 
 ## Pool of Radiance (early)
 

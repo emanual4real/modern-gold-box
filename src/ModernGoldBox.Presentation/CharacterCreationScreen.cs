@@ -62,7 +62,7 @@ public interface ICharacterCreationHost
 /// <summary>chargen.pas:CreateCharacterMenu (CoK 258-832, DKK 259-869): a list for each choice, the rolled sheet, the name, the icon and the save.</summary>
 // DECIDED (user, 2026-12-27): DKK's words for both games (CoK: "Reroll stats? ", "Character name: ").
 // DECIDED (user, 2026-12-27): DKK's "save character? " starting on Yes; CoK chargen.pas:825 asks "Save NAME? " starting on No.
-// PORT DEFECT: CoK chargen.pas:640-760 and DKK chargen.pas:550-760 draw the sheet before the abilities are rolled and print each one as
+// DECIDED (user, 2027-01-02): CoK chargen.pas:640-760 and DKK chargen.pas:550-760 draw the sheet before the abilities are rolled and print each one as
 // it is found; the port rolls them at once and draws the finished sheet.
 // PORT DEFECT: saveload.pas (CoK 386, DKK 362) asks to overwrite in yellow; the question shows in the menu's own colours.
 public sealed class CharacterCreationScreen(CanvasText text, InterfaceState interfaceState, ICharacterCreationHost host)
@@ -162,8 +162,9 @@ public sealed class CharacterCreationScreen(CanvasText text, InterfaceState inte
         yield return WaitForIcon(icons);
         host.SetIcon(Look!);
 
-        // PORT DEFECT: the port writes its own file (user, 2026-12-22), and saveload.pas:SaveChar's disk-space check and "try another disk" menu
-        // (DKK 329-336) are replaced: a write that fails is offered again, and No gives the character up.
+        // DECIDED (user, 2027-01-02): saveload.pas:SaveChar's disk-space check and "try another disk" menu (DKK 329-336) are DOS matters
+        // and are replaced: the port writes its own file (user, 2026-12-22), a write that fails is offered again, and No gives the
+        // character up.
         var query = SaveCharacterQuery;
         while (true)
         {

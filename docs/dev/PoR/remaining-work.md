@@ -340,6 +340,13 @@ machine in phase 3.
 - [ ] Keep computer magic (Alt-M) from one fight to the next, as CoK and DKK do
       (decided 2026-12-31). PoR now turns it off at the start of each fight.
 
+## Wanted improvements (user, 2027-01-02)
+
+- [ ] Window icon, and a confirmation before closing the window (the window is shared with the Krynn games).
+- [ ] Quick save and load (F5 / F7), as Death Knights of Krynn has.
+- [ ] Save transfer tool for saves from the original DOS game. Decision D6 says PoR loads no original saves, so
+      confirm with the user whether this replaces it.
+
 ## Gaps from the routine audit (2026-12-31)
 
 Each open routine was compared with its Pascal. These 34 differ or are missing

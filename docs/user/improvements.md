@@ -80,6 +80,8 @@ Radiance*.
   Constitution now counts toward the most hit points Modify Character lets you
   set, as in *Death Knights of Krynn*.
 - Items that raise Intelligence or Wisdom work. In the original they do nothing.
+- **Old age matters.** As in *Death Knights of Krynn*, a character past their
+  race's age limit dies after a fight. The original had no death from age.
 
 ### Exploration
 
@@ -169,6 +171,9 @@ Radiance*.
   they have and the pooled money pays the rest. In the original shop the pool
   then paid the whole price, and in the temple one of the two had to cover it
   alone.
+- **Fair shop prices.** A stack is priced by how many it holds, just as it is
+  when you sell, and nothing is free. The original charged the same whatever the
+  size of the stack.
 - **Escape leaves shops and temples.**
 - **Cleaner effects list.** The Display screen no longer highlights a blank
   line at the top of the list.
@@ -369,3 +374,14 @@ Radiance*.
 - Traded coins weigh on the receiver at once. In the original, repeated trades
   could load a character past what they can carry.
 - Money from a sale that you can't carry goes to the pool.
+
+## Missing improvements
+
+Improvements that are wanted or planned but not here yet. None of them were in
+the original games.
+
+- **Quick save in *Champions of Krynn* and *Pool of Radiance*.** Only *Death
+  Knights of Krynn* has it.
+- **A window icon.**
+- **A confirmation when you close the window.**
+- **A save transfer tool** for saves from the original DOS games.

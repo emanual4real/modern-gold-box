@@ -6,6 +6,7 @@
 |---|---|
 | [improvements.md](./improvements.md) | What this version does better than the originals |
 | [bugs.md](./bugs.md) | Known defects and differences from the originals |
+| [appsettings.md](./appsettings.md) | Every setting in appsettings.json |
 
 ## Champions of Krynn and Death Knights of Krynn
 

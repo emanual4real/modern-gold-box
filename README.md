@@ -36,13 +36,22 @@ I currently have the byte-for-byte decompile of **Champions of Krynn**, **Death 
 
 
 
+## Player Documents
+
+### Every game
+- [Improvements](docs/user/improvements.md) - what this version does better than the originals
+- [Known bugs and differences](docs/user/bugs.md) - known defects and differences from the originals
+- [Developer commands](docs/dev/developer.md) - the in-game console and save editor
+- [Settings](docs/user/appsettings.md) - every setting in appsettings.json
+
+### Champions of Krynn and Death Knights of Krynn
+- [Player guide](docs/user/krynn/game.md)
+- [Classes and races](docs/user/krynn/classes.md)
+- [Deities](docs/user/krynn/dieties.md)
+- [Skills](docs/user/krynn/skills.md)
+- [Spells](docs/user/krynn/spells.md)
+- [Items](docs/user/krynn/items.md)
+- [Enemies](docs/user/krynn/enemies.md)
+
 ## App Settings
-- `saves` - path to save your game files
-- `gameContent: directory` - path to the original game files
-- `sound: device` - choose sound device
-    - AdLib
-    - PcSpeaker
-    - Off
-    - Tandy
-    - Cms
-    - Roland (not implemented)
+See [appsettings.md](docs/user/appsettings.md) for every setting.

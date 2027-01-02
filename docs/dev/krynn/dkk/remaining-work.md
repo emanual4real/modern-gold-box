@@ -161,6 +161,11 @@ Data and import:
       is dropped and reported (2026-12-31).
 - [ ] One ITEMS reader for both games (undecided; bytes 6-8 need comparing).
 
+- [ ] Window icon, and a confirmation before closing the window (the window is
+      shared with *Champions of Krynn*).
+- [ ] Save transfer tool for saves from the original DOS game (planned, user
+      2027-01-02).
+
 ## 3. Decisions waiting for the user
 
 - [ ] The `SOURCE DEFECT` comments exist only in code (72 in the DKK projects,

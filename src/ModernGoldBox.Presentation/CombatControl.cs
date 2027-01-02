@@ -1020,8 +1020,8 @@ public abstract class CombatControl<TCreature>(
     }
 
     // cbtacts.pas:CastSpellCombat (1187-1245): the spell is picked, then cast.
-    // PORT DEFECT: cbtacts.pas:1199 picks the spell on ViewChar.SpellMenu, a full-screen list; here Next and Prev walk the memorized spells
-    // in the side panel (the spells are the same, each once).
+    // The games supply PickSpell, the full-screen list of cbtacts.pas:1199 (ViewChar.SpellMenu). Without it, Next and Prev walk the
+    // memorized spells in the side panel (the spells are the same, each once).
     private IEnumerable<bool> CastMenu(TCreature creature, ICombatCommands<TCreature> actions)
     {
         if (PickSpell is not null)

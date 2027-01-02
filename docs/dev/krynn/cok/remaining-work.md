@@ -54,6 +54,8 @@ Checked in the code and not defects:
       exploration and script menus, title sequence). Most have not been seen
       yet.
 - [ ] Window icon, and a confirmation before closing the window.
+- [ ] Save transfer tool for saves from the original DOS game (planned, user
+      2027-01-02).
 - [ ] Camp quick save and load (F5 / F7, `quick.cok-save.json`, "Quick" in Load
       Saved Game). Undecided: quick save outside camp, which needs a full
       exploration, script and combat snapshot.
