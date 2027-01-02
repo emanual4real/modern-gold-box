@@ -29,6 +29,14 @@ public sealed class DkkAreaMapTests
     public void ADoorOnTheEdgeLeavesTheArea() =>
         Assert.Equal(AreaMapSide.Exit, DkkAreaMap.Side(Scene(32, wallType: 3), 5, 0, MapFacing.North));
 
+    // The party cannot walk through a side with barrier 0 (view3d.pas:GetBarrierType), so on the edge it leads nowhere. The
+    // gate of map 80 is solid in the map data, and ECL3 scripts 80, 81 and 84 (event 26) leave by it.
+    [Theory]
+    [InlineData(5, 0, MapFacing.North, AreaMapSide.Plain)]
+    [InlineData(15, 8, MapFacing.East, AreaMapSide.Exit)]
+    public void ASolidWallIsAnExitOnlyWhereAScriptLeavesByIt(int x, int y, MapFacing facing, AreaMapSide expected) =>
+        Assert.Equal(expected, DkkAreaMap.Side(Scene(80, wallType: 3, barriers: 0), x, y, facing));
+
     // ECL1 script 33: Vingaard is left at event 14 facing north and event 15 facing west, neither on the map's edge there.
     [Theory]
     [InlineData(0, 15, MapFacing.North)]
@@ -62,13 +70,13 @@ public sealed class DkkAreaMapTests
         Assert.Equal(3, DkkAreaMap.WallType(Scene(99, wallType: 3), 5, 5, MapFacing.North));
     }
 
-    // Every cell has the one wall type on each side, passable.
-    private static DkkViewScene Scene(byte mapId, byte wallType, ExploredCells? explored = null)
+    // Every cell has the one wall type on each side, passable unless the barriers say otherwise.
+    private static DkkViewScene Scene(byte mapId, byte wallType, ExploredCells? explored = null, byte barriers = 0x55)
     {
         // Both wall planes hold the type in each nibble; every barrier pair is 1.
         var data = new byte[GeoMapCodec.SerializedLength];
         data.AsSpan(0, 2 * GeoMapCodec.PlaneLength).Fill((byte)(wallType * 0x11));
-        data.AsSpan(3 * GeoMapCodec.PlaneLength).Fill(0x55);
+        data.AsSpan(3 * GeoMapCodec.PlaneLength).Fill(barriers);
         var map = new GeoMapCodec().Read(data);
         return new(map, 5, 5, MapFacing.North, 0, 0, 0, 0, [0, 0, 0], 0, MapId: mapId, Explored: explored);
     }

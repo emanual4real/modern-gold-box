@@ -46,19 +46,21 @@ public static class DkkAreaWalls
             MapFacing.West => x == 0,
             _ => false,
         };
-        if (onEdge && EdgeMaps.Contains(mapId))
-        {
-            return true;
-        }
+        return (onEdge && EdgeMaps.Contains(mapId)) || IsScriptedExit(mapId, x, y, facing);
+    }
 
+    /// <summary>
+    /// Whether a script takes the party out of the area from this side of its cell. Unlike an exit at the map's edge, it
+    /// counts even where the map data has a solid wall.
+    /// </summary>
+    public static bool IsScriptedExit(byte mapId, int x, int y, MapFacing facing) =>
         // Exits the scripts take at one cell: ECL1 script 33 (events 14 and 15), ECL3 scripts 80, 81 and 84 (event 26), and
         // ECL3 script 99 (event 1). The gate on map 80 is a solid side in the map data.
-        return (mapId, x, y, facing) is
+        (mapId, x, y, facing) is
             (33, 0, 15, MapFacing.North) or
             (33, 15, 3, MapFacing.West) or
             (80, 15, 8, MapFacing.East) or
             (99, 7, 15, MapFacing.South);
-    }
 
     /// <summary>Whether a cell side has stairs, or a tunnel up or down.</summary>
     public static bool IsStairs(byte mapId, int x, int y, MapFacing facing) =>

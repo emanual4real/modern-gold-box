@@ -35,7 +35,8 @@ public static class DkkAreaMap
         var exit = DkkAreaWalls.IsExit(mapId, x, y, facing);
         if (type == 0 || map.BarrierType(x, y, facing) == 0)
         {
-            return exit && type != 0 ? AreaMapSide.Exit : AreaMapSide.Plain;
+            // A solid wall on the map's edge is no way out: only a script's own exit is marked on one.
+            return type != 0 && DkkAreaWalls.IsScriptedExit(mapId, x, y, facing) ? AreaMapSide.Exit : AreaMapSide.Plain;
         }
         if (IsOpenArch(scene, x, y, facing))
         {
