@@ -20,6 +20,7 @@ public sealed class PartyScreenSession
     private FlowScreen? screen;
     private IndexedCanvas? canvas;
     private bool over;
+    private bool asked;
 
     internal PartyScreenSession(Func<PartyScreenContext, FlowScreen> create, Action<FlowScreen> ended, bool coversScreen = false,
         Action<FlowScreen>? waiting = null)
@@ -100,6 +101,7 @@ public sealed class PartyScreenSession
         {
             return;
         }
+        asked = false;
         screen.Continue();
         Check();
     }
@@ -108,11 +110,17 @@ public sealed class PartyScreenSession
     {
         if (screen!.TakesInput)
         {
+            asked = false;
             return;
         }
         if (screen.IsOpen)
         {
-            waiting?.Invoke(screen);
+            // Ask once: the host goes on advancing this screen in the update that opened the next one.
+            if (!asked)
+            {
+                asked = true;
+                waiting?.Invoke(screen);
+            }
             return;
         }
         over = true;

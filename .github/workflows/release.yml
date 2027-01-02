@@ -27,6 +27,8 @@ jobs:
             dotnet publish src/ModernGoldBox.Desktop -c Release -r "$rid" \
               --self-contained -p:DebugType=none -o "out/$name"
             cp packaging/appsettings.json packaging/README.txt "out/$name/"
+            # Empty folders, ready for the saves and each game's files.
+            mkdir -p "out/$name/saves" "out/$name/games/"{champions-of-krynn,death-knights-of-krynn,pool-of-radiance}
             case $rid in
               win-*) (cd out && zip -qr "../dist/$name.zip" "$name") ;;
               *)     tar -czf "dist/$name.tar.gz" -C out "$name" ;;
