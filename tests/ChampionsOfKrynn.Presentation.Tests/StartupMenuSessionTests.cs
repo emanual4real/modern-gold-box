@@ -288,6 +288,27 @@ public sealed class StartupMenuSessionTests
         Assert.Equal(StartupMenuMode.CharacterCreation, session.Mode);
     }
 
+    // The host advances the menu in the same update that gave it the key.
+    [Fact]
+    public void AdvancingTheMenuAfterItAskedForCreationAsksOnlyOnce()
+    {
+        var session = CreateSession();
+        var menu = Menu(session);
+
+        Choose(session, "Create New Character");
+        menu.Advance(16);
+
+        Assert.Equal(StartupMenuMode.CharacterCreation, session.Mode);
+
+        // The menu asks again once it has been resumed.
+        CancelCreation(session);
+        menu = Menu(session);
+        Choose(session, "Create New Character");
+        menu.Advance(16);
+
+        Assert.Equal(StartupMenuMode.CharacterCreation, session.Mode);
+    }
+
     [Fact]
     public void CancelingCreationReturnsToMainMenuWithoutPartyMember()
     {

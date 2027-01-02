@@ -27,6 +27,13 @@ jobs:
             dotnet publish src/ModernGoldBox.Desktop -c Release -r "$rid" \
               --self-contained -p:DebugType=none -o "out/$name"
             cp packaging/appsettings.json packaging/README.txt "out/$name/"
+            cp LICENSE THIRD-PARTY-NOTICES.txt "out/$name/"
+            # The license and notices of the bundled .NET runtime, from the runtime pack that was just published.
+            runtime=$(ls -d "$HOME/.nuget/packages/microsoft.netcore.app.runtime.$rid"/*/ | sort -V | tail -1)
+            cp "${runtime}LICENSE.TXT" "out/$name/DOTNET-LICENSE.txt"
+            cp "${runtime}THIRD-PARTY-NOTICES.TXT" "out/$name/DOTNET-THIRD-PARTY-NOTICES.txt"
+            # Empty folders, ready for the saves and each game's files.
+            mkdir -p "out/$name/saves" "out/$name/games/"{champions-of-krynn,death-knights-of-krynn,pool-of-radiance}
             case $rid in
               win-*) (cd out && zip -qr "../dist/$name.zip" "$name") ;;
               *)     tar -czf "dist/$name.tar.gz" -C out "$name" ;;
